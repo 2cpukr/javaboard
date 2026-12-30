@@ -160,27 +160,23 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
     /** The same when the server is asked again: then the browser itself puts back what every box held, touched or not. */
     @Test
     void aPageComeBackToShowsWhatIsStored() {
-        siteSettings().set("attendance.enabled", "true");
-        siteSettings().set("attendance.streak_days", "7");
-        page.navigate("/admin/attendance");
-        var on = page.locator("#attendance-enabled");
-        var days = page.locator("#attendance-streak-days");
-        var bonus = page.locator("#attendance-streak-bonus");
-        assertThat(on).isChecked();
-        days.fill("9");
-        bonus.fill("77");
+        siteSettings().set("ai_answer.member_daily_limit", "7");
+        page.navigate("/admin/ai-answers");
+        var member = page.locator("#limits-form [name=memberLimit]");
+        var site = page.locator("#limits-form [name=siteLimit]");
+        assertThat(member).hasValue("7");
+        member.fill("9");
+        site.fill("77");
         page.navigate("/admin/dashboard");
-        assertThat(typedAndWaiting(page)).contains("streakBonus");
-        siteSettings().set("attendance.enabled", "false");
-        siteSettings().set("attendance.streak_days", "8");
+        assertThat(typedAndWaiting(page)).contains("siteLimit");
+        siteSettings().set("ai_answer.member_daily_limit", "8");
         comeBack(page);
-        assertThat(on).not().isChecked();
-        assertThat(days).hasValue("8"); // Stored anew since it was typed in.
-        assertThat(bonus).hasValue("77");
+        assertThat(member).hasValue("8"); // Stored anew since it was typed in.
+        assertThat(site).hasValue("77");
 
         page.locator("form.logout button[type=submit]").click();
         page.waitForURL("**/admin/login?logout");
-        assertThat(typedAndWaiting(page)).doesNotContain("streakBonus");
+        assertThat(typedAndWaiting(page)).doesNotContain("siteLimit");
     }
 
     /** A filter says what the list below it is of; one sent as soon as something is picked must not send the reader on again. */

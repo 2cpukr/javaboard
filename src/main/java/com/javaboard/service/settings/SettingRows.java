@@ -56,7 +56,9 @@ public class SettingRows {
     private SiteSettingRow row(SiteSettingResponse setting, int place) {
         var name = names.of(setting.settingKey());
         var unit = name.filter(known -> !known.lines()).map(SettingNames.Name::unit).orElse("");
-        return new SiteSettingRow(setting, name.map(SettingNames.Name::name).orElseGet(() -> firstWords(setting)), unit,
+        // One that is changed on another screen is called by its description, which says what of that screen it is.
+        var here = name.filter(known -> setting.page() == null || setting.page().startsWith("/admin/settings#"));
+        return new SiteSettingRow(setting, here.map(SettingNames.Name::name).orElseGet(() -> firstWords(setting)), unit,
                 SiteSettingRow.kindOf(setting, name.map(SettingNames.Name::lines).orElse(true)), place, new ArrayList<>());
     }
 

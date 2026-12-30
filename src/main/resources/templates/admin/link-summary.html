@@ -4,16 +4,16 @@
 <head>
     <title th:text="'링크 요약 | ' + ${@generalSiteSettings.title()}">링크 요약 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/ai-ui/ai-prompts.js}"></script>
         <script defer th:src="@{/admin/ai-ui/link-summary.js}"></script>
     </th:block>
 </head>
 <body>
-<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
-               secondary='rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'">
-    <div class="admin-page space-y-6">
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="admin-title">링크 요약</h1>
             <span id="summary-state" class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
@@ -21,53 +21,50 @@
                   th:text="${links.enabled()} ? '켜짐' : '꺼짐'">꺼짐</span>
         </header>
 
-        <form id="settings-form" class="admin-card admin-form" aria-labelledby="settings-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="settings-title" class="text-base font-semibold text-slate-900">설정</h2>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="enabled" th:checked="${links.enabled()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">글 속 링크를 AI로 요약해 보여 주기</span>
-                        <span class="block text-xs text-slate-500">켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="detail" th:checked="${links.detail()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">해외 링크에 "한국어로 자세히 보기" 붙이기</span>
-                        <span class="block text-xs text-slate-500">누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.</span></span>
-                </label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">하루 한도(개)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="dailyLimit" type="number" min="1" max="100000" required th:value="${links.dailyLimit()}" th:class="${input}"></label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">요약하지 않을 사이트(한 줄에 하나)</span>
-                    <textarea name="excluded" rows="2" spellcheck="false" placeholder="example.com" th:text="${links.excluded()}" th:class="${input} + ' resize-y'"></textarea></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트가 답하지 않을 때 다시 읽는 때</span>
-                    <input name="retryTimes" placeholder="10분, 1시간" th:value="${links.retryTimes()}" th:class="${input}">
-                    <span class="mt-1 block text-xs text-slate-500">처음 못 읽은 때부터 잽니다. 읽으면 요약을 채우고 끝냅니다. 비우면 다시 읽지 않습니다.</span></label>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+        <div class="admin-card opt-page mt-6">
+            <nav hidden aria-label="설정 묶음" class="opt-tabs">
+                <button th:replace="~{admin/tabs :: word('settings', '설정')}"></button>
+                <button th:replace="~{admin/tabs :: word('prompts', '프롬프트와 시험')}"></button>
+            </nav>
 
-        <section class="admin-card" aria-labelledby="prompts-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="prompts-title" class="text-base font-semibold text-slate-900">프롬프트와 시험</h2>
-                <p class="mt-0.5 text-xs text-slate-500">아래 칸에 적힌 그대로 물어봅니다. 저장해야 글에 쓰입니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다. 자세히 보기는 한국어가 아닌 링크에만 묻습니다.</p>
-            </div>
-            <div class="space-y-5 px-5 py-5">
-                <form id="try-form" novalidate>
-                    <div class="admin-filter">
-                        <label class="block min-w-[16rem] flex-1 text-sm"><span class="font-medium text-slate-700">시험할 링크</span>
-                            <input name="address" type="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" th:class="${input}"></label>
-                        <button type="submit" th:class="${button}">시험하기</button>
+            <form id="settings-form" data-section="settings" aria-label="설정" class="opt-cards" autocomplete="off">
+                <div class="setting-card">
+                    <div class="opt-card">
+                        <div class="opt-part">
+                            <div th:replace="~{admin/setting-rows :: onOff('enabled', '글 속 링크를 AI로 요약', ${links.enabled()}, '켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만 요약합니다. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.', true)}"></div>
+                            <div class="opt-under">
+                                <div th:replace="~{admin/setting-rows :: onOff('detail', '해외 링크에 &quot;한국어로 자세히 보기&quot;', ${links.detail()}, '누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.', false)}"></div>
+                            </div>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: number('dailyLimit', '하루 한도', '개', 1, 100000, ${links.dailyLimit()}, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: text('link-retry-times', 'retryTimes', '다시 읽는 때', ${links.retryTimes()}, '10분, 1시간', null, '사이트가 답하지 않을 때 다시 읽는 때입니다. 처음 못 읽은 때부터 잽니다. 읽으면 요약을 채우고 끝냅니다. 비우면 다시 읽지 않습니다.')}"></div>
+                        <div th:replace="~{admin/setting-rows :: lines('link-excluded', 'excluded', '요약하지 않을 사이트', ${links.excluded()}, 3, null, '한 줄에 하나씩, example.com처럼 적습니다.', ~{})}"></div>
                     </div>
-                    <div class="mt-3"><div th:replace="~{admin/dialogs :: errors('try-errors')}"></div></div>
-                </form>
+                </div>
+            </form>
+
+            <section data-section="prompts" aria-label="프롬프트와 시험" class="opt-cards">
                 <div th:replace="~{admin/ai-prompts :: prompts(${links.prompts()}, ${links.detailPrompts()})}"></div>
-            </div>
-        </section>
+                <form id="try-form" novalidate>
+                    <div class="setting-card">
+                        <h2 class="opt-title">시험</h2>
+                        <div class="opt-card">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="try-address">시험할 링크</label> <button th:replace="~{admin/setting-rows :: ask('시험할 링크')}"></button></div>
+                                <div class="opt-with-button"><input id="try-address" name="address" type="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" class="admin-input">
+                                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">시험하기</button></div>
+                                <p class="opt-more">프롬프트 칸에 적힌 그대로 모든 AI에 물어봅니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다. 자세히 보기는 한국어가 아닌 링크에만 묻습니다.</p>
+                                <div th:replace="~{admin/dialogs :: errors('try-errors')}"></div>
+                            </div>
+                            <th:block th:replace="~{admin/ai-prompts :: answers(${links.prompts()})}"></th:block>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <div th:replace="~{admin/setting-rows :: bar('settings-form')}"></div>
+        </div>
+        <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>
 </body>

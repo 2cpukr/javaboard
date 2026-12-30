@@ -4,56 +4,47 @@
 <head>
     <title th:text="'이용 제한 | ' + ${@generalSiteSettings.title()}">이용 제한 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/restrictions-ui/restrictions.js}"></script>
     </th:block>
 </head>
 <body>
-<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500'">
-    <div class="admin-page space-y-6">
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
         <header class="flex flex-wrap items-center gap-3">
             <h1 class="admin-title">이용 제한</h1>
             <span th:unless="${#strings.isEmpty(restrictions.closed())}" id="restrictions-on" class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200"
                   th:text="|${restrictions.closed()} 켜짐|">가입 중단, 읽기 전용 켜짐</span>
         </header>
 
-        <form id="restrictions-form" class="admin-card admin-form" aria-labelledby="restrictions-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="restrictions-title" class="text-base font-semibold text-slate-900">무엇을 막을까요</h2>
-                <p class="mt-0.5 text-xs text-slate-500">하나씩 따로 켭니다. 관리자는 막히지 않고, /admin/login으로 늘 로그인할 수 있습니다.</p>
-            </div>
-            <div class="divide-y divide-slate-200 px-5 py-2">
-                <label class="flex items-start gap-2 py-3 text-sm">
-                    <input type="checkbox" name="signupClosed" th:checked="${restrictions.signupClosed()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-900">회원가입 중단</span>
-                        <span class="block text-xs text-slate-500">아이디, SNS, 앱 가입을 모두 막습니다. 이미 있는 회원은 그대로 로그인합니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 py-3 text-sm">
-                    <input type="checkbox" name="readOnly" th:checked="${restrictions.readOnly()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-900">읽기 전용</span>
-                        <span class="block text-xs text-slate-500">회원은 읽기만 합니다. 글, 댓글, 추천, 쪽지, 출석, 미니 게임이 막히고 포인트와 조회수도 그대로입니다. 비밀번호 찾기와 탈퇴는 됩니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 py-3 text-sm">
-                    <input type="checkbox" name="memberSignInClosed" th:checked="${restrictions.memberSignInClosed()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-900">회원 로그인 막기(관리자만)</span>
-                        <span class="block text-xs text-slate-500">회원은 웹과 앱에서 로그인할 수 없고, 이미 로그인한 회원도 로그아웃한 것처럼 보입니다. 끄면 다시 로그인된 채로 돌아옵니다.</span></span>
-                </label>
-            </div>
-            <div class="grid gap-4 border-t border-slate-200 px-5 py-5 sm:grid-cols-2">
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">회원에게 보일 안내 글</span>
-                    <textarea name="notice" rows="2" th:maxlength="${T(com.javaboard.service.restriction.SiteRestrictions).MAX_NOTICE_LENGTH}" th:text="${restrictions.notice()}" th:class="${input}"></textarea></label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">끝나는 때(비워도 됨)</span>
-                    <input name="endsAt" type="datetime-local" th:value="${restrictions.endsAt()}" th:class="${input}"></label>
-                <div class="self-end pb-2">
-                    <label class="flex items-center gap-2 text-sm text-slate-700">
-                        <input type="checkbox" name="opensItself" th:checked="${restrictions.opensItself()}" class="admin-checkbox"> 이때 저절로 풀기</label>
+        <div class="admin-card opt-page mt-6">
+            <form id="restrictions-form" aria-label="이용 제한" class="opt-cards" autocomplete="off"
+                  th:with="longest=${T(com.javaboard.service.restriction.SiteRestrictions).MAX_NOTICE_LENGTH}">
+                <div class="setting-card">
+                    <h2 class="opt-title">무엇을 막을까요</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: onOff('signupClosed', '회원가입 중단', ${restrictions.signupClosed()}, '아이디, SNS, 앱 가입을 모두 막습니다. 이미 있는 회원은 그대로 로그인합니다.', false)}"></div>
+                        <div th:replace="~{admin/setting-rows :: onOff('readOnly', '읽기 전용', ${restrictions.readOnly()}, '회원은 읽기만 합니다. 글, 댓글, 추천, 쪽지, 출석, 미니 게임이 막히고 포인트와 조회수도 그대로입니다. 비밀번호 찾기와 탈퇴는 됩니다. 관리자는 막히지 않습니다.', false)}"></div>
+                        <div th:replace="~{admin/setting-rows :: onOff('memberSignInClosed', '회원 로그인 막기 (관리자만)', ${restrictions.memberSignInClosed()}, '회원은 웹과 앱에서 로그인할 수 없고, 이미 로그인한 회원도 로그아웃한 것처럼 보입니다. 끄면 다시 로그인된 채로 돌아옵니다. 관리자는 /admin/login으로 늘 로그인할 수 있습니다.', false)}"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('restrictions-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button></div>
-            </div>
-        </form>
+                <div class="setting-card">
+                    <h2 class="opt-title">안내와 끝나는 때</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: lines('restrictions-notice', 'notice', '회원에게 보일 안내 글', ${restrictions.notice()}, 2, ${longest}, null, ~{})}"></div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="restrictions-ends-at">끝나는 때</label>
+                                <button th:replace="~{admin/setting-rows :: ask('끝나는 때')}"></button></div>
+                            <input id="restrictions-ends-at" name="endsAt" type="datetime-local" class="admin-input" th:value="${restrictions.endsAt()}">
+                            <p class="opt-more">회원에게 안내 글과 함께 보입니다. 정하지 않아도 됩니다.</p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: onOff('opensItself', '이때 저절로 풀기', ${restrictions.opensItself()}, null, false)}"></div>
+                    </div>
+                </div>
+            </form>
+            <div th:replace="~{admin/setting-rows :: bar('restrictions-form')}"></div>
+        </div>
     </div>
 </main>
 </body>

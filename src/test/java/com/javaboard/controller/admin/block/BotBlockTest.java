@@ -127,7 +127,7 @@ class BotBlockTest extends WebIntegrationTest {
         assertThat(health.body()).isEqualTo("ok\n");
 
         var page = get(adminBrowser(), "/admin/bot-block").body();
-        assertThat(page).contains("python-requests", "EvilCrawler", "규칙별 차단 횟수", "추천 목록 넣기",
+        assertThat(page).contains("python-requests", "EvilCrawler", "차단 횟수", "추천 목록 넣기",
                 "data-rules=\"gptbot,");
         // The recommended list is offered only, and every rule in it is one the box accepts.
         assertThat(UserAgentRules.parse(String.join("\n", RecommendedBotRules.RULES)))

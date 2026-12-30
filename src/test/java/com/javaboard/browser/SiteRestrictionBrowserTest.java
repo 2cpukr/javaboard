@@ -77,14 +77,14 @@ class SiteRestrictionBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#restrictions-on")).hasCount(0);
         form.locator("[name=readOnly]").check();
         form.locator("[name=opensItself]").check();
-        form.locator("button[type=submit]").click();
-        assertThat(form.locator("[role=alert]")).containsText("끝나는 때를 정하세요");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("끝나는 때를 정하세요");
 
         form.locator("[name=signupClosed]").check();
         form.locator("[name=opensItself]").uncheck();
         form.locator("[name=notice]").fill(NOTICE);
         form.locator("[name=endsAt]").fill(LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(5) + "T18:00");
-        form.locator("button[type=submit]").click();
+        page.locator("#settings-submit").click();
         assertThat(page.locator("#restrictions-on")).hasText("가입 중단, 읽기 전용 켜짐");
         assertThat(form.locator("[name=memberSignInClosed]")).not().isChecked();
         screenshot("restrictions-admin");

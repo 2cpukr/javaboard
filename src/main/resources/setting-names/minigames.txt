@@ -1,0 +1,55 @@
+# The settings of the mini games on their own screen (admin/minigames), as core.txt has those of the settings screen.
+
+# A vs B
+[]
+minigame.vote.enabled = A vs B 사용
+minigame.vote.days = 바뀌는 간격 | 일
+[회원이 받는 포인트]
+minigame.vote.vote_points = 투표 | 점
+minigame.vote.pick_points = 올린 vs가 걸림 | 점
+minigame.vote.photo_points = 사진까지 올린 vs가 걸림 | 점
+minigame.vote.recommend_points = 걸린 vs를 먼저 추천 | 점
+minigame.vote.recommenders = 먼저 추천으로 치는 사람 | 명
+minigame.vote.others_points = 걸린 vs를 나중에 추천 | 점
+[추천]
+minigame.vote.min_recommends = 걸리는 데 필요한 추천 | 개
+minigame.vote.daily_recommends = 한 사람이 하루에 | 번
+[신고]
+minigame.vote.reports = 저절로 닫는 신고 | 건
+minigame.vote.report_days = 신고할 수 있는 기간 | 일
+minigame.vote.report_points = 신고할 때 내는 포인트 | 점
+
+# 달팽이 경주
+[]
+minigame.snail.enabled = 달팽이 경주 사용
+minigame.snail.snails = 달팽이 수 | 마리
+minigame.snail.daily_plays = 한 사람이 하루에 | 판
+[거는 포인트]
+minigame.snail.min_bet = 가장 적게 | 점
+minigame.snail.max_bet = 가장 많이 | 점
+[건 포인트의 몇 배를 돌려줄까요]
+minigame.snail.first_times = 1등 | 배
+minigame.snail.second_times = 2등 | 배
+minigame.snail.third_times = 3등 | 배
+
+# 섯다
+[]
+minigame.sutda.enabled = 섯다 사용
+minigame.sutda.daily_plays = 한 사람이 하루에 | 판
+[거는 포인트]
+minigame.sutda.min_bet = 가장 적게 | 점
+minigame.sutda.max_bet = 가장 많이 | 점
+[건 포인트의 몇 배를 돌려줄까요]
+minigame.sutda.win_times = 이겼을 때 | 배
+
+# 댓글 봇
+[]
+minigame.comment_bot.enabled = 댓글 봇 사용
+minigame.comment_bot.name = 봇 이름
+minigame.comment_bot.message = 축하 글 | lines
+minigame.comment_bot.boards = 다니는 게시판
+[당첨]
+minigame.comment_bot.percent = 새 글마다 당첨될 확률 | %
+minigame.comment_bot.min_points = 가장 적게 | 점
+minigame.comment_bot.max_points = 가장 많이 | 점
+minigame.comment_bot.daily = 한 사람이 하루에 | 번

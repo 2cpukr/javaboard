@@ -1,8 +1,9 @@
 "use strict";
 
-// The prompt boxes of admin/ai-prompts.html, for each screen that asks the AIs something: every box is saved by itself
-// (PUT prompts/{ai}), and a try asks all of them with the prompts as they stand in their boxes, saved or not (POST try);
-// each AI's answer, or why there is none, comes under its prompt.
+// The prompt boxes of admin/ai-prompts.html, for each screen that asks the AIs something: one AI's are
+// shown at a time and saved with the screen's bar (PUT prompts/{ai}, common-ui/setting-forms.js), and a try asks all of them
+// with the prompts as they stand in their boxes, saved or not (POST try); each AI's answer, or why there is none, comes
+// under what was tried.
 window.aiPrompts = {
     /**
      * @param request the screen's API client
@@ -15,23 +16,33 @@ window.aiPrompts = {
         const boxesOf = form => [...form.querySelectorAll("textarea[data-first]")];
         const typed = name => Object.fromEntries(prompts.filter(form => form.elements[name]).map(form => [form.dataset.ai, form.elements[name].value]));
         const prompts = [...document.querySelectorAll(".prompt-form")];
+
+        const choices = [...document.querySelectorAll("[name=prompt-ai]")];
+        function choose(ai) {
+            choices.forEach(choice => { choice.checked = choice.value === ai; });
+            prompts.forEach(form => { form.hidden = form.dataset.ai !== ai; });
+        }
+        choices.forEach(choice => choice.addEventListener("change", () => choose(choice.value)));
+        choose(prompts[0].dataset.ai);
+
         for (const form of prompts) {
             const boxes = boxesOf(form);
-            const name = form.querySelector("h3").textContent;
-            window.adminApi.saveForm(form, {
-                errors: form.querySelector("[role=alert]"),
-                labels: { prompt: boxes.length > 1 ? "요약 프롬프트" : "프롬프트", detail: "자세히 보기 프롬프트" },
+            window.adminSettingForms.add(form, {
                 send: () => request(`prompts/${form.dataset.ai}`, { method: "PUT", json: Object.fromEntries(boxes.map(box => [box.name, box.value])) }),
-                done: `${name} 프롬프트를 저장했습니다.`
+                done: `${form.dataset.name} 프롬프트를 저장했습니다.`
             });
+            form.addEventListener("setting-wanted", () => choose(form.dataset.ai));
             form.querySelector("[data-first-prompt]").addEventListener("click", () => {
                 boxes.forEach(box => { box.value = box.dataset.first; });
+                form.dispatchEvent(new Event("input", { bubbles: true })); // As if typed: it is not saved yet.
                 boxes[0].focus();
             });
         }
 
-        function show(form, result) {
-            const place = form.querySelector(".try-result");
+        const answers = [...trying.querySelectorAll(".try-result")];
+
+        function show(result) {
+            const place = answers.find(answer => answer.dataset.ai === result.ai);
             const write = (name, text) => {
                 const line = place.querySelector(`.try-${name}`);
                 line.textContent = text ?? "";
@@ -57,13 +68,13 @@ window.aiPrompts = {
             button.textContent = "묻는 중...";
             errors.replaceChildren();
             errors.hidden = true;
-            prompts.forEach(form => { form.querySelector(".try-result").hidden = true; });
+            answers.forEach(answer => { answer.hidden = true; });
             try {
                 const results = await request("try", {
                     method: "POST",
                     json: { ...tried(trying.elements), prompts: typed("prompt"), details: typed("detail") }
                 });
-                results.forEach(result => show(prompts.find(form => form.dataset.ai === result.ai), result));
+                results.forEach(show);
             } catch (error) {
                 window.adminApi.showErrors(errors, error, labels);
             } finally {

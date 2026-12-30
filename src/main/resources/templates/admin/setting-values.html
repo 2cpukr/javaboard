@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The settings of a group on the settings screen (SettingRows): a card for each title, a row for each setting, changed
+<!--/* The settings of a group on the settings screen, or of a mini game (SettingRows): a card for each title, a row for each setting, changed
        where it stands and saved by settings.js. Looks: setting-rows.css, as the board dialog's (admin/setting-rows). */-->
 <div th:fragment="cards(cards)" class="opt-cards">
     <div th:each="card : ${cards}" class="setting-card">
@@ -52,6 +52,8 @@
         </div>
         <textarea th:case="'LINES'" class="admin-input" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:rows="${row.lines()}" th:text="${row.value()}"></textarea>
         <input th:case="'TEXT'" class="admin-input" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:value="${row.value()}">
+        <!--/* nameCheck: the address where the page checks a nickname. */-->
+        <th:block th:case="'NAME'"><th:block th:replace="~{fragments/name-box :: one(${id}, ${row.key()}, ${row.value()}, false, 80, ${nameCheck + '?key=' + row.key()}, false, null)}"></th:block></th:block>
         <input th:case="'SECRET'" type="password" autocomplete="new-password" class="admin-input" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:value="${row.value()}">
         <!--/* site-pictures.js puts the picture here. */-->
         <div th:case="'PICTURE'" class="opt-picture"><a class="setting-page" th:href="@{${row.setting().page()}}">그림 바꾸기</a></div>

@@ -5,9 +5,7 @@
     const request = window.adminApi.client("../api/admin/restrictions");
     const form = document.querySelector("#restrictions-form");
 
-    window.adminApi.saveForm(form, {
-        errors: form.querySelector("[role=alert]"),
-        labels: { notice: "안내 글", endsAt: "끝나는 때" },
+    window.adminSettingForms.add(form, {
         send: () => {
             const { signupClosed, readOnly, memberSignInClosed, notice, endsAt, opensItself } = form.elements;
             return request("", {

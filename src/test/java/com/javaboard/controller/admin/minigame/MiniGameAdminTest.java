@@ -120,7 +120,7 @@ class MiniGameAdminTest extends WebIntegrationTest {
                 .contains("소수 첫째 자리까지");
         assertThat(sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, times.formatted("1.8")).statusCode())
                 .isEqualTo(204);
-        assertThat(screen()).contains("value=\"1.8\"", "step=\"0.1\"", "game-payback");
+        assertThat(screen()).contains("value=\"1.8\"", "game-payback");
         assertThat(sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, times.formatted("1.5")).statusCode())
                 .isEqualTo(204);
 

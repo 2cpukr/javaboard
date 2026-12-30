@@ -18,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * A form of the admin pages sends everything it shows. Opened before something was saved in another tab or by another
  * administrator, it would put the older values back without a word, so it is saved by what looks first
  * (admin/common-ui/dialogs.js and api.js): {@code adminDialogs.editor} and {@code loaded}, and {@code adminApi.saveForm}
- * for a form of the page itself, which it knows by its id. Only what is listed here is saved otherwise.
+ * for a form of the page itself, which it knows by its id ({@code adminSettingForms.add} on a screen of several). Only what
+ * is listed here is saved otherwise.
  */
 class AdminSaveRulesTest {
 
@@ -26,7 +27,7 @@ class AdminSaveRulesTest {
     private static final Path TEMPLATES = Path.of("src/main/resources/templates/admin");
     private static final Pattern SAVES = Pattern.compile("method:[^,}\\n]*\"(?:PUT|PATCH)\"");
     /** They look first; a switch saves its one value. */
-    private static final Pattern LOOKS_FIRST = Pattern.compile("(adminDialogs\\.(editor|loaded)|adminApi\\.(saveForm|switches))$");
+    private static final Pattern LOOKS_FIRST = Pattern.compile("(adminDialogs\\.(editor|loaded)|adminApi\\.(saveForm|switches)|adminSettingForms\\.add)$");
 
     /** The script and how many things it saves another way. */
     private static final Map<String, Integer> OTHERWISE = new TreeMap<>(Map.ofEntries(

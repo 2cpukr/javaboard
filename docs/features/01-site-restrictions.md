@@ -1,6 +1,6 @@
 # 이용 제한 (Site restrictions)
 
-관리자가 사이트를 옮기거나 민감한 일이 있을 때 잠시 막는 것 셋을 하나씩 따로 켭니다(사용자 결정 2026-12-29). 관리자 메뉴 "이용 제한"(`/admin/restrictions`, 메뉴 키 `restrictions`, 최고 관리자만, 저장 `PUT /api/admin/restrictions`).
+관리자가 사이트를 옮기거나 민감한 일이 있을 때 잠시 막는 것 셋을 하나씩 따로 켭니다(사용자 결정 2026-12-29). 관리자 메뉴 "이용 제한"(`/admin/restrictions`, 메뉴 키 `restrictions`, 최고 관리자만, 바꾸면 나오는 아래 막대에서 저장 `PUT /api/admin/restrictions`).
 
 | 스위치 | 설정 | 하는 일 |
 |---|---|---|

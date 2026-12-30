@@ -1,35 +1,48 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* Each AI's prompt with its own 저장, and under it what that AI answered to a try (static/admin/ai-ui/ai-prompts.js).
-       details: a second prompt for each AI, for "한국어로 자세히 보기"; null on a screen with one. input, button and secondary: the page's own classes. */-->
-<div th:fragment="prompts(prompts, details)" class="grid gap-6 lg:grid-cols-3">
-    <form th:each="one : ${prompts}" th:id="${'prompt-' + one.ai()}" th:data-ai="${one.ai()}" class="prompt-form min-w-0 space-y-3"
-          th:aria-label="|${one.name()} 프롬프트|">
-        <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-slate-900" th:text="${one.name()}">OpenAI</h3>
-            <span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
-                  th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
-                  th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span>
-        </div>
-        <label class="block text-sm"><span class="font-medium text-slate-700"><th:block th:text="${details != null} ? '요약 프롬프트' : '프롬프트'">프롬프트</th:block><span th:replace="~{fragments/form :: requiredMark}"></span></span>
-            <textarea name="prompt" th:rows="${details != null} ? 6 : 8" maxlength="2000" required th:data-first="${one.first()}" th:text="${one.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
-        <label th:if="${details != null}" class="block text-sm" th:with="detail=${details[oneStat.index]}"><span class="font-medium text-slate-700">자세히 보기 프롬프트 (줄 수도 여기에)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-            <textarea name="detail" rows="6" maxlength="2000" required th:data-first="${detail.first()}" th:text="${detail.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
-        <div th:replace="~{admin/dialogs :: errors(${'prompt-errors-' + one.ai()})}"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-            <span class="ml-auto flex gap-2"><button type="button" data-first-prompt th:class="${secondary}">처음 값으로</button>
-                <button type="submit" th:class="${button}">저장</button></span></div>
-        <div class="try-result" aria-live="polite" hidden>
-            <div class="border-t border-slate-200 pt-3 text-sm">
-                <div class="flex justify-between gap-2 text-xs text-slate-500"><span class="try-source"></span><span class="try-seconds"></span></div>
-                <p class="try-title font-semibold text-slate-900"></p>
-                <p class="try-summary text-slate-700"></p>
-                <ul class="try-lines mt-1 list-disc space-y-0.5 pl-4 text-slate-700"></ul>
-                <p class="try-failure text-red-700"></p>
+<!--/* The AIs' prompts, one AI's at a time, saved with the screen's bar (static/admin/ai-ui/ai-prompts.js).
+       details: a second prompt for each AI, for "한국어로 자세히 보기"; null on a screen with one. */-->
+<div th:fragment="prompts(prompts, details)" class="setting-card">
+    <div class="opt-card">
+        <div class="opt-row">
+            <div class="opt-name"><span id="prompt-ai-name">AI</span></div>
+            <div class="opt-choice" role="radiogroup" aria-labelledby="prompt-ai-name">
+                <label th:each="one : ${prompts}"><input type="radio" name="prompt-ai" autocomplete="off" th:value="${one.ai()}" th:checked="${oneStat.first}">
+                    <span th:text="${one.name()} + (${one.hasKey()} ? '' : ' (키 없음)')">OpenAI</span></label>
             </div>
         </div>
-    </form>
+        <form th:each="one : ${prompts}" th:id="${'prompt-' + one.ai()}" th:attr="data-ai=${one.ai()},data-name=${one.name()}" class="prompt-form opt-part"
+              autocomplete="off" th:aria-label="|${one.name()} 프롬프트|">
+            <div class="opt-row opt-tall">
+                <div class="opt-name"><label th:for="|prompt-text-${one.ai()}|" th:text="${details != null} ? '요약 프롬프트' : '프롬프트'">프롬프트</label></div>
+                <textarea th:id="|prompt-text-${one.ai()}|" name="prompt" th:rows="${details != null} ? 6 : 10" maxlength="2000" spellcheck="false" class="admin-input leading-6"
+                          th:attr="data-first=${one.first()}" th:text="${one.prompt()}"></textarea>
+                <th:block th:if="${details == null}"><div th:replace="~{admin/ai-prompts :: first}"></div></th:block>
+            </div>
+            <div th:if="${details != null}" class="opt-row opt-tall" th:with="detail=${details[oneStat.index]}">
+                <div class="opt-name"><label th:for="|prompt-detail-${one.ai()}|">자세히 보기 프롬프트</label></div>
+                <textarea th:id="|prompt-detail-${one.ai()}|" name="detail" rows="6" maxlength="2000" spellcheck="false" class="admin-input leading-6"
+                          th:attr="data-first=${detail.first()}" th:text="${detail.prompt()}"></textarea>
+                <div th:replace="~{admin/ai-prompts :: first}"></div>
+            </div>
+        </form>
+    </div>
 </div>
+<div th:fragment="first" class="opt-foot"><button type="button" data-manage data-first-prompt class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">처음 값으로</button></div>
+
+<!--/* What each AI answered to a try, under what was tried. */-->
+<th:block th:fragment="answers(prompts)">
+    <div th:each="one : ${prompts}" class="try-result opt-row opt-tall" th:attr="data-ai=${one.ai()}" aria-live="polite" hidden>
+        <div class="opt-name" th:text="${one.name()}">OpenAI</div>
+        <p class="text-xs text-slate-500"><span class="try-source"></span> <span class="try-seconds"></span></p>
+        <div class="w-full">
+            <p class="try-title font-semibold text-slate-900"></p>
+            <p class="try-summary text-slate-700"></p>
+            <ul class="try-lines mt-1 list-disc space-y-0.5 pl-4 text-slate-700"></ul>
+            <p class="try-failure text-red-700"></p>
+        </div>
+    </div>
+</th:block>
 </body>
 </html>
