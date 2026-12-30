@@ -58,6 +58,7 @@ class MarketSellerTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
+        members(Map.of("mks-shop", "단골가게", "mks-viewer", "단골손님"));
         members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
                 "mks-other", "단골구경꾼", "mks-manager", "단골지기", "mks-dealer", "단골업자"));
         menuAdmin(ADMIN, PASSWORD);
@@ -232,6 +233,61 @@ class MarketSellerTest extends BoardWebTest {
     }
 
     @Test
+    void aMembersCheckButtonsOverTheListAreKeptAndLeaveOutTheSellersPosts() throws Exception {
+        var sellers = userGroups.save(new UserGroup("MKS_SHOPS", "단골 가게들", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("mks-shop"))).orElseThrow(), sellers));
+        options("relistGroup=" + sellers.getId());
+        write(member("mks-shop"), market, "가게의 모니터", "열 대");
+        var seller = member("mks-seller");
+        write(seller, market, "개인의 모니터", "한 대");
+        status(seller, write(seller, market, "잠시 멈춘 모니터", "한 대"), "HOLD");
+        var viewer = member("mks-viewer");
+        var choice = LIST + "/list-choice";
+
+        assertThat(page(viewer, LIST)).satisfies(inOrder("일반판매", "판매중만")).contains("가게의 모니터", "개인의 모니터");
+        assertThat(location(submitForm(viewer, LIST, choice, Map.of("general", "true", "q", "모니터", "field", "TITLE"))))
+                .as("back to the search").startsWith(LIST + "?field=TITLE&q=");
+        assertThat(page(viewer, LIST)).as("without anything in the address").contains("개인의 모니터", "잠시 멈춘 모니터", "aria-pressed=\"true\"")
+                .doesNotContain("가게의 모니터");
+        assertThat(page(viewer, LIST + "?field=TITLE&q=모니터")).contains("개인의 모니터").doesNotContain("가게의 모니터");
+        assertThat(page(member("mks-viewer"), LIST)).as("signed in elsewhere").doesNotContain("가게의 모니터");
+        assertThat(page(member("mks-other"), LIST)).as("another member").contains("가게의 모니터");
+
+        submitForm(viewer, LIST, choice, Map.of("general", "true", "state", "selling"));
+        assertThat(page(viewer, LIST)).contains("개인의 모니터").doesNotContain("가게의 모니터", "잠시 멈춘 모니터");
+        submitForm(viewer, LIST, choice, Map.of("state", "nothing"));
+        assertThat(page(viewer, LIST)).contains("가게의 모니터", "잠시 멈춘 모니터");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM board_list_choices WHERE user_id = ?", Integer.class,
+                Long.valueOf(userId("mks-viewer")))).as("nothing on, nothing kept").isZero();
+
+        assertThat(page(browser(), LIST)).contains("general=true", "가게의 모니터");
+        assertThat(page(browser(), LIST + "?general=true")).contains("개인의 모니터").doesNotContain("가게의 모니터");
+        assertThat(page(browser(), LIST + "?general=true&q=모니터&field=TITLE")).contains("name=\"general\" value=\"true\"")
+                .doesNotContain("가게의 모니터");
+
+        submitForm(viewer, LIST, choice, Map.of("general", "true"));
+        options(null);
+        assertThat(page(viewer, LIST)).as("a board without a group").contains("가게의 모니터").doesNotContain("일반판매");
+        jdbcTemplate.update("DELETE FROM board_list_choices WHERE user_id = ?", Long.valueOf(userId("mks-viewer")));
+    }
+
+    @Test
+    void theRulesBesideTheStatusFitWhoeverLooks() throws Exception {
+        var seller = member("mks-seller");
+        long id = write(seller, market, "규칙을 볼 노트북", "한 대");
+        assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "장터 규칙 설명", "보류는 글이 그대로", "판매중으로 되돌릴 수 있습니다.",
+                "낸 포인트는", "market-sold")).doesNotContain("거래를 보증하지 않습니다");
+        var buyer = member("mks-other");
+        assertThat(page(buyer, post(id))).contains("댓글을 단 회원만 계속 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.", "거래를 보증하지 않습니다.")
+                .contains("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.").doesNotContain("보류는 글이 그대로");
+        assertThat(page(browser(), post(id))).as("a visitor blocks no one").contains("거래를 보증하지 않습니다.")
+                .doesNotContain("차단할 수 있습니다");
+        siteSettings().put("block.enabled", "false");
+        assertThat(page(buyer, post(id))).as("blocking turned off").contains("거래를 보증하지 않습니다.")
+                .doesNotContain("차단할 수 있습니다");
+    }
+
+    @Test
     void theGroupIsPickedInTheSkinSettingsAndThenIsNotDeleted() throws Exception {
         var path = "/api/admin/boards/" + market.getId() + "/skin-options";
         long group = userGroups.save(new UserGroup("MKS_PICKED", "고른 그룹", null)).getId();
@@ -275,10 +331,13 @@ class MarketSellerTest extends BoardWebTest {
         long notice = write(member("mks-manager"), market, "장터 이용 안내", "꼭 읽어 주세요", true);
 
         var other = member("mks-other");
-        assertThat(page(other, LIST)).satisfies(inOrder("state=selling", "판매중만", "보류된 랜카드"));
+        assertThat(page(browser(), LIST)).as("a visitor's is a link").satisfies(inOrder("state=selling", "판매중만", "보류된 랜카드"))
+                .doesNotContain("일반판매");
         var open = page(other, LIST + "?state=selling");
-        assertThat(open).contains("href=\"" + LIST + "\" rel=\"nofollow\"", "파는중인 랜카드", "도로 파는 랜카드", "name=\"state\" value=\"selling\"")
-                .doesNotContain("보류된 랜카드", "다 팔린 랜카드", "장터 이용 안내", post(notice));
+        assertThat(open).contains("파는중인 랜카드", "도로 파는 랜카드", "name=\"state\" value=\"selling\"")
+                .doesNotContain("보류된 랜카드", "다 팔린 랜카드");
+        assertThat(open).as("notices stay above").contains("장터 이용 안내", post(notice));
+        assertThat(page(browser(), LIST + "?state=selling")).contains("href=\"" + LIST + "\" rel=\"nofollow\"").doesNotContain("보류된 랜카드");
         assertThat(page(other, LIST + "?state=selling&field=TITLE&q=랜카드")).contains("파는중인", "도로 파는")
                 .doesNotContain("보류된");
         assertThat(page(other, LIST + "?state=nothing")).as("one it does not have").contains("보류된 랜카드");

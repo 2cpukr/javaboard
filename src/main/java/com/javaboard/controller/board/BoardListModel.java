@@ -4,6 +4,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryView;
+import com.javaboard.dto.board.ListChoice;
 import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.answer.BoardAnswers;
 import com.javaboard.service.board.notice.GlobalNotices;
@@ -12,6 +13,7 @@ import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
 import jakarta.servlet.http.HttpServletRequest;
+import com.javaboard.service.board.ListChoices;
 import com.javaboard.service.board.WritePlaces;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -33,11 +35,14 @@ public class BoardListModel {
     private final BoardSkins skins;
     private final MemberIconSettings iconSettings;
     private final WritePlaces writePlaces;
+    private final ListChoices choices;
     private final BoardAnswers answers;
 
     public BoardListModel(PostLister lister, SearchQueries searchQueries, GlobalNotices globalNotices,
-                          BoardSkins skins, MemberIconSettings iconSettings, WritePlaces writePlaces, BoardAnswers answers) {
+                          BoardSkins skins, MemberIconSettings iconSettings, WritePlaces writePlaces, ListChoices choices,
+                          BoardAnswers answers) {
         this.answers = answers;
+        this.choices = choices;
         this.writePlaces = writePlaces;
         this.lister = lister;
         this.searchQueries = searchQueries;
@@ -48,15 +53,17 @@ public class BoardListModel {
 
     /** {@link #add} for the list's own page, which records the search that ran ({@link PostLister#record}). */
     public void addPage(Model model, Board board, BoardPermissions permissions, int page, ArticleSearch.Field field,
-                        String q, Long category, boolean photos, String state, Long viewerId, Authentication authentication, HttpServletRequest request) {
-        lister.record(board, add(model, board, permissions, page, field, q, category, photos, state, viewerId, authentication),
+                        String q, Long category, boolean photos, ListChoice choice, Long viewerId, Authentication authentication, HttpServletRequest request) {
+        lister.record(board, add(model, board, permissions, page, field, q, category, photos, choice, viewerId, authentication),
                 page, request, authentication);
     }
 
-    /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, and state, to the model and returns it. */
+    /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, and check buttons, to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
-                                 ArticleSearch.Field field, String q, Long category, boolean photos, String state, Long viewerId, Authentication authentication) {
-        var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos, state, viewerId);
+                                 ArticleSearch.Field field, String q, Long category, boolean photos, ListChoice choice, Long viewerId, Authentication authentication) {
+        // A member's list opens as they left its check buttons.
+        var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos,
+                choice.or(choices.of(board, viewerId)), viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
         // A refused search leaves what was typed in the box, to be put right.
@@ -65,11 +72,13 @@ public class BoardListModel {
         model.addAttribute("rowBadges", listed.badges());
         model.addAttribute("photoFilter", listed.photoFilter());
         model.addAttribute("openState", listed.openState());
+        model.addAttribute("sellerGroup", listed.sellerGroup());
+        model.addAttribute("keepsChecks", viewerId != null);
         model.addAttribute("categories", listed.categories());
         model.addAttribute("categoryNames", listed.categories().stream()
                 .collect(Collectors.toMap(CategoryView::id, CategoryView::name)));
         // Like the board's own notices (ArticleQueryService.list): above the first page of the list, not of a search.
-        boolean narrowed = list.search().active() || list.search().filtered();
+        boolean narrowed = list.search().active() || !list.search().withNotices();
         model.addAttribute("globalNotices", list.navigation().hasPrevious() ? List.of()
                 : globalNotices.on(board, authentication, narrowed));
         var skin = skins.of(board.getSkin());
@@ -89,12 +98,12 @@ public class BoardListModel {
 
     /** A search that found no turn or took too long shows the plain list with the reason, like one refused for its words. */
     private PostLister.Listed list(Board board, BoardPermissions permissions, int page,
-                                   SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, String state, Long viewerId) {
+                                   SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, ListChoice choice, Long viewerId) {
         try {
-            return lister.list(board, permissions, page, checked, category, photos, state, viewerId);
+            return lister.list(board, permissions, page, checked, category, photos, choice, viewerId);
         } catch (SearchBusyException busy) {
             return lister.list(board, permissions, 1, new SearchQueries.Checked<>(new ArticleSearch(checked.search().field(), null),
-                    busy.getMessage()), category, photos, state, viewerId);
+                    busy.getMessage()), category, photos, choice, viewerId);
         }
     }
 }

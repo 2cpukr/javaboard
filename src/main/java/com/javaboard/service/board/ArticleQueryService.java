@@ -76,7 +76,7 @@ public class ArticleQueryService {
      * ones) and also stay among the posts where they were written, so that a post made a notice does not vanish from its
      * place (user decision 2026-12-26); a search looks through every post, notices included, but not others' secret
      * posts unless {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs
-     * besides notices; moderators see all. Narrowed to posts with a picture or in one state it has no notices above. A search is
+     * besides notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is
      * {@link #searched}, best called there.
      */
     @Transactional(readOnly = true)
@@ -87,7 +87,7 @@ public class ArticleQueryService {
         if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
             return visitorCache.get("list", () -> skinFields.forVisitors(board, read(board, page, search, null, false, false)), board.getId(), page,
-                    String.valueOf(search.category()), search.photos(), String.valueOf(search.stateKey()));
+                    String.valueOf(search.category()), search.photos(), String.valueOf(search.stateKey()), search.general());
         }
         return read(board, page, search, viewerId, moderator, false);
     }
@@ -128,7 +128,7 @@ public class ArticleQueryService {
             result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
         }
         boolean noticesHere = noticesOnEveryPage || result.getNumber() == 0 || result.getTotalPages() == 0;
-        var notices = noticesHere && !search.filtered() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
+        var notices = noticesHere && search.withNotices() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
                 : List.<ArticleSummary>of();
         return view(board, notices, result, viewerId, search);
     }

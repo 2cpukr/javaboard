@@ -35,7 +35,8 @@
     body:not(.message-window:not(.phone-window)) .this-year { display: none; }
     .page-name a:hover { text-decoration: none; }
 
-    /* A board's list: its name and count, 검색 and 글쓰기. What narrows the list shows with the search, and what is on always. */
+    /* A board's list: its name and count, 검색 and 글쓰기. What narrows the list shows with the search, and what is on always;
+       check buttons (.list-check) always, on a line of their own. */
     #site-columns .list-head { display: flex; flex-wrap: wrap; column-gap: 0; }
     #site-columns .list-head.under-post { margin: 0.75rem 0 0; padding: 0; font-weight: 700; }
     .list-head > .board-list-name { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 9.5rem); overflow: hidden; padding-block: 0; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--brand-800); }
@@ -50,25 +51,25 @@
     .list-head .board-search select { padding-left: 0.75rem; }
     .list-head .list-links { order: 4; }
     .list-head > #board-about { order: 3; padding-block: 0.25rem; font-weight: 400; }
-    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) {
+    .list-head :is(.list-check, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) {
         /* Nearer to each other only on the narrowest phones, where the three would not stand on one line. */
         order: 2; width: auto; margin: 0 min(1.125rem, 100vw - 19.25rem) 0 0; font-size: var(--jb-text-size); font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
 }
 @media (max-width: 1023px) {
     #content > .board-tabs { display: none; }
-    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) > svg { display: none; }
-    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button) > .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+    .list-head :is(.photo-filter, .notice-toggle, .board-about-button):not([hidden]) > svg { display: none; }
+    .list-head :is(.photo-filter, .notice-toggle, .board-about-button) > .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
     /* The ones that stay on or off have a box to tick. */
-    .list-head :is(.state-filter, .photo-filter, .notice-toggle):not([hidden])::before {
+    .list-head :is(.photo-filter, .notice-toggle):not([hidden])::before {
         content: ""; width: 0.8125rem; height: 0.8125rem; margin-right: 0.375rem; border: 1px solid var(--jb-faint); border-radius: 3px;
     }
-    .list-head :is(.state-filter[aria-current], .photo-filter[aria-current], .notice-toggle[aria-pressed="true"])::before {
+    .list-head :is(.photo-filter[aria-current], .notice-toggle[aria-pressed="true"])::before {
         border-color: var(--brand-800); background: var(--brand-800); box-shadow: inset 0 0 0 2px var(--jb-page);
     }
-    .list-head :is(.state-filter, .photo-filter)[aria-current] { color: var(--brand-800); }
+    .list-head .photo-filter[aria-current], .list-head .list-check:is([aria-current], [aria-pressed="true"]) { color: var(--brand-800); }
     /* Folded away with the search, but for what narrows the list now. */
-    .list-head:not(:has(.board-search:not([hidden]))) :is(.state-filter:not([aria-current]), .photo-filter:not([aria-current]), .notice-toggle, .board-about-button[aria-expanded="false"]) { display: none; }
+    .list-head:not(:has(.board-search:not([hidden]))) :is(.photo-filter:not([aria-current]), .notice-toggle, .board-about-button[aria-expanded="false"]) { display: none; }
     .list-head > .board-list-count:has(> .board-about-button) { display: contents; }
     .list-head > .board-list-count:has(> .board-about-button) > p { flex: 1 1 0; padding-left: 0.5rem; font-weight: 400; }
     .list-head > .board-list-count:has(> .search-result) { order: 3; flex: 1 0 100%; min-height: 2.25rem; padding-left: 0; }

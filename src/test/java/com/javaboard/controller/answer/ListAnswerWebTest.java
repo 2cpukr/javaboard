@@ -6,6 +6,10 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.answer.AnswerSettings;
 import com.javaboard.service.market.MarketBoardSkin;
+import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
+import com.javaboard.repository.member.UserGroupMemberRepository;
+import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.service.mcp.McpHiddenMembers;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
@@ -52,6 +56,12 @@ class ListAnswerWebTest extends BoardWebTest {
     @Autowired
     private McpHiddenMembers hiddenMembers;
 
+    @Autowired
+    private UserGroupRepository userGroups;
+
+    @Autowired
+    private UserGroupMemberRepository memberships;
+
     private Board market;
     private long open;
     private long secret;
@@ -60,7 +70,7 @@ class ListAnswerWebTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
-        members(Map.of("lans-seller", "답판매자", "lans-reader", "답구경꾼", "lans-shy", "답숨은이", "lans-boss", "답관리자"));
+        members(Map.of("lans-seller", "답판매자", "lans-reader", "답구경꾼", "lans-shy", "답숨은이", "lans-shop", "답가게", "lans-boss", "답관리자"));
         members().appoint("lans-boss", AdminRole.ADMIN);
         members().admin("lans-admin", PASSWORD, AdminRole.SUPER_ADMIN);
         market = board(openGroup("lans_group", "답 그룹"), "lans_market", "답 장터", true);
@@ -176,6 +186,29 @@ class ListAnswerWebTest extends BoardWebTest {
         var answer = answer(member("lans-reader"));
         assertThat(answer.read("$.problem", String.class)).contains("잠시 뒤 다시");
         assertThat(answer.read("$.left", Integer.class)).isEqualTo(5);
+    }
+
+    /** "일반판매" kept on leaves the sellers' posts out of what the AI reads, though the address says nothing of it. */
+    @Test
+    void theCheckButtonsAMemberLeftOnHoldForTheAnswerToo() throws Exception {
+        var sellers = userGroups.save(new UserGroup("LANS_SHOPS", "답 가게들", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("lans-shop"))).orElseThrow(), sellers));
+        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "relistGroup=" + sellers.getId(), market.getId());
+        long shops = write(member("lans-shop"), market, "그래픽카드 가게 재고", "가게내용");
+        try {
+            var reader = member("lans-reader");
+            answer(reader);
+            submitForm(reader, LIST, LIST + "/list-choice", Map.of("general", "true"));
+            assertThat(answer(reader).read("$.scope", String.class)).startsWith("일반판매 글");
+            var questions = ArgumentCaptor.forClass(String.class);
+            verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+            assertThat(questions.getAllValues().getFirst()).contains("가게내용", "삼십만원");
+            assertThat(questions.getAllValues().getLast()).contains("삼십만원").doesNotContain("가게내용");
+        } finally {
+            submitForm(member("lans-reader"), LIST, LIST + "/list-choice", Map.of());
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", market.getId());
+            jdbcTemplate.update("DELETE FROM articles WHERE id = ?", shops);
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.javaboard.dto.answer.AnswerTryRequest;
 import com.javaboard.dto.answer.AnswerView;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.ListChoice;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.ai.AiChat;
@@ -55,7 +56,7 @@ public class AnswerTryOut {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "boardId", AnswerAdminService.NO_BOARD));
         var board = boards.withSettings(entry.code()).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "boardId", AnswerAdminService.NO_BOARD));
         var reader = new BoardPermissions(true, false, false, false, false, false, true, false);
-        var read = posts.read(board, reader, lister.list(board, reader, 1, checked, null, false, null, null), null);
+        var read = posts.read(board, reader, lister.list(board, reader, 1, checked, null, false, ListChoice.NONE, null), null);
         var found = IntStream.range(0, read.posts().size()).mapToObj(i -> {
             var post = read.posts().get(i);
             return new AnswerTry.Found(i + 1, post.row().title(), PostLinks.post(board.getCode(), post.row().id()),

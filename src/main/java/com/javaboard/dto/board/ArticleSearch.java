@@ -11,11 +11,12 @@ import java.util.List;
  * A board search: what to look in (title, content and comments by default) and the words (trimmed, at most 50
  * characters; each word must be found). An empty query means no search. The list may also be narrowed to
  * one category of the board ({@code category}, {@code null} for all), to posts with a picture ({@code photos}) and to
- * posts in one state of the board's skin ({@code state}, {@code null} for all), with or without words. A viewer who may
+ * posts in one state of the board's skin ({@code state}, {@code null} for all) or not by a group of sellers
+ * ("일반판매", {@code without}, {@code null} for all), with or without words. A viewer who may
  * see the list but not read the posts looks in the titles and authors only ({@code titlesOnly}): finding a post by a
  * word of its text would tell them the text.
  */
-public record ArticleSearch(Field field, String query, Long category, boolean photos, PostState state, boolean titlesOnly)
+public record ArticleSearch(Field field, String query, Long category, boolean photos, PostState state, SellerGroup without, boolean titlesOnly)
         implements TextSearch {
 
     public enum Field implements SearchField {
@@ -36,27 +37,42 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
     public static final ArticleSearch NONE = new ArticleSearch(Field.ALL, "");
 
     public ArticleSearch(Field field, String query) {
-        this(field, query, null, false, null, false);
+        this(field, query, null, false, null, null, false);
     }
 
     /** This search for a viewer who may read the board's posts, or only see their titles in its list. */
     public ArticleSearch readable(boolean read) {
-        return new ArticleSearch(field, query, category, photos, state, !read);
+        return new ArticleSearch(field, query, category, photos, state, without, !read);
     }
 
     /** This search within a category of the board ({@code null}: all). */
     public ArticleSearch in(Long category) {
-        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
+        return new ArticleSearch(field, query, category, photos, state, without, titlesOnly);
     }
 
     /** This search among the posts with a picture only, or among all. */
     public ArticleSearch photosOnly(boolean photos) {
-        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
+        return new ArticleSearch(field, query, category, photos, state, without, titlesOnly);
     }
 
     /** This search among the posts in this state only ({@code null}: all). */
     public ArticleSearch inState(PostState state) {
-        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
+        return new ArticleSearch(field, query, category, photos, state, without, titlesOnly);
+    }
+
+    /** This search without the posts of this group's members ("일반판매", {@code null}: all). */
+    public ArticleSearch general(SellerGroup without) {
+        return new ArticleSearch(field, query, category, photos, state, without, titlesOnly);
+    }
+
+    @Override
+    public boolean general() {
+        return without != null;
+    }
+
+    /** The check buttons that are on. */
+    public ListChoice choice() {
+        return new ListChoice(stateKey(), general());
     }
 
     @Override
@@ -64,14 +80,22 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
         return state == null ? null : state.key();
     }
 
-    /** Whether the list is narrowed to some of the posts without words or a category: no notices stand above it. */
+    /** Whether the list is narrowed to some of the posts without words or a category. */
     public boolean filtered() {
-        return photos || state != null;
+        return photos || state != null || without != null;
+    }
+
+    /**
+     * Whether notices stand above the list: not among posts with a picture only. The check buttons leave them, since a
+     * member's stay on and the member would never see a notice again.
+     */
+    public boolean withNotices() {
+        return !photos;
     }
 
     /** The list this search was made in: the same category, photo filter and state without the words. */
     public ArticleSearch withoutWords() {
-        return NONE.readable(!titlesOnly).in(category).photosOnly(photos).inState(state);
+        return NONE.readable(!titlesOnly).in(category).photosOnly(photos).inState(state).general(without);
     }
 
     public ArticleSearch {
@@ -81,7 +105,7 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
     }
 
     /**
-     * The posts in the chosen category, with a picture and in the chosen state, for either view of a post
+     * The posts in the chosen category, with a picture, in the chosen state and not by the sellers left out, for either view of a post
      * ({@code Article}, {@code ArticleSummary}). Who may see them is each list's own condition.
      */
     public <T> Specification<T> narrowing() {
@@ -92,7 +116,8 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
         if (photos) {
             found = found.and((root, query, cb) -> cb.isTrue(root.get("photo")));
         }
-        return state == null ? found : found.and(state.where());
+        found = state == null ? found : found.and(state.where());
+        return without == null ? found : found.and(without.others());
     }
 
     @Override

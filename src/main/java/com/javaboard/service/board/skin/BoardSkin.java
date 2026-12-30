@@ -8,6 +8,7 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.PostStateBadge;
+import com.javaboard.dto.board.SellerGroup;
 import com.javaboard.dto.board.RewardBox;
 import com.javaboard.dto.board.RowBadge;
 import org.springframework.data.jpa.domain.Specification;
@@ -279,6 +280,14 @@ public interface BoardSkin extends Skin {
     /** One of {@link #states()} by key; empty for none or another. */
     default Optional<PostState> state(String key) {
         return states().stream().filter(state -> state.key().equals(key)).findFirst();
+    }
+
+    /**
+     * The member group that sells on this board: its list offers "일반판매", which leaves their posts out; {@code null}
+     * for none.
+     */
+    default SellerGroup sellerGroup(Board board) {
+        return null;
     }
 
     /** The post's state as its author's list of posts (내 글) shows it; {@code null} for a skin without states. */

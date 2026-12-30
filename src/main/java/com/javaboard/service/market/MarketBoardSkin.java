@@ -10,6 +10,7 @@ import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
+import com.javaboard.dto.board.SellerGroup;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import org.springframework.core.annotation.Order;
@@ -50,8 +51,11 @@ public class MarketBoardSkin implements BoardSkin {
     private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final MarketRelists relists;
+    private final MarketRules rules;
 
-    public MarketBoardSkin(ArticleCommentRepository comments, ArticleSummaryRepository summaries, MarketRelists relists) {
+    public MarketBoardSkin(ArticleCommentRepository comments, ArticleSummaryRepository summaries, MarketRelists relists,
+                           MarketRules rules) {
+        this.rules = rules;
         this.relists = relists;
         this.summaries = summaries;
         this.comments = comments;
@@ -60,9 +64,10 @@ public class MarketBoardSkin implements BoardSkin {
     /**
      * A trade on its page: its status, whether the viewer wrote it, whether it is closed but may go back on sale, how many trades
      * its seller marked 완료 on this board ({@code null} once the seller is gone) and what the seller may do to put it
-     * up again (the others: the post it was put up again as).
+     * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules}).
      */
-    public record Trade(MarketStatus status, boolean seller, boolean reopens, Long completed, MarketRelists.Relist relist) {
+    public record Trade(MarketStatus status, boolean seller, boolean reopens, Long completed, MarketRelists.Relist relist,
+                        List<String> rules) {
 
         /** What closing the trade asks first. */
         public String closingQuestion() {
@@ -118,7 +123,8 @@ public class MarketBoardSkin implements BoardSkin {
                 : summaries.countByStatus(board.getId(), article.getAuthorId(), MarketStatus.SOLD.name());
         var status = status(article);
         var relist = seller ? relist(board, article) : relists.again(article);
-        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, completed, relist));
+        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, completed, relist,
+                rules.of(board, seller, viewerId != null)));
     }
 
     @Override
@@ -135,6 +141,13 @@ public class MarketBoardSkin implements BoardSkin {
     @Override
     public List<PostState> states() {
         return STATES;
+    }
+
+    /** Those who alone put posts up again (relistGroup), so that theirs do not crowd out the others' (user decision 2026-12-30). */
+    @Override
+    public SellerGroup sellerGroup(Board board) {
+        var group = rule(board).group();
+        return group == 0 ? null : new SellerGroup(group);
     }
 
     @Override

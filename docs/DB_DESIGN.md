@@ -55,6 +55,7 @@
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업(V41): `popups`, `popup_images`, `popup_daily_stats`(V136 PostgreSQL 파티션), 지운 팝업 `deleted_popups`(V135)
 - 기간마다 바뀌는 로고(V195): `site_logos`
+- 목록의 체크 버튼(V196): `board_list_choices`
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
 - 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`(`extra_1`은 색인 `idx_articles_state (board_id, extra_1)`, V158)·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
 - 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`
@@ -199,6 +200,7 @@
 - V191: 사이트가 다는 댓글(`article_comments.site_writer`, 댓글 봇)을 `articles.comment_count`에서 뺌. 그런 댓글이 있는 글만 다시 셈
 - V193: 해외 링크의 "한국어로 자세히 보기". `link_summaries.foreign_page` BOOLEAN NOT NULL DEFAULT FALSE(한국어가 아닌 페이지), `link_details`(id, `address_key` VARCHAR(64) 주소의 SHA-256, UNIQUE `uk_link_details_address`, `detail` VARCHAR(4000) 한 줄에 한 문장(읽지 못했으면 NULL), `tried_at`, 인덱스 `idx_link_details_tried` 하루 한도)
 - V195: 기간마다 바뀌는 로고. `site_logos`(`name`, 배너 이미지 폴더의 파일 이름 `image_file`(복사한 로고끼리 같은 파일을 쓸 수 있어 UNIQUE 아님), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가
+- V196: 회원이 게시판 목록에 켜 둔 체크 버튼. `board_list_choices`(`user_id`, `board_id`, 상태 `post_state`(NULL이면 끔), `general_only`, `uk_board_list_choices_user_board`; 회원이나 게시판을 지우면 함께 삭제). 테이블 1개 추가
 - V197: AI 답 보기. `answer_boards`(`board_id` UNIQUE `uk_answer_boards`, 게시판을 지우면 함께 지워짐, `audience` VARCHAR(10) `ADMINS`·`MEMBERS`, 줄이 없으면 쓰지 않음), `answer_uses`(`user_id` UNIQUE, `use_date`, `asked` 그날 본 답의 수). 테이블 2개 추가
 - V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 E)
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사

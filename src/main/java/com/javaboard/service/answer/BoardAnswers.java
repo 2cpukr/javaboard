@@ -139,11 +139,12 @@ public class BoardAnswers {
                 scope(listed, posts.size()), sources, left, null);
     }
 
-    /** "판매중인 글에서 찾음"; of a longer list also how many were read. */
+    /** "일반판매, 판매중인 글에서 찾음"; of a longer list also how many were read. */
     private static String scope(PostLister.Listed listed, int read) {
         var search = listed.list().search();
         var category = listed.categories().stream().filter(one -> one.id().equals(search.category())).map(CategoryView::name);
-        var narrowed = Stream.of(category, Stream.ofNullable(search.state()).map(state -> state.label() + "인"),
+        var narrowed = Stream.of(category, search.without() == null ? Stream.<String>empty() : Stream.of("일반판매"),
+                        Stream.ofNullable(search.state()).map(state -> state.label() + "인"),
                         search.photos() ? Stream.of("사진 있는") : Stream.<String>empty())
                 .flatMap(parts -> parts).collect(Collectors.joining(", "));
         var among = narrowed.isEmpty() ? "검색에 나온 글" : narrowed + " 글";

@@ -1076,6 +1076,41 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.navigate(trade);
     }
 
+    /** The rules behind the question mark stay on the screen, and a check over the list is on the next time (phone and wide). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theRulesOpenOnTheScreenAndTheListsCheckStaysOn(String screen) {
+        signIn(screen, "browser-board-" + screen);
+        page.navigate("/boards/brw_market/write");
+        page.locator("#title").fill("규칙이 있는 물건 " + screen);
+        page.locator("#article-body").fill("팝니다");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_market/*");
+        var rules = page.locator("#market-rules");
+        assertThat(rules).isHidden();
+        page.locator(".press-note-place .press-note-ask").click();
+        assertThat(rules).isVisible();
+        var box = rules.boundingBox();
+        assertThat(box.x).isGreaterThanOrEqualTo(0);
+        assertThat(box.x + box.width).isLessThanOrEqualTo(page.viewportSize().width);
+        screenshot(screen + "-market-rules");
+        page.keyboard().press("Escape");
+        assertThat(rules).isHidden();
+
+        page.navigate("/boards/brw_market");
+        var check = page.locator(".list-check");
+        assertThat(check).hasText("판매중만");
+        assertThat(check).hasAttribute("aria-pressed", "false");
+        check.click();
+        assertThat(check).hasAttribute("aria-pressed", "true");
+        page.navigate("/boards/brw_market");
+        assertThat(check).isVisible();
+        assertThat(check).hasAttribute("aria-pressed", "true");
+        screenshot(screen + "-market-check");
+        check.click();
+        assertThat(check).hasAttribute("aria-pressed", "false");
+    }
+
     /** A 구인 post starts with a closing date, is closed by its poster (confirmed) and shows only the notice to others. */
     @Test
     void aPosterClosesAJob() {
