@@ -155,6 +155,14 @@ javaboard:
   site:
     themes: ""
     default-theme: javaboard
+    # Logos shown for a period (관리자 > 로고 관리, service/logo/SiteLogos). own: the picture of the site's own logo
+    # ("/site-ui/logo.svg"), shown in that list; empty: the header shows the site's name. height, phone-height: how tall
+    # the site's header draws a logo, in px, for the preview there.
+    logo:
+      own: ""
+      height: 40
+      phone-height: 40
+      cache-ttl: 30s
   # Mail (MailSettings): the SMTP server and the site's public address are set on the admin screen 메일 설정 only.
   # The SMTP password, a secret, is only read from here: keep it in .env.
   mail:

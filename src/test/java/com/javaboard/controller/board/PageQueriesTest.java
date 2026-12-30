@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
         "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
-        "javaboard.banner.cache-ttl=60s", "javaboard.popup.cache-ttl=60s", "javaboard.admin.keys-cache-ttl=60s",
+        "javaboard.banner.cache-ttl=60s", "javaboard.popup.cache-ttl=60s", "javaboard.site.logo.cache-ttl=60s", "javaboard.admin.keys-cache-ttl=60s",
         "javaboard.member.settings-cache-ttl=60s", "javaboard.presence.count-cache=60s", "javaboard.board.todo-cache-ttl=60s"})
 class PageQueriesTest extends BoardWebTest {
 
