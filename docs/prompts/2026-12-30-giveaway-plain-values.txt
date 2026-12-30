@@ -1,0 +1,7 @@
+여러번 보니, 폰트 진한게 불편해. 옆의 폰트처럼 보통으로 바꿔줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 추첨 상자의 두 표에서 값(마감, 신청 수, 포인트, 조건)을 진한 글자 대신 이름과 같은 보통 굵기로. 색은 그대로.
+
+테스트: TemplateContentSecurityPolicyTest, BoardFeaturesBrowserTest. 전체는 PR의 검사에서.
