@@ -11,6 +11,7 @@ import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.service.mcp.McpHiddenMembers;
+import com.javaboard.service.settings.DisplayTime;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,6 +55,9 @@ class ListAnswerWebTest extends BoardWebTest {
     private AiChat ai;
 
     @Autowired
+    private DisplayTime displayTime;
+
+    @Autowired
     private McpHiddenMembers hiddenMembers;
 
     @Autowired
@@ -81,6 +85,7 @@ class ListAnswerWebTest extends BoardWebTest {
         secret = write(seller, market, "그래픽카드 비밀 거래", "비밀내용");
         unseen = write(member("lans-shy"), market, "그래픽카드 숨은 거래", "숨은내용");
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", secret);
+        jdbcTemplate.update("UPDATE articles SET created_at = TIMESTAMP '2024-10-28 12:00:00' WHERE id = ?", open);
         hiddenMembers.choose(Long.valueOf(userId("lans-shy")), true);
     }
 
@@ -155,6 +160,7 @@ class ListAnswerWebTest extends BoardWebTest {
         var question = ArgumentCaptor.forClass(String.class);
         verify(ai).ask(any(), question.capture(), anyInt());
         assertThat(question.getValue()).contains("팝니다", "삼십만원", "(전화번호)")
+                .contains("쓴 날: 2024-10-28\n", "오늘: " + displayTime.today() + "\n")
                 .doesNotContain("010-1234", "답판매자", "비밀", "숨은");
         assertThat(answer.read("$.scope", String.class)).isEqualTo("검색에 나온 글 가운데 1개를 읽음");
         assertThat(answer.read("$.sentences[*].text", List.class)).isEqualTo(List.of("삼십만원입니다."));
