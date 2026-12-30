@@ -24,6 +24,8 @@ public enum NotificationType {
     GIVEAWAY("추첨", "님의 추첨에 당첨되었습니다."),
     /** The ladder the member joined was drawn (V79; target: the post, summary: its title, actor: its author). */
     LADDER("추첨", "님의 추첨 결과가 나왔습니다."),
+    /** The giveaway the member applied for was called off (V192; target: the post, summary: its title, or that it is secret now). */
+    GIVEAWAY_CANCELED("추첨", "신청한 추첨", "이 취소되었습니다."),
     /** The member's answer was chosen on a Q&A question (V93; target: the comment, actor: the question's author). */
     ANSWER_CHOSEN("채택", "님이 내 답변을 채택했습니다."),
     /**
