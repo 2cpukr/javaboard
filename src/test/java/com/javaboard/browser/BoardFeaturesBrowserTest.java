@@ -239,6 +239,11 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         window.locator("[name=winners]").fill("5");
         window.locator("[name=ladderResults]").fill("커피\n치킨");
         assertThat(window.locator(".ladder-says")).isHidden();
+        // The conditions start filled; the members here have written nothing.
+        assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("7");
+        assertThat(window.getByLabel("포인트 얼마 이상")).hasValue("1");
+        window.getByLabel("게시글 몇 개 이상").fill("");
+        window.getByLabel("댓글 몇 개 이상").fill("");
         window.getByLabel("가입한 지 며칠 이상").fill("1");
     }
 
@@ -288,8 +293,16 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.locator(".post-part-add:has-text('추첨')").click();
             chooseTab("선착순");
             assertThat(window.locator("[name=method]:checked")).hasValue("FIRST_COME");
-            assertThat(window.locator("[name=winners]")).hasValue("1");
             assertThat(window.locator("[name=ladderResults]")).isHidden();
+            // First come and random start with their own numbers, until one is changed.
+            assertThat(window.locator("[name=winners]")).hasValue("2");
+            assertThat(window.locator("[name=costPoints]")).hasValue("10");
+            chooseTab("랜덤");
+            assertThat(window.locator("[name=winners]")).hasValue("1");
+            assertThat(window.locator("[name=costPoints]")).hasValue("0");
+            chooseTab("선착순");
+            assertThat(window.locator("[name=winners]")).hasValue("2");
+            assertThat(window.locator("[name=costPoints]")).hasValue("10");
             // What every method has stays from tab to tab, and each kind keeps its own number.
             assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("1");
             window.locator("[name=winners]").fill("3");

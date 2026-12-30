@@ -67,7 +67,7 @@ public class GiveawayController {
     /** The form of a giveaway, or a ladder, that goes with a new post, for the window over the post form (site-ui/post-part.js). */
     @GetMapping("/boards/{code}/write/giveaway")
     public String newForm(@PathVariable String code, Authentication authentication, Model model) {
-        return form(model, access.openWritable(code, authentication), null, new GiveawayForm());
+        return form(model, access.openWritable(code, authentication), null, GiveawayForm.fresh(settings.maxCost()));
     }
 
     /** Checks it; nothing is stored, the post form keeps it until the post is sent. */
@@ -204,6 +204,7 @@ public class GiveawayController {
             model.addAttribute("form", form);
         }
         model.addAttribute("firstLanes", GiveawayForm.FIRST_LANES);
+        model.addAttribute("randomWinners", GiveawayForm.RANDOM_WINNERS);
         model.addAttribute("maxWinners", GiveawayForm.MAX_WINNERS);
         model.addAttribute("pointsOn", points.enabled());
         model.addAttribute("feePercent", settings.feePercent());
