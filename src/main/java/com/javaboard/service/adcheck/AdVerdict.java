@@ -1,0 +1,31 @@
+package com.javaboard.service.adcheck;
+
+import com.javaboard.dto.common.HiddenCharacters;
+import tools.jackson.databind.JsonNode;
+
+import java.util.Optional;
+
+/**
+ * What an AI thinks of a post.
+ *
+ * @param reason why it takes the post for an advertisement, plain text cut to its room; {@code null} when it does not
+ */
+record AdVerdict(boolean ad, String reason) {
+
+    /** The longest answer paid for. */
+    static final int MAX_ANSWER_TOKENS = 400;
+    private static final int MAX_REASON = 200;
+    private static final String NO_REASON = "까닭을 적지 않았습니다.";
+
+    /** Empty when it did not answer as told. */
+    static Optional<AdVerdict> of(JsonNode answer) {
+        if (!answer.path("ad").isBoolean()) {
+            return Optional.empty();
+        }
+        if (!answer.path("ad").booleanValue()) {
+            return Optional.of(new AdVerdict(false, null));
+        }
+        var reason = HiddenCharacters.shown(answer.path("reason").asString("").replaceAll("\\s+", " "), MAX_REASON);
+        return Optional.of(new AdVerdict(true, reason.isEmpty() ? NO_REASON : reason));
+    }
+}

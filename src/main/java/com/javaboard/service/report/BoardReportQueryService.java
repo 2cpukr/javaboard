@@ -84,6 +84,11 @@ public class BoardReportQueryService {
         return boards.all().stream().filter(BoardEntry::reports).toList();
     }
 
+    /** The boards whose new posts an AI looks at for advertisements, in display order. */
+    public List<BoardEntry> adCheckedBoards() {
+        return boards.all().stream().filter(BoardEntry::findsAds).toList();
+    }
+
     /**
      * One page (1-based) of what was reported, of one board or all ({@code boardId} null), of one status or all
      * ({@code status} null).
@@ -157,7 +162,8 @@ public class BoardReportQueryService {
                 Arrays.asList(report.getReason(), report.getDetail()), said -> new ReportedTargetView.Reason(
                         reason(report), report.getDetail(),
                         new ArrayList<>())).reporters().add(new ReportedTargetView.Reporter(report.getId(),
-                                MemberDisplayNames.nameOf(people, report.getReporterId()), report.isFalseReport())));
+                                report.isByAi() ? "AI" : MemberDisplayNames.nameOf(people, report.getReporterId()),
+                                report.isFalseReport(), report.isByAi())));
         return List.copyOf(reasons.values());
     }
 

@@ -129,6 +129,7 @@ class BoardAdminTest extends WebIntegrationTest {
         sent.put("commentPhotos", false);
         sent.put("commentVideos", true);
         sent.put("useCollection", true);
+        sent.put("findAds", false);
         var made = call("POST", BOARDS, withChoices(group, sent));
         assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
         assertThat(choices(made.body(), sent.keySet())).isEqualTo(sent);

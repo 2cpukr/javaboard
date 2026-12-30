@@ -25,7 +25,7 @@
         <div class="board-list-count flex min-h-10 min-w-0 items-center gap-x-1 lg:min-h-0 lg:flex-1 lg:px-2">
             <p th:unless="${searched}" class="flex min-w-0 gap-x-3"><span class="board-total shrink-0 whitespace-nowrap text-slate-400"><span class="text-mark"><span class="sr-only">전체 글</span> <th:block th:text="${list.totalLabel()}">0</th:block></span></span>
                 <span th:if="${described}" class="board-description hidden truncate lg:block" th:title="${board.description}" th:text="${board.description}">설명</span></p>
-            <th:block th:if="${searched}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or openState != null or waitingCount != null or (permissions.manage and board.reports)})}"></p></th:block>
+            <th:block th:if="${searched}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or openState != null or waitingCount != null or (permissions.manage and board.reportList())})}"></p></th:block>
             <button th:if="${described and !searched}" type="button" data-fold-toggle aria-controls="board-about" aria-expanded="false" hidden
                     class="board-about-button list-tool -ml-2 -mr-1.5 lg:hidden" title="게시판 설명"><svg th:replace="~{fragments/form :: question}"></svg><span class="sr-only">게시판 설명</span></button>
         </div>
@@ -51,9 +51,9 @@
                     th:replace="~{fragments/message :: pen}"></svg><span class="sr-only lg:not-sr-only">글쓰기</span></a>
         </div>
         <p th:if="${described and !searched}" id="board-about" class="hidden basis-full break-keep pb-2 text-sm text-slate-500 lg:hidden" th:text="${board.description}">설명</p>
-        <div th:if="${waitingCount != null or (permissions.manage and board.reports)}" class="list-links flex basis-full items-center gap-3 lg:contents">
+        <div th:if="${waitingCount != null or (permissions.manage and board.reportList())}" class="list-links flex basis-full items-center gap-3 lg:contents">
             <!--/* Board managers (MANAGE) handle this board's reports; the count is what nobody has handled yet. */-->
-            <a th:if="${permissions.manage and board.reports}" th:href="@{${base + '/reports'}}"
+            <a th:if="${permissions.manage and board.reportList()}" th:href="@{${base + '/reports'}}"
                class="board-reports-link list-link">신고 관리 <strong class="tabular-nums" th:text="${@boardReportQueryService.openCount(board.id)}">0</strong></a>
             <!--/* 1:1 문의 boards: managers see how many questions wait for an answer (InquiryBoardSkin, waitingCount). */-->
             <a th:if="${waitingCount != null}" th:href="@{${base + '/waiting'}}"

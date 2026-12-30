@@ -27,6 +27,9 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
 
     boolean existsByTargetTypeAndTargetIdAndReporterId(ReportTarget targetType, Long targetId, Long reporterId);
 
+    /** Whether the site's AI reported this target. */
+    boolean existsByTargetTypeAndTargetIdAndByAiTrue(ReportTarget targetType, Long targetId);
+
     /**
      * What was reported, as its newest report: of one board, or of all boards when {@code boardId} is null, of one
      * status or all ({@code status} null), in the page's order.
@@ -140,8 +143,8 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     /** Whether this member reported something of {@code authorId} since {@code since}. */
     boolean existsByReporterIdAndTargetAuthorIdAndCreatedAtGreaterThanEqual(Long reporterId, Long authorId, Instant since);
 
-    /** Whether another member reported something of {@code authorId} since {@code since}, false reports left out. */
+    /** Whether another member reported something of {@code authorId} since {@code since}, false reports and the AI's left out. */
     @Query("select count(r) > 0 from BoardReport r where r.targetAuthorId = :authorId and r.createdAt >= :since "
-            + "and r.falseAt is null and (r.reporterId is null or r.reporterId <> :authorId)")
+            + "and r.falseAt is null and r.byAi = false and (r.reporterId is null or r.reporterId <> :authorId)")
     boolean reportedSince(@Param("authorId") Long authorId, @Param("since") Instant since);
 }

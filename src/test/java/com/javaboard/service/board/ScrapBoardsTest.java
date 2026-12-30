@@ -19,7 +19,7 @@ class ScrapBoardsTest {
     private final ScrapBoards scrapBoards = new ScrapBoards(directory);
 
     private static BoardEntry board(long id, boolean scraps) {
-        return new BoardEntry(id, "b" + id, "게시판", ListScope.ALL, true, 1L, "그룹", true, false, false, "basic", false, false, scraps);
+        return new BoardEntry(id, "b" + id, "게시판", ListScope.ALL, true, 1L, "그룹", true, false, false, "basic", false, false, scraps, false);
     }
 
     private static List<BoardMenu> menu(long... boards) {

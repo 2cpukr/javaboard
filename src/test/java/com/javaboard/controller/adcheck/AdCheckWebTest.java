@@ -1,0 +1,209 @@
+package com.javaboard.controller.adcheck;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.adcheck.AdCheckSettings;
+import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.report.ReportRules;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.http.HttpClient;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static com.javaboard.support.TextOrder.inOrder;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * AI로 광고 글 찾기: only on a board that asks for it, a suspicious post is reported once and stays where it is, people
+ * decide; what the AI is sent says nothing of who wrote it. Usernames start with "adchk-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class AdCheckWebTest extends BoardWebTest {
+
+    private static final String AD = "{\"ad\":true,\"reason\":\"업체 <링크>로 이끎\"}";
+    private static final String NO_AD = "{\"ad\":false,\"reason\":\"\"}";
+
+    @MockitoBean
+    private AiChat ai;
+
+    private Board on;
+    private Board off;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("adchk-writer", "광고올림", "adchk-reader", "광고봄", "adchk-manager", "광고지기"));
+        menuAdmin("adchk-admin", PASSWORD);
+        var group = openGroup("adchk_group", "광고 그룹");
+        on = board(group, "adchk_on", "광고 켠 곳", true);
+        off = board(group, "adchk_off", "광고 끈 곳", true);
+        grantDefaults("BOARD", on.getId());
+        grantDefaults("BOARD", off.getId());
+        allow("BOARD", on.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("adchk-manager"));
+        jdbcTemplate.update("UPDATE boards SET find_ads = TRUE, secret_mode = 'OPTIONAL' WHERE id = ?", on.getId());
+    }
+
+    @BeforeEach
+    void answersAd() {
+        siteSettings().put(AdCheckSettings.LIMIT_KEY, 500);
+        jdbcTemplate.update("DELETE FROM ad_check_days");
+        when(ai.configured()).thenReturn(true);
+        answer(AD);
+        clearInvocations(ai);
+    }
+
+    private void answer(String json) {
+        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(json));
+    }
+
+    private long post(HttpClient client, Board board, String title, String content) throws Exception {
+        long id = write(client, board, title, content);
+        looked();
+        return id;
+    }
+
+    /** Waits for the posts queued so far: they are looked at in the background. */
+    private void looked() throws InterruptedException {
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs WHERE kind = 'AD_CHECK'", Integer.class) > 0) {
+            assertThat(Instant.now()).as("a post still waits").isBefore(giveUp);
+            Thread.sleep(20);
+        }
+    }
+
+    private List<Map<String, Object>> reports(long article) {
+        return jdbcTemplate.queryForList("SELECT id, reporter_id, reason, detail, status, by_ai FROM board_reports "
+                + "WHERE target_type = 'ARTICLE' AND target_id = ?", article);
+    }
+
+    private void askedTimes(int times) {
+        verify(ai, times(times)).ask(any(), anyString(), anyInt());
+    }
+
+    @Test
+    void aSuspiciousPostIsReportedAndStaysWhereItIs() throws Exception {
+        long article = post(member("adchk-writer"), on, "좋은 업체 소개", "여기로 오세요");
+        assertThat(reports(article)).singleElement().satisfies(report -> assertThat(report).containsEntry("REPORTER_ID", null)
+                .containsEntry("REASON", "광고 의심").containsEntry("DETAIL", "업체 <링크>로 이끎").containsEntry("BY_AI", true));
+        assertThat(page(browser(), "/boards/adchk_on/" + article)).contains("여기로 오세요").doesNotContain("광고 의심");
+
+        // The board takes no reports of members, yet its managers get to the list and are told; others are not shown it.
+        var manager = member("adchk-manager");
+        assertThat(page(manager, "/boards/adchk_on")).contains("/boards/adchk_on/reports");
+        assertThat(page(manager, "/boards/adchk_on/reports")).satisfies(inOrder("좋은 업체 소개", "업체 &lt;링크&gt;로 이끎"));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'REPORT' AND user_id = ?",
+                Integer.class, Long.valueOf(userId("adchk-manager")))).isPositive();
+        assertThat(page(member("adchk-reader"), "/boards/adchk_on")).doesNotContain("/boards/adchk_on/reports");
+    }
+
+    @Test
+    void administratorsSeeWhoSaidItAndCannotCallItAFalseReport() throws Exception {
+        long article = post(member("adchk-writer"), on, "관리자가 볼 광고", "본문");
+        var admin = browser();
+        login(admin, "adchk-admin", PASSWORD);
+        var list = page(admin, "/admin/reports?board=" + on.getId());
+        assertThat(list).contains("관리자가 볼 광고", "id=\"ad-checked\"", "광고 켠 곳", "업체 &lt;링크&gt;로 이끎").doesNotContain("report-false-toggle");
+        var report = "/api/admin/reports/" + reports(article).getFirst().get("ID");
+        assertThat(sendJson("PUT", report + "/false", "adchk-admin", PASSWORD, "{\"falseReport\":true}").statusCode()).isEqualTo(409);
+        assertThat(sendJson("PUT", report + "/status", "adchk-admin", PASSWORD, "{\"status\":\"DONE\"}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void onlyTheBoardsThatAskForItAndOnlyWithAKey() throws Exception {
+        assertThat(jdbcTemplate.queryForObject("SELECT find_ads FROM boards WHERE id = ?", Boolean.class, off.getId())).isFalse();
+        var writer = member("adchk-writer");
+        assertThat(reports(post(writer, off, "끈 곳의 글", "본문"))).isEmpty();
+        when(ai.configured()).thenReturn(false);
+        assertThat(reports(post(writer, on, "키 없을 때 글", "본문"))).isEmpty();
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+    }
+
+    @Test
+    void anOrdinaryPostAndAnAnswerInAnotherFormAreLeftAlone() throws Exception {
+        var writer = member("adchk-writer");
+        for (var answer : new String[]{NO_AD, "{}", "{\"ad\":\"true\"}"}) {
+            answer(answer);
+            assertThat(reports(post(writer, on, "사용기", "써 보니 좋네요"))).as(answer).isEmpty();
+        }
+        askedTimes(3);
+    }
+
+    @Test
+    void anEditedPostIsLookedAtAgainUntilItIsReportedOnce() throws Exception {
+        answer(NO_AD);
+        var writer = member("adchk-writer");
+        long article = post(writer, on, "고칠 글", "처음엔 멀쩡함");
+        answer(AD);
+        edit(writer, article, "이제 광고");
+        assertThat(reports(article)).hasSize(1);
+        jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_id = ? AND target_type = 'ARTICLE'", article);
+        edit(writer, article, "또 고침");
+        assertThat(reports(article)).as("people have decided").hasSize(1);
+        askedTimes(2);
+    }
+
+    private void edit(HttpClient client, long article, String content) throws Exception {
+        var path = "/boards/adchk_on/" + article + "/edit";
+        assertThat(submitForm(client, path, path, fields("고칠 글", content, false)).statusCode()).isEqualTo(302);
+        looked();
+    }
+
+    @Test
+    void secretPostsAndThoseOfWhoRunsTheBoardAreNotSent() throws Exception {
+        post(member("adchk-manager"), on, "지기의 글", "본문");
+        var form = fields("비밀", "비밀 본문", false);
+        form.put("secret", "true");
+        var path = "/boards/adchk_on/write";
+        submitForm(member("adchk-writer"), path, path, form);
+        looked();
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+    }
+
+    @Test
+    void whoWroteItAndContactsAreNotSent() throws Exception {
+        post(member("adchk-writer"), on, "문의 010-1234-5678", "메일 sell.me@adchk.example.com 으로");
+        var sent = ArgumentCaptor.forClass(String.class);
+        verify(ai).ask(any(), sent.capture(), anyInt());
+        assertThat(sent.getValue()).contains("광고 켠 곳", "문의 (전화번호)", "메일 (이메일) 으로")
+                .doesNotContain("adchk-writer", "광고올림", "1234", "sell.me");
+    }
+
+    @Test
+    void theDaysLimitHolds() throws Exception {
+        siteSettings().put(AdCheckSettings.LIMIT_KEY, 1);
+        var writer = member("adchk-writer");
+        assertThat(reports(post(writer, on, "한도 안", "본문"))).hasSize(1);
+        assertThat(reports(post(writer, on, "한도 밖", "본문"))).isEmpty();
+        askedTimes(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT asked FROM ad_check_days", Integer.class)).isOne();
+    }
+
+    @Test
+    void theAisWordDoesNotCountAgainstTheAuthor() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET use_report = TRUE WHERE id = ?", off.getId());
+        siteSettings().put(ReportRules.REPORTED_DAYS_KEY, 7);
+        members(Map.of("adchk-honest", "억울함"));
+        var honest = member("adchk-honest");
+        assertThat(reports(post(honest, on, "잘못 본 글", "본문"))).hasSize(1);
+        long other = post(member("adchk-reader"), off, "신고할 글", "본문");
+        assertThat(page(honest, "/boards/adchk_off/" + other + "/report")).contains("name=\"reason\"");
+        assertThat(page(honest, "/my/reports")).doesNotContain("잘못 본 글");
+    }
+}

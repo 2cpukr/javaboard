@@ -127,6 +127,9 @@ public class ReportHandlingService {
     @Transactional
     public void markFalseByAdministrator(Long reportId, boolean falseReport) {
         var report = find(reportId);
+        if (report.isByAi()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "AI가 올린 신고에는 허위신고를 표시하지 않습니다.");
+        }
         report.markFalse(falseReport ? currentAdmin.require().getUser().getId() : null, Instant.now());
         auditRecorder.recordAdminAction(AuditAction.REPORT_FALSE_MARK, String.valueOf(reportId),
                 "target=" + report.getTargetType() + ":" + report.getTargetId() + ", false=" + falseReport);

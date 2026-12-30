@@ -120,6 +120,8 @@ public record BoardRequest(
         Boolean listUnderPost,
         /** The list offers "사진 글만". */
         Boolean photoFilter,
+        @Schema(description = "새 글과 고친 글을 AI가 보고 광고로 의심되면 신고 관리에 올림(글이 바깥 AI로 감). 없으면 false.", example = "false")
+        Boolean findAds,
         @Schema(description = "회원이 댓글에 사진 1장을 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentPhotos,
         @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
@@ -188,6 +190,7 @@ public record BoardRequest(
         useGiveaway = Boolean.TRUE.equals(useGiveaway);
         listUnderPost = Boolean.TRUE.equals(listUnderPost);
         photoFilter = Boolean.TRUE.equals(photoFilter);
+        findAds = Boolean.TRUE.equals(findAds);
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
         secretCommentsShared = Boolean.TRUE.equals(secretCommentsShared);
