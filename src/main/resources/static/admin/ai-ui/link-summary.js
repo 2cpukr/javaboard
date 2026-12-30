@@ -5,9 +5,7 @@
     const request = window.adminApi.client("../api/admin/link-summary");
 
     const settings = document.querySelector("#settings-form");
-    window.adminApi.saveForm(settings, {
-        errors: settings.querySelector("[role=alert]"),
-        labels: { enabled: "링크 요약", detail: "한국어로 자세히 보기", dailyLimit: "하루 한도", excluded: "요약하지 않을 사이트", retryTimes: "다시 읽는 때" },
+    window.adminSettingForms.add(settings, {
         send: () => request("settings", {
             method: "PUT",
             json: {

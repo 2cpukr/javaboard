@@ -4,114 +4,130 @@
 <head>
     <title th:text="'메일 설정 | ' + ${@generalSiteSettings.title()}">메일 설정 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/mail-ui/mail.js}"></script>
     </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
-               secondary='rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'">
-    <div class="admin-page space-y-6">
+      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500'">
+    <div class="admin-page">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="admin-title">메일 설정</h1>
             <span th:if="${mail.configured()}" id="mail-state" class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">발송 가능</span>
             <span th:unless="${mail.configured()}" id="mail-state" class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">발송 안 됨</span>
         </header>
 
-        <form id="server-form" class="admin-card admin-form" aria-labelledby="server-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="server-title" class="text-base font-semibold text-slate-900">메일 서버(SMTP)</h2>
-                <p class="mt-0.5 text-xs text-slate-500">서버 주소·보내는 주소·사이트 주소가 있어야 메일을 보냅니다. 비밀번호는 서버 환경설정 <code>JAVABOARD_MAIL_PASSWORD</code>에만 둡니다.</p>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <label class="block text-sm"><span class="font-medium text-slate-700">서버 주소</span>
-                    <input name="host" maxlength="253" autocomplete="off" spellcheck="false" th:value="${mail.host()}" placeholder="smtp.example.com" th:class="${input}"></label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">포트</span>
-                    <input name="port" type="number" min="0" max="65535" th:value="${mail.port() == 0 ? '' : mail.port()}" placeholder="587" th:class="${input}"></label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">아이디</span>
-                    <input name="username" maxlength="200" autocomplete="off" spellcheck="false" th:value="${mail.username()}" th:class="${input}"></label>
-                <div class="block text-sm"><span class="font-medium text-slate-700">비밀번호</span>
-                    <p id="password-state" class="mt-1 py-2 text-slate-600" th:text="${mail.hasPassword()} ? '서버 환경설정에 있음' : '서버 환경설정에 없음'">서버 환경설정에 있음</p></div>
-                <fieldset class="block text-sm"><legend class="font-medium text-slate-700">연결 보안</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="choice : ${mail.securities()}"><label th:replace="~{fragments/form :: adminRadio('security', ${choice.name()}, ${choice.label()}, ${choice.name() == (#strings.isEmpty(mail.security()) ? 'STARTTLS' : mail.security())})}"></label></th:block>
-                    </div></fieldset>
-                <label class="block text-sm"><span class="font-medium text-slate-700">보내는 주소</span>
-                    <input name="from" maxlength="320" autocomplete="off" th:value="${mail.from()}" placeholder="Javaboard &lt;no-reply@example.com&gt;" th:class="${input}"></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트 주소(메일 안 링크, 앱·MCP 안내)</span>
-                    <input name="siteUrl" maxlength="300" autocomplete="off" spellcheck="false" th:value="${mail.siteUrl()}" placeholder="https://example.com" th:class="${input}"></label>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('server-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+        <div class="admin-card opt-page mt-6">
+            <nav hidden aria-label="설정 묶음" class="opt-tabs">
+                <button th:replace="~{admin/tabs :: word('server', '메일 서버')}"></button>
+                <button th:replace="~{admin/tabs :: word('verification', '가입 이메일 인증')}"></button>
+                <th:block th:each="template : ${mail.templates()}"><button th:replace="~{admin/tabs :: word(${template.id()}, ${#strings.replace(template.label(), ' 메일', '')})}"></button></th:block>
+            </nav>
 
-        <form id="test-form" class="admin-card admin-form" aria-labelledby="test-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="test-title" class="text-base font-semibold text-slate-900">테스트 메일</h2>
-            </div>
-            <div class="admin-filter px-5 py-5">
-                <label class="block min-w-[16rem] flex-1 text-sm"><span class="font-medium text-slate-700">받을 주소<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="to" type="email" maxlength="320" autocomplete="email" required th:class="${input}"></label>
-                <button type="submit" th:class="${button}" th:disabled="${!mail.configured()}">보내기</button>
-            </div>
-            <div class="space-y-2 px-5 pb-4"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                <div th:replace="~{admin/dialogs :: errors('test-errors')}"></div></div>
-        </form>
+            <section data-section="server" aria-label="메일 서버" class="opt-cards">
+                <form id="server-form" autocomplete="off">
+                    <div class="setting-card">
+                        <h2 class="opt-title">서버</h2>
+                        <div class="opt-card">
+                            <div th:replace="~{admin/setting-rows :: text('mail-host', 'host', '주소', ${mail.host()}, 'smtp.example.com', 253, '서버 주소, 보내는 주소, 사이트 주소가 있어야 메일을 보냅니다.')}"></div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="mail-port">포트</label></div>
+                                <div class="opt-number"><input id="mail-port" name="port" type="number" min="0" max="65535" th:value="${mail.port() == 0 ? '' : mail.port()}" placeholder="587"></div>
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><span id="mail-security-name">연결 보안</span></div>
+                                <div class="opt-choice" role="radiogroup" aria-labelledby="mail-security-name">
+                                    <label th:each="choice : ${mail.securities()}"><input type="radio" name="security" th:value="${choice.name()}"
+                                        th:checked="${choice.name() == (#strings.isEmpty(mail.security()) ? 'STARTTLS' : mail.security())}"> <span th:text="${choice.label()}">STARTTLS</span></label>
+                                </div>
+                            </div>
+                            <div th:replace="~{admin/setting-rows :: text('mail-username', 'username', '아이디', ${mail.username()}, null, 200, null)}"></div>
+                            <div class="opt-row">
+                                <div class="opt-name"><span>비밀번호</span> <button th:replace="~{admin/setting-rows :: ask('비밀번호')}"></button></div>
+                                <p id="password-state" class="opt-value" th:text="${mail.hasPassword()} ? '서버 환경설정에 있음' : '서버 환경설정에 없음'">서버 환경설정에 있음</p>
+                                <p class="opt-more">비밀번호는 서버 환경설정 <code>JAVABOARD_MAIL_PASSWORD</code>에만 둡니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="setting-card">
+                        <h2 class="opt-title">메일에 들어가는 주소</h2>
+                        <div class="opt-card">
+                            <div th:replace="~{admin/setting-rows :: text('mail-from', 'from', '보내는 주소', ${mail.from()}, 'Javaboard &lt;no-reply@example.com&gt;', 320, null)}"></div>
+                            <div th:replace="~{admin/setting-rows :: text('mail-site-url', 'siteUrl', '사이트 주소', ${mail.siteUrl()}, 'https://example.com', 300, '메일 안의 링크와 앱, MCP 안내에 쓰는 주소입니다.')}"></div>
+                        </div>
+                    </div>
+                </form>
 
-        <form id="verification-form" data-template="verification" class="admin-card admin-form" aria-labelledby="verification-title">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="verification-title" class="text-base font-semibold text-slate-900">가입 이메일 인증</h2>
-                <span class="text-xs text-slate-500">오늘 보낸 인증·찾기 메일 <span id="sent-today" th:text="${mail.sentToday()}">0</span>통</span>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="enabled" th:checked="${mail.verificationEnabled()}" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">가입 이메일 인증 사용</span>
-                        <span class="block text-xs text-slate-500">새 회원·SNS 가입 회원은 레벨 1로 시작하고 인증하면 레벨 2가 됩니다(SNS가 확인한 이메일로 SNS 가입한 회원은 처음부터 인증됨). 레벨 2 회원이 이메일을 바꾸면 다시 인증할 때까지 레벨 1입니다.</span>
-                        <span class="verification-recovery block text-xs font-medium text-amber-700">아이디·비밀번호 찾기는 인증한 이메일로만 보냅니다. 끄면 새 회원은 인증할 수 없어, SNS가 확인한 이메일이나 전에 인증한 이메일만 찾기에 쓸 수 있습니다.</span></span>
-                </label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">링크 유효 시간(시간)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="hours" type="number" min="1" max="168" required th:value="${mail.hours()}" th:class="${input}"></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="subject" maxlength="150" required th:value="${mail.subject()}" th:class="${input}"></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 본문(텍스트)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <textarea name="body" rows="10" maxlength="5000" required th:text="${mail.body()}" th:class="${input} + ' resize-y leading-6'"></textarea>
-                    <span id="placeholders" class="mt-1 block text-xs text-slate-500">치환어: <code th:each="placeholder, it : ${placeholders}" th:text="${placeholder} + ${it.last ? '' : ' '}">{인증링크}</code></span></label>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
+                <form id="test-form" novalidate>
+                    <div class="setting-card">
+                        <h2 class="opt-title">시험</h2>
+                        <div class="opt-card">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="mail-test-to">받을 주소</label> <button th:replace="~{admin/setting-rows :: ask('받을 주소')}"></button></div>
+                                <div class="opt-with-button"><input id="mail-test-to" name="to" type="email" maxlength="320" autocomplete="email" placeholder="name@example.com" class="admin-input">
+                                    <button type="submit" data-manage th:disabled="${!mail.configured()}" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">보내기</button></div>
+                                <p class="opt-more">저장한 메일 서버로 테스트 메일을 한 통 보냅니다.</p>
+                                <div th:replace="~{admin/dialogs :: errors('test-errors')}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <form id="verification-form" data-section="verification" data-template="verification" data-label="가입 이메일 인증 메일" aria-label="가입 이메일 인증" class="opt-cards" autocomplete="off">
+                <div class="setting-card">
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="setting-enabled">가입 이메일 인증</label> <button th:replace="~{admin/setting-rows :: ask('가입 이메일 인증')}"></button></div>
+                            <input id="setting-enabled" type="checkbox" role="switch" class="admin-switch" name="enabled" th:checked="${mail.verificationEnabled()}">
+                            <p class="opt-more">새 회원·SNS 가입 회원은 레벨 1로 시작하고 인증하면 레벨 2가 됩니다(SNS가 확인한 이메일로 SNS 가입한 회원은 처음부터 인증됨). 레벨 2 회원이 이메일을 바꾸면 다시 인증할 때까지 레벨 1입니다.
+                                <span class="verification-recovery">아이디·비밀번호 찾기는 인증한 이메일로만 보냅니다. 끄면 새 회원은 인증할 수 없어, SNS가 확인한 이메일이나 전에 인증한 이메일만 찾기에 쓸 수 있습니다.</span></p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: number('hours', '링크를 쓸 수 있는 시간', '시간', 1, 168, ${mail.hours()}, null)}"></div>
+                        <div class="opt-row">
+                            <div class="opt-name"><span>오늘 보낸 인증·찾기 메일</span></div>
+                            <p class="opt-value"><span id="sent-today" th:text="${mail.sentToday()}">0</span>통</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">메일</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: text('verification-subject', 'subject', '제목', ${mail.subject()}, null, 150, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: lines('verification-body', 'body', '본문', ${mail.body()}, 10, 5000, null, ~{:: #verification-foot})}"></div>
+                    </div>
+                </div>
                 <div th:replace="~{admin/dialogs :: errors('verification-errors')}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <div class="ml-auto flex gap-2"><button type="button" data-preview th:class="${secondary}">미리보기</button>
-                        <button type="submit" th:class="${button}">저장</button></div></div>
-            </div>
-        </form>
-        <!--/* The members' other mails (MailTemplates): subject and text, each saved by mail.js through PUT templates/{id}. */-->
-        <form th:each="template : ${mail.templates()}" th:id="${'template-' + template.id()}" th:data-template="${template.id()}"
-              th:aria-labelledby="${'template-title-' + template.id()}"
-              class="template-form admin-card admin-form">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 th:id="${'template-title-' + template.id()}" class="text-base font-semibold text-slate-900" th:text="${template.label()}">본인 확인 코드 메일</h2>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="subject" maxlength="150" required th:value="${template.subject()}" th:class="${input}"></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 본문(텍스트)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <textarea name="body" rows="7" maxlength="5000" required th:text="${template.body()}" th:class="${input} + ' resize-y leading-6'"></textarea>
-                    <span class="mt-1 block text-xs text-slate-500">치환어: <code th:each="placeholder, it : ${template.placeholders()}" th:text="${placeholder} + ${it.last ? '' : ' '}">{확인코드}</code>
-                        (<code th:text="${template.required()}">{확인코드}</code>는 꼭 넣어야 합니다)</span></label>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
+            </form>
+
+            <!--/* The members' other mails (MailTemplates): subject and text, each saved by mail.js through PUT templates/{id}. */-->
+            <form th:each="template : ${mail.templates()}" th:id="${'template-' + template.id()}" class="template-form opt-cards" autocomplete="off"
+                  th:attr="data-section=${template.id()},data-template=${template.id()},data-label=${template.label()}" th:aria-label="${template.label()}">
+                <div class="setting-card">
+                    <h2 class="opt-title">메일</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: text(${template.id() + '-subject'}, 'subject', '제목', ${template.subject()}, null, 150, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: lines(${template.id() + '-body'}, 'body', '본문', ${template.body()}, 8, 5000, null, ~{:: #template-foot})}"></div>
+                    </div>
+                </div>
                 <div th:replace="~{admin/dialogs :: errors(${'template-errors-' + template.id()})}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <div class="ml-auto flex gap-2"><button type="button" data-preview th:class="${secondary}">미리보기</button>
-                        <button type="submit" th:class="${button}">저장</button></div></div>
-            </div>
-        </form>
-        <noscript><p class="text-sm text-red-700">메일 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
+            </form>
+
+            <div th:replace="~{admin/setting-rows :: bar('server-form')}"></div>
+        </div>
+        <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
+
+    <th:block th:if="${false}">
+        <div id="verification-foot" class="opt-foot"><span>넣을 수 있는 말: <code th:each="placeholder, it : ${placeholders}" th:text="${placeholder} + ${it.last ? '' : ' '}">{인증링크}</code></span>
+            <button type="button" data-preview class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">미리보기</button></div>
+        <div id="template-foot" class="opt-foot"><span>넣을 수 있는 말: <code th:each="placeholder, it : ${template.placeholders()}" th:text="${placeholder} + ${it.last ? '' : ' '}">{확인코드}</code>
+            (<code th:text="${template.required()}">{확인코드}</code>는 꼭 넣어야 합니다)</span>
+            <button type="button" data-preview class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">미리보기</button></div>
+    </th:block>
 
     <!--/* One of the mails above as it stands in its boxes, sample values filled in by the server (mail.js); the address
            goes without a * since looking needs none. */-->

@@ -338,7 +338,7 @@ class TurnstileTest extends BoardWebTest {
                     TurnstileSettings.PLACES_KEY)).isEqualTo("WRITE,SITE");
             assertThat(setting(TurnstileSettings.FAIL_OPEN_PLACES_KEY)).as("left out, kept")
                     .isEqualTo(TurnstileSettings.DEFAULT_FAIL_OPEN_PLACES);
-            assertThat(page(adminClient(), "/admin/bot-block")).contains("id=\"turnstile-fail-open-minutes\"", "turnstile-fail-open");
+            assertThat(page(adminClient(), "/admin/bot-block")).contains("name=\"failOpenMinutes\"", "turnstile-fail-open");
 
             assertThat(JsonPath.<Boolean>read(saved.body(), "$.siteWhenBusy")).as("on by default, left out here").isTrue();
             var calm = sendJson("PUT", "/api/admin/bot-block/turnstile", ADMIN, PASSWORD,

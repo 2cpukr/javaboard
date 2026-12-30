@@ -83,24 +83,30 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     void cloudflareTurnstileKeysAreSavedAndTheSecretIsNeverShown() {
         siteSettings().keep("turnstile.site_key", "turnstile.secret_key", "turnstile.pass_hours", "turnstile.site_when_busy");
         page.navigate("/admin/bot-block");
+        page.locator(".opt-tabs [data-tab=turnstile]").click();
         var form = page.locator("#turnstile-form");
-        form.locator("#turnstile-enabled").check();
-        form.locator("button[type=submit]").click();
-        assertThat(page.locator("#turnstile-errors")).containsText("사용하려면 사이트 키와 비밀 키를 입력하세요.");
-        form.locator("#turnstile-enabled").uncheck();
+        var bar = page.locator("#settings-bar");
+        assertThat(bar).isHidden();
+        form.locator("[name=enabled]").check();
+        assertThat(bar.locator("[data-unsaved]")).hasText("바꾼 설정 1개, 아직 저장 안 됨");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("사용하려면 사이트 키와 비밀 키를 입력하세요.");
+        form.locator("[name=enabled]").uncheck();
+        assertThat(bar).isHidden();
         form.locator("#turnstile-site-key").fill("1x00000000000000000000AA");
         form.locator("#turnstile-secret-key").fill("browser-turnstile-secret");
-        form.locator("#turnstile-pass-hours").fill("12");
+        form.locator("[name=passHours]").fill("12");
         assertThat(form.locator("#turnstile-site-when-busy")).isChecked();
         form.locator("#turnstile-site-when-busy").uncheck();
         assertThat(form.locator(".turnstile-place[value=SITE_ALL]")).not().isChecked();
         assertThat(form.locator(".turnstile-fail-open[value=SITE_ALL]")).hasCount(0);
+        assertThat(bar.locator("[data-unsaved]")).hasText("바꾼 설정 4개, 아직 저장 안 됨");
         screenshot("admin-turnstile");
-        form.locator("button[type=submit]").click();
+        page.locator("#settings-submit").click();
         expectNotice("Cloudflare Turnstile 설정을 저장했습니다.");
         assertThat(page.locator("#turnstile-secret-key")).hasValue("");
         assertThat(page.locator("#turnstile-secret-key")).hasAttribute("placeholder", "저장됨");
-        assertThat(page.locator("#turnstile-pass-hours")).hasValue("12");
+        assertThat(page.locator("[name=passHours]")).hasValue("12");
         assertThat(page.locator("#turnstile-site-when-busy")).not().isChecked();
         assertThat(page.locator(".turnstile-state")).hasText("꺼짐");
         org.assertj.core.api.Assertions.assertThat(page.content()).doesNotContain("browser-turnstile-secret");
@@ -156,29 +162,83 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
                 content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
+    /** One bar saves what was changed in several tabs; one refused shows its tab, and what was saved before it stays. */
+    @Test
+    void severalTabsAreSavedWithOneBar() {
+        siteSettings().keep("bot_block.block_empty");
+        siteSettings().keep("turnstile.pass_hours");
+        page.navigate("/admin/bot-block");
+        var bar = page.locator("#settings-bar");
+        var counted = bar.locator("[data-unsaved]");
+        var empty = page.locator("[name=blockEmpty]");
+        var hours = page.locator("[name=passHours]");
+        empty.check();
+        page.locator(".opt-tabs [data-tab=turnstile]").click();
+        hours.fill("0");
+        assertThat(counted).hasText("바꾼 설정 2개, 아직 저장 안 됨");
+
+        // A box of a tab that is not shown is brought into sight.
+        page.locator(".opt-tabs [data-tab=agents]").click();
+        page.locator("#settings-submit").click();
+        assertThat(hours).isVisible();
+        assertThat(hours).isFocused();
+
+        openFromMenu("mail");
+        var asked = page.locator("dialog[open]");
+        assertThat(asked).containsText("바꾼 설정을 저장할까요?");
+        page.keyboard().press("Escape");
+        assertThat(asked).hasCount(0);
+
+        bar.locator("[type=reset]").click();
+        assertThat(bar).isHidden();
+        assertThat(empty).not().isChecked();
+        assertThat(hours).not().hasValue("0");
+
+        hours.fill("36");
+        page.locator(".opt-tabs [data-tab=agents]").click();
+        empty.check();
+        page.locator("#settings-submit").click();
+        expectNotice("바꾼 설정을 모두 저장했습니다.");
+        assertThat(empty).isChecked();
+        assertThat(hours).hasValue("36");
+        assertThat(bar).isHidden();
+    }
+
+    /** A day of the list opens the tab the list is in. */
+    @Test
+    void aDayOfAttendanceOpensItsTab() {
+        page.navigate("/admin/attendance");
+        assertThat(page.locator("#attendance-settings")).isVisible();
+        page.locator(".opt-tabs [data-tab=members]").click();
+        page.locator("[data-section=members] a:has-text('이전 날')").click();
+        page.waitForURL("**/admin/attendance?date=*");
+        assertThat(page.locator("[data-section=members] a:has-text('이전 날')")).isVisible();
+        assertThat(page.locator("#attendance-settings")).isHidden();
+    }
+
     @Test
     void attendanceSettingsAreSavedFromTheirScreen() {
         siteSettings().keep("attendance.arrival_bonuses");
         page.navigate("/admin/attendance");
         var form = page.locator("#attendance-settings");
-        form.locator("#attendance-min-points").fill("20");
-        form.locator("#attendance-max-points").fill("10");
-        form.locator("button[type=submit]").click();
-        assertThat(page.locator("#attendance-errors")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
-        form.locator("#attendance-min-points").fill("1");
+        form.locator("[name=minPoints]").fill("20");
+        form.locator("[name=maxPoints]").fill("10");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
+        form.locator("[name=minPoints]").fill("1");
         form.locator("#attendance-arrival-bonuses").fill("30, 20, 10");
         screenshot("admin-attendance");
-        form.locator("button[type=submit]").click();
+        page.locator("#settings-submit").click();
         expectNotice("출석체크 설정을 저장했습니다.");
         assertThat(page.locator("#attendance-arrival-bonuses")).hasValue("30,20,10");
     }
 
     @Test
     void miniGameSettingsAreSavedFromTheirOwnMenu() {
-        page.navigate("/admin/minigames");
+        page.navigate("/admin/minigames#tab-snail");
         var snail = page.locator("form.game-form[data-game=snail]");
         snail.locator("input[name='minigame.snail.snails']").fill("6");
-        snail.locator("button[type=submit]").click();
+        page.locator("#settings-submit").click();
         expectNotice("달팽이 경주 설정을 저장했습니다.");
         assertThat(page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']")).hasValue("6");
 
@@ -195,10 +255,10 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.first_times']").fill("2.5");
 
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("30");
-        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
-        assertThat(page.locator("#game-snail-errors")).containsText("달팽이 수는");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("달팽이 수는");
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
-        saveAgain("form.game-form[data-game=snail] button[type=submit]");
+        saveAgain("#settings-submit");
         expectNotice("달팽이 경주 설정을 저장했습니다.");
     }
 
@@ -218,6 +278,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(rows.first()).containsText("브라우저 하나 vs 브라우저 둘");
         assertThat(rows.first().locator(".vote-question-next")).isVisible();
         assertThat(days).hasValue("9");
+        page.locator("#settings-bar [type=reset]").click();
+        assertThat(days).hasValue("7");
         screenshot("admin-vote-questions");
 
         expectStatus(400);
@@ -325,7 +387,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void theCommentBotIsGivenANameThatNoMemberHas() {
         members().member("browser-comment-bot", PASSWORD, "댓글봇회원");
-        page.navigate("/admin/minigames");
+        page.navigate("/admin/minigames#tab-comment-bot");
         var bot = page.locator("form.game-form:has(input[name='minigame.comment_bot.name'])");
         var name = bot.locator("input[name='minigame.comment_bot.name']");
         assertThat(bot.locator(".name-chip span")).hasText("댓글봇");
@@ -337,12 +399,12 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         name.press("Enter");
         assertThat(bot.locator(".name-chip span")).hasText("행운봇");
         screenshot("admin-minigame-bot");
-        bot.locator("button[type=submit]").click();
+        page.locator("#settings-submit").click();
         expectNotice("댓글 봇 설정을 저장했습니다.");
         assertThat(bot.locator(".name-chip span")).hasText("행운봇");
         bot.locator("[data-remove]").click();
         name.fill("댓글봇");
-        saveAgain("form.game-form:has(input[name='minigame.comment_bot.name']) button[type=submit]");
+        saveAgain("#settings-submit");
     }
 
     @Test

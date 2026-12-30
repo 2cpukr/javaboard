@@ -1,5 +1,7 @@
 package com.javaboard.service.minigame;
 
+import com.javaboard.dto.settings.SiteSettingResponse;
+import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.settings.SettingChanges;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -13,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The admin menu {@value #MENU} (미니 게임): one card per {@link MiniGameSettings} bean with its settings, saved
+ * The admin menu {@value #MENU} (미니 게임): one tab per {@link MiniGameSettings} bean with its settings, saved
  * together through {@link SettingChanges} (each value validated by its definition, audited as
  * {@code SITE_SETTING_UPDATE} by key). Only the game's own keys are accepted.
  */
@@ -24,15 +26,8 @@ public class MiniGameAdminService {
     static final String NOT_FOUND = "미니 게임을 찾을 수 없습니다.";
     static final String UNKNOWN_KEY = "이 게임의 설정이 아닙니다.";
 
-    /** One setting on a card: how to show it ({@code BOOLEAN}, {@code NUMBER}, {@code DECIMAL}, {@code CHOICE}, {@code NICKNAME}, else text) and its value. */
-    public record Field(String key, String type, String description, String value, List<SiteSettingDefinition.Choice> choices) {
-        public boolean checked() {
-            return "true".equals(value);
-        }
-    }
-
-    /** One game's card. */
-    public record Game(String key, String label, String description, String page, String part, List<Field> fields,
+    /** One game's tab, its settings as the settings screen shows them ({@code SettingRows}). */
+    public record Game(String key, String label, String page, String part, List<SiteSettingResponse> settings,
                        MiniGameSettings.Payback payback) {
     }
 
@@ -49,11 +44,11 @@ public class MiniGameAdminService {
 
     @Transactional(readOnly = true)
     public List<Game> games() {
-        // One query for every card.
+        // One query for every tab.
         var stored = settings.values(games.stream().flatMap(game -> game.siteSettings().stream())
                 .map(SiteSettingDefinition::key).toList());
-        return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(), game.gameDescription(),
-                game.gamePage(), game.adminPart(), game.siteSettings().stream().map(definition -> field(game, definition,
+        return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(),
+                game.gamePage(), game.adminPart(), game.siteSettings().stream().map(definition -> shown(game, definition,
                         stored.getOrDefault(definition.key(), definition.defaultValue()))).toList(),
                 game.payback())).toList();
     }
@@ -92,10 +87,13 @@ public class MiniGameAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
     }
 
-    private Field field(MiniGameSettings game, SiteSettingDefinition definition, String value) {
-        var type = game.nickname(definition.key()) ? "NICKNAME" : definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
-        return new Field(definition.key(), type, definition.description(),
-                value, definition.choices());
+    /** The first setting, the game's switch, also says what the game is. */
+    private static SiteSettingResponse shown(MiniGameSettings game, SiteSettingDefinition definition, String value) {
+        var says = definition.equals(game.siteSettings().getFirst()) && !game.gameDescription().isEmpty()
+                ? definition.title() + ". " + game.gameDescription() : definition.description();
+        return new SiteSettingResponse(definition.key(), value,
+                game.nickname(definition.key()) ? SiteSettingRow.NICKNAME : definition.valueType(),
+                says, null, null, 0, null, definition.choices());
     }
 
     private String current(SiteSettingDefinition definition) {

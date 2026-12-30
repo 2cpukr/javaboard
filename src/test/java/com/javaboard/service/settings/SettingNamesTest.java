@@ -16,12 +16,12 @@ class SettingNamesTest extends WebIntegrationTest {
     @Autowired
     private SiteSettingRegistry registry;
 
-    /** A new setting that is changed on the settings screen gets a line in core.txt. */
+    /** A new setting that is changed on the settings screen gets a line in core.txt, one of a mini game in minigames.txt. */
     @Test
     void everySettingOfTheSettingsScreenHasAShortName() {
         assertThat(registry.all()).allSatisfy(setting -> {
-            if (registry.page(setting.key()).isEmpty()) {
-                assertThat(names.of(setting.key())).as("setting-names/core.txt: " + setting.key()).isPresent();
+            if (registry.page(setting.key()).filter(page -> !page.equals("/admin/minigames")).isEmpty()) {
+                assertThat(names.of(setting.key())).as("setting-names: " + setting.key()).isPresent();
             }
         });
         assertThat(names.keys()).allSatisfy(key -> {
@@ -37,8 +37,13 @@ class SettingNamesTest extends WebIntegrationTest {
     /** Two of one name under one title could not be told apart. */
     @Test
     void noTwoSettingsUnderOneTitleHaveTheSameName() {
-        assertThat(names.keys().stream().map(key -> registry.startingGroup(key).orElse("") + "/" + names.of(key).orElseThrow().title()
+        assertThat(names.keys().stream().map(key -> place(key) + "/" + names.of(key).orElseThrow().title()
                 + "/" + names.of(key).orElseThrow().name())).doesNotHaveDuplicates();
+    }
+
+    /** The group of the settings screen, or the game with a screen's tab of its own. */
+    private String place(String key) {
+        return registry.page(key).isPresent() ? key.substring(0, key.lastIndexOf('.')) : registry.startingGroup(key).orElse("");
     }
 
     @Test

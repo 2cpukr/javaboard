@@ -1,0 +1,17 @@
+관리자에 비슷한 ux를 가진 다른 곳이 몇개나 있지?
+관리자의 다른 설정들도 지금 게시판 사이트설정처럼 바꿔줘
+(시안을 보고) 10곳 모두 이대로
+
+사용자 결정:
+- 설정 화면 7곳(미니 게임, 봇 차단, 출석체크, 메일 설정, 링크 요약, 광고 글 찾기, 이용 제한)을 먼저, 등록 화면 3곳(팝업, 배너, 마케팅 새 발송)을 그다음에.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 설정 화면 7곳을 게시판 설정 창, 사이트 설정과 같은 모양으로 다시 그림. 설정마다 한 줄(이름 왼쪽, 값 오른쪽), 설명은 물음표 뒤, 켜고 끄기는 스위치. 길게 이어지던 카드는 탭으로 나눔.
+- 카드마다 있던 저장 단추를 없애고 아래 막대 하나로 여러 탭에서 바꾼 것을 한 번에 저장. 거부되면 그 칸이 있는 탭을 엶. 저장하지 않고 떠나려 하면 물음.
+- 프롬프트는 고른 AI의 것 하나만 보이고, 시험은 전처럼 키가 있는 AI 모두에게 물음.
+- 공통 코드: common-ui/setting-forms.js(새), setting-rows의 text·lines·bar 조각, setting-names/minigames.txt(새).
+- API, 저장되는 값, 권한은 그대로.
+
+함께 고친 문서: docs/features(01-site-restrictions, 02-mail-settings, 04-bot-block, 04-turnstile, 05-ad-check, 05-link-summaries, 07-attendance, 07-mini-games), docs/common-code/screens.md, manual/blocks.md·members.md·site.md(사진 attendance, mail, link-summary, ad-check, restrictions, bot-block), INSTALL.md.
+테스트: 브라우저 AdminSettings(새 2)·AdminOlderTab·AdminForms·AdminMailAndBanners·AdminBlocksAndLogs·SiteRestriction·AdminLayout·AllScreens, 일곱 화면의 서버 테스트, SettingNamesTest, 템플릿 규칙 PASS. 폭 375와 1280에서 일곱 화면의 탭을 모두 열어 옆으로 넘치지 않는 것을 확인.

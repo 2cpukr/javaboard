@@ -1,6 +1,6 @@
 # Cloudflare Turnstile (사람 확인)
 
-- 테이블 없음, `security/turnstile`, 설정 `turnstile.*`(그룹 봇 차단), 봇 차단 화면의 Turnstile 폼(`TurnstileAdminService`, `GET/PUT /api/admin/bot-block/turnstile`, `bot-block-ui/turnstile.js`; 요청의 `failOpenPlaces`·`failOpenMinutes`는 보내지 않으면 저장된 값 유지).
+- 테이블 없음, `security/turnstile`, 설정 `turnstile.*`(그룹 봇 차단), 봇 차단 화면의 Turnstile 탭(`TurnstileAdminService`, `GET/PUT /api/admin/bot-block/turnstile`, `bot-block-ui/turnstile.js`; 요청의 `failOpenPlaces`·`failOpenMinutes`는 보내지 않으면 저장된 값 유지).
 - 사용이 켜져 있고 사이트 키·비밀 키가 둘 다 있으며 서버에 `JAVABOARD_TURNSTILE_DISABLED=true`(비상 끄기 — 잘못된 키로 관리자도 못 들어갈 때)가 없을 때만 동작합니다.
 - 확인할 곳(`TurnstilePlace`): SITE(모든 `@SitePage` 화면의 GET; 로그인한 회원은 묻지 않음; 예외 User-Agent 목록 — 기본 Googlebot·bingbot·Yeti·Daumoa·DuckDuckBot — 은 통과), SITE_ALL(SITE와 같고 로그인한 회원에게도 물음, 사용자 결정 2026-12-29; 장애 때는 SITE의 설정을 따름), REGISTER(`/register`, `/register/social`), LOGIN(`/login`), FIND_ACCOUNT(`/find-id`, `/find-password`), ADMIN_LOGIN(`/admin/login`), WRITE(글쓰기·답글 화면과 저장, 새 댓글, `/messages/write`, 출석 덕담, 로그인한 회원의 상담 문의), GUEST_INQUIRY(비회원의 상담 문의 폼 `/boards/*/contact`, 회원의 쓰기와 따로 고름, 기본 켬, 사용자 결정 2026-12-29).
 - 바쁠 때만 첫 방문 확인(`turnstile.site_when_busy`, 기본 켬, 사용자 결정 2026-12-29): SITE를 고르지 않아도 사이트가 [바쁨](01-busy-times.md)이면 비회원의 첫 방문을 확인합니다(`TurnstileGate.checksFirstVisit`). 마지막으로 바빴던 때부터 10분 동안 켜 둡니다(`AFTER_BUSY`, 막힌 봇이 바로 다시 몰려 켜졌다 꺼졌다 하지 않게). 묻지 않는 사람(로그인한 회원, 예외 User-Agent)과 장애 때 규칙은 SITE와 같습니다. SITE나 SITE_ALL도 고르면 늘 확인합니다.

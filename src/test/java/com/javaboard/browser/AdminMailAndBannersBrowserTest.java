@@ -38,7 +38,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void aMailIsPreviewedAsItsBoxesStandWithoutSaving() {
-        page.navigate("/admin/mail");
+        page.navigate("/admin/mail#tab-password-reset");
         var form = page.locator("#template-password-reset");
         var saved = form.locator("textarea[name=body]").inputValue();
         form.locator("textarea[name=body]").fill("링크 없는 본문");
@@ -55,9 +55,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#preview-dialog [data-close]").click();
         assertThat(page.locator("#preview-dialog")).isHidden();
 
+        page.locator(".opt-tabs [data-tab=verification]").click();
         page.locator("#verification-form [data-preview]").click();
         assertThat(page.locator("#preview-title")).hasText("가입 이메일 인증 메일 미리보기");
         assertThat(page.locator("#preview-body")).containsText("https://example.com/verify-email?token=example");
+        page.locator("#preview-dialog [data-close]").click();
+        page.locator("#settings-bar [type=reset]").click();
         page.reload();
         assertThat(form.locator("textarea[name=body]")).hasValue(saved);
     }
@@ -74,9 +77,13 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.waitForURL("**/admin/mail");
             assertThat(page.locator("#mail-state")).hasText("발송 안 됨");
             var verification = page.locator("#verification-form");
+            page.locator(".opt-tabs [data-tab=verification]").click();
             verification.locator("input[name=enabled]").check();
-            verification.locator("button[type=submit]").click();
-            assertThat(page.locator("#verification-errors")).containsText("메일 서버");
+            page.locator("#settings-submit").click();
+            assertThat(page.locator("#settings-errors")).containsText("메일 서버");
+            page.locator("#settings-bar [type=reset]").click();
+            assertThat(page.locator("#settings-bar")).isHidden();
+            page.locator(".opt-tabs [data-tab=server]").click();
 
             var server = page.locator("#server-form");
             server.locator("input[name=host]").fill("127.0.0.1");
@@ -84,7 +91,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             server.locator("input[name=security][value=NONE]").check();
             server.locator("input[name=from]").fill("Javaboard <no-reply@example.test>");
             server.locator("input[name=siteUrl]").fill("https://board.example.test");
-            server.locator("button[type=submit]").click();
+            page.locator("#settings-submit").click();
             expectNotice("메일 서버 설정을 저장했습니다.");
             assertThat(page.locator("#mail-state")).hasText("발송 가능");
 
@@ -93,8 +100,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             test.locator("button[type=submit]").click();
             assertThat(page.locator("#test-errors")).containsText("메일을 보내지 못했습니다");
 
+            page.locator(".opt-tabs [data-tab=verification]").click();
             verification.locator("input[name=enabled]").check();
-            verification.locator("button[type=submit]").click();
+            page.locator("#settings-submit").click();
             expectNotice("가입 이메일 인증 설정을 저장했습니다.");
             assertThat(verification.locator("input[name=enabled]")).isChecked();
             screenshot("admin-mail");

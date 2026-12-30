@@ -19,7 +19,10 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
     public record Card(String title, String page, List<SiteSettingRow> rows) {
     }
 
-    public enum Kind { SWITCH, CHOICE, SELECT, NUMBER, LIMITS, LINES, TEXT, SECRET, PICTURE, ELSEWHERE }
+    public enum Kind { SWITCH, CHOICE, SELECT, NUMBER, LIMITS, LINES, TEXT, NAME, SECRET, PICTURE, ELSEWHERE }
+
+    /** The value type of a nickname, which goes in a box of its own ({@code fragments/name-box}). */
+    public static final String NICKNAME = "NICKNAME";
 
     /** The longest words of a few choices that still stand side by side. */
     private static final int SIDE_BY_SIDE = 22;
@@ -39,7 +42,8 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
         }
         return switch (setting.valueType()) {
             case "BOOLEAN" -> Kind.SWITCH;
-            case "NUMBER" -> Kind.NUMBER;
+            case "NUMBER", "DECIMAL" -> Kind.NUMBER;
+            case NICKNAME -> Kind.NAME;
             case "REQUEST_LIMITS" -> Kind.LIMITS;
             case SiteSettingDefinition.SECRET -> Kind.SECRET;
             default -> lines || setting.settingValue() != null && setting.settingValue().contains("\n") ? Kind.LINES : Kind.TEXT;

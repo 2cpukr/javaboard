@@ -151,6 +151,9 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#rule-count")).hasText(String.valueOf(lines.size()));
         page.locator("#add-recommended").click();
         org.assertj.core.api.Assertions.assertThat(rules.inputValue().split("\n")).hasSize(lines.size());
+        page.locator("#settings-bar [type=reset]").click();
+        assertThat(rules).hasValue("");
+        assertThat(page.locator("#rule-count")).hasText("0");
     }
 
     @Test

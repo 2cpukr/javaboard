@@ -47,5 +47,34 @@
     <input type="number" required th:id="|setting-${name}|" th:name="${name}" th:min="${min}" th:max="${max}" th:value="${value}">
     <span th:text="${unit}">개</span>
 </div>
+
+<!--/* A line to write in. */-->
+<div th:fragment="text(id, name, label, value, holder, max, more)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${id}, ${id}, ${label}, ${more != null})}"></div>
+    <input class="admin-input" autocomplete="off" spellcheck="false" th:id="${id}" th:name="${name}" th:value="${value}" th:placeholder="${holder}" th:maxlength="${max}">
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
+<!--/* Several lines, under the name; "foot" is what stands right below them (~{}: nothing). */-->
+<div th:fragment="lines(id, name, label, value, rows, max, more, foot)" class="opt-row opt-tall">
+    <div th:replace="~{admin/setting-rows :: name(${id}, ${id}, ${label}, ${more != null})}"></div>
+    <textarea class="admin-input leading-6" spellcheck="false" th:id="${id}" th:name="${name}" th:rows="${rows}" th:maxlength="${max}" th:text="${value}"></textarea>
+    <th:block th:replace="${foot}"></th:block>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
+<!--/* What was changed anywhere on the screen, saved together (settings.js, or common-ui/setting-forms.js for a screen of several
+       forms). "form" is the id of the form that is shown first. */-->
+<div th:fragment="bar(form)" id="settings-bar" hidden class="opt-bar">
+    <div>
+        <p data-unsaved role="status">바꾼 설정 1개, 아직 저장 안 됨</p>
+        <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
+    </div>
+    <div class="opt-bar-buttons">
+        <button type="reset" th:form="${form}" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">되돌리기</button>
+        <button type="submit" id="settings-submit" data-manage th:form="${form}"
+                class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-60">저장</button>
+    </div>
+</div>
 </body>
 </html>

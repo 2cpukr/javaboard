@@ -37,7 +37,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     /** Every form that is part of a page itself and saved by a script. {@link #everyFormOfAPageIsListed} finds one that is missing. */
     private static final List<Form> PAGE_FORMS = List.of(
             form("ad-check", "settings-form", "[name=dailyLimit]", "499"),
-            form("ad-check", "prompt-openai", "[name=prompt]", "- 다른 탭 기준").in("ai-prompts"),
+            form("ad-check", "prompt-openai", "[name=prompt]", "- 다른 탭 기준").in("ai-prompts").openedBy(tab("prompts")),
             form("ai", "prices-form", "[name=openai-input]", "0.7"),
             form("ai-answers", "boards-form", "select", "ADMINS"),
             form("ai-answers", "limits-form", "[name=memberLimit]", "6"),
@@ -45,19 +45,19 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("banner-slots", "blocked-form", "[name=text]", "다른 탭 문구"),
             form("banners", "settings-form", "[name=flushSeconds]", "65"),
             form("bot-block", "bot-block-form", "[name=userAgents]", "OtherTabBot"),
-            form("bot-block", "turnstile-form", "[name=passHours]", "28"),
+            form("bot-block", "turnstile-form", "[name=passHours]", "28").openedBy(tab("turnstile")),
             form("editor", "editor-policy-form", "[name=allowed]", ANOTHER),
             form("emergency-alerts", "rules-form", "[name=repeatMinutes]", "34"),
             form("link-summary", "settings-form", "[name=dailyLimit]", "299"),
-            form("link-summary", "prompt-openai", "[name=prompt]", "- 다른 탭 프롬프트").in("ai-prompts"),
+            form("link-summary", "prompt-openai", "[name=prompt]", "- 다른 탭 프롬프트").in("ai-prompts").openedBy(tab("prompts")),
             form("mail", "server-form", "[name=host]", "smtp.example.net"),
-            form("mail", "verification-form", "[name=hours]", "28"),
-            form("mail", "template-reauth", "[name=subject]", "다른 탭 제목"),
+            form("mail", "verification-form", "[name=hours]", "28").openedBy(tab("verification")),
+            form("mail", "template-reauth", "[name=subject]", "다른 탭 제목").openedBy(tab("reauth")),
             form("marketing", "footer-form", "[name=footer]", "다른 탭 문구"),
             form("marketing", "notice-form", "[name=subject]", "다른 탭 제목"),
             form("mcp", "mcp-boards-form", "[name=open]", ANOTHER),
             form("member-levels", "highest-form", "[name=highest]", "11"),
-            form("minigames", "game-snail", "[name='minigame.snail.daily_plays']", "24"),
+            form("minigames", "game-snail", "[name='minigame.snail.daily_plays']", "24").openedBy(tab("snail")),
             form("policies", "policy-terms-draft", "[name=content]", "다른 탭 초안"),
             form("policies", "policy-terms-typo", "[name=content]", "다른 탭 공식본").openedBy(tab -> {
                 tab.locator("#policy-terms .policy-versions summary").click();
@@ -87,6 +87,11 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
 
     private static Form form(String screen, String id, String box, String stores) {
         return new Form(screen, id, screen, null, null, box, stores);
+    }
+
+    /** A form on a tab of its screen. */
+    private static java.util.function.Consumer<Page> tab(String id) {
+        return screen -> screen.locator(".opt-tabs [data-tab='" + id + "']").click();
     }
 
     AdminOlderTabBrowserTest() {
@@ -143,8 +148,15 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
                         save(page, form);
                         visit(page, form);
                     } else {
+                        // One with a bar that saves what was changed has nothing to save before.
+                        if (hasBar()) {
+                            put(box, before.equals("7") ? "8" : "7");
+                        }
                         submit(page, form).click();
                         assertThat(page.getByText(REFUSED)).isVisible();
+                        if (hasBar()) {
+                            page.locator("#settings-bar [type=reset]").click();
+                        }
                         leaveAndLoadAgain(isDialog(form) ? () -> page.keyboard().press("Escape") : page::reload);
                     }
                     open(page, form);
@@ -161,6 +173,10 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
                         save(page, form);
                     }
                 }));
+    }
+
+    private boolean hasBar() {
+        return page.locator("#settings-bar").count() > 0;
     }
 
     private static boolean isDialog(Form form) {

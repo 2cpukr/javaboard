@@ -4,185 +4,143 @@
 <head>
     <title th:text="'봇 차단 | ' + ${@generalSiteSettings.title()}">봇 차단 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/bot-block-ui/bot-block.js}"></script>
         <script defer th:src="@{/admin/bot-block-ui/turnstile.js}"></script>
     </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-    <div class="admin-page space-y-6">
-        <header>
+    <div class="admin-page">
+        <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="admin-title">봇 차단</h1>
-            <p class="mt-1 text-sm text-slate-500">요청의 User-Agent에 아래 문자열이 들어 있으면(대소문자 무시) 403과 빈 응답을 돌려줍니다.
-                관리자 화면과 /robots.txt는 막지 않습니다. 무엇이 많이 오는지는
-                <a th:href="@{/admin/agent-stats}" class="font-medium text-indigo-600 hover:underline">User-Agent 통계</a>에서 볼 수 있습니다.</p>
+            <a th:href="@{/admin/agent-stats}" class="text-sm font-medium text-indigo-600 hover:underline">User-Agent 통계</a>
         </header>
 
-        <!--/* bot-block.js saves the whole form through PUT /api/admin/bot-block. */-->
-        <form id="bot-block-form" class="admin-card">
-            <div class="grid gap-5 px-5 py-5 lg:grid-cols-2">
-                <div class="flex flex-col gap-2">
-                    <label for="user-agents" class="text-sm font-semibold text-slate-900">차단할 User-Agent</label>
-                    <p id="user-agents-help" class="text-xs leading-5 text-slate-500">한 줄에 하나, 3~100자. 예: python-requests, AhrefsBot, HeadlessChrome.
-                        Googlebot·bingbot처럼 검색 엔진을 막으면 검색 결과에서 사이트가 빠질 수 있습니다.</p>
-                    <textarea id="user-agents" name="userAgents" rows="14" th:text="${botBlock.userAgents()}" data-label="차단할 User-Agent"
-                              aria-describedby="user-agents-help" spellcheck="false"
-                              class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-xs text-slate-500"><span id="rule-count" th:text="${botBlock.ruleCount()}">0</span>개
-                            / <span th:text="${botBlock.maxRules()}">200</span>개</p>
-                        <!--/* bot-block.js adds the lines not yet in the box; the administrator still saves. */-->
-                        <button id="add-recommended" type="button" data-manage th:data-rules="${#strings.listJoin(botBlock.recommended(), ',')}"
-                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50">추천 목록 넣기</button>
+        <div class="admin-card opt-page mt-6">
+            <nav hidden aria-label="설정 묶음" class="opt-tabs">
+                <button th:replace="~{admin/tabs :: word('agents', 'User-Agent')}"></button>
+                <button th:replace="~{admin/tabs :: word('robots', 'robots.txt')}"></button>
+                <button th:replace="~{admin/tabs :: word('turnstile', 'Turnstile')}"></button>
+                <button th:replace="~{admin/tabs :: word('counts', '차단 횟수')}"></button>
+            </nav>
+
+            <!--/* bot-block.js saves the whole form through PUT /api/admin/bot-block. */-->
+            <form id="bot-block-form" autocomplete="off">
+                <section data-section="agents" aria-label="User-Agent" class="opt-cards">
+                    <div class="setting-card">
+                        <div class="opt-card">
+                            <div th:replace="~{admin/setting-rows :: onOff('blockEmpty', 'User-Agent가 없는 요청도 차단', ${botBlock.blockEmpty()}, null, false)}"></div>
+                            <div th:replace="~{admin/setting-rows :: lines('user-agents', 'userAgents', '차단할 User-Agent', ${botBlock.userAgents()}, 12, null, '한 줄에 하나, 3~100자. 요청의 User-Agent에 이 글자가 들어 있으면(대소문자 무시) 403과 빈 응답을 돌려줍니다. 관리자 화면과 /robots.txt는 막지 않습니다. Googlebot, bingbot처럼 검색 엔진을 막으면 검색 결과에서 사이트가 빠질 수 있습니다. 추천 목록은 페이지를 많이 읽지만 방문자를 데려오지 않는 AI 수집 봇과 SEO 분석 봇이고, 넣은 뒤 저장해야 적용됩니다.', ~{:: #rules-foot})}"></div>
+                        </div>
                     </div>
-                    <p id="recommended-help" class="text-xs leading-5 text-slate-500">추천 목록: 페이지를 많이 읽지만 방문자를 데려오지 않는
-                        AI 수집 봇과 SEO 분석 봇(<span class="font-mono" th:text="${#strings.listJoin(botBlock.recommended(), ', ')}">gptbot</span>).
-                        검색 엔진은 넣지 않습니다. 넣은 뒤 저장해야 적용됩니다.</p>
-                    <label class="mt-1 flex items-center gap-2 text-sm text-slate-700">
-                        <input id="block-empty" type="checkbox" name="blockEmpty" th:checked="${botBlock.blockEmpty()}"
-                               class="admin-checkbox">
-                        User-Agent가 없는 요청도 차단
-                    </label>
-                </div>
-                <div class="flex flex-col gap-2">
-                    <label for="robots-txt" class="text-sm font-semibold text-slate-900">robots.txt</label>
-                    <p id="robots-txt-help" class="text-xs leading-5 text-slate-500">/robots.txt로 보이는 내용입니다. 규칙을 지키는 검색 로봇에게 들어오지 말 곳을 알려 줍니다(지키지 않는 봇은 왼쪽 목록으로 막으세요). 사이트맵 주소(Sitemap: 줄)는 맨 아래에 저절로 붙습니다.</p>
-                    <textarea id="robots-txt" name="robotsTxt" rows="14" th:text="${botBlock.robotsTxt()}" data-label="robots.txt"
-                              aria-describedby="robots-txt-help" spellcheck="false"
-                              class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    <a th:href="@{/robots.txt}" target="_blank" rel="noopener" class="text-xs font-medium text-indigo-600 hover:underline">/robots.txt 열기</a>
-                </div>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('bot-block-errors')}"></div>
-                <div class="flex justify-end">
-                    <button type="submit"
-                            class="admin-button">저장</button>
-                </div>
-            </div>
-        </form>
-        <noscript><p class="text-sm text-red-700">봇 차단 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
-
-        <!--/* Cloudflare Turnstile (TurnstileAdminService): turnstile.js saves it through PUT /api/admin/bot-block/turnstile.
-               The saved secret key is never sent back; leaving the box empty keeps it. */-->
-        <form id="turnstile-form" class="admin-card" aria-labelledby="turnstile-title">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="turnstile-title" class="text-base font-semibold text-slate-900">Cloudflare Turnstile</h2>
-                <span th:if="${turnstile.disabledOnServer()}" class="turnstile-state rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">서버에서 꺼짐</span>
-                <span th:if="${!turnstile.disabledOnServer() and turnstile.active()}" class="turnstile-state rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">동작 중</span>
-                <span th:if="${!turnstile.disabledOnServer() and !turnstile.active()}" class="turnstile-state rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">꺼짐</span>
-            </div>
-            <div class="grid gap-5 px-5 py-5 lg:grid-cols-2">
-                <div class="flex flex-col gap-4">
-                    <label class="flex items-center gap-2 text-sm font-medium text-slate-800">
-                        <input id="turnstile-enabled" type="checkbox" name="enabled" th:checked="${turnstile.enabled()}"
-                               class="admin-checkbox">
-                        사용
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">사이트 키</span>
-                        <input id="turnstile-site-key" name="siteKey" maxlength="200" autocomplete="off" spellcheck="false"
-                               th:value="${turnstile.siteKey()}" data-label="사이트 키"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">비밀 키</span>
-                        <input id="turnstile-secret-key" name="secretKey" type="password" maxlength="200" autocomplete="new-password"
-                               spellcheck="false" data-label="비밀 키" th:placeholder="${turnstile.hasSecretKey()} ? '저장됨' : ''"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">다시 확인(시간)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input id="turnstile-pass-hours" name="passHours" type="number" min="1" max="720" required
-                               th:value="${turnstile.passHours()}" data-label="다시 확인(시간)"
-                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">장애 때 통과 유지(분)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input id="turnstile-fail-open-minutes" name="failOpenMinutes" type="number" min="1" max="180" required
-                               th:value="${turnstile.failOpenMinutes()}" data-label="장애 때 통과 유지(분)"
-                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                </div>
-                <div class="flex flex-col gap-4">
-                    <fieldset>
-                        <legend class="text-sm font-medium text-slate-700">확인할 곳</legend>
-                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                            <th:block th:each="place : ${turnstile.places()}">
-                                <label class="flex items-center gap-2 text-sm text-slate-700">
-                                    <input type="checkbox" name="places" th:value="${place.id()}" th:checked="${place.checked()}"
-                                           class="turnstile-place h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                    <span th:text="${place.id() == 'SITE'} ? |${place.label()} (비회원만)| : ${place.label()}">회원가입</span>
-                                </label>
-                                <!--/* A setting of its own, after the first visits: only while the site is busy (BusyTimes). */-->
-                                <label th:if="${place.id() == 'SITE_ALL'}" class="flex items-center gap-2 text-sm text-slate-700">
-                                    <input id="turnstile-site-when-busy" type="checkbox" name="siteWhenBusy" th:checked="${turnstile.siteWhenBusy()}"
-                                           class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                    <span>사이트 첫 방문 (바쁠 때 비회원만)</span>
-                                </label>
-                            </th:block>
+                </section>
+                <section data-section="robots" aria-label="robots.txt" class="opt-cards">
+                    <div class="setting-card">
+                        <div class="opt-card">
+                            <div th:replace="~{admin/setting-rows :: lines('robots-txt', 'robotsTxt', 'robots.txt', ${botBlock.robotsTxt()}, 14, null, '/robots.txt로 보이는 내용입니다. 규칙을 지키는 검색 로봇에게 들어오지 말 곳을 알려 줍니다. 지키지 않는 봇은 User-Agent로 막으세요. 사이트맵 주소(Sitemap: 줄)는 맨 아래에 저절로 붙습니다.', ~{:: #robots-foot})}"></div>
                         </div>
-                    </fieldset>
-                    <!--/* Where Cloudflare being unreachable still lets visitors through, with a short pass; the rest
-                           ask them to try again later (sign-up and administrator sign-in are left out by default). */-->
-                    <fieldset>
-                        <legend class="text-sm font-medium text-slate-700">Cloudflare 장애 때 통과시킬 곳</legend>
-                        <p class="mt-1 text-xs text-slate-500">고르지 않은 곳은 장애 동안 "잠시 후 다시 시도"를 안내합니다.</p>
-                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                            <!--/* SITE stands for both first visits here (TurnstilePlace.SITE_ALL). */-->
-                            <label th:each="place : ${turnstile.places()}" th:if="${place.id() != 'SITE_ALL'}" class="flex items-center gap-2 text-sm text-slate-700">
-                                <input type="checkbox" name="failOpenPlaces" th:value="${place.id()}" th:checked="${place.failOpen()}"
-                                       class="turnstile-fail-open h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                <span th:text="${place.label()}">회원가입</span>
-                            </label>
-                        </div>
-                    </fieldset>
-                    <label class="flex flex-col gap-1">
-                        <span class="text-sm font-medium text-slate-700">첫 방문 확인 없이 통과할 User-Agent</span>
-                        <textarea id="turnstile-exempt-agents" name="exemptAgents" rows="5" spellcheck="false" data-label="첫 방문 확인 없이 통과할 User-Agent"
-                                  th:text="${turnstile.exemptAgents()}"
-                                  class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm leading-6 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    </label>
-                </div>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('turnstile-errors')}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <button type="submit"
-                            class="admin-button">저장</button>
-                </div>
-            </div>
-        </form>
+                    </div>
+                </section>
+            </form>
 
-        <section class="admin-card" aria-labelledby="counts-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="counts-title" class="text-base font-semibold text-slate-900">규칙별 차단 횟수</h2>
-                <p class="mt-1 text-xs text-slate-500" th:text="|${botBlock.since()} 서버 시작 후 이 서버에서 막은 횟수입니다(다시 시작하면 0부터).|">서버 시작 후</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="규칙별 차단 횟수 표">
-                <table class="admin-table">
-                    <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th scope="col" class="px-4 py-2">규칙</th>
-                        <th scope="col" class="px-4 py-2 text-right">차단</th>
-                        <th scope="col" class="px-4 py-2">마지막 차단</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr th:each="count : ${botBlock.counts()}" class="rule-row">
-                        <td class="break-all px-4 py-2 font-mono text-slate-800" th:text="${count.rule()}">python-requests</td>
-                        <td class="rule-blocked px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(count.requests(), 1, 'COMMA')}">0</td>
-                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${count.last()} ?: '-'">-</td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(botBlock.counts())}">
-                        <td colspan="3" class="px-4 py-6 text-center text-slate-500">차단 규칙이 없습니다.</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+            <!--/* Cloudflare Turnstile (TurnstileAdminService): turnstile.js saves it through PUT /api/admin/bot-block/turnstile.
+                   The saved secret key is never sent back; leaving the box empty keeps it. */-->
+            <form id="turnstile-form" data-section="turnstile" aria-label="Cloudflare Turnstile" class="opt-cards" autocomplete="off">
+                <div class="setting-card">
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="setting-enabled">Turnstile 사용</label>
+                                <span th:if="${turnstile.disabledOnServer()}" class="turnstile-state rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">서버에서 꺼짐</span>
+                                <span th:if="${!turnstile.disabledOnServer() and turnstile.active()}" class="turnstile-state rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">동작 중</span>
+                                <span th:if="${!turnstile.disabledOnServer() and !turnstile.active()}" class="turnstile-state rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">꺼짐</span>
+                            </div>
+                            <input id="setting-enabled" type="checkbox" role="switch" class="admin-switch" name="enabled" th:checked="${turnstile.enabled()}">
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: text('turnstile-site-key', 'siteKey', '사이트 키', ${turnstile.siteKey()}, null, 200, null)}"></div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="turnstile-secret-key">비밀 키</label></div>
+                            <input id="turnstile-secret-key" name="secretKey" type="password" maxlength="200" autocomplete="new-password" spellcheck="false"
+                                   th:placeholder="${turnstile.hasSecretKey()} ? '저장됨' : ''" class="admin-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">확인하는 곳</h2>
+                    <div class="opt-card">
+                        <div class="opt-row opt-tall" role="group" aria-labelledby="turnstile-places-name">
+                            <div class="opt-name"><span id="turnstile-places-name">늘 확인</span></div>
+                            <div class="opt-marks">
+                                <th:block th:each="place : ${turnstile.places()}">
+                                    <label><input type="checkbox" name="places" th:value="${place.id()}" th:checked="${place.checked()}" class="turnstile-place admin-checkbox">
+                                        <span th:text="${place.id() == 'SITE'} ? |${place.label()} (비회원만)| : ${place.label()}">회원가입</span></label>
+                                    <!--/* A setting of its own, after the first visits: only while the site is busy (BusyTimes). */-->
+                                    <label th:if="${place.id() == 'SITE_ALL'}"><input id="turnstile-site-when-busy" type="checkbox" name="siteWhenBusy" th:checked="${turnstile.siteWhenBusy()}" class="admin-checkbox">
+                                        <span>사이트 첫 방문 (바쁠 때 비회원만)</span></label>
+                                </th:block>
+                            </div>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: number('passHours', '다시 확인하기까지', '시간', 1, 720, ${turnstile.passHours()}, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: lines('turnstile-exempt-agents', 'exemptAgents', '첫 방문 확인 없이 통과할 User-Agent', ${turnstile.exemptAgents()}, 5, null, '한 줄에 하나씩 적습니다. 검색 로봇이 사이트를 읽을 수 있게 둡니다.', ~{})}"></div>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">Cloudflare 장애 때</h2>
+                    <div class="opt-card">
+                        <!--/* Where Cloudflare being unreachable still lets visitors through, with a short pass (sign-up and administrator
+                               sign-in are left out by default). SITE stands for both first visits here (TurnstilePlace.SITE_ALL). */-->
+                        <div class="opt-row opt-tall" role="group" aria-labelledby="turnstile-fail-open-name">
+                            <div class="opt-name"><span id="turnstile-fail-open-name">통과시킬 곳</span>
+                                <button th:replace="~{admin/setting-rows :: ask('통과시킬 곳')}"></button></div>
+                            <div class="opt-marks">
+                                <label th:each="place : ${turnstile.places()}" th:if="${place.id() != 'SITE_ALL'}"><input type="checkbox" name="failOpenPlaces" th:value="${place.id()}" th:checked="${place.failOpen()}" class="turnstile-fail-open admin-checkbox">
+                                    <span th:text="${place.label()}">회원가입</span></label>
+                            </div>
+                            <p class="opt-more">고르지 않은 곳은 장애 동안 "잠시 후 다시 시도"를 안내합니다.</p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: number('failOpenMinutes', '통과 유지', '분', 1, 180, ${turnstile.failOpenMinutes()}, '장애 때 통과시킨 방문자를 이만큼 지나면 다시 확인합니다.')}"></div>
+                    </div>
+                </div>
+            </form>
+
+            <section data-section="counts" aria-labelledby="counts-title">
+                <p id="counts-title" class="px-5 py-4 text-xs text-slate-500" th:text="|${botBlock.since()} 서버 시작 후 이 서버에서 막은 횟수입니다(다시 시작하면 0부터).|">서버 시작 후</p>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="규칙별 차단 횟수 표">
+                    <table class="admin-table">
+                        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-2">규칙</th>
+                            <th scope="col" class="px-4 py-2 text-right">차단</th>
+                            <th scope="col" class="px-4 py-2">마지막 차단</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="count : ${botBlock.counts()}" class="rule-row">
+                            <td class="break-all px-4 py-2 font-mono text-slate-800" th:text="${count.rule()}">python-requests</td>
+                            <td class="rule-blocked px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(count.requests(), 1, 'COMMA')}">0</td>
+                            <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${count.last()} ?: '-'">-</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(botBlock.counts())}">
+                            <td colspan="3" class="px-4 py-6 text-center text-slate-500">차단 규칙이 없습니다.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div th:replace="~{admin/setting-rows :: bar('bot-block-form')}"></div>
+        </div>
+        <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
+
+    <th:block th:if="${false}">
+        <div id="rules-foot" class="opt-foot"><span><span id="rule-count" th:text="${botBlock.ruleCount()}">0</span>개 / <span th:text="${botBlock.maxRules()}">200</span>개</span>
+            <!--/* bot-block.js adds the lines not yet in the box; the administrator still saves. */-->
+            <button id="add-recommended" type="button" data-manage th:data-rules="${#strings.listJoin(botBlock.recommended(), ',')}" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">추천 목록 넣기</button></div>
+        <div id="robots-foot" class="opt-foot"><a th:href="@{/robots.txt}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">/robots.txt 열기</a></div>
+    </th:block>
 </main>
 </body>
 </html>

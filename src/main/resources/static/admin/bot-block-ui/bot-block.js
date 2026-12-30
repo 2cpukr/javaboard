@@ -4,7 +4,6 @@
 // PUT ../api/admin/bot-block; the page then shows them as stored (trimmed, repeats merged).
 const request = window.adminApi.client("../api/admin/bot-block");
 const form = document.querySelector("#bot-block-form");
-const errors = document.querySelector("#bot-block-errors");
 const rules = form.elements.userAgents;
 const robots = form.elements.robotsTxt;
 const blockEmpty = form.elements.blockEmpty;
@@ -14,7 +13,7 @@ function countRules(text) {
     return new Set(text.split(/\r?\n/).map(rule => rule.trim().toLowerCase()).filter(Boolean)).size;
 }
 
-rules.addEventListener("input", () => {
+form.addEventListener("input", () => {
     ruleCount.textContent = countRules(rules.value);
 });
 
@@ -29,9 +28,7 @@ document.querySelector("#add-recommended")?.addEventListener("click", event => {
     rules.focus();
 });
 
-window.adminApi.saveForm(form, {
-    errors,
-    labels: { userAgents: rules.dataset.label, robotsTxt: robots.dataset.label },
+window.adminSettingForms.add(form, {
     send: () => request("", {
         method: "PUT",
         json: { userAgents: rules.value, blockEmpty: blockEmpty.checked, robotsTxt: robots.value }

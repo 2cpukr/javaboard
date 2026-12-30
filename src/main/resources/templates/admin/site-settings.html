@@ -64,17 +64,7 @@
                 </section>
 
                 <!--/* What was changed in any group is saved together. */-->
-                <div id="settings-bar" hidden class="opt-bar">
-                    <div>
-                        <p data-unsaved role="status">바꾼 설정 1개, 아직 저장 안 됨</p>
-                        <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
-                    </div>
-                    <div class="opt-bar-buttons">
-                        <button type="reset" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">되돌리기</button>
-                        <button type="submit" id="settings-submit"
-                                class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-60">저장</button>
-                    </div>
-                </div>
+                <div th:replace="~{admin/setting-rows :: bar('settings-form')}"></div>
             </form>
         </div>
         <noscript><p class="mt-6 text-sm text-red-700">설정 관리 화면을 사용하려면 JavaScript를 활성화하세요.</p></noscript>
