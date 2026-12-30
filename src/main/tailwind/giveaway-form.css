@@ -8,11 +8,37 @@
 .giveaway-tabs label:hover span { color: var(--jb-slate-900); }
 .giveaway-tabs input:checked + span { border-color: var(--brand-600); font-weight: 600; color: var(--brand-700); }
 .giveaway-tabs input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: 0.25rem; }
-.giveaway-winners { position: relative; }
-/* What the method is: a line under the tabs, on a phone behind a question mark at the end of the line of the first name. */
-.giveaway-about { margin-bottom: 1.25rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
-@media (max-width: 639px) and (scripting: enabled) {
-    .giveaway-about { position: absolute; z-index: 1; top: -0.75rem; right: 0; left: 6rem; display: flex; justify-content: flex-end; margin: 0; }
+/* A line for each: its name, then its box. */
+.giveaway-rows, .giveaway-when { display: grid; gap: 0.75rem; }
+.giveaway-rows { font-size: var(--jb-text-size); color: var(--jb-slate-700); }
+.giveaway-row, .giveaway-when > .form-field { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); column-gap: 0.5rem; }
+.giveaway-when > .form-field > * { grid-column: 2; }
+.giveaway-when > .form-field > *, .giveaway-when > .form-field > .when-parts { margin: 0; }
+.giveaway-name, .giveaway-when > .form-field > label { grid-column: 1; font-weight: 500; line-height: 2.5rem; white-space: nowrap; }
+.giveaway-when .when-row { min-height: 2.5rem; }
+/* The boxes above it say the same: only what is wrong. */
+.giveaway-when > .when-says:not(.is-wrong) { display: none; }
+.giveaway-box { padding: 0.5rem 0.625rem; background-color: var(--jb-page, #fff); font-size: var(--jb-field-size, var(--jb-text-size)); }
+.giveaway-box:focus { outline: none; border-color: var(--brand-300); }
+.giveaway-number { width: 5rem; height: 2.5rem; }
+.giveaway-hint { color: var(--jb-slate-500); }
+/* As wide as what it holds, so that the box of its question mark hangs under the mark. */
+.giveaway-ask { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; white-space: nowrap; }
+.giveaway-ask .press-note { right: -0.75rem; width: 15rem; max-width: none; white-space: normal; }
+.giveaway-conditions-boxes { display: grid; grid-template-columns: repeat(2, max-content); gap: 0.5rem 1.5rem; }
+.giveaway-conditions-boxes label { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.giveaway-conditions-boxes span { width: 2.75rem; }
+.giveaway-last { position: relative; display: flex; align-items: center; gap: 0.25rem; }
+@media (max-width: 479px) {
+    .giveaway-row, .giveaway-when > .form-field { grid-template-columns: 4.75rem minmax(0, 1fr); }
+    .giveaway-when .when-choice { gap: 0.375rem; margin-right: 0.25rem; }
+    .giveaway-when .when-length { padding: 0 0.5rem; }
+    /* The day and the time need the whole line, and so do the conditions. */
+    .giveaway-when .when-row:has(> .when-box) { margin-left: -5.25rem; }
+    .giveaway-conditions-row { grid-template-columns: minmax(0, 1fr); }
+    .giveaway-conditions-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.75rem; }
+    .giveaway-conditions-boxes label { gap: 0.1875rem; }
+    .giveaway-conditions-boxes .giveaway-number { flex: 1; width: 0; padding: 0 0.375rem; }
 }
 .form-window .giveaway-tabs { margin: 0 -1.25rem; padding: 0 1.25rem; }
 .form-window form > :not(.giveaway-tabs, [hidden]) + .giveaway-tabs { margin-top: 0; }
