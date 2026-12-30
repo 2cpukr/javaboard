@@ -379,6 +379,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#open-create").click();
         var board = page.locator("#board-dialog");
         assertThat(board.locator("#board-extra-note")).isVisible();
+        assertThat(board.locator(".opt-row:has(.opt-more:empty)")).hasCount(0); // A question mark has something to say.
         board.locator("#board-setting-tabs [data-tab=list]").click();
         var ask = board.locator("[aria-label='새 글 표시 설명']");
         var explained = board.locator(".opt-row:has([name=newMarkHours]) .opt-more");

@@ -10,7 +10,7 @@
 <div th:fragment="name(id, box, label, asks)" class="opt-name">
     <th:block th:if="${box}"><label th:for="${box}" th:text="${label}">이름</label></th:block>
     <span th:unless="${box}" th:id="|${id}-name|" th:text="${label}">이름</span>
-    <button th:if="${asks}" th:replace="~{admin/setting-rows :: ask(${label})}"></button>
+    <th:block th:if="${asks}"><button th:replace="~{admin/setting-rows :: ask(${label})}"></button></th:block>
 </div>
 <button th:fragment="ask(label)" type="button" class="opt-ask" aria-expanded="false" th:aria-label="|${label} 설명|"
         th:title="|${label} 설명|"><svg th:replace="~{fragments/form :: question}"></svg></button>
@@ -21,7 +21,7 @@
     <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>
     <input type="checkbox" role="switch" class="admin-switch" th:classappend="${opens} ? 'opt-opens'" th:id="|setting-${name}|"
            th:name="${name}" th:checked="${checked}">
-    <p th:if="${more}" th:replace="~{admin/setting-rows :: more(${more})}"></p>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
 </div>
 
 <!--/* One of a few: options maps each value to its words, chosen is the first value; "opens" and "shuts" are values too. */-->
@@ -34,14 +34,14 @@
             <span th:text="${option.value}">안 씀</span>
         </label>
     </div>
-    <p th:if="${more}" th:replace="~{admin/setting-rows :: more(${more})}"></p>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
 </div>
 
 <!--/* A number and what it counts. */-->
 <div th:fragment="number(name, label, unit, min, max, value, more)" class="opt-row">
     <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>
     <div th:replace="~{admin/setting-rows :: numberBox(${name}, ${unit}, ${min}, ${max}, ${value})}"></div>
-    <p th:if="${more}" th:replace="~{admin/setting-rows :: more(${more})}"></p>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
 </div>
 <div th:fragment="numberBox(name, unit, min, max, value)" class="opt-number">
     <input type="number" required th:id="|setting-${name}|" th:name="${name}" th:min="${min}" th:max="${max}" th:value="${value}">
