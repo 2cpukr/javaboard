@@ -1,5 +1,7 @@
 package com.javaboard.service.board;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -38,6 +40,25 @@ public class WritePlaces {
                 .map(group -> new Group(group.groupName(), group.boards().stream()
                         .filter(board -> writable.contains(board.id())).map(this::place).toList()))
                 .filter(group -> !group.places().isEmpty()).toList();
+    }
+
+    /**
+     * Where a visitor ({@code viewerId} is {@code null}) pressing 글쓰기 in the board's list comes back to once signed in:
+     * its write page, or the list where a line is written; {@code null} (no such button) for who is signed in, where
+     * visitors write without signing in, and on a board where not every member may write.
+     */
+    @Transactional(readOnly = true)
+    public String afterSignIn(Board board, BoardPermissions permissions, Long viewerId) {
+        if (viewerId != null) {
+            return null;
+        }
+        var skin = skins.of(board.getSkin());
+        var base = "/boards/" + board.getCode();
+        var page = skin.writePath(base);
+        if (permissions.write()) {
+            return skin.writeForm() == null ? page : null;
+        }
+        return access.membersWrite(board) ? Optional.ofNullable(page).orElse(base) : null;
     }
 
     private Place place(BoardMenu.Item board) {

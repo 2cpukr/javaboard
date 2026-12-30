@@ -31,7 +31,8 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                                    + "쓰지 않거나 이 게시판의 글을 읽을 수도 쓸 수도 없으면 null")
                            PostNotice postNotice,
                            @Schema(description = "목록에 \"<label>만\" 단추를 둠(글 목록의 state=key). 중고장터의 판매중, 없으면 null") PostState openState,
-                           @Schema(description = "글 하나에 붙일 수 있는 첨부 파일 수. 첨부를 쓰지 않는 게시판은 0", example = "5") int maxFiles) {
+                           @Schema(description = "글 하나에 붙일 수 있는 첨부 파일 수. 첨부를 쓰지 않는 게시판은 0", example = "5") int maxFiles,
+                           @Schema(description = "비회원의 목록에도 글쓰기 단추를 두고, 누르면 로그인한 뒤 쓰게 함. 로그인했으면 false") boolean signInToWrite) {
 
     /** What a new post takes: the category first when the board uses them, then the skin's fields. */
     public static List<Field> fields(Optional<CategoryField> category, List<SkinField> skin) {

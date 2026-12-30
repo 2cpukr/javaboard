@@ -47,7 +47,10 @@
             <button type="button" class="search-open list-tool lg:order-last" title="검색" aria-controls="search-fold"
                     th:hidden="${searchTyped != null}" th:attr="aria-expanded=${searchTyped != null}"><svg th:replace="~{fragments/search-fold :: glass}"></svg><span class="sr-only lg:not-sr-only">검색</span></button>
             <form th:replace="~{fragments/search-fold :: words(${base}, ${list.search}, 'board-search lg:order-last')}"></form>
-            <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}" data-write-link class="write-link list-tool lg:order-last" title="글쓰기"><svg
+            <!--/* A visitor's 글쓰기 (user decision 2026-12-30) signs them in first and goes on to writing (WritePlaces.afterSignIn). */-->
+            <a th:if="${signInToWrite != null}" th:href="@{/login(next=${signInToWrite})}" rel="nofollow" class="write-link list-tool lg:order-last" title="글쓰기"><svg
+                    th:replace="~{fragments/message :: pen}"></svg><span class="sr-only lg:not-sr-only">글쓰기</span></a>
+            <a th:if="${permissions.write and writePath != null and signInToWrite == null}" th:href="@{${writePath}}" data-write-link class="write-link list-tool lg:order-last" title="글쓰기"><svg
                     th:replace="~{fragments/message :: pen}"></svg><span class="sr-only lg:not-sr-only">글쓰기</span></a>
         </div>
         <p th:if="${described and !searched}" id="board-about" class="hidden basis-full break-keep pb-2 text-sm text-slate-500 lg:hidden" th:text="${board.description}">설명</p>

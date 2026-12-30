@@ -61,6 +61,9 @@ class OneLineBoardTest extends BoardWebTest {
         assertThat(list).contains("id=\"line-form\"", "maxlength=\"" + OneLineBoardSkin.MAX_LENGTH + "\"", "/site-ui/board")
                 .doesNotContain("write-link");
 
+        assertThat(page(browser(), LIST)).as("a visitor signs in and comes back to the box over the list")
+                .contains("href=\"/login?next=" + LIST + "\"").doesNotContain("id=\"line-form\"");
+
         long id = writeLine(writer, "  오늘 날씨가 좋네요  ");
         assertThat(stored(id)).containsEntry("TITLE", "오늘 날씨가 좋네요").containsEntry("CONTENT", "오늘 날씨가 좋네요");
         list = page(writer, LIST);

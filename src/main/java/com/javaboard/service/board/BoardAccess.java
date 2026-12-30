@@ -14,6 +14,7 @@ import com.javaboard.security.AccountKind;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.service.acl.MemberAclService;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -163,6 +164,13 @@ public class BoardAccess {
     @Transactional(readOnly = true)
     public List<BoardMenu> readable(Authentication authentication) {
         return menu(authentication, AclPermission.READ);
+    }
+
+    /** Whether every member may write on the board by the rules about levels, new ones too, whoever asks. */
+    @Transactional(readOnly = true)
+    public boolean membersWrite(Board board) {
+        return acl.lowestLevel(BoardAcl.BOARD, String.valueOf(board.getId()), AclPermission.WRITE,
+                MemberLevels.NEW_MEMBER).isPresent();
     }
 
     /** The open boards where the visitor has {@code permission}, by id. */
