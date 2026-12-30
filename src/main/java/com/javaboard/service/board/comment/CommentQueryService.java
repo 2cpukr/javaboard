@@ -101,7 +101,7 @@ public class CommentQueryService {
         }
         // On a single page every comment is here; otherwise the live ones are counted apart.
         var live = pages > 1 ? comments.findLiveOf(board.getId(), articleId)
-                : new LiveComments(all.stream().filter(comment -> !comment.isDeleted()).count(),
+                : new LiveComments(all.stream().filter(ArticleComment::isCounted).count(),
                         all.stream().map(ArticleComment::getId).max(Long::compare).orElse(null));
         var authors = names.authors(all.stream().map(ArticleComment::getAuthorId).toList());
         boolean hideDeleted = board.getDeletedCommentDisplay() == DeletedCommentDisplay.HIDE;

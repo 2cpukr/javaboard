@@ -196,6 +196,9 @@ public class ArticleComment {
 
     public String getSiteWriter() { return siteWriter; }
 
+    /** Whether the post's comment count has it: not deleted, and not the site's own. The queries say the same. */
+    public boolean isCounted() { return !deleted && siteWriter == null; }
+
     public Long getImageId() { return imageId; }
     public String getVideoUrl() { return videoUrl; }
 
