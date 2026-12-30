@@ -1064,7 +1064,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".market-status")).hasText("판매중");
         page.locator(".market-hold").click();
         assertThat(page.locator(".market-status")).hasText("보류");
-        assertThat(page.locator(".market-hold")).hasText("판매중");
+        assertThat(page.locator(".market-selling")).hasText("판매중");
         screenshot("desktop-market-hold");
         page.locator(".market-sold").click();
         agree();
@@ -1072,7 +1072,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".market-sold")).hasCount(0);
         assertThat(page.locator(".secret-mark").first()).isVisible();
         page.navigate("/boards/brw_market");
-        assertThat(page.locator(".article-row .row-badge:visible")).hasText("완료");
+        var box = page.locator(".article-row.is-past .past-box");
+        assertThat(box).hasText("완");
+        assertThat(page.locator(".article-row .row-badge")).hasCount(0);
+        assertThat(box.boundingBox().width).as("a square").isEqualTo(box.boundingBox().height).isEqualTo(20);
+        page.setViewportSize(390, 844);
+        assertThat(box.boundingBox().width).as("a square on a phone").isEqualTo(box.boundingBox().height).isEqualTo(20);
         page.navigate(trade);
     }
 

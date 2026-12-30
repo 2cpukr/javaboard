@@ -114,7 +114,7 @@
     - 출석체크가 꺼지면 404이고 `GET /api/v1/app`의 `attendance`가 false(앱이 출석체크 버튼을 숨김).
     - 사이트가 더한 출석 게임은 `game.key`·`form`·`detail`이 그 게임 값이라 앱이 모르는 키면 웹에서 출석하도록 안내합니다(`AppHomeSearchAttendanceTest`).
 - 게시판 스킨(앱): 게시판 정보 `GET /api/v1/boards/{code}`에 `skin`(스킨 id)과 `fields`(글쓰기 때 스킨이 받는 칸 `[{name, label, kind(TEXT|NUMBER|DATE), required, maxLength, choices, min, max, example, unit, note}]`, `unit`은 숫자 뒤의 단위, `note`는 물음표를 누르면 보일 설명이고 없으면 null, 글쓰기 요청의 `extras`에 넣음).
-  - 글 목록에 `badges`(글 id → `{text, done}`, 스킨 `listExtras`의 `rowBadges`: 채택·거래 상태·마감), 글 보기에 `skin`(스킨 `postExtras` 그대로: `question`·`trade`·`job`, 없으면 빈 값).
+  - 글 목록에 `badges`(글 id → `{text, done, letter}`(`letter`가 있으면 지나간 글: 제목 앞 상자의 글자), 스킨 `listExtras`의 `rowBadges`: 채택·거래 상태·마감), 글 보기에 `skin`(스킨 `postExtras` 그대로: `question`·`trade`·`job`, 없으면 빈 값).
   - 사진 목록 스킨(`BoardSkin.pictures`, 갤러리)의 글 목록에는 `pictures`(글 id → 첫 사진의 앱 주소, 토큰으로 받고 `?size=small`이면 작은 사본). 읽기 권한이 없거나 비밀글·차단한 회원의 글이면 빠집니다(`AppBoardExtrasTest`).
 - 게시판 안내문·글쓰기 양식(V45): 글 보기의 `postNotice`(`{top, bottom, parts[{text, href}]}`, 쓰지 않으면 null), 게시판 정보의 `postNotice`(글쓰기·답글·수정 화면 맨 위에 보일 같은 값; 이 게시판의 글을 읽을 수도 쓸 수도 없으면 null)와 `writeTemplate`(새 글 본문에 미리 넣을 글자, 답글에는 넣지 않음; 그대로 올리면 409). `maxFiles`는 글 하나에 붙일 수 있는 첨부 수(첨부를 쓰지 않으면 0).
 - 내 글(글 보기의 `own`, 글쓴이에게만): `editRefusal`(지금 고칠 수 없는 까닭, 고칠 수 있으면 없음 — 앱은 "수정"을 누르면 보임), `secretAsk`(고칠 수 없는 글을 비밀글로 바꾸거나 해제할 때 묻는 글, 없으면 단추를 두지 않음), `secretReaders`(비밀글이면 누가 보는지, 게시판 정보의 `secretPostsShared`가 true일 때). 바꾸기는 `PUT /api/v1/boards/{code}/articles/{id}/secret` `{"secret": true}`(웹과 같은 `OwnPosts`, 남의 글 403, 끝난 거래 409).

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The 중고장터 skin's part of a post's page (MarketBoardSkin.postFragment): the trade's status and, for its author or
-       a board manager while it is open, the buttons that switch it (MarketController). 완료 and 미판매 close it,
+       a board manager while it is open, the box that switches it (MarketController). 완료 and 미판매 close it,
        confirmed first (site-ui/common.js), until it goes back on sale; the seller then puts the post up again
        (MarketRelistController), once, or while it is on sale where the board names their member group; who sees the old post finds the new one here. The rules for
        whoever looks are behind the question mark beside the status (MarketRules). At the end stands how many trades the seller marked 완료 here. Uses trade (MarketBoardSkin.Trade),
@@ -10,33 +10,29 @@
 <section th:fragment="post" class="market-trade flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
          aria-label="거래 상태" th:with="status=${trade.status()}">
     <div class="press-note-place">
-        <span class="market-status rounded-full px-2.5 py-1 text-xs font-semibold"
-              th:classappend="${status.closed()} ? 'bg-slate-200 text-slate-700' : (${status.name() == 'HOLD'} ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')"
-              th:text="${status.label()}">판매중</span>
+        <!--/* While it is open its seller sees the four states in one box, the present one filled: a press on another
+               switches it (user decision 2026-12-30). Others, and the seller of a closed one, see its name. */-->
+        <div th:if="${!status.closed() and (trade.seller() or permissions.manage)}" class="market-states" role="group" aria-label="거래 상태 바꾸기">
+            <th:block th:each="choice : ${trade.choices()}">
+                <span th:if="${choice == status}" class="market-status" aria-current="true" th:text="${choice.label()}">판매중</span>
+                <form th:unless="${choice == status}" th:action="${postUrl + '/market-status'}" method="post"
+                      th:attr="data-confirm=${choice.closed()} ? ${trade.closingQuestion()} : null">
+                    <input type="hidden" name="status" th:value="${choice.name()}">
+                    <button type="submit" th:class="|market-${#strings.toLowerCase(choice.name())}|" th:text="${choice.label()}">완료</button>
+                </form>
+            </th:block>
+        </div>
+        <span th:unless="${!status.closed() and (trade.seller() or permissions.manage)}" class="market-status market-state"
+              th:classappend="${status.closed()} ? 'is-over'" th:text="${status.label()}">판매중</span>
         <th:block th:replace="~{fragments/form :: pressNotes('market-rules', '장터 규칙', ${trade.rules()}, 'press-note-open')}"></th:block>
     </div>
-    <th:block th:if="${!status.closed() and (trade.seller() or permissions.manage)}" th:with="closing=${trade.closingQuestion()}">
-        <form th:action="${postUrl + '/market-status'}" method="post" th:attr="data-confirm=${closing}">
-            <input type="hidden" name="status" value="SOLD">
-            <button type="submit" class="market-sold min-h-11 rounded-lg border border-emerald-300 px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50">완료</button>
-        </form>
-        <form th:action="${postUrl + '/market-status'}" method="post">
-            <input type="hidden" name="status" th:value="${status.name() == 'HOLD'} ? 'SELLING' : 'HOLD'">
-            <button type="submit" class="market-hold min-h-11 rounded-lg border border-amber-300 px-3 text-sm font-medium text-amber-800 hover:bg-amber-50"
-                    th:text="${status.name() == 'HOLD'} ? '판매중' : '보류'">보류</button>
-        </form>
-        <form th:action="${postUrl + '/market-status'}" method="post" th:attr="data-confirm=${closing}">
-            <input type="hidden" name="status" value="UNSOLD">
-            <button type="submit" class="market-unsold min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">미판매</button>
-        </form>
-    </th:block>
     <form th:if="${trade.reopens() and (trade.seller() or permissions.manage)}" th:action="${postUrl + '/market-status'}" method="post">
         <input type="hidden" name="status" value="SELLING">
-        <button type="submit" class="market-reopen min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">판매중으로 되돌리기</button>
+        <button type="submit" class="market-reopen market-action">판매중으로 되돌리기</button>
     </form>
     <th:block th:if="${trade.seller()}" th:with="relist=${trade.relist()}">
         <a th:if="${relist.now() and permissions.write}" th:href="@{${postUrl + '/relist'}}" data-write-link
-           class="market-relist inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">다시 올리기</a>
+           class="market-relist market-action">다시 올리기</a>
         <span th:if="${relist.from() != null}" class="market-relist-from text-sm text-slate-500" th:text="|${relist.from()}부터 다시 올릴 수 있습니다.|">다시 올릴 수 있는 때</span>
     </th:block>
     <a th:if="${trade.relist().postId() != null}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${trade.relist().postId()})}"

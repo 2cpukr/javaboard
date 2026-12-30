@@ -118,6 +118,8 @@ class AppSkinActionTest extends BoardWebTest {
         assertThat((String) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.status")).isEqualTo("HOLD");
         assertThat((String) JsonPath.read(appCall("GET", articles("appsk_market"), null, null).body(),
                 "$.badges['" + trade + "'].text")).isEqualTo("보류");
+        assertThat((String) JsonPath.read(appCall("GET", articles("appsk_market"), null, null).body(),
+                "$.badges['" + trade + "'].letter")).isEqualTo("보");
         assertThat(appCall("PUT", articles("appsk_plain") + "/1/market-status", writer, "{\"status\":\"HOLD\"}").statusCode())
                 .as("another skin's board").isEqualTo(404);
     }

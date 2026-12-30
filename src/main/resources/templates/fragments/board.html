@@ -73,10 +73,10 @@
         <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
     </th:block>
 </th:block>
-<li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
+<li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]},past=${badge != null and badge.letter() != null}" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${(row.number == null ? 'notice-row bg-indigo-50/60' : '') + (past ? ' is-past' : '')}">
     <a th:href="${href}"
        class="article-columns grid grid-cols-1 gap-0.5 px-4 py-[7px] hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
-       th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (rewardColumn != null ? ' with-reward' : '') + (badge != null ? ' with-badge' : '')}">
+       th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (rewardColumn != null ? ' with-reward' : '') + (badge != null and !past ? ' with-badge' : '')}">
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
@@ -85,6 +85,9 @@
             <th:block th:if="${row.number == null}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
             <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><th:block
                     th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
+            <!--/* What is past (중고장터 완료, 보류, 미판매, 다시 올림): its letter in a small square, in place of the mark after the title and of
+                   a closed trade's lock (RowBadge.letter; user decision 2026-12-30). */--><span
+                    th:if="${past}" class="past-box" role="img" th:aria-label="${badge.text()}" th:title="${badge.text()}" th:text="${badge.letter()}">완</span>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium leading-4 text-slate-600"
@@ -94,7 +97,7 @@
                 <th:block th:if="${row.depth > 0}"><span th:each="level : ${#numbers.sequence(1, row.depth)}"
                       class="inline-block w-3 shrink-0" aria-hidden="true"></span>
                 <span class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-tiny font-semibold text-slate-500">답글</span></th:block>
-                <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate" th:text="${row.title}">제목</span
+                <th:block th:if="${row.secret and !(past == true and badge.done())}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate" th:text="${row.title}">제목</span
                 ><!--/* After a post's title in a list or gallery card: its comment count and "N" for a
                        fresh post. No space before or between them: a phone's line would break there and leave them alone (site.css). */--><th:block
                     th:fragment="marks(row)"><!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
@@ -103,13 +106,13 @@
                           th:title="|댓글 ${row.comments}개|"><i>[</i><th:block th:text="${row.comments}">1</th:block><i>]</i></span
                     ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
-            <span th:if="${badge != null and rewardColumn == null}" class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
+            <span th:if="${badge != null and !past and rewardColumn == null}" class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         </span>
         <span class="row-facts truncate text-mark leading-5 text-slate-400 md:text-center md:text-sm md:text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>
             <span class="row-when md:hidden" th:text="${row.date}">날짜</span><th:block
                 th:if="${voting.listed() and row.recommends + row.disrecommends > 0}"> <span class="md:hidden"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span></th:block></span>
-        <span th:if="${badge != null and rewardColumn == null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
+        <span th:if="${badge != null and !past and rewardColumn == null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>
         <span th:if="${voting.listed()}" class="hidden text-center text-mark md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>

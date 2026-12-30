@@ -22,6 +22,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -111,13 +112,14 @@ class MarketBoardTest extends BoardWebTest {
         var other = member("mkt-other");
 
         assertThat(page(seller, post(id))).contains("market-status", "판매중", "market-sold", "market-hold", "market-unsold")
+                .satisfies(inOrder("aria-current=\"true\">판매중</span>", ">보류</button>", ">완료</button>", ">미판매</button>"))
                 .doesNotContain("돌려받습니다", "market-reopen");
         assertThat(page(other, post(id))).contains("market-status").doesNotContain("market-sold");
 
         assertThat(location(status(seller, id, "HOLD"))).isEqualTo(post(id));
         assertThat(stored(id)).containsEntry("EXTRA_1", "HOLD").containsEntry("IS_SECRET", false);
-        assertThat(page(other, LIST)).contains("보류");
-        assertThat(page(seller, post(id))).contains("hover:bg-amber-50\">판매중</button>");
+        assertThat(page(other, LIST)).contains("aria-label=\"보류\"", ">보</span>");
+        assertThat(page(seller, post(id))).contains("market-selling", "aria-current=\"true\">보류</span>").doesNotContain("market-hold");
         status(seller, id, "SELLING");
         assertThat(stored(id)).containsEntry("EXTRA_1", "SELLING");
 
@@ -126,7 +128,8 @@ class MarketBoardTest extends BoardWebTest {
         assertThat(balance("mkt-seller")).as("nothing comes back").isEqualTo(900);
         assertThat(lastAudit("MARKET_STATUS_CHANGE")).containsEntry("TARGET_ID", String.valueOf(id))
                 .extractingByKey("DETAIL").asString().endsWith("board=mkt_market, from=SELLING, status=SOLD");
-        assertThat(page(other, LIST)).contains("완료", "자전거 팝니다");
+        assertThat(page(other, LIST)).as("a letter in place of the lock").satisfies(inOrder("is-past", "aria-label=\"완료\"", ">완</span>", "자전거 팝니다"))
+                .doesNotContain("secret-mark", "row-badge");
 
         assertThat(page(buyer, post(id))).contains("상태 좋아요").doesNotContain("market-sold", "market-reopen");
         assertThat(get(other, post(id)).statusCode()).isEqualTo(403);
