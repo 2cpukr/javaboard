@@ -14,11 +14,20 @@
        where that shows it elsewhere, or press-note-open where a wide screen has the mark and the box too.
        Without scripts it stays in sight. */-->
 <th:block th:fragment="pressNote(id, about, text, wide)">
-    <button type="button" data-fold-toggle data-fold-away th:aria-controls="${id}" aria-expanded="false" hidden
-            class="press-note-ask list-tool" th:classappend="${wide} == 'press-note-open' ? '' : 'sm:hidden'" th:aria-label="|${about} 설명|" th:title="|${about} 설명|"><svg
-            th:replace="~{fragments/form :: question}"></svg></button>
+    <th:block th:replace="~{fragments/form :: pressAsk(${id}, ${about}, ${wide})}"></th:block>
     <p th:id="${id}" class="press-note hidden" th:classappend="${wide}" th:text="${text}">안내</p>
 </th:block>
+<!--/* pressNote of several points, one a line with a dot. Stands in a .press-note-place with what it explains: the box starts at
+       that place's left end, wherever the question mark is. */-->
+<th:block th:fragment="pressNotes(id, about, points, wide)">
+    <th:block th:replace="~{fragments/form :: pressAsk(${id}, ${about}, ${wide})}"></th:block>
+    <ul th:id="${id}" class="press-note press-notes hidden" th:classappend="${wide}">
+        <li th:each="point : ${points}" th:text="${point}">안내</li>
+    </ul>
+</th:block>
+<button th:fragment="pressAsk(id, about, wide)" type="button" data-fold-toggle data-fold-away th:aria-controls="${id}" aria-expanded="false" hidden
+        class="press-note-ask list-tool" th:classappend="${wide} == 'press-note-open' ? '' : 'sm:hidden'" th:aria-label="|${about} 설명|" th:title="|${about} 설명|"><svg
+        th:replace="~{fragments/form :: question}"></svg></button>
 
 <!--/* A labelled input with an optional hint and its validation errors below. Required fields get a small red *
        after the label (read out as "필수" by screen readers) and aria-required; pass null as hint for none.

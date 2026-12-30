@@ -105,6 +105,7 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}/link-summary` | 내 글의 링크 AI 요약 지우기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 정하기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 취소 | 로그인 |
+| `PUT /api/v1/boards/{code}/list-choice` | 중고장터: 목록의 체크 버튼 기억 | 로그인 |
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/contact` | 상담 문의 보내기 | 로그인 |
 | `GET /api/v1/boards/{code}/editor` | 편집기 값 | 로그인 |

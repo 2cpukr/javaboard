@@ -14,6 +14,16 @@
 }
 /* Behind its question mark on a wide screen too. */
 .press-note-open { @apply press-note-box; right: -0.75rem; max-width: min(30rem, 100% + 0.75rem); }
+/* Several points, beside what they explain (fragments/form :: pressNotes): from that place's left end, the point under the mark. */
+.press-note-place { position: relative; display: inline-flex; align-items: center; }
+.press-note-place > .press-notes { right: auto; left: 0; width: max-content; max-width: min(30rem, 100vw - 2rem); white-space: normal; }
+.press-notes::before { content: none; }
+.press-notes > li { position: relative; padding-left: 0.75rem; }
+.press-notes > li + li { margin-top: 0.25rem; }
+.press-notes > li::before { content: "·"; position: absolute; left: 0.125rem; }
+.press-note-place > .press-note-ask { position: relative; }
+.press-note-place > .press-note-ask[aria-expanded="true"]::after { content: ""; position: absolute; z-index: 21; bottom: -0.3125rem; left: calc(50% - 0.3125rem);
+    width: 0.625rem; height: 0.625rem; transform: rotate(45deg); border: 1px solid var(--jb-slate-300, #cbd5e1); border-width: 1px 0 0 1px; background-color: var(--jb-page, #fff); }
 /* Without scripts it stands in sight. */
 @media (max-width: 639px) and (scripting: none) {
     .press-note { display: block; position: static; width: auto; max-width: none; padding: 0 0 0.625rem; border: 0; box-shadow: none; }

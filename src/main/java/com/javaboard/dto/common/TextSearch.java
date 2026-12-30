@@ -36,6 +36,11 @@ public interface TextSearch {
         return null;
     }
 
+    /** Whether a board's list leaves out its group of sellers ("일반판매"), kept like {@link #category}. */
+    default boolean general() {
+        return false;
+    }
+
     default boolean active() {
         return !query().isEmpty();
     }
@@ -62,6 +67,9 @@ public interface TextSearch {
         }
         if (stateKey() != null) {
             parts.add("state=" + stateKey());
+        }
+        if (general()) {
+            parts.add("general=true");
         }
         if (active()) {
             parts.add("field=" + field().name());

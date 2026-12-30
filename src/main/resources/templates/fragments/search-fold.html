@@ -15,6 +15,7 @@
     <input th:if="${search.category() != null}" type="hidden" name="category" th:value="${search.category()}">
     <input th:if="${search.photos()}" type="hidden" name="photos" value="true">
     <input th:if="${search.stateKey() != null}" type="hidden" name="state" th:value="${search.stateKey()}">
+    <input th:if="${search.general()}" type="hidden" name="general" value="true">
     <div class="flex h-[34px] min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
         <th:block th:if="${choice}">
         <label for="search-field" class="sr-only">검색 대상</label>

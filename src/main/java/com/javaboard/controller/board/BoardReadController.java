@@ -12,6 +12,7 @@ import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.CommentPageLinks;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.ListChoice;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleListPage;
 import com.javaboard.service.board.ClosedPostException;
@@ -76,7 +77,7 @@ public class BoardReadController {
     public String list(@PathVariable String code, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
                        @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
-                       @RequestParam(required = false) String state,
+                       @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean general,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, Model model) {
         var board = access.open(code);
@@ -90,7 +91,7 @@ public class BoardReadController {
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        lists.addPage(model, board, permissions, page, field, q, category, photos, state, BoardPages.userId(principal), authentication, request);
+        lists.addPage(model, board, permissions, page, field, q, category, photos, new ListChoice(state, general), BoardPages.userId(principal), authentication, request);
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/list";
     }
@@ -100,7 +101,7 @@ public class BoardReadController {
     public String view(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
                        @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
-                       @RequestParam(required = false) String state,
+                       @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean general,
                        @RequestParam(defaultValue = "1") int cpage, @RequestParam(name = "c", required = false) Long comment,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
@@ -169,7 +170,8 @@ public class BoardReadController {
         model.addAttribute("pickedComment", panels.picked(board, opened.post().head(), skin.pickedComment(opened.post().head()),
                 shown.comments(), viewerId, permissions));
         notifications.add(model, BoardPages.memberId(principal), id, shown.comments());
-        var search = new ArticleSearch(field, q).in(category).photosOnly(photos).inState(skin.state(state).orElse(null));
+        var search = new ArticleSearch(field, q).in(category).photosOnly(photos).inState(skin.state(state).orElse(null))
+                .general(general ? skin.sellerGroup(board) : null);
         model.addAttribute("commentLinks", new CommentPageLinks(search, Math.max(page, 1)));
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
@@ -182,7 +184,7 @@ public class BoardReadController {
         model.addAttribute("search", search);
         model.addAttribute("page", Math.max(page, 1));
         if (board.listsUnderPost() && permissions.list()) {
-            lists.add(model, board, permissions, page, field, q, category, photos, state, viewerId, authentication);
+            lists.add(model, board, permissions, page, field, q, category, photos, new ListChoice(state, general), viewerId, authentication);
         }
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/view";
