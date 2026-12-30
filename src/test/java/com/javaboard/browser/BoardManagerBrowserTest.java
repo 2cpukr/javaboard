@@ -303,7 +303,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("h1:has-text('신고된 글 2')")).isVisible();
     }
 
-    /** User decision 2026-12-29: what only managers may do is on a line of its own; on a phone behind "…" with the rest. */
+    /** User decision 2026-12-29: what only managers may do is on a line of its own, on a phone too (2026-12-30: nothing behind "…"). */
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void whatOnlyManagersMayDoIsOnALineOfItsOwn(boolean phone) {
@@ -317,14 +317,11 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         page.locator("a:has-text('신고된 글 1')").first().click();
         page.waitForURL(Pattern.compile(".*/boards/" + board + "/[0-9]+.*"));
         var line = page.locator(".post-admin");
-        if (phone) {
-            assertThat(line).isHidden();
-            openMore();
-        }
         assertThat(line).isVisible();
+        assertThat(page.locator(".post-end .more-button")).hasCount(0);
         assertThat(line.locator(".admin-only-mark")).hasCount(1);
         assertThat(page.locator(".post-actions .delete-button")).hasCount(0);
-        var above = page.locator(phone ? ".post-actions > .more-button" : ".post-actions .list-button").first().boundingBox();
+        var above = page.locator(".post-actions .list-button:visible").first().boundingBox();
         for (var button : List.of(".delete-button", ".notice-button", ".secret-button")) {
             assertThat(line.locator(button)).isVisible();
             assertThat(line.locator(button).boundingBox().y).as(button).isGreaterThanOrEqualTo(above.y + above.height);
