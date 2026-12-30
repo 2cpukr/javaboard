@@ -87,10 +87,15 @@ public abstract class AiPrompts implements SiteSettingDefinitions {
 
     /** Saves one AI's prompt in the caller's transaction. */
     public void update(SettingChanges changes, String ai, String prompt) {
+        update(changes, "prompt", ai, prompt);
+    }
+
+    /** The same on a screen with more than one prompt for an AI; {@code field} is the box a refusal is about. */
+    public void update(SettingChanges changes, String field, String ai, String prompt) {
         if (!prompts.containsKey(ai)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "그런 AI가 없습니다.");
         }
         changes.saveIfChanged(definitions.get(ai).key(), prompts.get(ai).get(), normalize(prompt)
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "prompt", INVALID)));
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, field, INVALID)));
     }
 }

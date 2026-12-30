@@ -7,6 +7,7 @@ import com.javaboard.domain.link.LinkSummary;
 import com.javaboard.dto.board.LinkBox;
 import com.javaboard.dto.board.LinkBoxes;
 import com.javaboard.dto.board.VideoLink;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.link.LinkSummaryRepository;
 import com.javaboard.service.ai.AiChat;
@@ -17,6 +18,7 @@ import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -84,9 +86,17 @@ public class LinkSummaries implements PostLinks {
         }
         return links.stream().filter(link -> written.containsKey(key(link.address()))).map(link -> {
             var summary = written.get(key(link.address()));
-            return new LinkBox(link.written(), summary.getSource(),
-                    summary.getTitle(), summary.getSummary());
+            return new LinkBox(link.written(), summary.getSource(), summary.getTitle(), summary.getSummary(),
+                    settings.detail() && summary.isForeignPage());
         }).toList();
+    }
+
+    /** The page behind a link that its post shows with "한국어로 자세히 보기" ({@link LinkBox#more}); any other is not found. */
+    URI detailed(Board board, Long articleId, String written) {
+        return articles.findById(articleId).filter(article -> article.getBoard().getId().equals(board.getId()))
+                .filter(article -> of(board, article).stream().anyMatch(box -> box.more() && box.address().equals(written)))
+                .flatMap(article -> PageReader.checked(written))
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "자세히 볼 수 있는 링크가 아닙니다."));
     }
 
     static String key(URI address) {

@@ -13,6 +13,16 @@ class PageTextTest {
     private static final String ARTICLE = "서버용 메모리 가격이 올랐습니다. ".repeat(20);
 
     @Test
+    void aPageInAnotherLanguageIsForeign() {
+        assertThat(PageText.of("<article>" + "The new card draws less power. ".repeat(20) + "</article>").foreign()).isTrue();
+        assertThat(PageText.of("<article>" + "新しいカードは電力が少ない。".repeat(20) + "</article>").foreign()).isTrue();
+        assertThat(PageText.of("<article>" + "새 카드는 전력을 덜 씁니다. ".repeat(20) + "</article>").foreign()).isFalse();
+        assertThat(PageText.of("<article>" + "쿠버네티스 설정은 kubectl apply -f deployment.yaml로 넣습니다. ".repeat(9) + "</article>").foreign())
+                .as("Korean with a lot of code").isFalse();
+        assertThat(PageText.of("<article>" + "a".repeat(30_000) + "</article>", PageText.MAX_DETAIL_TEXT).text()).hasSize(PageText.MAX_DETAIL_TEXT);
+    }
+
+    @Test
     void theArticleWithoutMenusAndScripts() {
         var page = PageText.of("<html><head><title>메모리 &amp; 가격 - 신문</title><meta property=\"og:description\" content=\"광고\">"
                 + "<SCRIPT>var x = '스크립트';</SCRIPT></head><body><nav>메뉴</nav><!-- 주석 --><article><p>" + ARTICLE

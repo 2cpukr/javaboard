@@ -279,7 +279,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(window.locator(".form-window-problem")).hasText("사다리 인원은 2~10명으로 입력하세요.");
             window.locator("[name=winners]").fill("5");
             window.locator("button:text-is('미리보기')").click();
-            window.locator("button[type=submit]").click();
+            // The window's own button: once the preview is there, the post's 신청 stands in it too.
+            window.locator("[data-window-foot] button[type=submit]").click();
             assertThat(window).hasCount(0);
             assertThat(page.locator(".post-part-title")).hasText("추첨: 사다리(커피, 치킨, 꽝 3개)");
             assertThat(page.locator(".post-part-about")).containsText("5명");

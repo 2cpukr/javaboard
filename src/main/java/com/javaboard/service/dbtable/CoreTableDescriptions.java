@@ -74,6 +74,7 @@ class CoreTableDescriptions implements TableDescriptions {
             marketing_failures=발송하지 못한 회원
             outbox_jobs=메일·푸시·링크 요약 대기
             link_summaries=글에 올라온 링크의 AI 요약
+            link_details=해외 링크의 "한국어로 자세히 보기"
             link_summary_removals=글쓴이가 자기 글에서 지운 링크 요약
             ad_check_days=날짜마다 AI에게 광고인지 물은 글 수
             ai_usage_days=날짜와 AI마다 부른 횟수·토큰·추정 비용

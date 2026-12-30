@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Limit;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -23,13 +24,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +57,9 @@ import static org.mockito.Mockito.when;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LinkSummaryWebTest extends BoardWebTest {
 
+    private static final Optional<String> ENGLISH = Optional.of(
+            "<title>News</title><article>" + "The new card draws less power. ".repeat(800) + "</article>");
+    private static final String MORE = "class=\"link-box-more\"";
     private static final String BOX = "class=\"link-box-about\"";
 
     @MockitoBean
@@ -93,6 +101,7 @@ class LinkSummaryWebTest extends BoardWebTest {
     @BeforeEach
     void turnOn() {
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        siteSettings().put(LinkSummarySettings.DETAIL_KEY, true);
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
         siteSettings().put(LinkSummarySettings.RETRY_KEY, "10분, 30분, 1시간, 6시간, 24시간");
@@ -246,6 +255,97 @@ class LinkSummaryWebTest extends BoardWebTest {
 
     private List<OutboxJob> dueIn(Duration time) {
         return jobs.findDue("LINK_SUMMARY", Instant.now().plus(time), Instant.now(), Limit.of(5));
+    }
+
+    /** A page in English, and an AI that answers whichever is asked. */
+    private void foreignPages() {
+        when(pages.read(any(), any())).thenReturn(ENGLISH);
+        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(asked -> JsonMapper.builder().build().readTree(
+                asked.<UnaryOperator<String>>getArgument(0).apply("openai").contains("\"lines\"")
+                        ? "{\"readable\":true,\"lines\":[\"- 전력을 <덜> 쓴다.\",\"\",\"3월에 나온다.\"]}"
+                        : "{\"readable\":true,\"source\":\"News\",\"title\":\"새 카드\",\"summary\":\"전력 줄어듦\"}"));
+        clearInvocations(pages, ai);
+    }
+
+    private HttpResponse<String> detail(HttpClient client, String post, String address) throws Exception {
+        return getJson(client, post + "/link-detail?address=" + URLEncoder.encode(address, StandardCharsets.UTF_8));
+    }
+
+    private int details() {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_details", Integer.class);
+    }
+
+    @Test
+    void aForeignLinkOpensForMoreInKoreanMadeOnce() throws Exception {
+        var writer = member("linksum-writer");
+        var korean = post(writer, open, "우리말 링크", link("korean"));
+        assertThat(page(browser(), korean)).contains(BOX).doesNotContain(MORE, "link-detail.js");
+        assertThat(detail(browser(), korean, link("korean")).statusCode()).isEqualTo(404);
+
+        foreignPages();
+        var post = post(writer, open, "해외 링크", link("foreign?a=1&b=2"));
+        assertThat(page(browser(), post)).satisfies(inOrder("전력 줄어듦", MORE, "data-address=\"" + link("foreign?a=1&amp;b=2") + "\"",
+                "한국어로 자세히 보기", "link-detail", "data-from=\"" + post + "/link-detail\""));
+        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+
+        // Nobody has opened it until a visitor does; from then on it is there for all.
+        var first = detail(browser(), post, link("foreign?a=1&b=2"));
+        assertThat(JsonPath.<List<String>>read(first.body(), "$.lines")).containsExactly("전력을 <덜> 쓴다.", "3월에 나온다.");
+        assertThat(detail(writer, post, link("foreign?a=1&b=2")).body()).isEqualTo(first.body());
+        var again = post(member("linksum-reader"), open, "같은 해외 링크", link("foreign?a=1&b=2"));
+        var api = "/api/v1" + again.replace("linksum_open/", "linksum_open/articles/");
+        assertThat(JsonPath.<List<Boolean>>read(appCall("GET", api, null, null).body(), "$..links[0].more")).containsExactly(true);
+        assertThat(appCall("GET", api + "/link-detail?address=" + URLEncoder.encode(link("foreign?a=1&b=2"), StandardCharsets.UTF_8),
+                null, null).body()).isEqualTo(first.body());
+        var questions = ArgumentCaptor.forClass(String.class);
+        verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+        assertThat(questions.getAllValues().getFirst().length()).isLessThan(9_000);
+        assertThat(questions.getAllValues().getLast().length()).as("more of the page").isBetween(20_000, 21_000);
+
+        siteSettings().put(LinkSummarySettings.DETAIL_KEY, false);
+        assertThat(page(writer, post)).contains(BOX).doesNotContain(MORE);
+        assertThat(detail(writer, post, link("foreign?a=1&b=2")).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void onlyWhatThePostShowsIsOpened() throws Exception {
+        foreignPages();
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "해외 링크 둘", link("shown") + "\n" + link("taken-off"));
+        var members = post(writer, closed, "회원만 해외", link("shown"));
+        submitForm(writer, post, post + "/link-summary/remove", Map.of("address", link("taken-off")));
+        clearInvocations(pages, ai);
+        assertThat(detail(writer, post, link("elsewhere")).statusCode()).isEqualTo(404);
+        assertThat(detail(writer, post, link("taken-off")).statusCode()).isEqualTo(404);
+        assertThat(detail(writer, "/boards/linksum_target/" + post.substring(post.lastIndexOf('/') + 1), link("shown")).statusCode()).isEqualTo(404);
+        assertThat(detail(writer, members, link("shown")).statusCode()).isEqualTo(404);
+        assertThat(detail(browser(), members, link("shown")).statusCode()).isIn(401, 403);
+        verify(pages, never()).read(any(), any());
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+    }
+
+    @Test
+    void aDetailThatCannotBeMadeSaysSo() throws Exception {
+        foreignPages();
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "안 되는 해외 링크", link("fails"));
+        int before = details();
+        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 1);
+        assertThat(detail(writer, post, link("fails")).body()).contains("지금은 정리하지 못했습니다");
+        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
+        assertThat(details()).as("may be asked again at once").isEqualTo(before);
+
+        reset(pages);
+        when(pages.read(any(), any())).thenThrow(new PageReader.NoAnswer("down"));
+        for (int press = 0; press < 2; press++) {
+            assertThat(detail(writer, post, link("fails")).body()).contains("원문을 읽지 못했습니다", "\"lines\":[]");
+        }
+        verify(pages, times(1)).read(any(), any());
+        jdbcTemplate.update("UPDATE link_details SET tried_at = ? WHERE detail IS NULL", Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
+        reset(pages);
+        when(pages.read(any(), any())).thenReturn(ENGLISH);
+        assertThat(detail(writer, post, link("fails")).body()).contains("3월에 나온다.");
+        assertThat(details()).isEqualTo(before + 1);
     }
 
     @Test

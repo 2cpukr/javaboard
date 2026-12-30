@@ -14,6 +14,8 @@ import java.util.Set;
 record PageText(String title, String text) {
 
     static final int MAX_TEXT = 8000;
+    /** What is sent for "한국어로 자세히 보기", which tells more of the page. */
+    static final int MAX_DETAIL_TEXT = 20_000;
     static final int MAX_TITLE = 300;
     /** With less than this there is no article: a page written by scripts, a login screen, a check for bots. */
     static final int MIN_TEXT = 150;
@@ -22,10 +24,20 @@ record PageText(String title, String text) {
             "button", "nav", "header", "footer", "aside", "form");
 
     static PageText of(String html) {
+        return of(html, MAX_TEXT);
+    }
+
+    static PageText of(String html, int max) {
         var lower = lower(html);
         var title = clean(between(html, lower, "title"), MAX_TITLE);
-        var article = clean(words(between(html, lower, "article")), MAX_TEXT);
-        return new PageText(title, article.length() >= MIN_TEXT ? article : clean(words(html), MAX_TEXT));
+        var article = clean(words(between(html, lower, "article"), max), max);
+        return new PageText(title, article.length() >= MIN_TEXT ? article : clean(words(html, max), max));
+    }
+
+    /** Not in Korean: fewer than one letter in ten is Hangul (a Korean page may quote a lot of code or English). */
+    boolean foreign() {
+        long letters = text.codePoints().filter(Character::isLetter).count();
+        return text.codePoints().filter(letter -> letter >= 0xAC00 && letter <= 0xD7A3).count() * 10 < letters;
     }
 
     boolean readable() {
@@ -50,12 +62,12 @@ record PageText(String title, String text) {
     }
 
     /** The text between the tags. */
-    private static String words(String html) {
+    private static String words(String html, int max) {
         var lower = lower(html);
         var out = new StringBuilder();
         var neverClosed = new HashSet<String>();
         int at = 0;
-        while (at < html.length() && out.length() < MAX_TEXT * 4) {
+        while (at < html.length() && out.length() < max * 4) {
             int tag = html.indexOf('<', at);
             if (tag < 0) {
                 out.append(html, at, html.length());
