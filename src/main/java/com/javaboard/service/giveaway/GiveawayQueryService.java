@@ -33,9 +33,11 @@ public class GiveawayQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final GiveawayService giveawayService;
+    private final GiveawayEligibility eligibility;
 
     public GiveawayQueryService(GiveawayRepository giveaways, GiveawayEntryRepository entries, MemberDisplayNames names,
-                                DisplayTime displayTime, GiveawayService giveawayService) {
+                                DisplayTime displayTime, GiveawayService giveawayService, GiveawayEligibility eligibility) {
+        this.eligibility = eligibility;
         this.giveawayService = giveawayService;
         this.giveaways = giveaways;
         this.entries = entries;
@@ -67,8 +69,10 @@ public class GiveawayQueryService {
             winners = ids.stream().map(id -> MemberDisplayNames.Author.of(authors, id))
                     .map(found -> new GiveawayView.Winner(found.name(), found.key())).toList();
         }
-        return view(giveaway, state, applicants(giveaway), mine,
-                taking && viewerId != null && !author && permissions.read() && mine.isEmpty(),
+        boolean mayApply = taking && viewerId != null && !author && permissions.read() && mine.isEmpty();
+        var checks = eligibility.conditions(giveaway, mayApply ? viewerId : null);
+        return view(giveaway, state, checks, applicants(giveaway), mine,
+                mayApply && checks.stream().allMatch(GiveawayView.Condition::met),
                 author && giveawayService.changeable(giveaway, entries.countByGiveawayId(giveaway.getId()) > 0, now),
                 author && giveaway.getStatus() == GiveawayStatus.OPEN, winners, ladder(giveaway, viewerId));
     }
@@ -78,18 +82,19 @@ public class GiveawayQueryService {
         var now = Instant.now();
         var giveaway = giveawayService.unsaved(board, form, now);
         var state = state(giveaway, now);
-        return view(giveaway, state, 0, Optional.empty(), "OPEN".equals(state), false, false, List.of(),
+        return view(giveaway, state, eligibility.conditions(giveaway, null), 0, Optional.empty(), "OPEN".equals(state), false, false, List.of(),
                 form.isLadder() ? new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, null, List.of(), List.of())
                         : null);
     }
 
-    private GiveawayView view(Giveaway giveaway, String state, long applicants, Optional<GiveawayEntry> mine,
+    private GiveawayView view(Giveaway giveaway, String state, List<GiveawayView.Condition> checks, long applicants,
+                              Optional<GiveawayEntry> mine,
                               boolean canApply, boolean canEdit, boolean canCancel, List<GiveawayView.Winner> winners,
                               GiveawayView.LadderPanel ladder) {
         return new GiveawayView(giveaway.getMethod().name(), giveaway.getMethod().label(), giveaway.getWinners(),
                 displayTime.formatMinutes(giveaway.getStartsAt()), displayTime.formatMinutes(giveaway.getEndsAt()),
                 state, label(state, giveaway.getMethod() == GiveawayMethod.LADDER), giveaway.getCostPoints(), giveaway.getLoserFee(),
-                GiveawayEligibility.describe(giveaway), applicants, mine.isPresent(),
+                checks.stream().map(GiveawayView.Condition::text).toList(), checks, applicants, mine.isPresent(),
                 mine.map(GiveawayEntry::isWinner).orElse(false), canApply, "OPEN".equals(state) && mine.isPresent(),
                 canEdit, canCancel, winners, ladder);
     }

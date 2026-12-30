@@ -17,6 +17,7 @@ import java.util.List;
 public record GiveawayView(String method, String methodLabel, int winners, String startsAt, String endsAt,
                            String state, String stateLabel, long costPoints, long loserFee,
                            @Schema(description = "신청 조건(글자)") List<String> conditions,
+                           @Schema(description = "신청 조건마다, 신청할 수 있는 회원에게는 채웠는지도") List<Condition> checks,
                            @Schema(description = "신청한 사람 수") long applicants,
                            @Schema(description = "내가 신청했는지") boolean applied,
                            @Schema(description = "내가 당첨됐는지") boolean won,
@@ -24,6 +25,20 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
                            @Schema(description = "글쓴이가 지금 고칠 수 있는지") boolean canEdit, boolean canCancel,
                            @Schema(description = "당첨자(추첨 뒤)") List<Winner> winnerList,
                            @Schema(description = "사다리(방식이 LADDER일 때만, 아니면 null)") LadderPanel ladder) {
+
+    /**
+     * One condition as the post names it.
+     *
+     * @param need how much it asks for ("30일 이상")
+     * @param met  whether the viewer meets it, {@code null} when they could not apply anyway (visitor, author, ended)
+     * @param mine how much the viewer has ("3개"), {@code null} with {@code met}
+     */
+    public record Condition(String label, String need, Boolean met, String mine) {
+
+        public String text() {
+            return label + " " + need;
+        }
+    }
 
     public record Winner(String name, String key) {
     }
@@ -60,6 +75,12 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
         public Lane myLane() {
             return lanes.stream().filter(Lane::mine).findFirst().orElse(null);
         }
+    }
+
+    /** Whether the viewer could apply but for a condition they do not meet yet. */
+    @Schema(description = "조건이 모자라 신청할 수 없는지")
+    public boolean isShort() {
+        return checks.stream().anyMatch(check -> Boolean.FALSE.equals(check.met()));
     }
 
     public boolean open() {
