@@ -7,16 +7,12 @@ import com.javaboard.domain.point.BoardPointSettings;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
-import com.javaboard.domain.point.PointReason;
 import com.javaboard.service.market.MarketBoardSkin;
-import com.javaboard.service.point.PointChange;
-import com.javaboard.service.point.PointLedger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
@@ -38,12 +34,6 @@ class MarketBoardTest extends BoardWebTest {
 
     @Autowired
     private BoardPointSettingsRepository boardPointSettings;
-
-    @Autowired
-    private PointLedger ledger;
-
-    @Autowired
-    private TransactionTemplate transactions;
 
     private Board market;
 
@@ -101,7 +91,7 @@ class MarketBoardTest extends BoardWebTest {
     }
 
     @Test
-    void aTradeIsHeldClosedAndPutBackOnSale() throws Exception {
+    void aTradeIsHeldAndEndsForGoodWithPartOfItsPriceBack() throws Exception {
         var seller = member("mkt-seller");
         balance("mkt-seller", 1000);
         long id = write(seller, market, "자전거 팝니다", "상태 좋아요");
@@ -113,9 +103,12 @@ class MarketBoardTest extends BoardWebTest {
 
         assertThat(page(seller, post(id))).contains("market-status", "판매중", "market-sold", "market-hold", "market-unsold")
                 .satisfies(inOrder("aria-current=\"true\">판매중</span>", ">보류</button>", ">완료</button>", ">미판매</button>"))
-                .doesNotContain("돌려받습니다", "market-reopen");
-        assertThat(page(other, post(id))).contains("market-status").doesNotContain("market-sold");
+                .contains("되돌릴 수 없습니다. 글이 닫혀 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있습니다. 아직 거래 중이면 보류를 쓰세요. 끝내면 20점을 돌려받습니다.");
+        assertThat(page(other, post(id))).contains("market-status").doesNotContain("market-sold", "20점을 돌려받습니다");
 
+        submitForm(seller, post(id), post(id) + "/delete", Map.of());
+        assertThat(stored(id)).as("commented on: not deleted").containsEntry("EXTRA_1", "SELLING");
+        assertThat(page(seller, post(id))).contains("다른 회원의 댓글이나 답글이 있으면 글을 지울 수 없습니다.");
         assertThat(location(status(seller, id, "HOLD"))).isEqualTo(post(id));
         assertThat(stored(id)).containsEntry("EXTRA_1", "HOLD").containsEntry("IS_SECRET", false);
         assertThat(page(other, LIST)).contains("aria-label=\"보류\"", ">보</span>");
@@ -125,31 +118,29 @@ class MarketBoardTest extends BoardWebTest {
 
         status(seller, id, "SOLD");
         assertThat(stored(id)).containsEntry("EXTRA_1", "SOLD").containsEntry("IS_SECRET", true);
-        assertThat(balance("mkt-seller")).as("nothing comes back").isEqualTo(900);
+        assertThat(balance("mkt-seller")).as("a fifth of the 100 comes back").isEqualTo(920);
         assertThat(lastAudit("MARKET_STATUS_CHANGE")).containsEntry("TARGET_ID", String.valueOf(id))
                 .extractingByKey("DETAIL").asString().endsWith("board=mkt_market, from=SELLING, status=SOLD");
         assertThat(page(other, LIST)).as("a letter in place of the lock").satisfies(inOrder("is-past", "aria-label=\"완료\"", ">완</span>", "자전거 팝니다"))
                 .doesNotContain("secret-mark", "row-badge");
 
-        assertThat(page(buyer, post(id))).contains("상태 좋아요").doesNotContain("market-sold", "market-reopen");
+        assertThat(page(buyer, post(id))).contains("상태 좋아요").doesNotContain("market-sold");
         assertThat(get(other, post(id)).statusCode()).isEqualTo(403);
         assertThat(get(browser(), post(id)).statusCode()).isNotEqualTo(200);
         assertThat(page(member("mkt-manager"), post(id))).contains("상태 좋아요");
         comment(buyer, id);
 
         status(seller, id, "UNSOLD");
-        assertThat(page(seller, post(id))).contains("거래가 끝난 글은 판매중으로만 바꿀 수 있습니다.", "판매중으로 되돌리기");
+        assertThat(page(seller, post(id))).contains("거래가 끝난 글은 상태를 바꿀 수 없습니다.").doesNotContain("market-states");
         assertThat(status(seller, id, "RELISTED").statusCode()).as("never picked").isEqualTo(400);
         assertThat(submitForm(other, LIST, post(id) + "/market-status", Map.of("status", "SELLING")).statusCode())
                 .isEqualTo(403);
         assertThat(stored(id)).containsEntry("EXTRA_1", "SOLD");
         status(seller, id, "SELLING");
-        assertThat(stored(id)).containsEntry("EXTRA_1", "SELLING").containsEntry("IS_SECRET", false);
-        assertThat(page(other, post(id))).contains("상태 좋아요");
-        status(seller, id, "SOLD");
+        assertThat(stored(id)).as("for good").containsEntry("EXTRA_1", "SOLD").containsEntry("IS_SECRET", true);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'TRADE_CLOSED' "
                 + "AND target_id = ?", Integer.class, id)).as("told once").isEqualTo(1);
-        assertThat(balance("mkt-seller")).isEqualTo(900);
+        assertThat(balance("mkt-seller")).as("once").isEqualTo(920);
         assertThat(edited(id)).as("switching is no edit").isEqualTo(written);
     }
 
@@ -163,61 +154,49 @@ class MarketBoardTest extends BoardWebTest {
 
         status(member("mkt-manager"), id, "UNSOLD");
         assertThat(stored(id)).containsEntry("EXTRA_1", "UNSOLD").containsEntry("IS_SECRET", true);
-        assertThat(balance("mkt-seller")).isEqualTo(900);
+        assertThat(balance("mkt-seller")).as("the seller's, whoever ends it").isEqualTo(920);
         assertThat(page(seller, post(id))).contains("미판매", "전공책");
     }
 
     @Test
-    void aClosedTradeStaysSecretWhenEditedAndNeitherClosingNorDeletingPaysBack() throws Exception {
+    void aClosedTradeStaysSecretWhenEditedAndDeletingPaysNothingBack() throws Exception {
         jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", market.getId());
         var seller = member("mkt-seller");
         balance("mkt-seller", 1000);
         long id = write(seller, market, "의자 팝니다", "튼튼해요");
         status(seller, id, "SOLD");
-        assertThat(balance("mkt-seller")).isEqualTo(900);
+        assertThat(balance("mkt-seller")).isEqualTo(920);
 
         var edit = post(id) + "/edit";
         assertThat(location(submitForm(seller, edit, edit, fields("의자 팔렸어요", "감사합니다", false)))).isEqualTo(post(id));
         assertThat(stored(id)).containsEntry("IS_SECRET", true).containsEntry("EXTRA_1", "SOLD");
 
         assertThat(location(submitForm(seller, post(id), post(id) + "/delete", Map.of()))).isEqualTo(LIST + "?deleted");
-        assertThat(balance("mkt-seller")).isEqualTo(900);
+        assertThat(balance("mkt-seller")).isEqualTo(920);
     }
 
+    /** The share is of what the post took: nothing where it took nothing, or where the board gives nothing. */
     @Test
-    void aPostWrittenSecretStaysSecretWhenItGoesBackOnSale() throws Exception {
-        jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", market.getId());
+    void theBoardSetsTheShareThatComesBack() throws Exception {
         var seller = member("mkt-seller");
         balance("mkt-seller", 1000);
-        var secret = fields("몰래 팝니다", "비밀 내용", false);
-        secret.put("secret", "true");
-        long id = postId(submitForm(seller, LIST + "/write", LIST + "/write", secret));
-        status(seller, id, "UNSOLD");
-        status(seller, id, "SELLING");
-        assertThat(stored(id)).containsEntry("EXTRA_1", "SELLING").containsEntry("IS_SECRET", true);
-
-        var edit = post(id) + "/edit";
-        submitForm(seller, edit, edit, fields("이제 보여요", "공개 내용", false));
-        assertThat(stored(id)).containsEntry("IS_SECRET", false);
-        status(seller, id, "UNSOLD");
-        status(seller, id, "SELLING");
-        assertThat(stored(id)).as("secret only as long as it was before closing").containsEntry("IS_SECRET", false);
-    }
-
-    /** Trades closed before 2026-12-28 got points back; what they got goes back with reopening. */
-    @Test
-    void anOldRefundGoesBackWhenItsTradeIsReopened() throws Exception {
-        var seller = member("mkt-seller");
-        balance("mkt-seller", 1000);
-        long id = write(seller, market, "예전에 끝난 글", "내용");
-        status(seller, id, "SOLD");
-        transactions.executeWithoutResult(done -> ledger.apply(PointChange.once(Long.valueOf(userId("mkt-seller")), 50,
-                PointReason.MARKET_REFUND, String.valueOf(id), market.getId())));
-        assertThat(balance("mkt-seller")).isEqualTo(950);
-        status(seller, id, "SELLING");
-        status(seller, id, "SOLD");
-        status(seller, id, "SELLING");
-        assertThat(balance("mkt-seller")).isEqualTo(900);
+        long half = write(seller, market, "반을 돌려받는 글", "내용");
+        long none = write(seller, market, "안 돌려받는 글", "내용");
+        long free = write(seller, market, "포인트를 안 낸 글", "내용");
+        jdbcTemplate.update("DELETE FROM point_histories WHERE ref_action = 'ARTICLE_WRITE' AND ref_id = ?", String.valueOf(free));
+        try {
+            jdbcTemplate.update("UPDATE boards SET skin_options = 'refundPercent=50' WHERE id = ?", market.getId());
+            status(seller, half, "UNSOLD");
+            assertThat(balance("mkt-seller")).isEqualTo(750);
+            assertThat(page(seller, post(free))).contains("보류를 쓰세요.").doesNotContain("점을 돌려받습니다");
+            status(seller, free, "SOLD");
+            jdbcTemplate.update("UPDATE boards SET skin_options = 'refundPercent=0' WHERE id = ?", market.getId());
+            assertThat(page(seller, post(none))).contains("보류를 쓰세요.").doesNotContain("점을 돌려받습니다", "를 돌려받습니다");
+            status(seller, none, "SOLD");
+            assertThat(balance("mkt-seller")).isEqualTo(750);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", market.getId());
+        }
     }
 
     @Test

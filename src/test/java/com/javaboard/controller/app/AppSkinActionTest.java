@@ -120,39 +120,48 @@ class AppSkinActionTest extends BoardWebTest {
                 "$.badges['" + trade + "'].text")).isEqualTo("보류");
         assertThat((String) JsonPath.read(appCall("GET", articles("appsk_market"), null, null).body(),
                 "$.badges['" + trade + "'].letter")).isEqualTo("보");
+        assertThat((Boolean) JsonPath.read(appCall("GET", post, other, null).body(), "$.skin.trade.counted")).isTrue();
+        var counts = appCall("GET", post + "/seller-counts", other, null);
+        assertThat((Integer) JsonPath.read(counts.body(), "$.held")).as(counts.body()).isEqualTo(1);
         assertThat(appCall("PUT", articles("appsk_plain") + "/1/market-status", writer, "{\"status\":\"HOLD\"}").statusCode())
                 .as("another skin's board").isEqualTo(404);
     }
 
     @Test
     void aClosedTradeIsPutUpAgainAndSortedByState() throws Exception {
-        long old = created(appCall("POST", articles("appsk_market"), other, "{\"title\":\"앱 다시 팔 글\",\"content\":\"내용\"}"));
-        var relist = articles("appsk_market") + "/" + old + "/relist";
-        assertThat(appCall("GET", relist, null, null).statusCode()).isEqualTo(401);
-        assertThat(appCall("GET", relist, other, null).statusCode()).as("still on sale").isEqualTo(409);
-        appCall("PUT", articles("appsk_market") + "/" + old + "/market-status", other, "{\"status\":\"SOLD\"}");
-        var closed = appCall("GET", articles("appsk_market") + "/" + old, other, null).body();
-        assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.relist.now")).isTrue();
-        assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.counted")).isTrue();
-        var counts = appCall("GET", articles("appsk_market") + "/" + old + "/seller-counts", other, null);
-        assertThat((Integer) JsonPath.read(counts.body(), "$.sold")).as(counts.body()).isEqualTo(1);
-        assertThat((String) JsonPath.read(appCall("GET", relist, other, null).body(), "$.note")).startsWith("지난 글의");
-        assertThat(appCall("GET", relist, writer, null).statusCode()).isEqualTo(403);
+        var sellers = userGroups.save(new UserGroup("APPSK_AGAIN", "앱 다시 올리는 이들", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("appsk-other"))).orElseThrow(), sellers));
+        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE code = 'appsk_market'", "relistGroup=" + sellers.getId());
+        try {
+            long old = created(appCall("POST", articles("appsk_market"), other, "{\"title\":\"앱 다시 팔 글\",\"content\":\"내용\"}"));
+            var relist = articles("appsk_market") + "/" + old + "/relist";
+            assertThat(appCall("GET", relist, null, null).statusCode()).isEqualTo(401);
+            assertThat((String) JsonPath.read(appCall("GET", articles("appsk_market") + "/" + old, other, null).body(), "$.skin.trade.closingQuestion"))
+                    .contains("되돌릴 수 없습니다.");
+            appCall("PUT", articles("appsk_market") + "/" + old + "/market-status", other, "{\"status\":\"SOLD\"}");
+            var closed = appCall("GET", articles("appsk_market") + "/" + old, other, null).body();
+            assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.relist.now")).isTrue();
+            assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.counted")).isFalse();
+            assertThat((String) JsonPath.read(appCall("GET", relist, other, null).body(), "$.note")).startsWith("지난 글의");
+            assertThat(appCall("GET", relist, writer, null).statusCode()).isEqualTo(403);
 
-        long again = created(appCall("POST", relist, other, "{\"title\":\"앱 다시 올린 글\",\"content\":\"내용\"}"));
-        assertThat(appCall("POST", relist, other, "{\"title\":\"또\",\"content\":\"내용\"}").statusCode()).isEqualTo(409);
+            long again = created(appCall("POST", relist, other, "{\"title\":\"앱 다시 올린 글\",\"content\":\"내용\"}"));
+            assertThat(appCall("POST", relist, other, "{\"title\":\"또\",\"content\":\"내용\"}").statusCode()).isEqualTo(409);
 
-        assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/appsk_market", null, null).body(), "$.openState.key"))
-                .isEqualTo("selling");
-        assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?state=selling", null, null).body(),
-                "$.rows[*].id")).contains((int) again).doesNotContain((int) old);
+            assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/appsk_market", null, null).body(), "$.openState.key"))
+                    .isEqualTo("selling");
+            assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?state=selling", null, null).body(),
+                    "$.rows[*].id")).contains((int) again).doesNotContain((int) old);
 
-        var board = boardRepository.findByCode("appsk_market").orElseThrow().getId();
-        var mine = appCall("GET", "/api/v1/me/articles?board=" + board + "&state=closed", other, null).body();
-        assertThat((List<Integer>) JsonPath.read(mine, "$.rows[*].articleId")).containsExactly((int) old);
-        assertThat((String) JsonPath.read(mine, "$.rows[0].state.tone")).isEqualTo("OVER");
-        assertThat((Boolean) JsonPath.read(mine, "$.rows[0].relist")).as("already put up again").isFalse();
-        assertThat((List<String>) JsonPath.read(mine, "$.states[*].label")).containsExactly("판매중", "보류", "끝남");
+            var board = boardRepository.findByCode("appsk_market").orElseThrow().getId();
+            var mine = appCall("GET", "/api/v1/me/articles?board=" + board + "&state=closed", other, null).body();
+            assertThat((List<Integer>) JsonPath.read(mine, "$.rows[*].articleId")).containsExactly((int) old);
+            assertThat((String) JsonPath.read(mine, "$.rows[0].state.tone")).isEqualTo("OVER");
+            assertThat((Boolean) JsonPath.read(mine, "$.rows[0].relist")).as("already put up again").isFalse();
+            assertThat((List<String>) JsonPath.read(mine, "$.states[*].label")).containsExactly("판매중", "보류", "끝남");
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE code = 'appsk_market'");
+        }
     }
 
     @Test
@@ -163,9 +172,9 @@ class AppSkinActionTest extends BoardWebTest {
         int person = (int) created(appCall("POST", articles("appsk_market"), writer, "{\"title\":\"앱 개인 글\",\"content\":\"내용\"}"));
         var post = articles("appsk_market") + "/" + shop;
         assertThat((List<String>) JsonPath.read(appCall("GET", post, other, null).body(), "$.skin.trade.rules"))
-                .anyMatch(rule -> rule.startsWith("보류는"));
+                .anyMatch(rule -> rule.startsWith("거래 중이면 보류로"));
         assertThat((List<String>) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.rules"))
-                .anyMatch(rule -> rule.contains("알림을 받습니다")).noneMatch(rule -> rule.startsWith("보류는"));
+                .anyMatch(rule -> rule.contains("알림을 받습니다")).noneMatch(rule -> rule.startsWith("거래 중이면 보류로"));
 
         var info = "/api/v1/boards/appsk_market";
         var choice = info + "/list-choice";
