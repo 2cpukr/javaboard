@@ -145,13 +145,13 @@
 </nav>
 
 <!--/* Page links of a board list that keep the search (dto/common/TextSearch.link). base: the board's address. A phone
-       shows only the pages next to this one (PageNavigation.near), on one line from edge to edge (site.css), so that 다음
-       stays in its place from page to page. */-->
+       shows only the pages next to this one (PageNavigation.near), close together on one line, 이전 and 다음 as arrows that
+       stay in their places from page to page (site.css). */-->
 <nav th:fragment="pagination(nav, base, search)" th:if="${nav.total > 1}"
      class="board-pagination flex flex-wrap items-center justify-center gap-1 text-sm"
      th:aria-label="|페이지 이동 (${nav.current} / ${nav.total})|">
     <a th:if="${nav.hasPrevious()}" th:href="${base + search.link(nav.current - 1)}" rel="prev"
-       class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100">이전</a>
+       class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100"><span class="max-sm:sr-only">이전</span></a>
     <a th:if="${nav.showFirst}" th:href="${base + search.link(1)}"
        class="hidden h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 sm:inline-flex">1</a>
     <span th:if="${nav.leadingGap}" class="hidden h-10 items-center px-1 text-slate-300 sm:inline-flex" aria-hidden="true">…</span>
@@ -166,7 +166,7 @@
     <a th:if="${nav.showLast}" th:href="${base + search.link(nav.total)}" th:text="${nav.total}"
        class="hidden h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 sm:inline-flex">9</a>
     <a th:if="${nav.hasNext()}" th:href="${base + search.link(nav.current + 1)}" rel="next"
-       class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100">다음</a>
+       class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100"><span class="max-sm:sr-only">다음</span></a>
 </nav>
 
 <!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button, with

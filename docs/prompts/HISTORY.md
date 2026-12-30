@@ -1098,3 +1098,4 @@
 - [x] 휴대폰 댓글 칸의 사진과 동영상 아이콘을 버튼과 한 줄에, 추첨의 바깥 상자 없앰 (2026-12-30-phone-post-icons-and-reply-box.txt)
 - [x] 중고장터 글의 거래 상태 옆 물음표로 장터 규칙 안내 (2026-12-30-market-rules-and-general-check.txt)
 - [x] 중고장터 목록의 "일반판매" 체크 버튼과 회원별로 기억하는 체크 버튼 (2026-12-30-market-rules-and-general-check.txt)
+- [x] 휴대폰 쪽 번호를 가운데로 모으고 이전과 다음은 화살표로, 글의 답글은 종이 아이콘으로 (2026-12-30-phone-page-numbers-and-reply-icon.txt)
