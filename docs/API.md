@@ -73,6 +73,7 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}` | 글 삭제 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/answer` | 질문답변: 답변 채택 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/close` | 구인: 공고 마감 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/not-ad` | AI가 닫은 내 글: 광고가 아닙니다 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/comments` | 댓글 목록 | 누구나 |
 | `POST /api/v1/boards/{code}/articles/{id}/comments` | 댓글 쓰기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/comments/{commentId}` | 댓글 수정 | 로그인 |
@@ -175,6 +176,14 @@
 | `GET /api/v1/banners` | 배너 | 누구나 |
 | `GET /api/v1/games` | 미니 게임 목록 | 누구나 |
 | `GET /api/v1/games/snail` | 달팽이 경주 규칙 | 누구나 |
+| `GET /api/v1/games/vote` | A vs B | 누구나 |
+| `POST /api/v1/games/vote` | A vs B 고르기 | 로그인 |
+| `POST /api/v1/games/vote/candidates` | A vs B 올리기 | 로그인 |
+| `PUT /api/v1/games/vote/candidates/{id}` | 내 vs 고치기 | 로그인 |
+| `DELETE /api/v1/games/vote/candidates/{id}` | 내 vs 지우기 | 로그인 |
+| `POST /api/v1/games/vote/candidates/{id}/recommend` | vs 추천 | 로그인 |
+| `POST /api/v1/games/vote/candidates/{id}/report` | vs 신고 | 로그인 |
+| `GET /api/v1/games/vote/photos/{id}` | vs의 사진 | 누구나 |
 | `GET /api/v1/games/{game}/ranking` | 게임 순위 | 로그인 |
 | `POST /api/v1/games/snail` | 달팽이 경주 하기 | 로그인 |
 | `GET /api/v1/home` | 첫 화면 | 누구나 |

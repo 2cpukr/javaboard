@@ -88,7 +88,6 @@
     .gallery-card { --row-end: 0.25rem; }
     .gallery-card .gallery-text { position: relative; padding-right: 1.75rem; }
     .gallery-card .gallery-text:has(.since-mark) { padding-right: 3.5rem; }
-    .recent-more { display: flex; align-items: center; justify-content: center; height: 3rem; color: var(--jb-slate-500); }
     #phone-posts .site-slot { margin-block: 0.75rem; }
     .title-line { line-height: 1.3125rem; }
     #site-columns :is(.article-row, .recent-list) .title-line :is(.post-title, .comment-mark)::after { content: none; }
@@ -106,14 +105,10 @@
        member menu is on the post (user decision 2026-12-29, as in the app). A row's badge stands left of the number. */
     .article-row > a :is(.member-name, .member-plain) { pointer-events: none; }
 
-    /* Notices: a line each, with their mark before them. */
+    /* Notices: rows like the others, told only by the mark before their title (user request 2026-12-30). */
     #content .notice-row { background: none; }
-    .notice-row > a.grid { display: block; padding-block: 0; }
-    #content .notice-row > a { padding-right: var(--row-end); }
-    .notice-row .title-line { display: flex; align-items: baseline; height: 2.5rem; line-height: 2.5rem; font-weight: 400; color: var(--jb-slate-500); }
-    .notice-row .title-line > span { display: flex; min-width: 0; }
-    .notice-row .title-line .post-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .article-row.notice-row :is(.comment-mark, .since-mark, .row-facts, .row-badge) { display: none; }
+    .notice-row .title-line { font-weight: 400; }
+    .notice-row .title-notice { margin-right: 0.125rem; }
     .line-row > div > .row-facts { flex-wrap: wrap; row-gap: 0; min-width: 0; flex-shrink: 1; word-spacing: 0; }
 }
 

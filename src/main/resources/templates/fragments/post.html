@@ -11,7 +11,7 @@
     <div class="flow-root">
     <!--/* What the post pays (BoardSkin.rewardBox), instead of a line of its own under the title (user decision 2026-12-27);
            "채택 되면 500P 2027-12-28까지" (the last day to be paid), and once an answer is chosen the points alone.
-           It floats, so that a long title goes on under it at full width. */-->
+           It floats, so that a long title goes on under it at full width; on a phone it stands under the title. */-->
     <p th:if="${rewardBox != null and !blockedPost}" class="reward-box" th:classappend="${rewardBox.done()} ? 'is-done'"
         th:with="points=${#numbers.formatInteger(rewardBox.points(), 1, 'COMMA')}"
         role="img" th:aria-label="|${rewardBox.name()} ${points}${rewardBox.note() != null ? ', ' + rewardBox.note() : ''}|"

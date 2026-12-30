@@ -3,6 +3,8 @@
 .ladder-scroll { overflow-x: auto; padding: 0.75rem 0.25rem; border: 1px solid var(--jb-slate-200); border-radius: 0.5rem;
     font-size: var(--jb-text-size); }
 .ladder { min-width: calc(var(--lanes) * 3.75rem); }
+/* On a phone five lanes stand in the box without moving it. */
+@media (max-width: 639px) { .ladder { min-width: calc(var(--lanes) * 3rem); } }
 /* The box is as wide as a post's poll (poll.css); only a ladder's grows with its lanes, all ten filling a PC's post. */
 .giveaway { --lanes: 2; max-width: max(26rem, var(--lanes) * 7.25rem + 2.625rem); }
 .giveaway[data-lanes="3"] { --lanes: 3; }

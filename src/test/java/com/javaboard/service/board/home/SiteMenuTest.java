@@ -101,13 +101,13 @@ class SiteMenuTest {
         var home = new BoardHomeService.Home(posts, List.of());
         set(HomeLayout.ROWS, "banner:over\nbanner:side:pc\nfree | banner:side\nrecent 5\npopular | banner:side:phone");
         assertThat(layout().phone(home)).as("not a group with no banner now or on wide screens only").isEqualTo(
-                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of("side", "side"), posts.subList(8, 20), true));
+                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of("side", "side"), posts.subList(8, 20)));
 
         set(HomeLayout.ROWS, "");
         assertThat(layout().phone(home)).as("the default home page").isEqualTo(
-                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of(), posts.subList(8, 20), true));
+                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of(), posts.subList(8, 20)));
         assertThat(layout().phone(new BoardHomeService.Home(posts.subList(0, 3), List.of()))).as("a new site").isEqualTo(
-                new HomeLayout.PhoneHome(posts.subList(0, 3), List.of(), List.of(), false));
+                new HomeLayout.PhoneHome(posts.subList(0, 3), List.of(), List.of()));
 
         set(HomeLayout.ROWS, "free | qna\npopular");
         assertThat(layout().phone(home)).as("placed without the newest posts: as placed").isNull();

@@ -43,6 +43,7 @@ import com.javaboard.controller.app.member.AppBioController;
 import com.javaboard.controller.app.site.AppHomeController;
 import com.javaboard.controller.app.board.AppInquiryController;
 import com.javaboard.controller.app.board.AppMarketRelistController;
+import com.javaboard.controller.app.site.AppDailyVoteController;
 import com.javaboard.controller.app.site.AppMiniGameController;
 import com.javaboard.controller.app.board.AppGiveawayController;
 import com.javaboard.controller.app.board.AppPollController;
@@ -213,6 +214,7 @@ public class SecurityConfig {
                                 AppHomeController.PATH, AppHomeController.RECENT_PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
                                 AppSiteNoticeController.POPUPS_PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, AppMiniGameController.READ_PATHS).permitAll()
+                        .requestMatchers(HttpMethod.GET, AppDailyVoteController.PHOTO_PATH).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)

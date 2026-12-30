@@ -46,5 +46,8 @@ public record AppInfoView(
         @Schema(description = "출석체크가 켜져 있음(GET /api/v1/attendance): 앱이 첫 화면에 출석체크 버튼을 둠") boolean attendance,
         @Schema(description = "포인트 선물하기가 켜져 있음(GET /api/v1/me/points/gift): 앱이 이름 메뉴·내 포인트에 선물하기를 둠") boolean pointGift,
         @Schema(description = "회원 차단이 켜져 있음: 꺼지면 앱이 차단하기를 묻지 않고 숨김(이미 차단한 회원은 풀 수 있음)") boolean memberBlocks,
-        @Schema(description = "앱이 구글 애널리틱스로 화면을 보냄(사이트 설정 analytics.app_enabled, 기본 false). false면 아무것도 보내지 않음") boolean analytics) {
+        @Schema(description = "앱이 구글 애널리틱스로 화면을 보냄(사이트 설정 analytics.app_enabled, 기본 false). false면 아무것도 보내지 않음") boolean analytics,
+        @Schema(description = "지금은 읽기만 할 수 있음(관리자 이용 제한): 앱이 첫 화면에 알림. 글쓰기 등은 403") boolean readOnly,
+        @Schema(description = "읽기만 할 수 있는 까닭과 언제까지인지(readOnly일 때, 관리자가 적지 않았으면 null)",
+                example = "서버를 옮기고 있습니다. 1월 10일 오후 6시까지 (예정)") String readOnlyReason) {
 }

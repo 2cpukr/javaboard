@@ -179,8 +179,10 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .qna-choose-button { color: var(--brand-800); border: 1.5px dashed color-mix(in oklab, var(--brand-800) 60%, transparent); }
 .qna-choose-button:hover { border-style: solid; background: color-mix(in oklab, var(--brand-800) 8%, transparent); }
 .qna-stamp { color: var(--jb-page); background: var(--brand-800); box-shadow: inset 0 0 0 2px var(--brand-800), inset 0 0 0 3px var(--jb-page); transform: rotate(-8deg); }
-/* On a phone the post's head is two quiet lines: words at the end of the title's, without the box (user decision 2026-12-27). */
+/* On a phone it is words under the title, without the box, so that the title has the line to itself (user decision 2026-12-30). */
 @media (max-width: 639px) {
+    .flow-root:has(> .reward-box) { display: flex; flex-direction: column; }
+    .reward-box { order: 1; margin: 0.125rem 0 0; }
     .reward-box { @apply gap-1 border-0 bg-transparent p-0; line-height: 1.25rem; }
     .reward-box b { @apply font-normal; font-size: inherit; }
     .reward-box.is-done { @apply text-faint; }

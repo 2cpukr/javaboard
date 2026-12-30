@@ -15,7 +15,7 @@
     <section class="sutda-table rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="sutda-title"
              th:with="mine=${result != null ? result.mine() : sutda.hand()}, computers=${result != null ? result.computers() : null}"
              th:attr="data-reveal=${result != null ? 'computers' : (dealt != null ? 'mine' : null)}">
-        <div class="flex items-center gap-2">
+        <div class="game-name flex items-center gap-2">
             <h1 id="sutda-title" class="page-name box-title">섯다</h1>
             <button type="button" data-fold-toggle data-fold-away aria-controls="sutda-rules" aria-expanded="false" hidden
                     class="list-tool sm:hidden" aria-label="게임 방법" title="게임 방법"><svg th:replace="~{fragments/form :: question}"></svg></button>
@@ -82,7 +82,7 @@
     <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
     </div>
 
-    <section id="sutda-rules" class="sutda-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법과 족보">
+    <section id="sutda-rules" class="sutda-rules game-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법과 족보">
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <h2 class="box-title">게임 방법</h2>

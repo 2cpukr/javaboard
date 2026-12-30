@@ -5,6 +5,7 @@ import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.message.BlockLimits;
 import com.javaboard.service.point.gift.PointGiftSettings;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
@@ -107,10 +108,12 @@ public class AppSettings implements SiteSettingDefinitions {
     private final PointGiftSettings pointGift;
     private final BlockLimits blocks;
     private final SiteAnalytics analytics;
+    private final SiteRestrictions restrictions;
 
     public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
                        MiniGames miniGames, AttendanceSettings attendance, PointGiftSettings pointGift,
-                       BlockLimits blocks, SiteAnalytics analytics) {
+                       BlockLimits blocks, SiteAnalytics analytics, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.analytics = analytics;
         this.mail = mail;
         this.passwordReveal = passwordReveal;
@@ -217,7 +220,8 @@ public class AppSettings implements SiteSettingDefinitions {
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
-                !miniGames.enabledInApp().isEmpty(), attendance.enabled(), pointGift.open(), blocks.enabled(), analytics.app());
+                !miniGames.enabledInApp().isEmpty(), attendance.enabled(), pointGift.open(), blocks.enabled(), analytics.app(),
+                restrictions.readOnly(), restrictions.readOnly() && !restrictions.reason().isEmpty() ? restrictions.reason() : null);
     }
 
     /** An Android application id, or blank for none. */
