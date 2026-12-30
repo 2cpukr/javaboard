@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -40,15 +41,15 @@ public class MyBoardController {
         return ROW;
     }
 
-    @PostMapping("/my/boards/{code}/{change:up|down|drop}")
+    @PostMapping("/my/boards/{code}/{change}")
     public String change(@PathVariable String code, @PathVariable String change,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var boardId = access.open(code).getId();
         var seen = access.menu(authentication);
-        if (change.equals("drop")) {
-            myBoards.keep(principal.getUserId(), boardId, false, seen);
-        } else {
-            myBoards.move(principal.getUserId(), boardId, change.equals("up"), seen);
+        switch (change) {
+            case "up", "down" -> myBoards.move(principal.getUserId(), boardId, change.equals("up"), seen);
+            case "drop" -> myBoards.keep(principal.getUserId(), boardId, false, seen);
+            default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return ROW;
     }
