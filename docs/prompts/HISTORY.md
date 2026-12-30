@@ -1113,3 +1113,4 @@
 - [x] 관리자 설정 화면 7곳(미니 게임, 봇 차단, 출석체크, 메일 설정, 링크 요약, 광고 글 찾기, 이용 제한)을 사이트 설정과 같은 모양으로 정리하기 (2026-12-31-seven-settings-screens-rows.txt)
 - [x] 팝업 등록, 배너 등록, 마케팅 새 발송을 설정 화면과 같은 모양으로 정리하기 (2026-12-31-three-registration-forms-rows.txt)
 - [x] cron으로 새 코드를 스스로 받아 빌드까지 해 두는 auto-build.sh와 설치 문서 (2026-12-31-auto-build.txt)
+- [x] 댓글의 닉네임과 내용 사이를 휴대폰과 PC 모두 6px로 넓히기 (2026-12-31-comment-name-gap.txt)

@@ -194,7 +194,7 @@
     .comment :is(.comment-time, .comment-edited) { line-height: 1; }
     .comment .reply-arrow { display: none; }
     #content .comment .comment-author { font-size: var(--jb-mark-size); font-weight: 700; color: var(--jb-slate-900); }
-    #content .comment .comment-content { margin-top: 1px; line-height: 1.3125rem; }
+    #content .comment .comment-content { line-height: 1.3125rem; }
     /* The stamp is higher than the line of the name: what the comment says starts under it. */
     .comment-actions :is(.qna-choose-button, .qna-stamp) { width: 2rem; height: 2rem; margin-block: 0; }
     #content .comment:has(.qna-choose-button, .qna-stamp) .comment-content { margin-top: 0.5625rem; }
