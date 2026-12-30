@@ -2,6 +2,7 @@ package com.javaboard.service.mcp.tool;
 
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleSearch;
+import com.javaboard.dto.board.ListChoice;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.search.SiteSearch;
 import com.javaboard.dto.search.SiteSearchView;
@@ -125,7 +126,7 @@ public class SearchPostsTool implements McpTool {
         ArticleListView list;
         try {
             list = lister.list(board, opened.permissions(), (int) arguments.number("page", 1, 50, 1), checked, null, false,
-                    null, caller.userId()).list();
+                    ListChoice.NONE, caller.userId()).list();
         } catch (SearchBusyException busy) {
             throw new McpToolException(busy.getMessage());
         }

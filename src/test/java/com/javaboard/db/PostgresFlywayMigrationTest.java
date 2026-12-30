@@ -131,8 +131,8 @@ class PostgresFlywayMigrationTest {
                 + "on n.oid = c.connamespace where n.nspname = ? and conname = 'ck_acl_action'", String.class, SCHEMA))
                 .as("V8 allows REPLY and COMMENT").contains("REPLY", "COMMENT");
         assertThat(jdbcTemplate.queryForList("select table_name from information_schema.tables where table_schema = ? "
-                + "and table_name like 'board%' and table_name not like '%audit_logs%'", String.class, SCHEMA)).as("V8, V17, V29, V119")
-                .containsExactlyInAnyOrder("board_groups", "boards", "board_reports", "board_point_settings", "board_categories");
+                + "and table_name like 'board%' and table_name not like '%audit_logs%'", String.class, SCHEMA)).as("V8, V17, V29, V119, V196")
+                .containsExactlyInAnyOrder("board_groups", "boards", "board_reports", "board_point_settings", "board_categories", "board_list_choices");
         assertThat(jdbcTemplate.queryForList("select table_name from information_schema.tables where table_schema = ? "
                 + "and table_name like 'poll%'", String.class, SCHEMA)).as("V20")
                 .containsExactlyInAnyOrder("polls", "poll_options", "poll_votes", "poll_vote_options");
