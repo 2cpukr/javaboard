@@ -121,10 +121,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "and c.article.id = :id and c.deleted = false and c.siteWriter is null) where a.board.id = :boardId and a.id = :id")
     void recountComments(Long boardId, Long id);
 
-    /** Whether the post has a reply (at any depth) by someone else than its author. */
-    @Query("select count(r) > 0 from Article r where r.board.id = :boardId and r.threadNo = :threadNo and r.id <> :id "
+    /** How many replies (at any depth) the post has by others than its author. */
+    @Query("select count(r) from Article r where r.board.id = :boardId and r.threadNo = :threadNo and r.id <> :id "
             + "and r.replyPath like concat(:path, '%') and (r.author is null or r.author.id <> :memberId)")
-    boolean hasRepliesByOthers(Long boardId, Long threadNo, String path, Long id, Long memberId);
+    long countRepliesByOthers(Long boardId, Long threadNo, String path, Long id, Long memberId);
 
     /** Makes a post secret or not without touching its change time (not an edit); {@code shared}: for who commented on it too. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

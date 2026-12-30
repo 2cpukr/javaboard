@@ -39,7 +39,7 @@ class AnsweredPostTest extends BoardWebTest {
     }
 
     private void set(boolean shared, boolean locked) {
-        jdbcTemplate.update("UPDATE boards SET secret_posts_shared = ?, lock_answered_posts = ? WHERE id = ?", shared, locked, quotes.getId());
+        jdbcTemplate.update("UPDATE boards SET secret_posts_shared = ?, edit_lock_comments = ? WHERE id = ?", shared, locked ? 1 : 0, quotes.getId());
     }
 
     private static String post(Board board, long id) {
@@ -78,7 +78,7 @@ class AnsweredPostTest extends BoardWebTest {
                 .doesNotContain("own-secret-button");
         comment(vendor, quotes, id, "삼백만 원입니다");
 
-        assertThat(page(asker, post(quotes, id))).contains("data-refused=\"댓글이 달린 글은 수정할 수 없습니다.\"", "own-secret-button",
+        assertThat(page(asker, post(quotes, id))).contains("data-refused=\"다른 회원의 댓글이 달린 글은 수정할 수 없습니다.\"", "own-secret-button",
                 "나와 댓글 단 회원, 관리자만 봅니다.").doesNotContain("href=\"" + post(quotes, id) + "/edit\"");
         assertThat(get(asker, post(quotes, id) + "/edit").statusCode()).isEqualTo(409);
         assertThat(edit(asker, quotes, id, "비운 내용", false)).isEqualTo(409);
@@ -144,6 +144,32 @@ class AnsweredPostTest extends BoardWebTest {
     }
 
     @Test
+    void theBoardSetsHowManyCommentsOfOthersLockAPost() throws Exception {
+        var asker = member("anp-asker");
+        var vendor = member("anp-vendor");
+        jdbcTemplate.update("UPDATE boards SET edit_lock_comments = 2, delete_lock_comments = 3 WHERE id = ?", plain.getId());
+        try {
+            long id = write(asker, plain, "세는 글", "본문");
+            comment(vendor, plain, id, "첫 번째 의견입니다");
+            comment(asker, plain, id, "제 댓글은 세지 않아요");
+            assertThat(edit(asker, plain, id, "고침", false)).isEqualTo(302);
+            comment(vendor, plain, id, "두 번째 의견입니다");
+            assertThat(page(asker, post(plain, id))).contains("다른 회원의 댓글이 2개 이상 달린 글은 수정할 수 없습니다.");
+            assertThat(edit(asker, plain, id, "또 고침", false)).isEqualTo(409);
+            long kept = write(asker, plain, "못 지우는 글", "본문");
+            for (var text : List.of("하나 의견입니다", "둘 의견입니다요", "셋 의견입니다요")) {
+                comment(vendor, plain, kept, text);
+            }
+            submitForm(asker, post(plain, id), post(plain, id) + "/delete", Map.of());
+            submitForm(asker, post(plain, kept), post(plain, kept) + "/delete", Map.of());
+            assertThat(get(asker, post(plain, id)).statusCode()).as("two of three").isEqualTo(404);
+            assertThat(get(asker, post(plain, kept)).statusCode()).isEqualTo(200);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET edit_lock_comments = 0, delete_lock_comments = 1 WHERE id = ?", plain.getId());
+        }
+    }
+
+    @Test
     void theAppHasTheSameRules() throws Exception {
         var asker = appToken("anp-asker", PASSWORD);
         var vendor = appToken("anp-vendor", PASSWORD);
@@ -151,7 +177,7 @@ class AnsweredPostTest extends BoardWebTest {
         var path = "/api/v1/boards/" + quotes.getCode() + "/articles/" + id;
         assertThat(appCall("GET", path, asker, null).body()).contains("\"own\":{\"secretReaders\":");
         assertThat(appCall("POST", path + "/comments", vendor, "{\"content\":\"이백만 원입니다\"}").statusCode()).isEqualTo(201);
-        assertThat(appCall("GET", path, asker, null).body()).contains("\"editRefusal\":\"댓글이 달린", "\"secretAsk\":\"비밀글로 바꿀까요?");
+        assertThat(appCall("GET", path, asker, null).body()).contains("\"editRefusal\":\"다른 회원의 댓글이 달린", "\"secretAsk\":\"비밀글로 바꿀까요?");
         assertThat(appCall("GET", path, vendor, null).body()).doesNotContain("\"own\"");
         assertThat(appCall("PUT", path, asker, "{\"title\":\"제목\",\"content\":\"비움\"}").statusCode()).isEqualTo(409);
         assertThat(appCall("PUT", path + "/secret", vendor, "{\"secret\":true}").statusCode()).isEqualTo(403);

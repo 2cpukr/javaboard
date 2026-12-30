@@ -34,10 +34,12 @@ public class MarketRules {
     }
 
     private List<String> forSeller(Board board, long refundPercent) {
+        int from = board.getDeleteLockComments();
         var rules = new ArrayList<>(List.of("거래 중이면 보류로 두세요. 글은 그대로 열려 있고, 거래가 깨지면 판매중으로 바꿀 수 있습니다.",
                 "완료나 미판매로 끝내면 되돌릴 수 없습니다. 글이 닫혀 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있습니다."
                         + " 댓글을 단 회원에게 알림이 갑니다.",
-                "다른 회원의 댓글이나 답글이 있으면 글을 지울 수 없습니다."));
+                (from == 0 ? "" : from == 1 ? "다른 회원의 댓글이나 " : "다른 회원의 댓글이 " + from + "개 이상이거나 ")
+                        + "답글이 있으면 글을 지울 수 없습니다."));
         if (points.enabled()) {
             var price = boardPoints.getObject().rules(board.getId());
             if (price.enabled() && price.write() < 0) {

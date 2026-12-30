@@ -13,6 +13,7 @@ import java.time.Instant;
 public class Board {
 
     public static final int DEFAULT_CLOSE_COMMENTS_FROM = 10;
+    public static final int DEFAULT_DELETE_LOCK_COMMENTS = 1;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -118,10 +119,15 @@ public class Board {
     @Column(name = "secret_posts_shared", nullable = false)
     private Boolean secretPostsShared = false;
 
-    /** Authors no longer edit a post someone else commented on or replied to (게시판 설정 "댓글이 달리면 수정 막기", V178). */
-    @org.hibernate.annotations.ColumnDefault("false")
-    @Column(name = "lock_answered_posts", nullable = false)
-    private Boolean lockAnsweredPosts = false;
+    /** With this many comments (or replies) of others, authors no longer edit their post (V201); 0 for never. */
+    @org.hibernate.annotations.ColumnDefault("0")
+    @Column(name = "edit_lock_comments", nullable = false)
+    private Integer editLockComments = 0;
+
+    /** With this many comments of others, authors no longer delete their post (V201); 0 for never. */
+    @org.hibernate.annotations.ColumnDefault("1")
+    @Column(name = "delete_lock_comments", nullable = false)
+    private Integer deleteLockComments = DEFAULT_DELETE_LOCK_COMMENTS;
 
     /** Authors may close the comments of their own posts (게시판 설정 "글쓴이가 댓글 닫기", V179); moderators always may. */
     @org.hibernate.annotations.ColumnDefault("false")
@@ -365,8 +371,12 @@ public class Board {
     public boolean sharesSecretPosts() { return Boolean.TRUE.equals(secretPostsShared); }
     /** For posts made secret from now on: it is noted when their author makes them secret. */
     public void changeSecretPostsShared(boolean shared) { this.secretPostsShared = shared; }
-    public boolean locksAnsweredPosts() { return Boolean.TRUE.equals(lockAnsweredPosts); }
-    public void changeLockAnsweredPosts(boolean lock) { this.lockAnsweredPosts = lock; }
+    public int getEditLockComments() { return editLockComments; }
+    public int getDeleteLockComments() { return deleteLockComments; }
+    public void changeCommentLocks(int edit, int delete) {
+        this.editLockComments = edit;
+        this.deleteLockComments = delete;
+    }
     public boolean letsAuthorsCloseComments() { return Boolean.TRUE.equals(authorClosesComments); }
     public int getCloseCommentsFrom() { return closeCommentsFrom; }
     public void changeAuthorClosesComments(boolean allow, int from) {

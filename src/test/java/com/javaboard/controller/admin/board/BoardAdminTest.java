@@ -300,7 +300,7 @@ class BoardAdminTest extends WebIntegrationTest {
         var saved = call("PUT", BOARDS + "/" + id, """
                 {"groupId":%d,"name":"추천 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"useRecommend":true,"useDisrecommend":false,"showVotesInList":true,"useReport":true,
-                 "useScrap":true,"secretMode":"OPTIONAL","secretCommentsShared":true,"secretPostsShared":true,"lockAnsweredPosts":true,
+                 "useScrap":true,"secretMode":"OPTIONAL","secretCommentsShared":true,"secretPostsShared":true,"editLockComments":2,"deleteLockComments":0,
                  "authorClosesComments":true,"closeCommentsFrom":5}
                 """.formatted(group));
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
@@ -313,7 +313,8 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(json.read("$.secretMode", String.class)).isEqualTo("OPTIONAL");
         assertThat(json.read("$.secretCommentsShared", Boolean.class)).isTrue();
         assertThat(json.read("$.secretPostsShared", Boolean.class)).isTrue();
-        assertThat(json.read("$.lockAnsweredPosts", Boolean.class)).isTrue();
+        assertThat(json.read("$.editLockComments", Integer.class)).isEqualTo(2);
+        assertThat(json.read("$.deleteLockComments", Integer.class)).isZero();
         assertThat(json.read("$.authorClosesComments", Boolean.class)).isTrue();
         assertThat(json.read("$.closeCommentsFrom", Integer.class)).isEqualTo(5);
         assertThat(lastAudit("BOARD_UPDATE")).containsEntry("target_id", String.valueOf(id));

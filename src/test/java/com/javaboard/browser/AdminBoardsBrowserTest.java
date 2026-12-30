@@ -87,8 +87,9 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("input[name=secretCommentsShared][value=true]").check();
         assertThat(board.locator("input[name=secretPostsShared][value=false]")).isChecked();
         board.locator("input[name=secretPostsShared][value=true]").check();
-        assertThat(board.locator("input[name=lockAnsweredPosts]")).not().isChecked();
-        board.locator("input[name=lockAnsweredPosts]").check();
+        assertThat(board.locator("input[name=editLockComments]")).hasValue("0");
+        assertThat(board.locator("input[name=deleteLockComments]")).hasValue("1");
+        board.locator("input[name=editLockComments]").fill("3");
         assertThat(board.locator("input[name=authorClosesComments]")).not().isChecked();
         assertThat(board.locator("input[name=closeCommentsFrom]")).hasValue("10");
         board.locator("input[name=authorClosesComments]").check();
@@ -150,7 +151,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
         assertThat(board.locator("input[name=secretCommentsShared][value=true]")).isChecked();
         assertThat(board.locator("input[name=secretPostsShared][value=true]")).isChecked();
-        assertThat(board.locator("input[name=lockAnsweredPosts]")).isChecked();
+        assertThat(board.locator("input[name=editLockComments]")).hasValue("3");
         assertThat(board.locator("input[name=authorClosesComments]")).isChecked();
         assertThat(board.locator("input[name=closeCommentsFrom]")).hasValue("7");
         board.locator("[data-close]").click();
