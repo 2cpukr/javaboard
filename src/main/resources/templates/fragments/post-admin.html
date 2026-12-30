@@ -29,7 +29,7 @@
 
 <form th:fragment="delete(look)" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-    <button type="submit" class="delete-button inline-flex items-center text-sm font-medium" th:classappend="${look}"><th:block th:unless="${article.mine}">삭제</th:block><th:block th:if="${article.mine}"><th:block th:replace="~{fragments/post-icons :: named('trash', '삭제')}"></th:block></th:block></button>
+    <button type="submit" class="delete-button inline-flex items-center text-sm font-medium" th:classappend="${look}"><th:block th:unless="${article.mine}">삭제</th:block><span th:if="${article.mine}" class="word-box">삭제</span></button>
 </form>
 
 <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
@@ -37,8 +37,8 @@
       th:attr="data-confirm=${article.commentsClosed == null} ? '댓글을 닫을까요? 다시 열 때까지 아무도 댓글과 답글을 쓰지 못합니다.'">
     <input type="hidden" name="closed" th:value="${article.commentsClosed == null}">
     <button type="submit" class="comments-close-button inline-flex items-center text-sm font-medium" th:classappend="${look}"
-            th:with="closed=${article.commentsClosed != null}, word=${closed ? '댓글 열기' : '댓글 닫기'}"><th:block th:unless="${article.mine}" th:text="${word}">댓글 닫기</th:block><th:block
-            th:if="${article.mine}"><th:block th:replace="~{fragments/post-icons :: named(${closed ? 'openComments' : 'closeComments'}, ${word})}"></th:block></th:block></button>
+            th:with="closed=${article.commentsClosed != null}, word=${closed ? '댓글 열기' : '댓글 닫기'}"><th:block th:unless="${article.mine}" th:text="${word}">댓글 닫기</th:block><span
+            th:if="${article.mine}" class="word-box" th:text="${word}">댓글 닫기</span></button>
 </form>
 </body>
 </html>

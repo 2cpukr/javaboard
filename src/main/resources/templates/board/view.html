@@ -74,8 +74,8 @@
         <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
-        <!--/* What a reader does with the post. On a phone one line of icons: 추천 at its start, 답글, 수정 and 목록 at its end
-               (스크랩 and URL are over the post, fragments/phone-top), and behind "…" the others as words (.post-end in phone-sheet.css, site-ui/board.js; user decision 2026-12-29). */-->
+        <!--/* What a reader does with the post. On a phone 추천 at the start of one line and at its end what can be done with the post,
+               each its word in a small square (.word-box in phone-sheet.css; user decision 2026-12-31: pictures alone were not understood). 스크랩 and URL are over the post (fragments/phone-top). */-->
         <div class="post-end">
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
                turns it around. Visitors are sent to sign in; administrators cannot vote. The author, who cannot either, reads
@@ -157,10 +157,10 @@
                 <th:block th:if="${article.mine}"><form th:replace="~{fragments/post-admin :: delete('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
                 <button th:if="${own?.closeRefusal != null}" type="button" th:data-refused="${own.closeRefusal}"
-                        class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('closeComments', '댓글 닫기')}"></th:block></button>
+                        class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box">댓글 닫기</span></button>
                 <th:block th:if="${article.mine and article.canCloseComments and own?.closeRefusal == null}"><form th:replace="~{fragments/post-admin :: closeComments('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
-                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('newReply', '답글')}"></th:block></a>
+                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box">답글</span></a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
                        with no color of its own (user decision 2026-12-26). On a phone its button is over the post (fragments/phone-top). Like 신고 it is not there for
                        visitors, whom it only sent to sign in, nor on the reader's own post, which 내 글 keeps (user decision 2026-12-29). */-->
@@ -173,27 +173,27 @@
                         <span data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and siteMember != null and !siteMember.admin}" th:href="${postUrl + '/report'}"
-                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('flag', '신고')}"></th:block></a>
+                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><span class="word-box">신고</span></a>
                 <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}"
                           th:with="inCollection=${@collectionButton.state(board.code, article.id, article.secret)}">
                 <form th:if="${inCollection != null}" id="collection-button" method="post"
                       th:action="@{${inCollection ? '/my/collection/posts/remove' : '/my/collection/posts'}}">
                     <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
-                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named(${inCollection ? 'folderMinus' : 'folderPlus'}, ${inCollection ? '모음빼기' : '모음넣기'})}"></th:block></button>
+                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box" th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</span></button>
                 </form>
                 </th:block>
                 <!--/* A post its author may no longer edit (OwnPosts): pressing 수정 says why, and it is made secret from here. */-->
                 <form th:if="${own?.secretAsk}" th:action="${postUrl + '/secret'}" method="post" th:data-confirm="${own.secretAsk}">
                     <input type="hidden" name="secret" th:value="${!article.secret}">
-                    <button type="submit" class="own-secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named(${article.secret ? 'unlock' : 'lock'}, ${article.secret ? '비밀글 해제' : '비밀글로'})}"></th:block></button>
+                    <button type="submit" class="own-secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box" th:classappend="${article.secret} ? 'is-wide'" th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
                 </form>
                 <button th:if="${postForm and own?.editRefusal != null}" type="button" th:data-refused="${own.editRefusal}"
-                        class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: edit}"></svg></span><span class="max-sm:sr-only">수정</span></button>
+                        class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box">수정</span></button>
                 <a th:if="${article.mine and postForm and own?.editRefusal == null}" th:href="${postUrl + '/edit'}"
-                   class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: edit}"></svg></span><span class="max-sm:sr-only">수정</span></a>
+                   class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box">수정</span></a>
                 <!--/* The button people press most, at both ends (user decision 2026-12-26). */-->
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
-                   class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><!--/* Heroicons (MIT) list-bullet, a phone's. */--><span class="phone-icon sm:hidden"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg></span><span class="max-sm:sr-only">목록</span></a>
+                   class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="word-box">목록</span></a>
             </div>
         </footer>
         <!--/* What only the board's managers and administrators may do, on a line of its own (user decision 2026-12-29). */-->
