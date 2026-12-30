@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
         <script defer th:src="@{/site-ui/moments.js}"></script>
         <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
@@ -138,105 +139,88 @@
         <form id="banner-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="admin-dialog-scroll p-6">
             <h2 id="banner-title" class="text-lg font-semibold text-slate-900">배너 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('banner-errors')}"></div>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">배너 그룹<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <select name="groupId" required
-                            class="admin-input">
-                        <option th:each="group : ${groups}" th:value="${group.id}"
-                                th:attr="data-places=${group.places()},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-unplaced=${group.unplacedOn()}"
-                                th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 꺼 둔 그룹')">메인 (첫 화면 맨 위)</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">관리용 이름입니다.</span>
-                </label>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">유형<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                    <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                        <label class="flex items-center gap-2"><input type="radio" name="type" value="IMAGE" checked required
-                                class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"><span class="font-medium text-slate-700">이미지 배너</span></label>
-                        <label class="flex items-center gap-2"><input type="radio" name="type" value="ADSENSE"
-                                class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"><span class="font-medium text-slate-700">구글 애드센스</span></label>
+            <div class="mt-4">
+                <div class="setting-card">
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-group">배너 그룹</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                            <select id="banner-group" name="groupId" required class="admin-input">
+                                <option th:each="group : ${groups}" th:value="${group.id}"
+                                        th:attr="data-places=${group.places()},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-unplaced=${group.unplacedOn()}"
+                                        th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 꺼 둔 그룹')">메인 (첫 화면 맨 위)</option>
+                            </select>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-name">이름</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('이름')}"></button></div>
+                            <input id="banner-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                            <p class="opt-more">관리용 이름입니다. 사이트에는 보이지 않습니다.</p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: choice('type', '유형', ${ {'IMAGE': '이미지 배너', 'ADSENSE': '구글 애드센스'} }, 'IMAGE', null, null, null)}"></div>
                     </div>
-                </fieldset>
-
-                <!--/* The hidden attribute sits on a wrapper without a display class, which would override it. */-->
-                <div id="image-fields" class="sm:col-span-2"><div class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
-                    <div class="sm:col-span-2">
-                        <label class="block">
-                            <span class="text-sm font-medium text-slate-700">이미지<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                            <input name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
-                                   data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"
-                                   class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                        </label>
-                        <input type="hidden" name="imageFile">
-                        <span id="image-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다.</span>
-                        <span id="image-size" class="mt-1 block whitespace-pre-line text-xs text-slate-500"></span>
-                        <img id="image-preview" hidden alt="올린 배너 이미지 미리보기"
-                             class="mt-2 max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">
+                </div>
+                <!--/* One of the two, by the type. */-->
+                <div id="image-fields" class="setting-card">
+                    <h2 class="opt-title">이미지</h2>
+                    <div class="opt-card">
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><label for="banner-picture">이미지</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('이미지')}"></button></div>
+                            <div class="opt-file-row opt-file-wide">
+                                <img id="image-preview" hidden alt="올린 배너 이미지 미리보기">
+                                <div class="opt-file-tools"><span class="opt-file"><input id="banner-picture" name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                                        data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"><span aria-hidden="true">이미지 고르기</span><span aria-hidden="true">다른 이미지</span></span></div>
+                            </div>
+                            <input type="hidden" name="imageFile">
+                            <span id="image-status" role="status"></span>
+                            <p class="opt-more">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다.
+                                <span id="image-size" class="block whitespace-pre-line"></span></p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-alt">이미지 설명</label><button th:replace="~{admin/setting-rows :: ask('이미지 설명')}"></button></div>
+                            <input id="banner-alt" name="imageAlt" autocomplete="off" maxlength="200" class="admin-input">
+                            <p class="opt-more">그림을 볼 수 없는 분에게 읽어 주는 글입니다. 무슨 광고인지 짧게 적습니다.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-link">링크 주소</label><button th:replace="~{admin/setting-rows :: ask('링크 주소')}"></button></div>
+                            <input id="banner-link" name="linkUrl" type="url" autocomplete="off" maxlength="500" placeholder="https://" class="admin-input">
+                            <p class="opt-more">누르면 이동할 주소. 비우면 링크 없이 이미지만 보이고 클릭은 세지 않습니다.</p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: onOff('openInNewWindow', '새 창으로 열기', true, null, false)}"></div>
                     </div>
-                    <label class="block sm:col-span-2">
-                        <span class="text-sm font-medium text-slate-700">이미지 설명</span>
-                        <input name="imageAlt" autocomplete="off" maxlength="200"
-                               class="admin-input">
-                        <span class="mt-1 block text-xs text-slate-500">그림을 볼 수 없는 분에게 읽어 주는 글입니다. 무슨 광고인지 짧게 적습니다.</span>
-                    </label>
-                    <label class="block sm:col-span-2">
-                        <span class="text-sm font-medium text-slate-700">링크 주소</span>
-                        <input name="linkUrl" type="url" autocomplete="off" maxlength="500" placeholder="https://"
-                               class="admin-input">
-                        <span class="mt-1 block text-xs text-slate-500">누르면 이동할 주소. 비우면 링크 없이 이미지만 보이고 클릭은 세지 않습니다.</span>
-                    </label>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="openInNewWindow" checked class="admin-checkbox mt-0.5">
-                        <span class="font-medium text-slate-700">새 창으로 열기</span>
-                    </label>
-                </div></div>
-
-                <div id="adsense-fields" hidden class="sm:col-span-2"><div class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
-                    <p class="text-xs text-slate-500 sm:col-span-2">애드센스 광고 코드에서 <code class="font-mono">data-ad-client</code>(게시자 ID)와 <code class="font-mono">data-ad-slot</code>(광고 단위 ID) 값만 옮겨 적습니다.
-                        스크립트는 사이트가 직접 넣으므로 광고 코드 전체를 붙여넣지 않습니다.</p>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">게시자 ID<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="adsenseClient" required autocomplete="off" maxlength="40" placeholder="ca-pub-0000000000000000"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">광고 단위 ID<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="adsenseSlot" required autocomplete="off" maxlength="20" inputmode="numeric"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </label>
-                </div></div>
-
-                <div th:replace="~{admin/period :: fields('나옵니다')}"></div>
-                <fieldset class="block">
-                    <legend class="text-sm font-medium text-slate-700">보일 기기</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="device : ${devices}"><label th:replace="~{fragments/form :: adminRadio('device', ${device.name()}, ${device.label()}, ${device.name() == 'ALL'})}"></label></th:block>
+                </div>
+                <div id="adsense-fields" hidden class="setting-card">
+                    <h2 class="opt-title">구글 애드센스</h2>
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-client">게시자 ID</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('게시자 ID')}"></button></div>
+                            <input id="banner-client" name="adsenseClient" required autocomplete="off" maxlength="40" placeholder="ca-pub-0000000000000000" class="admin-input font-mono">
+                            <p class="opt-more">애드센스 광고 코드에서 <code class="font-mono">data-ad-client</code> 값만 옮겨 적습니다. 스크립트는 사이트가 직접 넣으므로 광고 코드 전체를 붙여넣지 않습니다.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="banner-slot">광고 단위 ID</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('광고 단위 ID')}"></button></div>
+                            <input id="banner-slot" name="adsenseSlot" required autocomplete="off" maxlength="20" inputmode="numeric" class="admin-input font-mono">
+                            <p class="opt-more">광고 코드의 <code class="font-mono">data-ad-slot</code> 값입니다.</p>
+                        </div>
                     </div>
-                </fieldset>
-                <!--/* One of the two, as the chosen place shows its banners (banner-places.js). */-->
-                <div id="order-field"><label class="block">
-                    <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="sortOrder" type="number" required min="0" max="9999" value="0"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">이 위치는 맨 앞 하나만 나옵니다. 작을수록 앞이고, 앞 배너의 기간이 끝나면 다음 배너가 나옵니다.</span>
-                </label></div>
-                <div id="share-field" hidden><label class="block">
-                    <span class="text-sm font-medium text-slate-700">노출 비율(%)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="share" type="number" required min="1" max="100" value="50"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span id="share-note" class="mt-1 block whitespace-pre-line text-xs text-slate-500">이 자리의 배너가 번갈아 하나씩 나옵니다.</span>
-                </label></div>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">사이트에 보이기</span>
-                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
-                </label>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">언제, 어디에</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/period :: rows('나옵니다')}"></div>
+                        <div th:replace="~{admin/setting-rows :: choice('device', '보일 기기', ${ {'ALL': '모두', 'PC': 'PC만', 'MOBILE': '휴대폰만'} }, 'ALL', null, null, null)}"></div>
+                        <!--/* One of the two, as the chosen place shows its banners (banner-places.js). */-->
+                        <div id="order-field"><div class="opt-row">
+                            <div class="opt-name"><label for="banner-order">정렬 순서</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('정렬 순서')}"></button></div>
+                            <div class="opt-number"><input id="banner-order" name="sortOrder" type="number" required min="0" max="9999" value="0"><span>번째</span></div>
+                            <p class="opt-more">이 위치는 맨 앞 하나만 나옵니다. 작을수록 앞이고, 앞 배너의 기간이 끝나면 다음 배너가 나옵니다.</p>
+                        </div></div>
+                        <div id="share-field" hidden><div class="opt-row">
+                            <div class="opt-name"><label for="banner-share">노출 비율</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                            <div class="opt-number"><input id="banner-share" name="share" type="number" required min="1" max="100" value="50"><span>%</span></div>
+                            <p id="share-note" class="opt-foot whitespace-pre-line">이 자리의 배너가 번갈아 하나씩 나옵니다.</p>
+                        </div></div>
+                        <div th:replace="~{admin/setting-rows :: onOff('active', '사이트에 보이기', true, '끄면 기간과 상관없이 보이지 않습니다.', false)}"></div>
+                    </div>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: sayingActions('banner-submit', '저장')}"></div>
         </form>

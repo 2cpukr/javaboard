@@ -127,7 +127,7 @@ class NoticeMailingTest extends BoardWebTest {
                 "\"sendAt\":\"2099-01-05T09:00\",\"expiresOn\":\"2099-01-04\"");
         assertProblemAt(early, 400, "/api/admin/marketing");
         assertThat(early.body()).contains("유효기간은 보낼 날 이후로 고르세요.");
-        assertThat(html("/admin/marketing/new").body()).contains("name=\"kind\"", "name=\"expiresOn\"", "notice-hint");
+        assertThat(html("/admin/marketing/new").body()).contains("name=\"kind\"", "name=\"expiresOn\"", "광고는 \"마케팅(광고)\"으로 보내세요.");
     }
 
     @Test

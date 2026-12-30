@@ -8,6 +8,7 @@
         <!--/* The editor first: its submit handler fills the document before marketing-edit.js sends the form. */-->
         <script defer th:src="@{/site-ui/editor.js}"></script>
         <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
         <script defer th:src="@{/site-ui/moments.js}"></script>
         <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/marketing-ui/marketing-edit.js}"></script>
@@ -30,116 +31,102 @@
             약관·방침에서 마케팅 정보 수신 동의를 켜야 마케팅을 보낼 수 있습니다(공지는 보낼 수 있습니다).</p>
 
         <form id="marketing-form" novalidate th:attr="data-api=@{/api/admin/marketing},data-list=@{/admin/marketing},data-now=${now}"
-              class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-              th:with="field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-                       radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
-                       label='text-sm font-medium text-slate-700'">
+              class="opt-page rounded-xl border border-slate-200 bg-white shadow-sm">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-            <div th:replace="~{admin/dialogs :: errors('marketing-errors')}"></div>
-
-            <fieldset>
-                <legend th:class="${label}">종류</legend>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2"
-                     th:with="card='flex cursor-pointer items-start gap-3 rounded-md border border-slate-300 px-3 py-2 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50'">
-                    <label th:class="${card}">
-                        <input type="radio" name="kind" value="NOTICE" checked th:classappend="${radio}" class="mt-0.5">
-                        <span><span class="block" th:classappend="${label}">공지</span>
-                            <span class="block text-xs text-slate-500">받을 사람 모두에게 갑니다. 점검, 약관 변경 같은 안내</span></span></label>
-                    <label th:class="${card}">
-                        <input type="radio" name="kind" value="MARKETING" th:classappend="${radio}" class="mt-0.5">
-                        <span><span class="block" th:classappend="${label}">마케팅(광고)</span>
-                            <span class="block text-xs text-slate-500">수신에 동의한 회원에게만 갑니다. 행사, 할인 소식</span></span></label>
+            <div class="opt-cards">
+                <div th:replace="~{admin/dialogs :: errors('marketing-errors')}"></div>
+                <div class="setting-card">
+                    <h2 class="opt-title">무엇을, 누구에게</h2>
+                    <div class="opt-card">
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><span id="kind-name">종류</span><button th:replace="~{admin/setting-rows :: ask('종류')}"></button></div>
+                            <div class="opt-boxes" role="radiogroup" aria-labelledby="kind-name">
+                                <label>
+                                    <input type="radio" name="kind" value="NOTICE" checked>
+                                    <span><strong>공지</strong><span>받을 사람 모두에게</span></span></label>
+                                <label>
+                                    <input type="radio" name="kind" value="MARKETING">
+                                    <span><strong>마케팅(광고)</strong><span>수신에 동의한 회원에게만</span></span></label>
+                            </div>
+                            <p class="opt-more">점검, 약관 변경 같은 안내는 공지, 행사와 할인 소식은 마케팅입니다. 공지에는 수신거부 링크와 공통 아래 문구가 붙지 않으니 광고는 "마케팅(광고)"으로 보내세요.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><span id="channel-name">보낼 방법</span><button th:replace="~{admin/setting-rows :: ask('보낼 방법')}"></button></div>
+                            <div class="opt-choice" role="radiogroup" aria-labelledby="channel-name">
+                                <label th:each="channel : ${channels}" class="marketing-channel"
+                                       th:attr="data-notice=${channel.value() == 'NOTIFICATION' or channel.value() == 'MESSAGE'}">
+                                    <input type="radio" name="channel" th:value="${channel.value()}" th:disabled="${!channel.ready()}"
+                                           th:checked="${channel.value() == 'MESSAGE'}">
+                                    <span th:text="${channel.ready()} ? ${channel.label()} : |${channel.label()} (준비 중)|">쪽지</span></label>
+                            </div>
+                            <p class="opt-more">쪽지·알림은 바로 보내지 않고 보낼 시각에 서버가 차례로 보냅니다.
+                                <span id="marketing-hint">마케팅 수신에 동의하고 그 방법을 고른 회원에게만 갑니다.</span>
+                                <span id="sender-field">쪽지는 사이트 이름(<strong th:text="${@generalSiteSettings.title()}">Javaboard</strong>)으로 보냅니다. 받는 회원은 답장·차단·신고를 할 수 없습니다.</span></p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: pick('audience', '받을 사람', ${audiences}, 'ALL', null)}"></div>
+                        <div class="opt-row" id="level-field">
+                            <div class="opt-name"><label for="marketing-level">이 레벨 이상</label></div>
+                            <select id="marketing-level" name="minLevel" class="admin-input">
+                                <option th:each="level : ${levels}" th:value="${level.value()}" th:text="${level.label()}">2 회원</option>
+                            </select>
+                        </div>
+                        <div class="opt-row" id="group-field">
+                            <div class="opt-name"><label for="marketing-group">회원 그룹</label></div>
+                            <select id="marketing-group" name="groupId" class="admin-input">
+                                <option th:each="group : ${groups}" th:value="${group.value()}" th:text="${group.label()}">VIP</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
-                <p id="notice-hint" class="mt-1 text-xs text-slate-500">공지에는 수신거부 링크와 공통 아래 문구가 붙지 않으니 광고는 "마케팅(광고)"으로 보내세요.</p>
-            </fieldset>
-
-            <fieldset>
-                <legend th:class="${label}">보낼 방법</legend>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                    <span th:each="channel, it : ${channels}" class="marketing-channel"
-                          th:attr="data-notice=${channel.value() == 'NOTIFICATION' or channel.value() == 'MESSAGE'}"><label class="flex items-center gap-2">
-                        <input type="radio" name="channel" th:value="${channel.value()}" th:disabled="${!channel.ready()}"
-                               th:checked="${channel.value() == 'MESSAGE'}" th:class="${radio}">
-                        <span th:class="${label}" th:text="${channel.ready()} ? ${channel.label()} : |${channel.label()} (준비 중)|">쪽지</span></label></span>
+                <div class="setting-card">
+                    <h2 class="opt-title">내용</h2>
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="marketing-title">제목</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('제목')}"></button></div>
+                            <input id="marketing-title" name="title" required autocomplete="off" maxlength="100" class="admin-input opt-wide">
+                            <p id="title-hint" class="opt-more">광고라면 제목에 직접 "(광고)"를 붙이세요.</p>
+                        </div>
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><span id="body-name">본문</span><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                            <div class="min-w-0 basis-full">
+                                <div th:replace="~{fragments/editor :: box(${editor})}"></div>
+                                <textarea name="content" hidden aria-label="본문"></textarea>
+                                <div id="footer-note">
+                                    <p class="mt-2 text-xs text-slate-500">본문 아래에 붙는 공통 문구(발송 목록 화면에서 고침):</p>
+                                    <p class="marketing-footer mt-1 whitespace-pre-wrap text-xs text-slate-500" th:text="${footer}">공통 문구</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <p class="mt-1 text-xs text-slate-500">쪽지·알림은 바로 보내지 않고 보낼 시각에 서버가 차례로 보냅니다. <span id="marketing-hint">마케팅 수신에 동의하고 그 방법을 고른 회원에게만 갑니다.</span></p>
-            </fieldset>
-
-            <div id="sender-field">
-                <p class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">쪽지는 사이트 이름(<strong th:text="${@generalSiteSettings.title()}">Javaboard</strong>)으로 보냅니다. 받는 회원은 답장·차단·신고를 할 수 없습니다.</p>
+                <div class="setting-card">
+                    <h2 class="opt-title">언제</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: choice('when', '보낼 때', ${ {'NOW': '지금 바로', 'LATER': '날짜와 시각 정하기'} }, 'NOW', null, null, null)}"></div>
+                        <div id="send-at" hidden class="opt-under">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="send-day">보낼 날짜</label></div>
+                                <input id="send-day" name="sendDay" type="date" data-sends="sendAt" min="2000-01-01" max="9998-12-31" class="admin-input">
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="send-time">보낼 시각</label></div>
+                                <input id="send-time" name="sendTime" type="time" class="admin-input">
+                            </div>
+                        </div>
+                        <div class="opt-row" id="expires-field">
+                            <div class="opt-name"><label for="expires-on">유효기간</label><button th:replace="~{admin/setting-rows :: ask('유효기간')}"></button></div>
+                            <input id="expires-on" name="expiresOn" type="date" min="2000-01-01" max="9998-12-31" class="admin-input">
+                            <p class="opt-more">이 날이 지나면 회원의 알림·쪽지함에서 보이지 않게 지웁니다(보관한 쪽지도). 비우면 계속 둡니다.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-
-            <fieldset>
-                <legend th:class="${label}">받을 사람</legend>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                    <label th:each="audience : ${audiences}" class="flex items-center gap-2">
-                        <input type="radio" name="audience" th:value="${audience.name()}" th:checked="${audience.name() == 'ALL'}" th:class="${radio}">
-                        <span th:class="${label}" th:text="${audience.label()}">전체</span></label>
+            <div class="opt-bar">
+                <div>
+                    <p id="marketing-says" role="status" class="break-keep text-sm text-slate-700"></p>
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
                 </div>
-                <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                    <div id="level-field"><label class="block">
-                        <span th:class="${label}">이 레벨 이상</span>
-                        <select name="minLevel" th:class="${field}">
-                            <option th:each="level : ${levels}" th:value="${level.value()}" th:text="${level.label()}">2 회원</option>
-                        </select>
-                    </label></div>
-                    <div id="group-field"><label class="block">
-                        <span th:class="${label}">회원 그룹</span>
-                        <select name="groupId" th:class="${field}">
-                            <option th:each="group : ${groups}" th:value="${group.value()}" th:text="${group.label()}">VIP</option>
-                        </select>
-                    </label></div>
-                </div>
-            </fieldset>
-
-            <label class="block">
-                <span th:class="${label}">제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="title" required autocomplete="off" maxlength="100" th:class="${field}">
-                <span id="title-hint" class="mt-1 block text-xs text-slate-500">광고라면 제목에 직접 "(광고)"를 붙이세요.</span>
-            </label>
-
-            <fieldset>
-                <legend th:class="${label}">본문<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                <div class="mt-2">
-                    <div th:replace="~{fragments/editor :: box(${editor})}"></div>
-                    <textarea name="content" hidden aria-label="본문"></textarea>
-                </div>
-                <div id="footer-note">
-                    <p class="mt-2 text-xs text-slate-500">본문 아래에 붙는 공통 문구(발송 목록 화면에서 고침):</p>
-                    <p class="marketing-footer mt-1 whitespace-pre-wrap text-xs text-slate-500" th:text="${footer}">공통 문구</p>
-                </div>
-            </fieldset>
-
-            <fieldset>
-                <legend th:class="${label}">보낼 때</legend>
-                <div class="mt-2 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="when" value="NOW" checked th:class="${radio}">
-                        <span th:class="${label}">지금 바로</span></label>
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="when" value="LATER" th:class="${radio}">
-                        <span th:class="${label}">날짜와 시각 정하기</span></label>
-                    <div id="send-at" hidden><div class="flex flex-wrap gap-3">
-                        <input name="sendDay" type="date" data-sends="sendAt" aria-label="보낼 날짜" min="2000-01-01" max="9998-12-31"
-                               class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <input name="sendTime" type="time" aria-label="보낼 시각"
-                               class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    </div></div>
-                </div>
-            </fieldset>
-
-            <div id="expires-field"><label class="block">
-                <span th:class="${label}">유효기간</span>
-                <input name="expiresOn" type="date" min="2000-01-01" max="9998-12-31" th:class="${field}">
-                <span class="mt-1 block text-xs text-slate-500">이 날이 지나면 회원의 알림·쪽지함에서 보이지 않게 지웁니다(보관한 쪽지도). 비우면 계속 둡니다.</span>
-            </label></div>
-
-            <p id="marketing-says" role="status"
-               class="break-keep rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-slate-700"></p>
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
-                <div class="ml-auto flex gap-2">
+                <div class="opt-bar-buttons">
                     <a th:href="@{/admin/marketing}"
                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
                     <button type="submit" id="marketing-submit"
