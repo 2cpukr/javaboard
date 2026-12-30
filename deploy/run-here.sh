@@ -66,7 +66,7 @@ start_site() {
         [ "$site" = "$core" ] || export JAVABOARD_CUSTOM_DIR="${JAVABOARD_CUSTOM_DIR:-$run/custom}"
         # The site keeps its log short by itself (10MB a file, 7 days); the screen output is only what comes before it.
         export LOGGING_FILE_NAME="${LOGGING_FILE_NAME:-$run/logs/site.log}" LOGGING_THRESHOLD_CONSOLE=off
-        exec "$java" -jar "$run/javaboard.jar" < /dev/null > "$run/logs/start.log" 2>&1
+        exec "$java" -jar "$run/javaboard.jar" < /dev/null > "$run/logs/start.log" 2>&1 9>&-
     ) &
     pid=$!
     echo "$pid" > "$run/site.pid"
