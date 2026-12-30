@@ -308,14 +308,14 @@ class DailyVoteTest extends DailyVoteWebTest {
         long id = candidate("공랭");
         give("vote-one", 100);
         report("vote-one", id);
-        assertThat(page(admin, PAGE)).contains("data-confirm=\"이 후보를 내릴까요?\"", ">내리기</button>").doesNotContain(">신고</button>");
-        assertThat(page(member("vote-two"), PAGE)).contains(">신고</button>").doesNotContain(">내리기</button>");
+        assertThat(page(admin, PAGE)).contains("data-confirm=\"이 후보를 삭제할까요?\"", ">삭제</button>").doesNotContain(">신고</button>");
+        assertThat(page(member("vote-two"), PAGE)).contains(">신고</button>").doesNotContain(">삭제</button>");
 
         jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
         jdbcTemplate.update("DELETE FROM daily_votes");
-        assertThat(page(admin, PAGE)).contains("지금 걸린 vs를 내릴까요? 다른 질문으로 바뀝니다.");
-        assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of())).contains("후보를 내렸습니다.")
-                .doesNotContain(">공랭<", ">내리기</button>");
+        assertThat(page(admin, PAGE)).contains("지금 걸린 vs를 삭제할까요? 다른 질문으로 바뀝니다.");
+        assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of())).contains("삭제했습니다.")
+                .doesNotContain(">공랭<", ">삭제</button>");
         assertThat(points("vote-one")).isEqualTo(100);
         assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
     }
@@ -324,7 +324,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         makeAdmin();
         var admin = browser();
         login(admin, "vote-admin", PASSWORD);
-        assertThat(send(admin, PAGE + "/candidates/" + candidate + "/report", Map.of())).contains("후보를 내렸습니다.");
+        assertThat(send(admin, PAGE + "/candidates/" + candidate + "/report", Map.of())).contains("삭제했습니다.");
     }
 
     private long reported(long candidate) {
@@ -348,7 +348,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         report("vote-one", id);
         report("vote-two", id);
         assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("A vs B</span>", "다음 후보", "신고 2건", "공랭 vs 수랭",
-                "올린 사람", "data-down=\"true\"", ">내리기</button>"));
+                "올린 사람", "data-down=\"true\"", ">삭제</button>"));
 
         handle(reported(id), "NO_ACTION");
         assertThat(points("vote-one")).as("reported for nothing").isZero();
@@ -361,7 +361,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         assertThat(points("vote-three")).as("paid back").isEqualTo(100);
         assertThat(points("vote-one")).isZero();
         assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
-        assertThat(page(admin, "/admin/reports?status=done")).contains("공랭 vs 수랭", "(삭제됨)").doesNotContain(">내리기</button>");
+        assertThat(page(admin, "/admin/reports?status=done")).contains("공랭 vs 수랭", "(삭제됨)").doesNotContain(">삭제</button>");
     }
 
     @Test

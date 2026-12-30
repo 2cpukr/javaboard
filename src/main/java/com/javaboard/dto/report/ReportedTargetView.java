@@ -20,7 +20,7 @@ import java.util.stream.Stream;
  * @param count      how many reports it has
  * @param reasons    why it was reported, newest first
  * @param status     where handling it stands
- * @param takesDown  처리 완료 takes it down ("내리기")
+ * @param takesDown  처리 완료 takes it down ("삭제")
  * @param closed     whether it is closed as secret now, {@code null} when it cannot be closed or opened
  * @param ofBoard    on a board (or a message): its handling can also be put on hold
  * @param handler    who set the status last, or {@code null} if nobody has

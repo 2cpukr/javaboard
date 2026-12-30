@@ -107,9 +107,10 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         var photoB = page.locator(".vote-chosen [data-side=B]");
         assertThat(photoA).isHidden();
         page.locator("#filesA").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
-        // Alone as large as it will hang, beside the other one cut to the same shape.
+        // On its own side, as large as it will hang, beside the place for the other one (user request 2026-12-30).
         assertThat(photoA.locator("img")).isVisible();
-        Assertions.assertThat(widthOf(photoA.locator("img"))).isGreaterThan(300);
+        Assertions.assertThat(widthOf(photoA.locator("img"))).isBetween(100.0, 200.0);
+        assertThat(page.locator(".vote-chosen-add:visible")).hasCount(1);
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".vote-error")).containsText("서로 다른 둘을");
         assertThat(photoA.locator("img")).isVisible();
@@ -117,6 +118,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         page.locator("#filesB").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 1600)));
         assertThat(photoB.locator("img")).isVisible();
         Assertions.assertThat(widthOf(photoA.locator("img"))).isLessThan(200);
+        assertThat(page.locator(".vote-chosen-add:visible")).hasCount(0);
         expectNoSidewaysScroll("daily-vote-chosen");
         page.locator(".vote-new-row button[type=submit]").click();
 
@@ -128,23 +130,32 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("dialog.photo-window[open]")).isVisible();
         page.keyboard().press("Escape");
 
-        // One a week: from when instead of the form, which is there to change the one put up, also after voting in place.
+        // One a week: from when instead of the form. The one put up is changed in its row, which stays when voting in place.
         assertThat(page.locator(".write-wait")).containsText("후보는 7일에 하나만");
         assertThat(page.locator("#vote-new")).isHidden();
         row.locator("a.vote-small").click();
+        var form = page.locator(".vote-row > #vote-change");
         assertThat(page.locator("#choiceB")).hasValue("두 화면");
+        page.locator("#choiceB").fill("세 화면");
+        assertThat(page.locator("#vote-new")).hasCount(0);
+        expectNoSidewaysScroll("daily-vote-change");
+        screenshot("daily-vote-change");
         page.locator(".vote-pick").first().click();
         assertThat(page.locator(".vote-result.is-mine")).hasCount(1);
-        assertThat(page.locator("#vote-new")).isVisible();
+        assertThat(form).hasCount(1);
+        assertThat(page.locator("#choiceB")).hasValue("세 화면");
         assertThat(page.locator(".write-wait")).isHidden();
         assertThat(photoA.locator("img")).isVisible();
         photoA.locator("[data-remove]").click();
         assertThat(photoA).isHidden();
         assertThat(photoB.locator("img")).isVisible();
-        page.locator(".vote-new-row button[type=submit]").click();
+        assertThat(page.locator(".vote-chosen-add:visible")).hasCount(1);
+        form.locator("button[type=submit]").click();
         assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
         assertThat(row.locator(".vote-thumb img")).hasCount(1);
-        assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "큰 화면 vs 두 화면 사진");
+        assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "세 화면 사진");
+        var thumbs = row.locator(".vote-thumbs").boundingBox();
+        Assertions.assertThat(row.locator(".vote-thumb").boundingBox().x).as("on the right").isGreaterThan(thumbs.x + thumbs.width / 2 - 1);
 
         assertThat(page.locator(".write-wait")).isVisible();
         row.locator("form button.vote-small").click();
@@ -152,6 +163,50 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(row).hasCount(0);
         assertThat(page.locator("#vote-new")).isVisible();
         assertThat(page.locator(".write-wait")).hasCount(0);
+    }
+
+    /** The hung vote's photos are changed under it; taking away what its member was paid for is asked first. */
+    @ParameterizedTest
+    @ValueSource(ints = {390, 1280})
+    void anAdministratorChangesThePhotosOfTheHungVote(int width) throws Exception {
+        var name = "brv-pays-" + width;
+        var admin = "brv-adm-" + width;
+        members().members(PASSWORD, Map.of(name, "걸린회원" + width));
+        menuAdmin(admin, PASSWORD);
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs(name, PASSWORD);
+        page.navigate("/games/vote");
+        page.locator("#choiceA").fill("짬뽕" + width);
+        page.locator("#choiceB").fill("짜장" + width);
+        page.locator("#filesA").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(900, 600)));
+        page.locator(".vote-new-row button[type=submit]").click();
+        assertThat(page.locator(".vote-row:has-text('짬뽕" + width + "') .vote-thumb")).hasCount(1);
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 50 WHERE choice_a = ?", "짬뽕" + width);
+        jdbcTemplate.update("DELETE FROM daily_votes");
+
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        page.navigate("/admin/login");
+        page.locator("#username").fill(admin);
+        page.locator("#password").fill(PASSWORD);
+        page.locator("main button[type=submit]").first().click();
+        page.waitForURL("**/admin/dashboard");
+        page.navigate("/games/vote");
+        screenshot("daily-vote-admin-" + width);
+        page.locator(".vote-head a.vote-small").click();
+        var photoA = page.locator("#vote-photo [data-side=A]");
+        assertThat(photoA.locator("img")).isVisible();
+        expectNoSidewaysScroll("daily-vote-admin-change-" + width);
+        screenshot("daily-vote-admin-change-" + width);
+        page.locator("#filesB").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 600)));
+        assertThat(page.locator("#vote-photo [data-side=B] img")).isVisible();
+        photoA.locator("[data-remove]").click();
+        page.locator("#vote-change button[type=submit]").click();
+        assertThat(page.locator(".ask-box")).containsText("포인트는 회수됩니다.");
+        agree();
+        assertThat(page.locator("#vote-change")).hasCount(0);
+        var only = page.locator("#vote-photo img");
+        assertThat(only).hasCount(1);
+        Assertions.assertThat(only.boundingBox().x).as("on its own side").isGreaterThan(page.locator(".vote-pick").last().boundingBox().x - 1);
     }
 
     private static double widthOf(Locator picture) {

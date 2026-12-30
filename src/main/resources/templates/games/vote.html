@@ -7,7 +7,7 @@
 </head>
 <body>
 <!--/* The daily vote (DailyVoteController): the two choices of now (the result once the viewer voted), the coming candidates with
-       their recommends, the form for one more (or to change the member's own), and past votes; each side of a vote or candidate may have a photo. Pressing something sends it in place (swap-parts.js), and only the
+       their recommends, the form for one more (one being changed is that form where it stands, "change"), and past votes; each side of a vote or candidate may have a photo. Pressing something sends it in place (swap-parts.js), and only the
        parts marked data-part change, so what is typed in the form stays. The look: src/main/tailwind/daily-vote.css. */-->
 <main id="content" class="vote-page">
     <div class="page-name phone-word vote-name">A vs B<th:block th:replace="~{:: rules('vote-rules-phone')}"></th:block></div>
@@ -20,13 +20,13 @@
                 <h1 id="vote-today-title" data-part class="box-title"><th:block th:if="${today.closed() and today.a() != null}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block> <th:block th:text="${today.term()}">12월 28일 ~ 1월 3일</th:block></h1>
                 <span id="vote-by" data-part class="vote-author vote-total" th:text="${today.author()}">닉네임</span>
                 <span id="vote-total" data-part class="vote-end">
-                    <th:block th:if="${vote.administrator() and !today.closed()}"><th:block th:replace="~{:: photoDesk(${today.photos()}, 'vote', ${today.id()}, '지금 걸린 vs')}"></th:block></th:block>
-                    <th:block th:if="${vote.administrator() and today.candidateId() != null}"><th:block th:replace="~{:: closing(${today.candidateId()}, ${today.closed()}, '지금 걸린 vs')}"></th:block></th:block>
+                    <a th:if="${vote.administrator() and !today.closed()}" class="vote-small" th:href="@{/games/vote/{id}/photos(id=${today.id()},page=${nav.current})}" rel="nofollow" aria-label="지금 걸린 vs 수정">수정</a>
                     <form th:if="${today.candidateId() != null}" th:action="@{/games/vote/candidates/{id}/report(id=${today.candidateId()})}"
                           method="post" data-in-parts th:data-confirm="${vote.askReport(true)}">
                         <th:block th:replace="~{:: back}"></th:block>
                         <button type="submit" class="vote-small" th:aria-label="|지금 걸린 vs ${vote.report()}|" th:text="${vote.report()}">신고</button>
                     </form>
+                    <th:block th:if="${vote.administrator() and today.candidateId() != null}"><th:block th:replace="~{:: closing(${today.candidateId()}, ${today.closed()}, '지금 걸린 vs')}"></th:block></th:block>
                     <span th:if="${done and today.a() != null}" class="vote-total" th:text="|${today.total()}명|">128명</span>
                 </span>
             </header>
@@ -53,8 +53,9 @@
                 </div>
             </div>
             </div>
-            <div id="vote-photo" data-part><div th:unless="${today.photos().isEmpty()}" class="vote-photo px-4 sm:px-5" th:classappend="${today.photos().size() > 1} ? 'is-two'"><img th:each="photo : ${today.photos()}"
-                    th:src="@{/games/vote/photos/{id}(id=${photo.id()})}" th:width="${photo.width()}" th:height="${photo.height()}" th:alt="${vote.words(today.photos(), photo, today.a(), today.b())}"></div></div>
+            <div id="vote-photo" data-part th:attr="data-keep=${editing != null and editing.hung()} ? 'true'"><th:block th:if="${editing != null and editing.hung()}"><th:block
+                    th:replace="~{:: change(${today.a()}, ${today.b()}, ${today.photos()})}"></th:block></th:block><div th:unless="${today.photos().isEmpty() or editing != null and editing.hung()}" class="vote-photo px-4 sm:px-5"><img th:each="photo : ${today.photos()}" th:data-side="${photo.side()}"
+                    th:src="@{/games/vote/photos/{id}(id=${photo.id()})}" th:width="${photo.width()}" th:height="${photo.height()}" th:alt="${vote.words(photo, today.a(), today.b())}"></div></div>
         </section>
 
         <section id="vote-past" data-part class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="vote-past-title" th:unless="${vote.past().isEmpty()}">
@@ -69,9 +70,9 @@
                     <div th:if="${row.a() != null}" class="vote-about"><p class="vote-word"><th:block th:if="${row.closed()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block> <span th:classappend="${row.winner() != null and row.winner().name() == 'A'} ? 'vote-winner'" th:text="${row.a()}">인텔</span> vs
                         <span th:classappend="${row.winner() != null and row.winner().name() == 'B'} ? 'vote-winner'" th:text="${row.b()}">AMD</span></p>
                         <div th:if="${row.author() != null}" class="vote-line" th:with="words=|${row.a()} vs ${row.b()}|"><span class="vote-author" th:text="${row.author()}">닉네임</span><th:block
-                                th:if="${row.candidateId() != null}"><th:block th:replace="~{:: closing(${row.candidateId()}, true, ${words})}"></th:block><form th:action="@{/games/vote/candidates/{id}/report(id=${row.candidateId()})}"
-                                method="post" data-in-parts data-confirm="지난 vs를 내릴까요? 목록에서 없어집니다."><th:block th:replace="~{:: back}"></th:block>
-                            <button type="submit" class="vote-small" th:aria-label="|${words} 내리기|">내리기</button></form></th:block></div></div>
+                                th:if="${row.candidateId() != null}"><form th:action="@{/games/vote/candidates/{id}/report(id=${row.candidateId()})}"
+                                method="post" data-in-parts data-confirm="지난 vs를 삭제할까요? 목록에서 없어집니다."><th:block th:replace="~{:: back}"></th:block>
+                            <button type="submit" class="vote-small" th:aria-label="|${words} 삭제|">삭제</button></form><th:block th:replace="~{:: closing(${row.candidateId()}, true, ${words})}"></th:block></th:block></div></div>
                     <span class="tabular-nums" th:text="${row.percent()} ? |${row.percent()}%| : ''">59%</span>
                 </li>
             </ul>
@@ -87,8 +88,11 @@
         </header>
         <div id="vote-candidates" data-part>
             <ul class="vote-list">
-                <li th:each="row : ${vote.candidates()}" class="vote-row px-4 sm:px-5" th:attr="data-rank=${row.rank() > 0} ? ${row.rank()}"
-                    th:with="words=|${row.a()} vs ${row.b()}|,still=${vote.missed() or row.closed()}">
+                <li th:each="row : ${vote.candidates()}" class="vote-row px-4 sm:px-5" th:id="|vote-row-${row.id()}|"
+                    th:with="words=|${row.a()} vs ${row.b()}|,still=${vote.missed() or row.closed()},changing=${editing != null and !editing.hung() and editing.candidate() == row.id()}"
+                    th:attr="data-rank=${row.rank() > 0} ? ${row.rank()},data-keep=${changing} ? 'true'">
+                    <th:block th:if="${changing}"><th:block th:replace="~{:: change(${row.a()}, ${row.b()}, ${row.photos()})}"></th:block></th:block>
+                    <th:block th:unless="${changing}">
                     <span th:if="${row.day() != null}" class="vote-day" th:text="${row.day()}">10-14</span>
                     <span th:if="${row.day() == null}" class="place-mark" th:text="${row.rank() > 0} ? ${row.rank()} : ''">1</span>
                     <div class="vote-about">
@@ -96,24 +100,25 @@
                         <div class="vote-line">
                             <span class="vote-author" th:text="${row.author()}">닉네임</span>
                             <b th:if="${row.next()}">다음</b>
-                            <a th:if="${row.editable()}" class="vote-small" th:href="@{/games/vote/candidates/{id}/edit(id=${row.id()})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
-                            <form th:if="${row.mine()}" th:action="@{/games/vote/candidates/{id}/delete(id=${row.id()})}" method="post"
-                                  data-in-parts data-confirm="이 후보를 지울까요?">
+                            <a th:if="${row.editable()}" class="vote-small" th:href="@{/games/vote/candidates/{id}/edit(id=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
+                            <a th:if="${vote.administrator() and !row.editable() and !still}" class="vote-small" th:href="@{/games/vote/candidates/{id}/photos(id=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
+                            <!--/* One 삭제: an administrator's own is theirs to delete like any member's, but once it is closed it goes as an administrator's, whose deleting pays its reporters back. */-->
+                            <form th:if="${row.mine() and !(vote.administrator() and row.closed())}" th:action="@{/games/vote/candidates/{id}/delete(id=${row.id()})}" method="post"
+                                  data-in-parts data-confirm="이 후보를 삭제할까요?">
                                 <th:block th:replace="~{:: back}"></th:block>
                                 <button type="submit" class="vote-small" th:aria-label="|${words} 삭제|">삭제</button>
                             </form>
-                            <th:block th:if="${vote.administrator()}"><th:block th:replace="~{:: closing(${row.id()}, ${row.closed()}, ${words})}"></th:block></th:block>
-                            <form th:if="${vote.administrator() or siteMember != null and !row.mine() and !vote.missed()}" th:action="@{/games/vote/candidates/{id}/report(id=${row.id()})}"
+                            <form th:if="${vote.administrator() ? !row.mine() or row.closed() : siteMember != null and !row.mine() and !vote.missed()}" th:action="@{/games/vote/candidates/{id}/report(id=${row.id()})}"
                                   method="post" data-in-parts th:data-confirm="${vote.askReport(false)}">
                                 <th:block th:replace="~{:: back}"></th:block>
                                 <input type="hidden" name="seen" th:value="${row.edits()}">
                                 <button type="submit" class="vote-small" th:aria-label="|${words} ${vote.report()}|" th:text="${vote.report()}">신고</button>
                             </form>
-                            <th:block th:if="${vote.administrator() and !vote.missed() and !row.closed()}"><th:block th:replace="~{:: photoDesk(${row.photos()}, 'candidate', ${row.id()}, ${words})}"></th:block></th:block>
+                            <th:block th:if="${vote.administrator()}"><th:block th:replace="~{:: closing(${row.id()}, ${row.closed()}, ${words})}"></th:block></th:block>
                         </div>
                     </div>
-                    <span th:unless="${row.photos().isEmpty()}" class="vote-thumbs"><a th:each="photo : ${row.photos()}" class="vote-thumb" th:href="@{/games/vote/photos/{id}(id=${photo.id()})}" target="_blank" rel="nofollow"><img
-                            th:src="@{/games/vote/photos/{id}(id=${photo.id()},size='small')}" width="44" height="44" loading="lazy" th:alt="${vote.words(row.photos(), photo, row.a(), row.b())}"></a></span>
+                    <span th:unless="${row.photos().isEmpty()}" class="vote-thumbs"><a th:each="photo : ${row.photos()}" class="vote-thumb" th:data-side="${photo.side()}" th:href="@{/games/vote/photos/{id}(id=${photo.id()})}" target="_blank" rel="nofollow"><img
+                            th:src="@{/games/vote/photos/{id}(id=${photo.id()},size='small')}" width="44" height="44" loading="lazy" th:alt="${vote.words(photo, row.a(), row.b())}"></a></span>
                     <form th:if="${siteMember != null and !row.mine() and !still}" th:action="@{/games/vote/candidates/{id}/recommend(id=${row.id()})}"
                           method="post" data-in-parts>
                         <input type="hidden" name="on" th:value="${!row.recommended()}">
@@ -127,6 +132,7 @@
                     <span th:if="${vote.missed()}" class="vote-total" th:text="|추천 ${row.recommends()}|">추천 7</span>
                     <span th:if="${!vote.missed() and (row.mine() or row.closed())}" class="vote-up is-own"><svg th:replace="~{:: up}"></svg><span class="sr-only">추천 </span><span
                             class="tabular-nums" th:text="${row.recommends()}">17</span></span>
+                    </th:block>
                 </li>
                 <li th:if="${vote.candidates().isEmpty()}" class="vote-none px-4 sm:px-5" th:text="${vote.missed()} ? '미진행 vs가 없습니다.' : '아직 후보가 없습니다.'">아직 후보가 없습니다.</li>
             </ul>
@@ -136,13 +142,12 @@
         </div>
         <!--/* While the member may not put one up: why and from when, in place of the form (daily-vote.css), which comes back when they delete theirs. */-->
         <div th:if="${siteMember != null and !vote.missed()}" id="vote-wait" data-part><th:block th:if="${candidateWait != null}"><p th:replace="~{fragments/form :: writeWait(${candidateWait})}"></p></th:block></div>
-        <form th:if="${siteMember != null and !vote.missed()}" id="vote-new" th:object="${form}" method="post" novalidate class="vote-new px-4 sm:px-5" enctype="multipart/form-data" data-upload="사진"
-              th:action="${editing} ? @{/games/vote/candidates/{id}/edit(id=${editing})} : @{/games/vote/candidates}" th:attr="data-max-bytes=${vote.photoMaxBytes()}">
-            <p th:if="${editing}" class="vote-editing">내 후보 수정<a class="vote-small" th:href="@{/games/vote}">취소</a></p>
+        <form th:if="${siteMember != null and !vote.missed() and editing == null}" id="vote-new" th:object="${form}" method="post" novalidate class="vote-new px-4 sm:px-5" enctype="multipart/form-data" data-upload="사진"
+              th:action="@{/games/vote/candidates}" th:attr="data-max-bytes=${vote.photoMaxBytes()}">
             <div class="vote-new-row">
                 <div class="vote-side-new" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true'">
                     <label for="choiceA" class="sr-only">첫째</label>
-                    <input id="choiceA" th:field="*{choiceA}" maxlength="15" autocomplete="off" required placeholder="예: 공랭" th:autofocus="${editing != null}" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true'">
+                    <input id="choiceA" th:field="*{choiceA}" maxlength="15" autocomplete="off" required placeholder="예: 공랭" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true'">
                     <th:block th:replace="~{:: photoAdd('A', '첫째')}"></th:block>
                 </div>
                 <span class="vote-total">vs</span>
@@ -151,9 +156,9 @@
                     <input id="choiceB" th:field="*{choiceB}" maxlength="15" autocomplete="off" required placeholder="예: 수랭" th:attr="aria-invalid=${#fields.hasErrors('choiceB')} ? 'true'">
                     <th:block th:replace="~{:: photoAdd('B', '둘째')}"></th:block>
                 </div>
-                <button type="submit" th:text="${editing} ? '저장' : '올리기'">올리기</button>
+                <button type="submit">올리기</button>
             </div>
-            <th:block th:replace="~{:: chosen}"></th:block>
+            <th:block th:replace="~{:: chosen(null)}"></th:block>
             <p th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
         </form>
     </section>
@@ -178,42 +183,48 @@
 
 <!--/* The picture button of one side in the form (daily-vote.js); what is chosen shows under the boxes ("chosen"). */-->
 <label th:fragment="photoAdd(side, name)" class="vote-photo-add" title="사진 (선택)">
-    <input type="file" th:id="|files${side}|" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" th:aria-label="|${name} 사진 넣기 (선택)|"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg>
+    <input type="file" th:id="|files${side}|" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" th:aria-label="|${name} 사진 넣기 (선택)|"><svg th:replace="~{:: picture}"></svg>
 </label>
 
-<!--/* The photos of the form as they will hang, filled by daily-vote.js; of a candidate being changed also those it has. */-->
-<div th:fragment="chosen" class="vote-chosen" hidden>
-    <div th:each="side : ${ {'A', 'B'} }" hidden th:with="photo=${editingPhotos != null and !form['photoGone' + side]} ? ${vote.on(editingPhotos, side)}"
-         th:attr="data-side=${side},data-kept=${photo != null} ? @{/games/vote/photos/{id}(id=${photo?.id()})}">
-        <img alt="">
-        <p class="vote-chosen-over"><button type="button" data-change th:aria-label="|${side} 사진 바꾸기|">바꾸기</button><button
-                type="button" data-remove th:aria-label="|${side} 사진 빼기|">빼기</button></p>
-        <input th:if="${editing}" type="hidden" th:name="|photoGone${side}|" data-gone th:value="${form['photoGone' + side]}">
+<!--/* What is being changed (DailyVotePage.Editing) as the form it was put up with, where it stands: its words, for its member, and both
+       sides' photos. What is pressed elsewhere on the page leaves it as it is (data-keep, swap-parts.js). */-->
+<form th:fragment="change(a, b, photos)" id="vote-change" class="vote-change" th:classappend="${editing.hung()} ? 'px-4 sm:px-5'" th:object="${form}" method="post" novalidate enctype="multipart/form-data"
+      data-upload="사진" th:action="${editing.words()} ? @{/games/vote/candidates/{id}/edit(id=${editing.candidate()})} : @{/games/vote/photos}"
+      th:attr="data-max-bytes=${vote.photoMaxBytes()},data-ask-paid=${editing.hung() ? '사진을 빼거나 바꾸면 올린 회원이 사진으로 받은 포인트는 회수됩니다. 저장할까요?' : null}" data-confirm="">
+    <th:block th:replace="~{:: back}"></th:block>
+    <th:block th:unless="${editing.words()}"><input type="hidden" th:name="${editing.hung()} ? 'vote' : 'candidate'" th:value="${editing.hung()} ? ${today.id()} : ${editing.candidate()}">
+        <input th:each="photo : ${photos}" type="hidden" th:name="|seen${photo.side()}|" th:value="${photo.id()}"></th:block>
+    <div th:if="${editing.words()}" class="vote-new-row">
+        <div th:each="side : ${ {'A', 'B'} }" class="vote-side-new" th:with="name=|choice${side}|" th:attr="aria-invalid=${#fields.hasErrors(name)} ? 'true'">
+            <label th:for="${name}" class="sr-only" th:text="${side == 'A'} ? '첫째' : '둘째'">첫째</label>
+            <input th:id="${name}" th:name="${name}" th:value="${form[name]}" maxlength="15" autocomplete="off" required th:attr="aria-invalid=${#fields.hasErrors(name)} ? 'true'">
+        </div>
+        <span class="vote-total">vs</span>
+    </div>
+    <p th:if="${!editing.words() and !editing.hung()}" class="vote-new-row vote-change-words"><span class="vote-word" th:text="${a}">공랭</span><span class="vote-word" th:text="${b}">수랭</span><span class="vote-total">vs</span></p>
+    <th:block th:replace="~{:: chosen(${photos})}"></th:block>
+    <p class="vote-change-end"><a th:href="@{/games/vote(page=${nav.current})}">취소</a><button type="submit">저장</button></p>
+    <p th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
+</form>
+
+<!--/* The photos of the form as they will hang, filled by daily-vote.js, each on its side; a side without one has the place to put it.
+       photos: those there are already, in the form that changes them, which has its file boxes here; null in the form for a new one, where
+       this shows once a photo is chosen. */-->
+<div th:fragment="chosen(photos)" class="vote-chosen" th:attr="hidden=${photos == null} ? 'hidden'">
+    <div th:each="side : ${ {'A', 'B'} }" th:with="there=${photos == null ? null : vote.on(photos, side)},gone=${form['photoGone' + side]},name=${side == 'A' ? '첫째' : '둘째'}">
+        <div class="vote-chosen-photo" th:with="kept=${there != null and !gone} ? @{/games/vote/photos/{id}(id=${there?.id()})}"
+             th:attr="hidden=${kept == null} ? 'hidden',data-side=${side},data-kept=${kept},data-paid=${there != null and there.pays()} ? 'true'">
+            <img alt="" th:src="${kept}">
+            <p class="vote-chosen-over"><button type="button" data-change th:aria-label="|${side} 사진 바꾸기|">바꾸기</button><button
+                    type="button" data-remove th:aria-label="|${side} 사진 빼기|">빼기</button></p>
+            <input th:if="${photos != null}" type="hidden" th:name="|photoGone${side}|" data-gone th:value="${gone}">
+        </div>
+        <label class="vote-chosen-add" th:for="|files${side}|"><input th:if="${photos != null}" type="file" th:id="|files${side}|" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only"
+                th:aria-label="|${name} 사진 넣기 (선택)|"><svg th:replace="~{:: picture}"></svg>사진 넣기</label>
     </div>
 </div>
 
-<!--/* An administrator's word beside a vote or candidate, which opens what may be done with the photo of either side: puts one
-       where there is none (sent once chosen, daily-vote.js), or takes only the photo down. */-->
-<details th:fragment="photoDesk(photos, kind, id, words)" class="vote-desk">
-    <summary class="vote-small" th:aria-label="|${words} 사진|">사진</summary>
-    <div>
-        <th:block th:each="side : ${ {'A', 'B'} }" th:with="photo=${vote.on(photos, side)}">
-            <form th:if="${photo == null}" th:action="@{/games/vote/photos}" method="post" enctype="multipart/form-data" data-in-parts class="vote-photo-put"
-                  th:attr="data-max-bytes=${vote.photoMaxBytes()}">
-                <input type="hidden" th:name="${kind}" th:value="${id}">
-                <input type="hidden" name="side" th:value="${side}">
-                <th:block th:replace="~{:: back}"></th:block>
-                <label><input type="file" name="files" required accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only"
-                              th:aria-label="|${words} ${side} 사진 넣기|"><th:block th:text="|${side} 사진 넣기|">A 사진 넣기</th:block></label>
-            </form>
-            <form th:if="${photo != null}" th:action="@{/games/vote/photos/{id}/remove(id=${photo.id()})}" method="post" data-in-parts
-                  th:data-confirm="${vote.askPhoto(photo)}">
-                <th:block th:replace="~{:: back}"></th:block>
-                <button type="submit" th:aria-label="|${words} ${side} 사진 내리기|" th:text="|${side} 사진 내리기|">A 사진 내리기</button>
-            </form>
-        </th:block>
-    </div>
-</details>
+<svg th:fragment="picture" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg>
 
 <!--/* On a phone the rules stand behind a question mark: open and closed by common.js (data-fold-toggle). Without scripts they stand in sight. */-->
 <th:block th:fragment="rules(id)">

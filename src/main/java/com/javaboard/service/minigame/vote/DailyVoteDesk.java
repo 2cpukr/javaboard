@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What an administrator does with a candidate, on the vote's page or on the reports screen, also while the game is off:
- * takes it down (내리기), closes it as secret (비밀로 닫기) or opens it again. Enough reports close it by themselves.
+ * takes it down (삭제), closes it as secret (비밀로 닫기) or opens it again. Enough reports close it by themselves.
  * Closing changes nothing else (user decision 2026-12-28): nobody gets points back or loses any, what was voted and
  * recommended stays, and the days run on, so one that is not opened again in its time is hung over or missed as it is.
  */

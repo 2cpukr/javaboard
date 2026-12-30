@@ -46,7 +46,7 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
         }
     }
 
-    /** The photo of one side of a vote or candidate, with its own size. {@code pays}: its member got points for it, and has no other. */
+    /** The photo of one side of a vote or candidate, with its own size. {@code pays}: its member put it up and got points for having one. */
     public record Photo(Long id, VoteChoice side, int width, int height, boolean pays) {
     }
 
@@ -55,25 +55,37 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
         return photos.stream().filter(photo -> photo.side().name().equals(side)).findFirst().orElse(null);
     }
 
-    /** What a photo shows: its side, or the whole vs when it is the only one, which may show both. */
-    public String words(List<Photo> photos, Photo photo, String a, String b) {
-        return (photos.size() == 1 ? a + " vs " + b : photo.side() == VoteChoice.A ? a : b) + " 사진";
+    /** What a photo shows: its side. */
+    public static String words(Photo photo, String a, String b) {
+        return (photo.side() == VoteChoice.A ? a : b) + " 사진";
     }
 
-    /** What is asked before only the photo is taken down. */
-    public String askPhoto(Photo photo) {
-        return "사진만 내릴까요?" + (photo.pays() ? " 사진으로 받은 포인트는 회수됩니다." : "");
+    /**
+     * What is being changed in place: the waiting {@code candidate}, or the {@code vote} of now (the other {@code null}). {@code words}: also its
+     * words, by its member; an administrator changes only the photos.
+     */
+    public record Editing(Long candidate, Long vote, boolean words) {
+
+        public boolean hung() {
+            return candidate == null;
+        }
+    }
+
+    /** Whether what {@code editing} names is on this page and may still be changed. */
+    public boolean shows(Editing editing) {
+        return editing.hung() ? today.id().equals(editing.vote()) && !today.closed()
+                : !missed && candidates.stream().anyMatch(row -> row.id().equals(editing.candidate()) && !row.closed());
     }
 
     /** The word that is pressed. */
     public String report() {
-        return administrator ? "내리기" : "신고";
+        return administrator ? "삭제" : "신고";
     }
 
     /** What is asked before that is sent, for the vote of now or a coming candidate. */
     public String askReport(boolean hung) {
         if (administrator) {
-            return hung ? "지금 걸린 vs를 내릴까요? 다른 질문으로 바뀝니다." : "이 후보를 내릴까요?";
+            return hung ? "지금 걸린 vs를 삭제할까요? 다른 질문으로 바뀝니다." : "이 후보를 삭제할까요?";
         }
         return (hung ? "지금 걸린 vs를" : "이 후보를") + " 신고할까요?" + (reportPoints == 0 ? ""
                 : " %,d점을 냅니다. %d일 안에 내려가지 않으면 돌려받지 못합니다.".formatted(reportPoints, reportDays));

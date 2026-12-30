@@ -4,14 +4,13 @@ import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.minigame.vote.VoteChoice;
 import com.javaboard.dto.minigame.vote.DailyVoteForm;
+import com.javaboard.dto.minigame.vote.DailyVotePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
 import com.javaboard.service.minigame.vote.DailyVoteCandidates;
 import com.javaboard.service.minigame.vote.DailyVoteDesk;
 import com.javaboard.service.minigame.vote.DailyVoteMarks;
-import com.javaboard.service.minigame.vote.DailyVoteQueryService;
-import com.javaboard.service.minigame.vote.DailyVoteWaits;
 import com.javaboard.service.minigame.vote.DailyVoting;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -37,25 +36,23 @@ import java.util.function.Supplier;
 @SitePage
 public class DailyVoteController {
 
-    private static final String BACK = "redirect:/games/vote";
+    static final String BACK = "redirect:/games/vote";
 
     private static final DailyVoteBack TOP = new DailyVoteBack(1, false, null);
 
-    private final DailyVoteQueryService query;
+    private final DailyVoteScreen screen;
     private final DailyVoting voting;
     private final DailyVoteCandidates candidates;
-    private final DailyVoteWaits waits;
     private final DailyVoteMarks marks;
     private final DailyVoteDesk desk;
     private final DailyVoteAdministrators administrators;
 
-    public DailyVoteController(DailyVoteQueryService query, DailyVoting voting, DailyVoteCandidates candidates,
-                               DailyVoteWaits waits, DailyVoteMarks marks, DailyVoteDesk desk,
+    public DailyVoteController(DailyVoteScreen screen, DailyVoting voting, DailyVoteCandidates candidates,
+                               DailyVoteMarks marks, DailyVoteDesk desk,
                                DailyVoteAdministrators administrators) {
-        this.query = query;
+        this.screen = screen;
         this.voting = voting;
         this.candidates = candidates;
-        this.waits = waits;
         this.marks = marks;
         this.desk = desk;
         this.administrators = administrators;
@@ -63,16 +60,7 @@ public class DailyVoteController {
 
     @GetMapping("/games/vote")
     public String page(DailyVoteBack at, Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        var view = query.view(principal == null ? null : principal.getUserId(), administrators.are(authentication), at.number(), at.onMissed(), at.morePast());
-        if (!model.containsAttribute("form")) {
-            model.addAttribute("form", new DailyVoteForm());
-        }
-        if (principal != null && !at.onMissed()) {
-            waits.candidate(principal.getUserId()).ifPresent(wait -> model.addAttribute("candidateWait", wait));
-        }
-        model.addAttribute("vote", view.page());
-        model.addAttribute("nav", view.nav());
-        return "games/vote";
+        return screen.show(at, authentication, principal, model);
     }
 
     @PostMapping("/games/vote")
@@ -100,12 +88,12 @@ public class DailyVoteController {
                 FormErrors.reject(result, e);
             }
         }
-        return page(TOP, authentication, principal, model);
+        return screen.show(TOP, authentication, principal, model);
     }
 
-    /** The page with the member's own candidate in its form, to be changed. */
+    /** The page with the member's own candidate as the form in its row, to be changed. */
     @GetMapping("/games/vote/candidates/{id}/edit")
-    public String editForm(@PathVariable Long id, Authentication authentication,
+    public String editForm(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
         try {
             var candidate = candidates.toEdit(principal.getUserId(), id);
@@ -114,28 +102,21 @@ public class DailyVoteController {
             form.setChoiceB(candidate.getChoiceB());
             model.addAttribute("form", form);
         } catch (BusinessException e) {
-            return act(TOP, redirect, () -> {
+            return act(at, redirect, () -> {
                 throw e;
             });
         }
-        return editPage(id, authentication, principal, model);
-    }
-
-    private String editPage(Long id, Authentication authentication, DatabaseUserPrincipal principal, Model model) {
-        model.addAttribute("editing", id);
-        model.addAttribute("editingPhotos", query.photosOf(id));
-        return page(TOP, authentication, principal, model);
+        return screen.edit(new DailyVotePage.Editing(id, null, true), at, authentication, principal, model, redirect);
     }
 
     @PostMapping("/games/vote/candidates/{id}/edit")
     public String edit(@PathVariable Long id, @Valid @ModelAttribute("form") DailyVoteForm form, BindingResult result,
-                       Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
+                       DailyVoteBack at, Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
                        RedirectAttributes redirect) {
         if (!result.hasErrors()) {
             try {
                 candidates.edit(principal.getUserId(), id, form.getChoiceA(), form.getChoiceB(), form.photos());
-                redirect.addFlashAttribute("voteNotice", "후보를 고쳤습니다.");
-                return BACK;
+                return act(at, redirect, () -> "후보를 고쳤습니다.");
             } catch (BusinessException e) {
                 if (e.getStatus() == HttpStatus.NOT_FOUND) {
                     throw e;
@@ -143,7 +124,7 @@ public class DailyVoteController {
                 FormErrors.reject(result, e);
             }
         }
-        return editPage(id, authentication, principal, model);
+        return screen.edit(new DailyVotePage.Editing(id, null, true), at, authentication, principal, model, redirect);
     }
 
     /** {@code on}: true recommends, false takes it back, so a second press sent twice changes nothing. */
@@ -163,7 +144,7 @@ public class DailyVoteController {
         return act(at, redirect, () -> {
             if (administrators.are(authentication)) {
                 desk.takeDown(principal.getUserId(), id);
-                return "후보를 내렸습니다.";
+                return "삭제했습니다.";
             }
             marks.report(principal.getUserId(), id, seen);
             return "신고했습니다.";

@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DailyVotePhotoTest extends DailyVoteWebTest {
 
+    private static final String PHOTOS = PAGE + "/photos";
+
     @Autowired
     private AttachmentStore store;
 
@@ -44,6 +46,19 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         }
         var answer = submitMultipart(client, PAGE, path, values, parts);
         return answer.statusCode() == 302 ? page(client, location(answer)) : answer.body();
+    }
+
+    /** The administrator's form for photos sent; {@code boxes}: those with a new one. */
+    private String change(Map<String, ?> values, String... boxes) throws Exception {
+        return sendWithPhoto(admin(), PHOTOS, values, 900, boxes);
+    }
+
+    private static String photosOf(long candidate) {
+        return PAGE + "/candidates/" + candidate + "/photos";
+    }
+
+    private long vote() {
+        return number("SELECT max(id) FROM daily_votes");
     }
 
     private String addWithPhoto(String member, String a, String b) throws Exception {
@@ -88,9 +103,9 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
 
     @Test
     void aCandidatesPhotoIsSeenByAllAndGoesWithItsFile() throws Exception {
-        assertThat(addWithPhoto("votep-author", "공랭", "수랭")).contains("후보를 올렸습니다.", "alt=\"공랭 vs 수랭 사진\"");
+        assertThat(addWithPhoto("votep-author", "공랭", "수랭")).contains("후보를 올렸습니다.", "alt=\"공랭 사진\"");
         long photo = photoOf(candidate("공랭"));
-        assertThat(page(browser(), PAGE)).contains(PAGE + "/photos/" + photo + "?size=small").doesNotContain("사진 내리기", "사진 넣기");
+        assertThat(page(browser(), PAGE)).contains(PAGE + "/photos/" + photo + "?size=small").doesNotContain("사진 넣기", ">수정</a>");
         assertThat(status(PAGE + "/photos/" + photo)).isEqualTo(200);
         assertThat(status(PAGE + "/photos/" + photo + "?size=small")).isEqualTo(200);
         var file = storedName();
@@ -118,18 +133,20 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         hang(id, "votep-one", "votep-two", "votep-three");
         assertThat(points("votep-author")).isEqualTo(150);
         var admin = admin();
-        assertThat(page(admin, PAGE)).satisfies(TextOrder.inOrder("사진만 내릴까요? 사진으로 받은 포인트는 회수됩니다.", "id=\"vote-photo\"", "alt=\"공랭 vs 수랭 사진\""));
-
+        assertThat(page(admin, PAGE)).contains(PAGE + "/" + vote() + "/photos?page=1\"").doesNotContain("id=\"vote-change\"");
         long photo = photoOf(id);
-        assertThat(send(admin, PAGE + "/photos/" + photo + "/remove", Map.of())).contains("사진을 내렸습니다.", ">공랭<")
-                .doesNotContain("alt=\"공랭 vs 수랭 사진\"");
+        assertThat(page(admin, PAGE + "/" + vote() + "/photos")).satisfies(TextOrder.inOrder("id=\"vote-photo\"", "사진으로 받은 포인트는 회수됩니다.", "name=\"seenA\" value=\"" + photo,
+                "data-paid=\"true\"", ">저장</button>")).doesNotContain("id=\"choiceA\"");
+
+        assertThat(change(Map.of("vote", vote(), "photoGoneA", "true", "seenA", photo))).contains("사진을 고쳤습니다.", ">공랭<")
+                .doesNotContain("alt=\"공랭 사진\"");
         assertThat(lastAudit("DAILY_VOTE_ADMIN_PHOTO_REMOVE")).containsEntry("target_id", String.valueOf(photo));
         assertThat(points("votep-author")).isEqualTo(100);
 
-        assertThat(sendWithPhoto(admin, PAGE + "/photos", Map.of("vote", number("SELECT max(id) FROM daily_votes"), "side", "A"), 900, "files"))
-                .contains("사진을 넣었습니다.", "alt=\"공랭 vs 수랭 사진\"", "data-confirm=\"사진만 내릴까요?\"");
+        assertThat(change(Map.of("vote", vote()), "filesA")).contains("사진을 고쳤습니다.", "alt=\"공랭 사진\"");
+        assertThat(lastAudit("DAILY_VOTE_ADMIN_PHOTO")).containsEntry("target_id", "candidate=" + id + " side=A");
         assertThat(points("votep-author")).as("not theirs").isEqualTo(100);
-        assertThat(sendWithPhoto(admin, PAGE + "/photos", Map.of("candidate", id, "side", "A"), 900, "files")).contains("사진이 이미 있습니다.");
+        assertThat(page(admin, PAGE + "/" + vote() + "/photos")).doesNotContain("data-paid=\"true\"");
 
         send(admin, PAGE + "/candidates/" + id + "/report", Map.of());
         assertThat(points("votep-author")).as("the whole vote taken down").isZero();
@@ -144,16 +161,51 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("alt=\"공랭 사진\"", "alt=\"수랭 사진\"")).doesNotContain("공랭 vs 수랭 사진");
         hang(id, "votep-one", "votep-two", "votep-three");
         assertThat(points("votep-author")).as("the same as for one").isEqualTo(150);
-        assertThat(page(browser(), PAGE)).contains("vote-photo px-4 sm:px-5 is-two");
+        assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("id=\"vote-photo\"", "data-side=\"A\"", "data-side=\"B\""));
 
-        var admin = admin();
-        assertThat(page(admin, PAGE)).contains("A 사진 내리기", "B 사진 내리기").doesNotContain("회수됩니다.\"");
-        assertThat(send(admin, PAGE + "/photos/" + photoOf(id, "A") + "/remove", Map.of()))
-                .contains("사진을 내렸습니다.", "alt=\"공랭 vs 수랭 사진\"", "사진으로 받은 포인트는 회수됩니다.", "A 사진 넣기", "B 사진 내리기");
+        change(Map.of("vote", vote(), "photoGoneA", "true", "seenA", photoOf(id, "A")));
         assertThat(points("votep-author")).as("one of theirs is left").isEqualTo(150);
-        sendWithPhoto(admin, PAGE + "/photos", Map.of("candidate", id, "side", "A"), 900, "files");
-        send(admin, PAGE + "/photos/" + photoOf(id, "B") + "/remove", Map.of());
-        assertThat(points("votep-author")).as("only the administrator's is left").isEqualTo(100);
+        assertThat(page(browser(), PAGE)).contains("alt=\"수랭 사진\"").doesNotContain("alt=\"공랭 사진\"");
+        change(Map.of("vote", vote(), "seenB", photoOf(id, "B")), "filesA", "filesB");
+        assertThat(photos()).isEqualTo(2);
+        assertThat(points("votep-author")).as("only the administrator's are left").isEqualTo(100);
+    }
+
+    /** What an administrator did not see is not taken away: its member changed the photo after the form was opened. */
+    @Test
+    void anAdministratorChangesOnlyThePhotoTheySaw() throws Exception {
+        addWithPhoto("votep-author", "공랭", "수랭");
+        long id = candidate("공랭");
+        long seen = photoOf(id);
+        sendWithPhoto(member("votep-author"), PAGE + "/candidates/" + id + "/edit", Map.of("choiceA", "공랭", "choiceB", "수랭"), 800, "filesA");
+        long now = photoOf(id);
+        assertThat(change(Map.of("candidate", id, "photoGoneA", "true", "seenA", seen))).contains("그사이 사진이 바뀌었습니다.", "id=\"vote-change\"");
+        assertThat(change(Map.of("candidate", id), "filesA")).contains("그사이 사진이 바뀌었습니다.");
+        assertThat(photoOf(id)).isEqualTo(now);
+        assertThat(change(Map.of("candidate", id, "seenA", now), "filesA")).contains("사진을 고쳤습니다.");
+        assertThat(photoOf(id)).isNotEqualTo(now);
+        assertThat(photos()).isEqualTo(1);
+    }
+
+    /** An administrator's own changes like any member's, words and all, until it is recommended; then only its photos. */
+    @Test
+    void theFormOpensInTheRowOfWhatIsChanged() throws Exception {
+        var admin = admin();
+        add(admin, "공랭", "수랭");
+        addWithPhoto("votep-author", "산", "바다");
+        long own = candidate("공랭");
+        long other = candidate("산");
+        var edit = PAGE + "/candidates/" + own + "/edit";
+        assertThat(page(admin, PAGE)).contains(edit + "?page=1", photosOf(other) + "?page=1").doesNotContain(photosOf(own));
+        assertThat(page(admin, edit)).satisfies(TextOrder.inOrder("id=\"vote-row-" + own, "id=\"vote-change\"", "value=\"공랭\"", "id=\"vote-row-" + other))
+                .doesNotContain("id=\"vote-new\"");
+        assertThat(page(admin, photosOf(other))).satisfies(TextOrder.inOrder("id=\"vote-row-" + other, "id=\"vote-change\"", ">산<", ">바다<", "data-kept="))
+                .doesNotContain("id=\"choiceA\"", "data-ask-paid");
+        recommend("votep-one", own, true);
+        assertThat(page(admin, PAGE)).contains(photosOf(own) + "?page=1").doesNotContain(edit);
+        assertThat(get(member("votep-one"), photosOf(other)).statusCode()).isEqualTo(403);
+        var gone = get(admin, photosOf(other + 1000));
+        assertThat(page(admin, location(gone))).contains("그사이 목록이 바뀌었습니다.");
     }
 
     @Test
@@ -184,10 +236,10 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
     void anAdministratorsPhotoPaysAsWordsAloneAndOnlyTheyChangePhotos() throws Exception {
         add(member("votep-author"), "공랭", "수랭");
         long id = candidate("공랭");
-        assertThat(submitMultipart(member("votep-one"), PAGE, PAGE + "/photos", Map.of("candidate", id, "side", "A"),
-                List.of(new Part("files", "a.png", "image/png", png(900, 600)))).statusCode()).isEqualTo(403);
-        assertThat(sendWithPhoto(admin(), PAGE + "/photos", Map.of("candidate", id, "side", "A"), 900, "files")).contains("사진을 넣었습니다.");
-        assertThat(submitForm(member("votep-author"), PAGE, PAGE + "/photos/" + photoOf(id) + "/remove", Map.of()).statusCode()).isEqualTo(403);
+        assertThat(submitMultipart(member("votep-one"), PAGE, PHOTOS, Map.of("candidate", id),
+                List.of(new Part("filesA", "a.png", "image/png", png(900, 600)))).statusCode()).isEqualTo(403);
+        assertThat(change(Map.of("candidate", id), "filesA")).contains("사진을 고쳤습니다.");
+        assertThat(submitForm(member("votep-author"), PAGE, PHOTOS, Map.of("candidate", id, "photoGoneA", "true", "seenA", photoOf(id))).statusCode()).isEqualTo(403);
         assertThat(photos()).isEqualTo(1);
         hang(id, "votep-one", "votep-two", "votep-three");
         assertThat(points("votep-author")).isEqualTo(100);
@@ -196,8 +248,7 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
     @Test
     void aQuestionOfTheStockHasItsPhotoWhileItHangs() throws Exception {
         page(browser(), PAGE);
-        var admin = admin();
-        assertThat(sendWithPhoto(admin, PAGE + "/photos", Map.of("vote", number("SELECT max(id) FROM daily_votes"), "side", "A"), 900, "files")).contains("사진을 넣었습니다.");
+        assertThat(change(Map.of("vote", vote()), "filesA")).contains("사진을 고쳤습니다.");
         var file = storedName();
         picker.nightly();
         assertThat(page(browser(), PAGE)).contains("class=\"vote-photo ");
@@ -224,8 +275,8 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         var edit = PAGE + "/candidates/" + id + "/edit";
         var author = member("votep-author");
         assertThat(page(author, PAGE)).contains(edit);
-        assertThat(page(member("votep-one"), PAGE)).doesNotContain("/edit\"");
-        assertThat(page(author, edit)).contains("내 후보 수정", "value=\"공랭\"", ">저장</button>", "data-kept=");
+        assertThat(page(member("votep-one"), PAGE)).doesNotContain(">수정</a>");
+        assertThat(page(author, edit)).contains("id=\"vote-change\"", "value=\"공랭\"", ">저장</button>", "data-kept=");
         assertThat(send(member("votep-one"), edit, Map.of("choiceA", "해킹", "choiceB", "수랭"))).contains("이미 걸렸거나 없어진 후보");
 
         assertThat(send(author, edit, Map.of("choiceA", "바다", "choiceB", "산"))).contains("같은 후보가 이미 있습니다.");
