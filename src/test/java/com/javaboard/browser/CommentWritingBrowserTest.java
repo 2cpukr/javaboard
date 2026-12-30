@@ -505,6 +505,9 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         // The name with the level before it, where the theme shows one.
         double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
         assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
+        // Clear of the name above it (user decision 2026-12-31).
+        var author = line.locator(".comment-author").boundingBox();
+        assertThat(line.locator(".comment-content").boundingBox().y - author.y - author.height).isCloseTo(6, within(1.5));
         if (screen.equals("mobile")) {
             assertThat(line.locator(".reply-arrow")).isHidden(); // Further in is enough on a phone.
             assertThat(name).isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x + 10);

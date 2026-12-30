@@ -57,12 +57,13 @@
                     </div>
                     <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle}, ${comment.reply and !blockedComment})}"></div>
                 </div>
-                <!--/* What it says, also where the skin shows it apart from the comments (board/skins/qna-answer.html). */-->
+                <!--/* What it says, also where the skin shows it apart from the comments (board/skins/qna-answer.html).
+                       6px clear of the name, on every screen (user decision 2026-12-31). */-->
                 <th:block th:fragment="said">
-                <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀글입니다.</p>
-                <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
+                <p th:if="${comment.hidden}" class="comment-secret mt-1.5 text-sm text-slate-400">비밀글입니다.</p>
+                <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1.5 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
                 <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
-                <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
+                <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
                      ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
                         th:replace="~{fragments/linked-text :: blocks(${comment.blocks()})}">내용</th:block></div>
                 <th:block th:unless="${comment.hidden or blockedComment}"><div th:replace="~{fragments/board :: commentMedia(${comment}, ${postUrl})}"></div></th:block>
