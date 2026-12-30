@@ -11,6 +11,7 @@ import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.mcp.McpHiddenMembers;
 import com.javaboard.service.post.PostLister;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.wordfilter.WordFilterList;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -57,9 +59,11 @@ class FoundPosts {
     private final NearPosts nearPosts;
     private final BoardSkins skins;
     private final WordFilter wordFilter;
+    private final DisplayTime time;
 
     FoundPosts(ArticleReading reading, ArticleRepository articles, McpHiddenMembers hidden, NearPosts nearPosts, BoardSkins skins,
-               WordFilter wordFilter) {
+               WordFilter wordFilter, DisplayTime time) {
+        this.time = time;
         this.reading = reading;
         this.articles = articles;
         this.hidden = hidden;
@@ -98,25 +102,31 @@ class FoundPosts {
         return question(board, listed.list().search().query(), found, badges);
     }
 
-    /** No names and no personal data ({@link SentText}): the AI is told what was written, not by whom. */
+    /** With whole dates, the year too, and today's: how old a post is matters. No names and no personal data ({@link SentText}): the AI is told what was written, not by whom. */
     private Read question(Board board, String query, List<Post> found, Map<Long, RowBadge> badges) {
         if (found.isEmpty()) {
             return new Read(List.of(), "");
         }
         var texts = articles.openings(board.getId(), found.stream().map(post -> post.row().id()).toList(), MAX_TEXT + SentText.MARGIN).stream()
-                .collect(Collectors.toMap(PostOpening::id, post -> post.text() == null ? "" : post.text()));
+                .collect(Collectors.toMap(PostOpening::id, Function.identity()));
         var unwanted = Set.copyOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN));
         var read = new ArrayList<Post>();
-        var question = new StringBuilder("검색한 말: ").append(query).append("\n게시판: ").append(board.getName());
+        var question = new StringBuilder("검색한 말: ").append(query).append("\n게시판: ").append(board.getName())
+                .append("\n오늘: ").append(time.today());
         for (var post : found) {
             var row = post.row();
-            var text = texts.getOrDefault(row.id(), "");
+            var opening = texts.get(row.id());
+            if (opening == null) {
+                continue; // Deleted since it was found.
+            }
+            var text = opening.text() == null ? "" : opening.text();
             var written = (row.title() + "\n" + text).toLowerCase(Locale.ROOT);
             if (unwanted.stream().anyMatch(word -> written.contains(word.toLowerCase(Locale.ROOT)))) {
                 continue;
             }
             read.add(post);
-            question.append("\n\n[").append(read.size()).append("] ").append(row.title()).append("\n쓴 때: ").append(row.date());
+            question.append("\n\n[").append(read.size()).append("] ").append(row.title()).append("\n쓴 날: ")
+                    .append(time.formatDate(opening.createdAt()));
             var badge = badges.get(row.id());
             if (badge != null) {
                 question.append("\n상태: ").append(badge.text());

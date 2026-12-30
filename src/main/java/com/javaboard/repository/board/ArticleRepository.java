@@ -39,7 +39,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
 
     /** How the text of each of these posts of the board begins, {@code length} characters at most. */
-    @Query("select new com.javaboard.repository.board.PostOpening(a.id, substring(a.content, 1, :length)) from Article a "
+    @Query("select new com.javaboard.repository.board.PostOpening(a.id, substring(a.content, 1, :length), a.createdAt) from Article a "
             + "where a.board.id = :boardId and a.id in :ids")
     List<PostOpening> openings(Long boardId, Collection<Long> ids, int length);
 
