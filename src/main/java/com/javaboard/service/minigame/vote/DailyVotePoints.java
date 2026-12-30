@@ -66,14 +66,14 @@ class DailyVotePoints {
     /** {@code withPhoto}: the member put up the photo too; {@code recommenders}: all of them, first come first. */
     void picked(LocalDate day, Long authorId, boolean withPhoto, List<Long> recommenders) {
         var changes = new ArrayList<PointChange>();
-        changes.add(picked(authorId, forPicked(), day + ":pick", "A vs B 후보가 걸림"));
+        changes.add(picked(authorId, forPicked(), day + ":pick", "A vs B에 올린 vs가 걸림"));
         if (withPhoto) {
-            changes.add(picked(authorId, forPhoto(), day + ":photo", "A vs B 후보에 사진을 올림"));
+            changes.add(picked(authorId, forPhoto(), day + ":photo", "A vs B에 올린 vs의 사진"));
         }
         int first = Math.min(settings.recommenders(), recommenders.size());
         for (int i = 0; i < recommenders.size(); i++) {
             changes.add(picked(recommenders.get(i), i < first ? forRecommending() : forLateRecommending(), day + ":recommend",
-                    "A vs B 추천한 후보가 걸림"));
+                    "A vs B에서 추천한 vs가 걸림"));
         }
         // All in a few queries; a day is hung once, so nobody is paid twice.
         ledger.applyAll(changes);

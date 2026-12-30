@@ -29,10 +29,10 @@ class CoreTableDescriptions implements TableDescriptions {
             minigame_plays=미니 게임을 한 횟수와 게임 순위에 쓰는 그날 점수
             sutda_rounds=섯다에서 아직 고르지 않은 판
             daily_votes=A vs B
-            daily_vote_candidates=A vs B 후보
+            daily_vote_candidates=A vs B에 회원이 올린 vs
             daily_vote_photos=A vs B 사진
             daily_vote_questions=A vs B에 미리 넣어 둔 질문
-            daily_vote_marks=후보를 추천하거나 신고한 회원
+            daily_vote_marks=vs를 추천하거나 신고한 회원
             daily_vote_ballots=오늘 투표한 회원
             point_histories=포인트 내역
             point_once=한 번만 주고받는 포인트
