@@ -95,8 +95,8 @@ public class ArticleService {
 
     /**
      * Refuses an edit by anyone but the author, and on a 1:1 문의 board (own posts only) once the question is answered
-     * (someone else commented), so the answer keeps matching the question. A board may ask the same of every post once
-     * someone else commented or replied ({@link Board#locksAnsweredPosts()}); not of its managers.
+     * (someone else commented), so the answer keeps matching the question. A board may ask the same of every post with
+     * so many comments and replies of others ({@link Board#getEditLockComments()}); not of its managers.
      */
     @Transactional(readOnly = true)
     public void requireEditable(Board board, ArticleHead article, Long editorId, boolean manager) {
@@ -111,14 +111,16 @@ public class ArticleService {
     @Transactional(readOnly = true)
     public String editRefusal(Board board, ArticleHead article, Long authorId, boolean manager) {
         boolean inquiry = board.getListScope() == ListScope.OWN;
-        if (!inquiry && (manager || !board.locksAnsweredPosts())) {
+        if (!inquiry && (manager || board.getEditLockComments() == 0)) {
             return null;
         }
-        if (comments.countLiveByOthers(board.getId(), article.getId(), authorId) > 0) {
-            return inquiry ? "답변이 달린 문의는 수정할 수 없습니다." : "댓글이 달린 글은 수정할 수 없습니다.";
+        long commented = comments.countLiveByOthers(board.getId(), article.getId(), authorId);
+        if (inquiry) {
+            return commented > 0 ? "답변이 달린 문의는 수정할 수 없습니다." : null;
         }
-        return !inquiry && articles.hasRepliesByOthers(board.getId(), article.getThreadNo(), article.getReplyPath(),
-                article.getId(), authorId) ? "답글이 달린 글은 수정할 수 없습니다." : null;
+        int from = board.getEditLockComments();
+        return commented >= from || commented + articles.countRepliesByOthers(board.getId(), article.getThreadNo(),
+                article.getReplyPath(), article.getId(), authorId) >= from ? tooMany(from, "수정") : null;
     }
 
     /**
@@ -141,7 +143,8 @@ public class ArticleService {
 
     /**
      * The author or a board manager deletes a post that has no replies, with its comments. The author cannot take
-     * other members' comments, or the site's own, with it; a board manager can.
+     * as many comments of other members as the board says ({@link Board#getDeleteLockComments()}), or the site's own, with
+     * it; a board manager can.
      */
     @Transactional
     public void delete(Board board, Long id, Long memberId, BoardPermissions permissions) {
@@ -149,8 +152,9 @@ public class ArticleService {
         boolean own = article.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 글만 삭제할 수 있습니다.");
         requireNoReplies(article, "답글이 달린 글은 삭제할 수 없습니다.");
-        if (!permissions.manage() && comments.countLiveByOthers(board.getId(), id, memberId) > 0) {
-            throw new BusinessException(HttpStatus.CONFLICT, "다른 회원의 댓글이 달린 글은 삭제할 수 없습니다.");
+        int from = board.getDeleteLockComments();
+        if (!permissions.manage() && from > 0 && comments.countLiveByOthers(board.getId(), id, memberId) >= from) {
+            throw new BusinessException(HttpStatus.CONFLICT, tooMany(from, "삭제"));
         }
         // The comment bot gave points for the post: deleted and written again it would give them again.
         if (!permissions.manage() && comments.hasSiteComment(board.getId(), id)) {
@@ -194,6 +198,10 @@ public class ArticleService {
     @Transactional
     public void purge(Board board, Article article) {
         remove(board, article, null, false);
+    }
+
+    private static String tooMany(int from, String what) {
+        return "다른 회원의 댓글이 " + (from == 1 ? "달린" : from + "개 이상 달린") + " 글은 " + what + "할 수 없습니다.";
     }
 
     /** Refuses (409) a post that has replies under it. */

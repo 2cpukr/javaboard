@@ -108,7 +108,7 @@ public class BoardFileSettings {
                 board.latestSkin(), board.popular().enabled(), board.popular().minRecommends(),
                 board.popular().minViews(), board.showGlobalNotices(), board.useGiveaway(), board.listUnderPost(),
                 board.photoFilter(), board.findAds(), board.commentPhotos(), board.commentVideos(), board.secretCommentsShared(),
-                board.secretPostsShared(), board.lockAnsweredPosts(), board.authorClosesComments(),
+                board.secretPostsShared(), board.editLockComments(), board.deleteLockComments(), board.authorClosesComments(),
                 board.closeCommentsFrom(), board.useCollection(), board.categoryMode(), null, null);
     }
 
@@ -128,7 +128,8 @@ public class BoardFileSettings {
         labels.put("secretMode", "비밀글");
         labels.put("secretPostsShared", "비밀글을 댓글 단 회원도 봄");
         labels.put("secretCommentsShared", "비밀 댓글을 글쓴이와 답글 받는 사람도 봄");
-        labels.put("lockAnsweredPosts", "댓글이 달리면 수정 막기");
+        labels.put("editLockComments", "수정을 막는 댓글 수");
+        labels.put("deleteLockComments", "삭제를 막는 댓글 수");
         labels.put("authorClosesComments", "글쓴이가 댓글 닫기");
         labels.put("closeCommentsFrom", "글쓴이가 닫을 수 있는 댓글 수");
         labels.put("contentEditor", "본문 입력 방식");

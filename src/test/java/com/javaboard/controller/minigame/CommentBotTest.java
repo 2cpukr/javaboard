@@ -166,7 +166,7 @@ class CommentBotTest extends BoardWebTest {
     /** Not another member's comment: the author may still edit where answered posts are locked; nobody earns or reports it. */
     @Test
     void itsCommentIsNoMembers() throws Exception {
-        jdbcTemplate.update("UPDATE boards SET lock_answered_posts = TRUE, use_report = TRUE WHERE id = ?", lucky.getId());
+        jdbcTemplate.update("UPDATE boards SET edit_lock_comments = 1, use_report = TRUE WHERE id = ?", lucky.getId());
         set(CommentBotSettings.ENABLED_KEY, "true");
         try {
             var writer = member("cbot-editor");
@@ -182,7 +182,7 @@ class CommentBotTest extends BoardWebTest {
             assertThat(get(writer, path + "/edit").statusCode()).as("a member has answered now").isEqualTo(409);
         } finally {
             set(CommentBotSettings.ENABLED_KEY, "false");
-            jdbcTemplate.update("UPDATE boards SET lock_answered_posts = FALSE, use_report = FALSE WHERE id = ?", lucky.getId());
+            jdbcTemplate.update("UPDATE boards SET edit_lock_comments = 0, use_report = FALSE WHERE id = ?", lucky.getId());
         }
     }
 

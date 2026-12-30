@@ -235,6 +235,12 @@ class MarketSellerTest extends BoardWebTest {
 
         long third = postId(submitForm(dealer, relist(second), relist(second), fields("판매중인 공유기", "세 대", false)));
         assertThat(page(buyer, post(first))).as("the newest one").contains(post(third)).doesNotContain(post(second) + "\"");
+
+        before = balance("mks-dealer");
+        long ended = write(dealer, market, "끝낼 공유기", "한 대");
+        assertThat(page(dealer, post(ended))).doesNotContain("점을 돌려받습니다");
+        status(dealer, ended, "SOLD");
+        assertThat(balance("mks-dealer")).as("the same price, nothing back for a dealer").isEqualTo(before - 100);
     }
 
     @Test

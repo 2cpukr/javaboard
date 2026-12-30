@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * An author's own post once others answered it: why it can no longer be edited ({@link Board#locksAnsweredPosts()}),
+ * An author's own post once others answered it: why it can no longer be edited ({@link Board#getEditLockComments()}),
  * making it secret or not without editing it, and why its comments cannot be closed yet ({@link CommentClosing}).
  */
 @Service

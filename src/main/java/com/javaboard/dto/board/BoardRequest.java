@@ -130,8 +130,14 @@ public record BoardRequest(
         Boolean secretCommentsShared,
         @Schema(description = "글쓴이가 비밀글로 바꾼 글을 그 글에 댓글을 단 회원도 계속 봄(false면 글쓴이와 관리자만). 없으면 false.", example = "false")
         Boolean secretPostsShared,
-        @Schema(description = "다른 회원의 댓글이나 답글이 달린 글은 글쓴이가 수정할 수 없음. 없으면 false.", example = "false")
-        Boolean lockAnsweredPosts,
+        @Schema(description = "다른 회원의 댓글(답글 포함)이 이만큼 달리면 글쓴이가 수정할 수 없음(0은 막지 않음). 없으면 0.", example = "0")
+        @Min(value = 0, message = "수정을 막는 댓글 수는 0~1000개로 입력하세요.")
+        @Max(value = 1000, message = "수정을 막는 댓글 수는 0~1000개로 입력하세요.")
+        Integer editLockComments,
+        @Schema(description = "다른 회원의 댓글이 이만큼 달리면 글쓴이가 삭제할 수 없음(0은 막지 않음). 없으면 1.", example = "1")
+        @Min(value = 0, message = "삭제를 막는 댓글 수는 0~1000개로 입력하세요.")
+        @Max(value = 1000, message = "삭제를 막는 댓글 수는 0~1000개로 입력하세요.")
+        Integer deleteLockComments,
         @Schema(description = "글쓴이가 자기 글의 댓글을 닫을 수 있음(관리자는 늘 가능). 없으면 false.", example = "false")
         Boolean authorClosesComments,
         @Schema(description = "글쓴이는 다른 회원의 댓글이 이만큼 달린 뒤에 닫을 수 있음(0은 제한 없음). 없으면 10.", example = "10")
@@ -195,7 +201,8 @@ public record BoardRequest(
         commentVideos = Boolean.TRUE.equals(commentVideos);
         secretCommentsShared = Boolean.TRUE.equals(secretCommentsShared);
         secretPostsShared = Boolean.TRUE.equals(secretPostsShared);
-        lockAnsweredPosts = Boolean.TRUE.equals(lockAnsweredPosts);
+        editLockComments = editLockComments == null ? 0 : editLockComments;
+        deleteLockComments = deleteLockComments == null ? Board.DEFAULT_DELETE_LOCK_COMMENTS : deleteLockComments;
         authorClosesComments = Boolean.TRUE.equals(authorClosesComments);
         closeCommentsFrom = closeCommentsFrom == null ? Board.DEFAULT_CLOSE_COMMENTS_FROM : closeCommentsFrom;
         useCollection = Boolean.TRUE.equals(useCollection);
