@@ -1,0 +1,20 @@
+해외글 링크 넣으면 요약하는데, 번역기는 이거는 어떻게 쓰면 되지?
+좀 고민해보면 좋을 것 같아. tiptap의 접히는 편집기 요소로 접어두고 보고 싶을때 열게 하거나
+ㅇㅇ 10줄 이상도 큰 문제는 없어. 줄수를 관리자가 지정하게 해줘
+아니구나. 프럼프트에 넣으면 되는거지?
+
+사용자 결정:
+- 해외 링크의 요약 아랫줄에 "한국어로 자세히 보기"를 접어 둠(시안 1안). 줄 수는 설정 칸이 아니라 프롬프트에 적음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+해외 링크의 요약 아래에 접힌 "한국어로 자세히 보기"를 더했습니다. 규칙은 `docs/features/05-link-summaries.md`.
+
+변경 내용
+- 누가 처음 펼 때 페이지를 다시 읽어(20,000자까지) AI에 묻고 한 번만 저장해 모두가 함께 봄(`LinkDetails`, 마이그레이션 V193 `link_details`). 아무도 펴지 않으면 비용이 없음. 전문 번역은 하지 않음(저작권).
+- 해외 링크는 요약할 때 본문의 한글 비율로 정함(`link_summaries.foreign_page`). 해외 글의 제목은 한국어로 옮김.
+- 관리자 "링크 요약": 켜고 끄기, AI마다 자세히 보기 프롬프트, 시험에서 해외 링크면 자세히 보기도 보임. 하루 한도는 요약과 자세히 보기를 함께 셈.
+- 웹 `GET /boards/{code}/{id}/link-detail`, 앱 `GET /api/v1/boards/{code}/articles/{id}/link-detail`. 그 글에 보이는 해외 링크만, 글을 읽을 수 있으면 비회원도.
+- 버전 0.7.44-beta.
+
+테스트: `LinkSummaryWebTest`, `LinkSummaryAdminTest`, `PageTextTest`, `PostReadingBrowserTest`, `AdminOlderTabBrowserTest`와 걸리는 기존 테스트를 돌림. 전체는 PR의 검사.

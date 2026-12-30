@@ -5,14 +5,12 @@ import com.javaboard.repository.link.LinkSummaryRepository;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.outbox.OutboxHandler;
 import com.javaboard.service.outbox.OutboxQueue;
-import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -33,19 +31,19 @@ class LinkSummaryWriter implements OutboxHandler {
     private final PageReader pages;
     private final AiChat ai;
     private final LinkSummaryPrompts prompts;
-    private final DisplayTime displayTime;
+    private final LinkSummaryBudget budget;
     private final TransactionTemplate transaction;
     private final OutboxQueue queue;
 
     LinkSummaryWriter(LinkSummaryRepository summaries, LinkSummarySettings settings, PageReader pages, AiChat ai,
-                      LinkSummaryPrompts prompts, DisplayTime displayTime, TransactionTemplate transaction,
+                      LinkSummaryPrompts prompts, LinkSummaryBudget budget, TransactionTemplate transaction,
                       OutboxQueue queue) {
         this.summaries = summaries;
         this.settings = settings;
         this.pages = pages;
         this.ai = ai;
         this.prompts = prompts;
-        this.displayTime = displayTime;
+        this.budget = budget;
         this.transaction = transaction;
         this.queue = queue;
     }
@@ -75,24 +73,24 @@ class LinkSummaryWriter implements OutboxHandler {
         int putOff = space < 0 ? 0 : Integer.parseInt(payload.substring(0, space));
         var address = URI.create(payload.substring(space + 1));
         var key = LinkSummaries.key(address);
-        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || usedUp()) {
+        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || budget.usedUp()) {
             return;
         }
         Optional<PageText> page;
         try {
             page = pages.read(address, settings::excludes).map(PageText::of).filter(PageText::readable);
         } catch (PageReader.NoAnswer e) {
-            save(key, null, Optional.empty());
+            save(key, null, false, Optional.empty());
             settings.retryTimes().after(putOff).ifPresent(wait -> queue.addLater(KIND, (putOff + 1) + " " + address, wait));
             return;
         }
         if (page.isEmpty()) {
-            save(key, null, Optional.empty());
+            save(key, null, false, Optional.empty());
             return;
         }
         try {
             var asked = Instant.now();
-            save(key, asked, WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get()),
+            save(key, asked, page.get().foreign(), WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get()),
                     WrittenSummary.MAX_ANSWER_TOKENS)));
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; the link is read again when someone posts it again.
@@ -105,15 +103,10 @@ class LinkSummaryWriter implements OutboxHandler {
                 .filter(link -> link.written() || !putOff && link.getTriedAt().isAfter(Instant.now().minus(AGAIN))).isPresent();
     }
 
-    private boolean usedUp() {
-        return summaries.countByAskedAtGreaterThanEqual(displayTime.startOf(LocalDate.parse(displayTime.today())))
-                >= settings.dailyLimit();
-    }
-
-    private void save(String key, Instant asked, Optional<WrittenSummary> written) {
+    private void save(String key, Instant asked, boolean foreign, Optional<WrittenSummary> written) {
         transaction.executeWithoutResult(status -> {
             var link = summaries.findByAddressKey(key).orElseGet(() -> new LinkSummary(key));
-            link.tried(Instant.now(), asked, written.map(WrittenSummary::source).orElse(null),
+            link.tried(Instant.now(), asked, foreign, written.map(WrittenSummary::source).orElse(null),
                     written.map(WrittenSummary::title).orElse(null), written.map(WrittenSummary::summary).orElse(null));
             summaries.save(link);
         });

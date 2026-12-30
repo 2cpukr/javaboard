@@ -31,6 +31,11 @@
                     <span><span class="font-medium text-slate-700">글 속 링크를 AI로 요약해 보여 주기</span>
                         <span class="block text-xs text-slate-500">켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.</span></span>
                 </label>
+                <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="detail" th:checked="${links.detail()}" class="admin-checkbox mt-0.5">
+                    <span><span class="font-medium text-slate-700">해외 링크에 "한국어로 자세히 보기" 붙이기</span>
+                        <span class="block text-xs text-slate-500">누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.</span></span>
+                </label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">하루 한도(개)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="dailyLimit" type="number" min="1" max="100000" required th:value="${links.dailyLimit()}" th:class="${input}"></label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">요약하지 않을 사이트(한 줄에 하나)</span>
@@ -49,7 +54,7 @@
         <section class="admin-card" aria-labelledby="prompts-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="prompts-title" class="text-base font-semibold text-slate-900">프롬프트와 시험</h2>
-                <p class="mt-0.5 text-xs text-slate-500">아래 칸에 적힌 그대로 물어봅니다. 저장해야 글에 쓰입니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다.</p>
+                <p class="mt-0.5 text-xs text-slate-500">아래 칸에 적힌 그대로 물어봅니다. 저장해야 글에 쓰입니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다. 자세히 보기는 한국어가 아닌 링크에만 묻습니다.</p>
             </div>
             <div class="space-y-5 px-5 py-5">
                 <form id="try-form" novalidate>
@@ -60,7 +65,7 @@
                     </div>
                     <div class="mt-3"><div th:replace="~{admin/dialogs :: errors('try-errors')}"></div></div>
                 </form>
-                <div th:replace="~{admin/ai-prompts :: prompts(${links.prompts()})}"></div>
+                <div th:replace="~{admin/ai-prompts :: prompts(${links.prompts()}, ${links.detailPrompts()})}"></div>
             </div>
         </section>
     </div>

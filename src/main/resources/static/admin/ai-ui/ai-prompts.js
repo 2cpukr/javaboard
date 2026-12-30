@@ -11,18 +11,22 @@ window.aiPrompts = {
      * @param tried   what is sent of it
      */
     attach({ request, trying, labels, tried }) {
+        // "prompt", and "detail" on the screen that asks for both.
+        const boxesOf = form => [...form.querySelectorAll("textarea[data-first]")];
+        const typed = name => Object.fromEntries(prompts.filter(form => form.elements[name]).map(form => [form.dataset.ai, form.elements[name].value]));
         const prompts = [...document.querySelectorAll(".prompt-form")];
         for (const form of prompts) {
-            const box = form.elements.prompt;
+            const boxes = boxesOf(form);
+            const name = form.querySelector("h3").textContent;
             window.adminApi.saveForm(form, {
                 errors: form.querySelector("[role=alert]"),
-                labels: { prompt: "프롬프트" },
-                send: () => request(`prompts/${form.dataset.ai}`, { method: "PUT", json: { prompt: box.value } }),
-                done: `${form.querySelector("h3").textContent} 프롬프트를 저장했습니다.`
+                labels: { prompt: boxes.length > 1 ? "요약 프롬프트" : "프롬프트", detail: "자세히 보기 프롬프트" },
+                send: () => request(`prompts/${form.dataset.ai}`, { method: "PUT", json: Object.fromEntries(boxes.map(box => [box.name, box.value])) }),
+                done: `${name} 프롬프트를 저장했습니다.`
             });
             form.querySelector("[data-first-prompt]").addEventListener("click", () => {
-                box.value = box.dataset.first;
-                box.focus();
+                boxes.forEach(box => { box.value = box.dataset.first; });
+                boxes[0].focus();
             });
         }
 
@@ -37,6 +41,9 @@ window.aiPrompts = {
             write("seconds", result.seconds && `${result.seconds}초`);
             write("title", result.title);
             write("summary", result.summary);
+            const lines = place.querySelector(".try-lines");
+            lines.replaceChildren(...(result.lines ?? []).map(line => Object.assign(document.createElement("li"), { textContent: line })));
+            lines.hidden = !result.lines?.length;
             write("failure", result.failure);
             place.hidden = false;
         }
@@ -54,7 +61,7 @@ window.aiPrompts = {
             try {
                 const results = await request("try", {
                     method: "POST",
-                    json: { ...tried(trying.elements), prompts: Object.fromEntries(prompts.map(form => [form.dataset.ai, form.elements.prompt.value])) }
+                    json: { ...tried(trying.elements), prompts: typed("prompt"), details: typed("detail") }
                 });
                 results.forEach(result => show(prompts.find(form => form.dataset.ai === result.ai), result));
             } catch (error) {

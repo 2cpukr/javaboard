@@ -14,10 +14,14 @@ import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.common.ImageType;
+import com.javaboard.domain.common.Sha256;
 import com.javaboard.domain.editor.EditorImage;
+import com.javaboard.domain.link.LinkDetail;
+import com.javaboard.domain.link.LinkSummary;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -38,6 +42,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -63,6 +68,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     private static final String BOARD = "/boards/brp_board";
     /** Longer than a line: this one is cut, so that it does not widen the page. */
     private static final String ENDLESS = "가나다라마바사".repeat(12);
+    private static final String FOREIGN = "https://news.brp.example.com/new-card-draws-less-power-than-anyone-thought";
     private static final String OUTPUT = """
             ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
               1 Raw_Read_Error_Rate     0x000f   083   064   044    Pre-fail  Always       -       193582341
@@ -88,6 +94,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     private long outputPost;
     private long tablePost;
     private long picturePost;
+    private long linkPost;
 
     @BeforeAll
     void seed() {
@@ -123,6 +130,15 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                             row("tableCell", "디스크", "4TB HDD 네 개", "2TB NVMe 네 개", "전원이 갑자기 꺼져도 쓰던 자료를 지키는 제품은 아닙니다"),
                             row("tableCell", "네트워크", "1G", "10G", "스위치와 케이블까지 한꺼번에 바꿨습니다")));
             tablePost = save(table);
+
+            var linked = Article.post(board, writer, "해외 기사 하나", "이것 보세요\n" + FOREIGN, false);
+            linkPost = save(linked);
+            var summary = new LinkSummary(Sha256.hex(FOREIGN));
+            summary.tried(Instant.now(), Instant.now(), true, "Hardware News", "새 카드 3월 공개", "전력을 줄인 카드가 나옴");
+            entityManager.persist(summary);
+            var detail = new LinkDetail(Sha256.hex(FOREIGN));
+            detail.tried(Instant.now(), List.of("새 카드는 3월에 나온다.", "전력은 600W로 <b>줄었다</b>. " + "공기로 식히는 서버에도 들어간다. ".repeat(4)));
+            entityManager.persist(detail);
 
             var pictured = Article.post(board, writer, "선반을 새로 짰습니다", "사진", false);
             picturePost = save(pictured);
@@ -245,6 +261,47 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         page.evaluate("document.documentElement.style.setProperty('--jb-button-size', '17px')");
         assertThat(page.locator("#sign-in button[type=submit]").evaluate("button => getComputedStyle(button).fontSize"))
                 .as("one place sets the buttons' size").isEqualTo("17px");
+    }
+
+    /** "한국어로 자세히 보기" under a link to a page in English: asked for once, then only folded and unfolded. */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void aForeignLinkOpensForMoreInKorean(int width) {
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        siteSettings().put(LinkSummarySettings.DETAIL_KEY, true);
+        try {
+            open(width, 800);
+            var held = new ArrayList<Route>();
+            page.route("**/link-detail?*", held::add);
+            page.navigate(BOARD + "/" + linkPost);
+            var button = page.locator(".link-box-more");
+            assertThat(button).hasText("한국어로 자세히 보기");
+            assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(28);
+            assertThat(style(button, "fontSize")).isEqualTo("14px");
+            button.click();
+            var detail = page.locator(".link-box-detail");
+            assertThat(detail).hasText("원문을 읽고 정리하는 중...");
+            button.click();
+            expectBrokenRequest();
+            held.getFirst().abort();
+            assertThat(detail).hasText("지금은 정리하지 못했습니다. 나중에 다시 눌러 주세요.");
+            button.click();
+            page.waitForCondition(() -> held.size() == 2);
+            held.getLast().resume();
+            assertThat(button).hasText("접기");
+            assertThat(detail.locator("li")).hasCount(2);
+            assertThat(detail).containsText("<b>줄었다</b>");
+            expectNoSidewaysScroll("a link's detail, " + width);
+            screenshot("link-detail-" + width);
+            button.click();
+            assertThat(detail).isHidden();
+            assertThat(button).hasText("한국어로 자세히 보기");
+            button.click();
+            assertThat(detail).isVisible();
+            assertThat(held).as("asked once").hasSize(2);
+        } finally {
+            siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        }
     }
 
     /** The rows are equally long, so their last letters stand one under the other. On a phone the box scrolls, not the page. */
