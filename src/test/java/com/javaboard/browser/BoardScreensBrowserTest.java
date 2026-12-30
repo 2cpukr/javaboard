@@ -1072,6 +1072,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         signIn("desktop", "browser-voter-desktop");
         page.navigate(job);
         assertThat(page.locator(".closed-notice")).hasText("마감된 공고입니다.");
+        assertThat(page.locator("main article .list-button:visible")).hasCount(2);
         assertThat(page.locator("main")).not().containsText("브라우저 연락처");
         screenshot("desktop-job-closed");
     }

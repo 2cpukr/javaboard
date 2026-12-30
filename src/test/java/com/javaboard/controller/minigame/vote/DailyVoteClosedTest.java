@@ -87,9 +87,9 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         assertThat(get(admin, photo).statusCode()).isEqualTo(200);
 
         give("votec-two", 100);
-        assertThat(recommend("votec-two", id, true)).contains("이미 걸렸거나 없어진 후보");
-        assertThat(recommend("votec-one", id, false)).contains("이미 걸렸거나 없어진 후보");
-        assertThat(report("votec-two", id)).contains("이미 걸렸거나 없어진 후보");
+        assertThat(recommend("votec-two", id, true)).contains("이미 걸렸거나 없어진 vs");
+        assertThat(recommend("votec-one", id, false)).contains("이미 걸렸거나 없어진 vs");
+        assertThat(report("votec-two", id)).contains("이미 걸렸거나 없어진 vs");
         assertThat(points("votec-two")).isEqualTo(100);
 
         assertThat(press(admin, id, "open")).contains("다시 열었습니다.", ">비밀로</button>");
@@ -119,11 +119,11 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         report("votec-one", id);
         press(admin(), id, "close");
         assertThat(points("votec-one")).isZero();
-        assertThat(press(author, id, "delete")).contains("후보를 지웠습니다.").doesNotContain("공랭 vs 수랭");
+        assertThat(press(author, id, "delete")).contains("vs를 지웠습니다.").doesNotContain("공랭 vs 수랭");
         assertThat(points("votec-one")).isZero();
-        assertThat(add(author, "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
-        assertThat(press(admin(), id, "open")).contains("이미 걸렸거나 없어진 후보");
-        assertThat(press(admin(), id, "report")).contains("이미 걸렸거나 없어진 후보");
+        assertThat(add(author, "산", "바다")).contains("vs는 7일에 하나만 올릴 수 있습니다.");
+        assertThat(press(admin(), id, "open")).contains("이미 걸렸거나 없어진 vs");
+        assertThat(press(admin(), id, "report")).contains("이미 걸렸거나 없어진 vs");
         assertThat(points("votec-one")).isZero();
     }
 
@@ -179,7 +179,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
             give(member, 100);
             report(member, id);
         }
-        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("다음 후보", ">비밀로 닫기</button>", ">삭제</button>", ">조치 불필요</button>"))
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("다음 vs", ">비밀로 닫기</button>", ">삭제</button>", ">조치 불필요</button>"))
                 .doesNotContain("비밀로 두기");
         closedOnReports(id, true, 200);
         assertThat(page(browser(), PAGE)).doesNotContain("공랭");
@@ -245,7 +245,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         assertThat(page(admin, PAGE)).contains(">공랭</span>", "공랭 vs 수랭 다시 열기", "지난 vs를 삭제할까요?");
         assertThat(press(admin, id, "open")).contains("다시 열었습니다.");
         assertThat(page(browser(), PAGE)).contains(">공랭</span>").doesNotContain("비밀로 닫힌 vs");
-        assertThat(press(admin, id, "report")).as("over").contains("이미 걸렸거나 없어진 후보");
+        assertThat(press(admin, id, "report")).as("over").contains("이미 걸렸거나 없어진 vs");
 
         jdbcTemplate.update("UPDATE daily_vote_candidates SET hidden = TRUE");
         jdbcTemplate.update("UPDATE daily_votes SET hidden = TRUE WHERE candidate_id = ?", id);
@@ -273,7 +273,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         jdbcTemplate.update("DELETE FROM daily_votes");
         picker.nightly();
         assertThat(status(id)).isEqualTo("WAITING");
-        assertThat(add(member("votec-one"), "수랭", "공랭")).contains("같은 후보가 이미 있습니다.");
+        assertThat(add(member("votec-one"), "수랭", "공랭")).contains("같은 vs가 이미 있습니다.");
     }
 
     @Test
@@ -295,12 +295,12 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         assertThat(page(browser(), PAGE)).contains("href=\"" + PAGE + "?missed=true\"", "추천 많은 순").doesNotContain("공랭 vs 수랭");
         assertThat(page(member("votec-one"), PAGE + "?missed=true")).satisfies(TextOrder.inOrder("최근 순", "공랭 vs 수랭", "닫힌올린이"))
                 .contains("공랭 사진", ">추천 1<").doesNotContain("vote-new-row", "공랭 vs 수랭 신고", "/recommend\"");
-        assertThat(recommend("votec-one", id, true)).contains("이미 걸렸거나 없어진 후보");
-        assertThat(report("votec-one", id)).contains("이미 걸렸거나 없어진 후보");
-        assertThat(add(member("votec-three"), "공랭", "수랭")).as("the same again").contains("후보를 올렸습니다.");
+        assertThat(recommend("votec-one", id, true)).contains("이미 걸렸거나 없어진 vs");
+        assertThat(report("votec-one", id)).contains("이미 걸렸거나 없어진 vs");
+        assertThat(add(member("votec-three"), "공랭", "수랭")).as("the same again").contains("vs를 올렸습니다.");
 
         assertThat(send(member("votec-author"), PAGE + "/candidates/" + id + "/delete", Map.of("missed", "true")))
-                .contains("후보를 지웠습니다.", "미진행 vs가 없습니다.");
+                .contains("vs를 지웠습니다.", "미진행 vs가 없습니다.");
         assertThat(number("SELECT count(*) FROM daily_vote_photos")).isZero();
     }
 

@@ -81,8 +81,8 @@
 
     <section class="vote-next rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="vote-next-title">
         <header class="vote-head border-b border-slate-200 px-4 py-3 sm:px-5">
-            <h2 id="vote-next-title" class="box-title sr-only" th:text="${vote.missed()} ? '미진행' : '다음 후보'">다음 후보</h2>
-            <nav class="vote-tabs" aria-label="후보"><a th:href="@{/games/vote}" class="box-title" th:attr="aria-current=${vote.missed()} ? null : 'page'">다음 후보</a>
+            <h2 id="vote-next-title" class="box-title sr-only" th:text="${vote.missed()} ? '미진행' : '다음 vs'">다음 vs</h2>
+            <nav class="vote-tabs" aria-label="vs 목록"><a th:href="@{/games/vote}" class="box-title" th:attr="aria-current=${vote.missed()} ? null : 'page'">다음 vs</a>
                 <a th:href="@{/games/vote(missed=true)}" class="box-title" rel="nofollow" th:attr="aria-current=${vote.missed()} ? 'page'">미진행</a></nav>
             <span class="vote-end vote-total" th:text="${vote.missed()} ? '최근 순' : '추천 많은 순'">추천 많은 순</span>
         </header>
@@ -104,7 +104,7 @@
                             <a th:if="${vote.administrator() and !row.editable() and !still}" class="vote-small" th:href="@{/games/vote/candidates/{id}/photos(id=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
                             <!--/* One 삭제: an administrator's own is theirs to delete like any member's, but once it is closed it goes as an administrator's, whose deleting pays its reporters back. */-->
                             <form th:if="${row.mine() and !(vote.administrator() and row.closed())}" th:action="@{/games/vote/candidates/{id}/delete(id=${row.id()})}" method="post"
-                                  data-in-parts data-confirm="이 후보를 삭제할까요?">
+                                  data-in-parts data-confirm="이 vs를 삭제할까요?">
                                 <th:block th:replace="~{:: back}"></th:block>
                                 <button type="submit" class="vote-small" th:aria-label="|${words} 삭제|">삭제</button>
                             </form>
@@ -125,16 +125,16 @@
                         <input type="hidden" name="seen" th:value="${row.edits()}">
                         <th:block th:replace="~{:: back}"></th:block>
                         <button type="submit" class="vote-up" th:id="|vote-up-${row.id()}|" th:aria-pressed="${row.recommended()}" th:aria-label="|${words} 추천 ${row.recommends()}|"><svg
-                                th:replace="~{:: up}"></svg><span class="tabular-nums" th:text="${row.recommends()}">23</span></button>
+                                th:replace="~{fragments/recommend-icon :: icon}"></svg><span class="tabular-nums" th:text="|추천 ${row.recommends()}|">추천 23</span></button>
                     </form>
                     <a th:if="${siteMember == null and !still}" th:href="@{/login}" rel="nofollow" class="vote-up" th:aria-label="|${words} 추천 ${row.recommends()}|"><svg
-                            th:replace="~{:: up}"></svg><span class="tabular-nums" th:text="${row.recommends()}">23</span></a>
+                            th:replace="~{fragments/recommend-icon :: icon}"></svg><span class="tabular-nums" th:text="|추천 ${row.recommends()}|">추천 23</span></a>
                     <span th:if="${vote.missed()}" class="vote-total" th:text="|추천 ${row.recommends()}|">추천 7</span>
-                    <span th:if="${!vote.missed() and (row.mine() or row.closed())}" class="vote-up is-own"><svg th:replace="~{:: up}"></svg><span class="sr-only">추천 </span><span
-                            class="tabular-nums" th:text="${row.recommends()}">17</span></span>
+                    <span th:if="${!vote.missed() and (row.mine() or row.closed())}" class="vote-up is-own"><svg th:replace="~{fragments/recommend-icon :: icon}"></svg><span
+                            class="tabular-nums" th:text="|추천 ${row.recommends()}|">추천 17</span></span>
                     </th:block>
                 </li>
-                <li th:if="${vote.candidates().isEmpty()}" class="vote-none px-4 sm:px-5" th:text="${vote.missed()} ? '미진행 vs가 없습니다.' : '아직 후보가 없습니다.'">아직 후보가 없습니다.</li>
+                <li th:if="${vote.candidates().isEmpty()}" class="vote-none px-4 sm:px-5" th:text="${vote.missed()} ? '미진행 vs가 없습니다.' : '아직 vs가 없습니다.'">아직 vs가 없습니다.</li>
             </ul>
             <div th:if="${nav.total > 1}" class="px-4 pb-3">
                 <nav th:replace="~{fragments/board :: pagination(${nav}, @{/games/vote}, ${vote})}"></nav>
@@ -233,7 +233,6 @@
     <span th:id="${id}" class="vote-rules hidden"><span th:each="line : ${vote.rules()}" th:text="${line}">vs 1개에 한번 선택하면 2점을 받습니다.</span></span>
 </th:block>
 
-<svg th:fragment="up" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg>
 
 <!--/* The vote's shortcut in the sidebar (DailyVoteGame.icon, fragments/quick-icons): scales in the outline of the Heroicons beside it, drawn for javaboard. */-->
 <svg th:fragment="icon" aria-hidden="true" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">

@@ -202,7 +202,7 @@ public class DailyVoteQueryService {
         var lines = new ArrayList<String>();
         lines.add(points.forVoting() > 0 ? "vs 1개에 한번 선택하면 " + points.forVoting() + "점을 받습니다."
                 : "vs 1개에 한번 선택할 수 있습니다.");
-        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많거나 오래된 순서로 "
+        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 vs가 추천이 많거나 오래된 순서로 "
                 + (settings.days() == 1 ? "매일" : settings.days() + "일마다") + " 밤 12시에 변경됩니다.");
         if (points.forPicked() > 0) {
             lines.add("내가 올린 vs가 선택되면, " + points.forPicked() + "포인트를 받습니다."
@@ -222,18 +222,18 @@ public class DailyVoteQueryService {
     /** What a member may do with candidates, in sentences. How many reports close one is not told, so nobody aims for it. */
     private List<String> limits() {
         var lines = new ArrayList<String>();
-        lines.add("후보는 " + DailyVoteWaits.BETWEEN.toDays() + "일에 하나만 올릴 수 있고, 추천을 받기 전까지 고칠 수 있습니다.");
+        lines.add("vs는 " + DailyVoteWaits.BETWEEN.toDays() + "일에 하나만 올릴 수 있고, 추천을 받기 전까지 고칠 수 있습니다.");
         lines.add("추천은 하루에 " + settings.dailyRecommends() + "번까지 할 수 있습니다.");
         if (newMembers.days() > 0) {
-            lines.add("가입하고 " + newMembers.days() + "일이 지나면 후보를 올리고 추천할 수 있습니다.");
+            lines.add("가입하고 " + newMembers.days() + "일이 지나면 vs를 올리고 추천할 수 있습니다.");
         }
-        lines.add(picker.waitingDays() + "일 동안 선택되지 못한 후보는 미진행으로 옮겨집니다.");
-        lines.add("신고가 모인 후보는 비밀로 닫힙니다.");
+        lines.add(picker.waitingDays() + "일 동안 선택되지 못한 vs는 미진행으로 옮겨집니다.");
+        lines.add("신고가 모인 vs는 비밀로 닫힙니다.");
         if (points.forReporting() > 0) {
-            lines.add("신고하면 " + points.forReporting() + "점을 내고, " + settings.reportDays() + "일 안에 그 후보가 내려가면 돌려받습니다.");
+            lines.add("신고하면 " + points.forReporting() + "점을 내고, " + settings.reportDays() + "일 안에 그 vs가 삭제되면 돌려받습니다.");
         }
         if (points.forPicked() > 0 || points.forPhoto() > 0 || points.forRecommending() > 0 || points.forLateRecommending() > 0) {
-            lines.add("걸려 있는 vs가 신고로 내려가면, 그 vs로 받은 포인트는 회수됩니다.");
+            lines.add("걸려 있는 vs가 신고로 삭제되면, 그 vs로 받은 포인트는 회수됩니다.");
         }
         return lines;
     }

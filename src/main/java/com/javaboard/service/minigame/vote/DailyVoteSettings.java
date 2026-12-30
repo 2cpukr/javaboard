@@ -94,8 +94,8 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     @Override
     public String gameDescription() {
-        return "둘 중 하나를 고르는 투표입니다. 회원이 올린 후보 가운데 추천이 가장 많은 것이 교체 기간마다 밤 12시에 저절로 걸리고, "
-                + "후보가 없으면 미리 넣어 둔 질문이 걸립니다.";
+        return "둘 중 하나를 고르는 투표입니다. 회원이 올린 vs 가운데 추천이 가장 많은 것이 교체 기간마다 밤 12시에 저절로 걸리고, "
+                + "올린 vs가 없으면 미리 넣어 둔 질문이 걸립니다.";
     }
 
     @Override
@@ -119,16 +119,16 @@ public class DailyVoteSettings implements MiniGameSettings {
                 ENABLED,
                 DAYS.definition("A vs B 교체 기간 (일, 이 기간마다 밤 12시에 다음 vs로 바뀜, 줄이면 걸려 있는 것이 바로 바뀔 수 있음)", invalid(1, MAX_DAYS)),
                 VOTE_POINTS.definition("A vs B 투표한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                PICK_POINTS.definition("A vs B 후보가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                PHOTO_POINTS.definition("A vs B 사진까지 올린 후보가 걸린 회원이 받는 포인트 (글 포인트까지 합친 것, 관리자가 넣은 사진은 글만 올린 것과 같음)", invalid(0, MAX_POINTS)),
-                RECOMMEND_POINTS.definition("A vs B 걸린 후보를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                PICK_POINTS.definition("A vs B 올린 vs가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                PHOTO_POINTS.definition("A vs B 사진까지 올린 vs가 걸린 회원이 받는 포인트 (글 포인트까지 합친 것, 관리자가 넣은 사진은 글만 올린 것과 같음)", invalid(0, MAX_POINTS)),
+                RECOMMEND_POINTS.definition("A vs B 걸린 vs를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
                 RECOMMENDERS.definition("A vs B 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
-                OTHERS_POINTS.definition("A vs B 걸린 후보를 추천한 나머지 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                MIN_RECOMMENDS.definition("A vs B 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
+                OTHERS_POINTS.definition("A vs B 걸린 vs를 추천한 나머지 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                MIN_RECOMMENDS.definition("A vs B 올린 vs가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
                 DAILY_RECOMMENDS.definition("A vs B 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
-                REPORTS.definition("A vs B 후보를 저절로 비밀로 닫는 신고 수 (신고 기한 안에 이만큼 모이면 닫힘)", invalid(1, MAX_COUNT)),
+                REPORTS.definition("A vs B 올린 vs를 저절로 비밀로 닫는 신고 수 (신고 기한 안에 이만큼 모이면 닫힘)", invalid(1, MAX_COUNT)),
                 REPORT_DAYS.definition("A vs B 신고 기한 (일, 지난 신고는 세지 않고 낸 포인트도 돌려주지 않음)", invalid(1, MAX_REPORT_DAYS)),
-                REPORT_POINTS.definition("A vs B 신고 한 번에 내는 포인트 (기한 안에 후보가 내려가면 돌려줌, 0이면 없음)", invalid(0, MAX_POINTS)));
+                REPORT_POINTS.definition("A vs B 신고 한 번에 내는 포인트 (기한 안에 vs가 삭제되면 돌려줌, 0이면 없음)", invalid(0, MAX_POINTS)));
     }
 
     private static String invalid(int min, int max) {

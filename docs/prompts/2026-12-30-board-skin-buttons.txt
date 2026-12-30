@@ -12,11 +12,14 @@
 
 (시안을 보고) D: "스킨" 묶음을 따로
 
+비회원도 게시글 보기 오른쪽에 목록 버튼은 넣어줘
+
 --- 답변, Claude Opus 5.6 (Claude Code)
 
 - "구인"은 목록 맨 끝에 있었고, 드롭다운을 펼치면 아래쪽이 화면 밖으로 가려질 수 있었음.
 - 게시판 창에 "스킨" 묶음을 따로 두어 "기본"이 짧아짐. "스킨 설정 ↗"도 이 묶음으로 옮겨 이름이 헷갈리지 않게 함. 다른 게시판 설정 복사의 묶음 이름도 "기본" 대신 "스킨".
 - "스킨"과 "최신글 스킨"을 드롭다운 대신 이름 단추로 모두 펼침(admin/skin-choice.html). 고른 스킨의 설명은 아래에 한 줄(Skin.description).
 - 스킨을 고르면 권장 설정이 바뀌고 되돌리면 돌아오는 동작, 저장 값과 API는 그대로.
+- 마감했거나 기간이 지난 구인 글을 볼 수 없는 사람의 화면(board/closed.html)에도 오른쪽 끝에 "목록"(PC). 보통 글은 비회원에게도 이미 양쪽에 있음.
 
-테스트: BoardAdminTest, AdminBoardsBrowserTest, 템플릿 규칙. 전체는 PR의 검사에서.
+테스트: BoardAdminTest, JobBoardTest, AdminBoardsBrowserTest, 템플릿 규칙. 전체는 PR의 검사에서.
