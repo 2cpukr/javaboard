@@ -20,10 +20,10 @@ public record AppDestination(
         @Schema(description = "댓글 번호(댓글 알림)") Long commentId,
         @Schema(description = "쪽지 번호(MESSAGE)") Long messageId) {
 
-    private static final Pattern ARTICLE = Pattern.compile("/boards/([^/#?]+)/(\\d+)(?:\\?c=(\\d+))?");
+    private static final Pattern ARTICLE = Pattern.compile("/boards/([^/#?]+)/(\\d+)(?:\\?c=(\\d+))?(?:#[a-z]+)?");
     private static final Pattern MESSAGE = Pattern.compile("/messages/(\\d+)");
 
-    /** Reads a notification's link (as the notification module writes them). */
+    /** Reads a notification's link (as the notification module writes them); a part of the post (#giveaway) opens as the post. */
     public static AppDestination of(String link) {
         if (link == null) {
             return new AppDestination("WEB", null, null, null, null, null);

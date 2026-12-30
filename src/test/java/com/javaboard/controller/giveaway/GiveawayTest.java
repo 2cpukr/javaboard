@@ -112,6 +112,12 @@ class GiveawayTest extends BoardWebTest {
         return jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = ?", Long.class, username);
     }
 
+    /** What a member was told of canceled giveaways of this post: "address|about". */
+    private List<String> canceledNotices(String username, long article) {
+        return jdbcTemplate.queryForList("SELECT n.link || '|' || n.summary FROM notifications n JOIN users u ON u.id = n.user_id "
+                + "WHERE u.username = ? AND n.target_id = ? AND n.notification_type = 'GIVEAWAY_CANCELED'", String.class, username, article);
+    }
+
     private int giveawayNotices(String username) {
         return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id "
                 + "WHERE u.username = ? AND n.notification_type = 'GIVEAWAY'", Integer.class, username);
@@ -249,6 +255,9 @@ class GiveawayTest extends BoardWebTest {
         assertThat(List.of(state(hidden), state(left))).containsOnly("CANCELED");
         before.forEach((name, held) -> assertThat(points(name)).as(name).isEqualTo(held));
         assertThat(giveawayNotices("ga-a") + giveawayNotices("ga-b")).as("nobody won").isEqualTo(notices);
+        assertThat(canceledNotices("ga-a", left)).singleElement().asString().startsWith(post(giving, left) + "#giveaway|");
+        assertThat(canceledNotices("ga-b", hidden)).as("nothing of a post that is secret now")
+                .containsExactly("/boards/" + giving.getCode() + "|글이 비밀글로 바뀌었습니다.");
         assertThat(page(member("ga-a"), post(giving, left))).contains("추첨이 취소되었습니다.").doesNotContain("당첨자 발표");
     }
 
@@ -327,7 +336,14 @@ class GiveawayTest extends BoardWebTest {
         long applied = postWithGiveaway("RANDOM", 1, 0);
         var a = member("ga-a");
         act(a, applied, "apply");
+        var changedMind = member("ga-b");
+        act(changedMind, applied, "apply");
+        act(changedMind, applied, "withdraw");
         act(writer, applied, "cancel");
+        assertThat(canceledNotices("ga-a", applied)).as("those who applied are told").hasSize(1);
+        assertThat(canceledNotices("ga-b", applied)).as("not who took it back").isEmpty();
+        assertThat(canceledNotices("ga-writer", applied)).isEmpty();
+        assertThat(page(a, "/notifications")).contains("신청한 추첨", "이 취소되었습니다.");
         assertThat(page(a, post(giving, applied))).contains("추첨이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
     }

@@ -8,6 +8,7 @@ import com.javaboard.domain.giveaway.Ladder;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
+import com.javaboard.dto.board.PostLinks;
 import com.javaboard.repository.giveaway.GiveawayEntryRepository;
 import com.javaboard.repository.giveaway.GiveawayRepository;
 import com.javaboard.service.board.BoardDirectory;
@@ -109,12 +110,19 @@ public class GiveawayDraw {
     }
 
     /**
-     * Calls a locked, open giveaway off: nothing is charged, and its applications stay so the post shows it as it was; in
-     * the caller's transaction.
+     * Calls a locked, open giveaway off: nothing is charged, its applications stay so the post shows it as it was, and
+     * those who applied are told (user decision 2026-12-30), without the title and the address of a post that became
+     * secret; in the caller's transaction.
      */
     @Transactional
     public void callOff(Giveaway giveaway) {
         giveaway.cancel();
+        var post = post(giveaway);
+        var link = post.secret() ? "/boards/" + post.boardCode() : post.link();
+        var about = post.secret() ? "글이 비밀글로 바뀌었습니다." : post.title();
+        // In the members' order, so that two at once cannot wait for each other.
+        entries.findActive(giveaway.getId()).stream().map(GiveawayEntry::getUserId).sorted().forEach(memberId ->
+                notifications.notify(memberId, NotificationType.GIVEAWAY_CANCELED, null, giveaway.getArticleId(), link, about));
     }
 
     /** Picks the winners of a locked, open giveaway and moves the points; in the caller's transaction. */
@@ -199,15 +207,23 @@ public class GiveawayDraw {
 
     /** Tells the members (winners, or a ladder's entrants) that the post's giveaway was drawn. */
     private void notifyAll(Giveaway giveaway, List<GiveawayEntry> told) {
-        var title = entityManager.createQuery("select a.title from Article a where a.id = :id", String.class)
-                .setParameter("id", giveaway.getArticleId()).getResultStream().findFirst().orElse("");
-        var code = boards.byId(giveaway.getBoardId()).map(board -> board.code()).orElse("");
-        var link = "/boards/" + code + "/" + giveaway.getArticleId() + "#giveaway";
+        var post = post(giveaway);
         for (var entry : told) {
             notifications.notify(entry.getUserId(), giveaway.getMethod() == GiveawayMethod.LADDER
                             ? NotificationType.LADDER : NotificationType.GIVEAWAY, giveaway.getAuthorId(),
-                    giveaway.getArticleId(), link, title);
+                    giveaway.getArticleId(), post.link(), post.title());
         }
+    }
+
+    /** The giveaway's post as a notification names it. */
+    private record Post(String boardCode, String title, boolean secret, String link) {
+    }
+
+    private Post post(Giveaway giveaway) {
+        var found = entityManager.createQuery("select a.title, a.secret from Article a where a.id = :id", Object[].class)
+                .setParameter("id", giveaway.getArticleId()).getResultStream().findFirst().orElse(new Object[]{"", false});
+        var code = boards.byId(giveaway.getBoardId()).map(board -> board.code()).orElse("");
+        return new Post(code, (String) found[0], (Boolean) found[1], PostLinks.post(code, giveaway.getArticleId()) + "#giveaway");
     }
 
     /** Whether the member won the giveaway. */
