@@ -32,6 +32,7 @@
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
 - 글 속 링크의 AI 요약(V188): `link_summaries`, `link_summary_removals`
 - AI 사용 통계(V189): `ai_usage_days`
+- AI로 광고 글 찾기(V190): `ad_check_days`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
@@ -190,6 +191,7 @@
 - V171: A vs B. `daily_votes`(`vote_date` UNIQUE `uk_daily_votes_date`, `choice_a`·`choice_b` VARCHAR(30), `votes_a`·`votes_b`, `candidate_id` FK ON DELETE SET NULL, `stock_no` 쌓아 둔 질문의 순서), `daily_vote_candidates`(`author_id` FK CASCADE, `status` WAITING·PICKED·REMOVED, `recommends`·`reports` 수, `closed_at`), `daily_vote_marks`(후보·회원·`kind` RECOMMEND·REPORT, UNIQUE `uk_daily_vote_marks`), `daily_vote_ballots`(투표·회원·`choice`, UNIQUE `uk_daily_vote_ballots`, 날이 바뀌면 지움)
 - V188: 글 속 링크의 AI 요약. `link_summaries`(id, `address_key` VARCHAR(64) 주소의 SHA-256, UNIQUE `uk_link_summaries_address`, `source`·`title`·`summary`(읽지 못했으면 NULL), `tried_at`, `asked_at` AI에 물은 때, 인덱스 `idx_link_summaries_asked`), `link_summary_removals`(id, `article_id`, `address_key`, UNIQUE `uk_link_summary_removals`) 글쓴이가 자기 글에서 지운 요약, 글과 함께 지움
 - V189: AI 사용 통계 `ai_usage_days`(id, `usage_date` 저장 시간대 날짜, `service` AI 이름, `calls`, `failures`, `input_tokens`, `output_tokens`, `cost_micros` 부를 때의 단가로 계산한 비용(100만분의 1달러), UNIQUE `uk_ai_usage_days`(`usage_date`, `service`)). 하루에 AI마다 한 줄이고 회원·글·주소는 없음
+- V190: AI로 광고 글 찾기. `boards.find_ads` BOOLEAN NOT NULL DEFAULT FALSE(그 게시판의 글을 AI가 볼지), `board_reports.by_ai` BOOLEAN NOT NULL DEFAULT FALSE(AI가 올린 신고, `reporter_id` NULL), `board_reports.holds_post` BOOLEAN NOT NULL DEFAULT FALSE(이 신고 때문에 글이 비밀글로 잠겨 있음), `board_reports.objected_at` TIMESTAMP(글쓴이가 광고가 아니라고 알린 때), `ck_notifications_type`에 POST_CLOSED·POST_REOPENED, `ad_check_days`(id, `check_date` DATE 서비스 시간대 날짜, UNIQUE `uk_ad_check_days`, `asked` 그날 AI에 물은 글 수)
 - V191: 사이트가 다는 댓글(`article_comments.site_writer`, 댓글 봇)을 `articles.comment_count`에서 뺌. 그런 댓글이 있는 글만 다시 셈
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음

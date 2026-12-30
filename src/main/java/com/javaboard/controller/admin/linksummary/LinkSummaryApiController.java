@@ -1,6 +1,6 @@
 package com.javaboard.controller.admin.linksummary;
 
-import com.javaboard.dto.linksummary.LinkSummaryPromptRequest;
+import com.javaboard.dto.ai.AiPromptRequest;
 import com.javaboard.dto.linksummary.LinkSummarySettingsRequest;
 import com.javaboard.dto.linksummary.LinkSummaryTry;
 import com.javaboard.dto.linksummary.LinkSummaryTryRequest;
@@ -42,7 +42,7 @@ public class LinkSummaryApiController {
     @PutMapping(value = "/prompts/{ai}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "AI별 프롬프트 저장", description = "openai, deepseek, claude 가운데 하나에게 요약 쓰는 법(1~2000자). 이미 만든 요약은 그대로입니다.")
-    public void updatePrompt(@PathVariable String ai, @RequestBody LinkSummaryPromptRequest request) {
+    public void updatePrompt(@PathVariable String ai, @RequestBody AiPromptRequest request) {
         service.updatePrompt(ai, request.prompt());
     }
 

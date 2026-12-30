@@ -46,10 +46,12 @@ public class ReportHandlingService {
     private final BoardManagers managers;
     private final BoardTodos todos;
     private final List<ReportedKind> kinds;
+    private final AiHeldPosts held;
 
     public ReportHandlingService(BoardReportRepository reports, MemberRecords users, CurrentAdmin currentAdmin,
                                  AuditRecorder auditRecorder, BoardManagers managers, BoardTodos todos,
-                                 List<ReportedKind> kinds) {
+                                 List<ReportedKind> kinds, AiHeldPosts held) {
+        this.held = held;
         this.reports = reports;
         this.users = users;
         this.currentAdmin = currentAdmin;
@@ -127,6 +129,9 @@ public class ReportHandlingService {
     @Transactional
     public void markFalseByAdministrator(Long reportId, boolean falseReport) {
         var report = find(reportId);
+        if (report.isByAi()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "AI가 올린 신고에는 허위신고를 표시하지 않습니다.");
+        }
         report.markFalse(falseReport ? currentAdmin.require().getUser().getId() : null, Instant.now());
         auditRecorder.recordAdminAction(AuditAction.REPORT_FALSE_MARK, String.valueOf(reportId),
                 "target=" + report.getTargetType() + ":" + report.getTargetId() + ", false=" + falseReport);
@@ -158,6 +163,9 @@ public class ReportHandlingService {
             todos.changed();
         } else {
             handled(reports.findIdsOf(report.getTargetType(), report.getTargetId()));
+        }
+        if (status == ReportStatus.NO_ACTION) {
+            held.cleared(report.getTargetType(), report.getTargetId(), handlerId);
         }
         return changed;
     }

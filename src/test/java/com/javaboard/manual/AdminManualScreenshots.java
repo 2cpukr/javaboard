@@ -75,6 +75,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"mail", "/admin/mail"},
             new String[]{"ai", "/admin/ai"},
             new String[]{"link-summary", "/admin/link-summary"},
+            new String[]{"ad-check", "/admin/ad-check"},
             new String[]{"ai-usage", "/admin/ai-usage"},
             new String[]{"restrictions", "/admin/restrictions"},
             new String[]{"popups", "/admin/popups"},

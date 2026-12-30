@@ -123,6 +123,13 @@ public class AuditRecorder {
         }
     }
 
+    /** The same for what the site did on a board by itself: nobody's account, no request, {@code system=true} first in the detail. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordBoardSystemAction(AuditActionType action, Long boardId, Long targetId, String detail) {
+        require(action, AuditLogKind.BOARD);
+        boardLogs.save(new BoardAuditLog(null, action, boardId, targetId, AuditOrigin.NONE, "system=true, " + detail));
+    }
+
     /**
      * Records a successful sign-in (who, from where) in its own transaction; there is no business change to join.
      * {@code action} is LOGIN_SUCCESS or ADMIN_LOGIN_SUCCESS (forms) or SOCIAL_LOGIN_SUCCESS (SNS, {@code detail}

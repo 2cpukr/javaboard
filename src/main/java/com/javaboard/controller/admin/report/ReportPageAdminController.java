@@ -44,6 +44,7 @@ public class ReportPageAdminController {
         model.addAttribute("boards", reports.boards());
         model.addAttribute("boardId", board);
         model.addAttribute("reportingBoards", reports.reportingBoards());
+        model.addAttribute("adCheckedBoards", reports.adCheckedBoards());
         model.addAttribute("messageReports", rules.messages());
         model.addAttribute("reasons", String.join("\n", reasons.list()));
         model.addAttribute("reasonCount", reasons.list().size());

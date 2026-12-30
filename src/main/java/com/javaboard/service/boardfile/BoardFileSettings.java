@@ -107,7 +107,7 @@ public class BoardFileSettings {
                 board.editor().format(), board.editorImageMaxMb(), board.newMark().hours(), board.skin(),
                 board.latestSkin(), board.popular().enabled(), board.popular().minRecommends(),
                 board.popular().minViews(), board.showGlobalNotices(), board.useGiveaway(), board.listUnderPost(),
-                board.photoFilter(), board.commentPhotos(), board.commentVideos(), board.secretCommentsShared(),
+                board.photoFilter(), board.findAds(), board.commentPhotos(), board.commentVideos(), board.secretCommentsShared(),
                 board.secretPostsShared(), board.lockAnsweredPosts(), board.authorClosesComments(),
                 board.closeCommentsFrom(), board.useCollection(), board.categoryMode(), null, null);
     }
@@ -149,6 +149,7 @@ public class BoardFileSettings {
         labels.put("useScrap", "스크랩 가능");
         labels.put("useCollection", "내 글 모음에 넣기 허용");
         labels.put("useReport", "신고 사용");
+        labels.put("findAds", "AI로 광고 글 찾기");
         labels.put("listUnderPost", "글 아래 목록");
         labels.put("deletedCommentDisplay", "삭제된 댓글 표시");
         labels.put("commentPhotos", "댓글에 사진");

@@ -37,8 +37,9 @@ public record ReportedTargetView(Long id, String reportedAt, String board, Strin
     /**
      * @param id          their report
      * @param falseReport an administrator marked it false (허위신고), a warning to the reporter
+     * @param ai          the site's AI made it, so there is nobody to warn
      */
-    public record Reporter(Long id, String name, boolean falseReport) {
+    public record Reporter(Long id, String name, boolean falseReport, boolean ai) {
     }
 
     /** The post or comment (or its board) is no longer there. */

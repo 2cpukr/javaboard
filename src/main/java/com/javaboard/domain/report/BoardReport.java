@@ -20,7 +20,7 @@ import java.time.Instant;
  * A member's report (신고) of a post, a comment or a received message (V17, V75 {@code board_reports}): the reason picked (as it read then, or
  * {@code null} for "기타"), what they typed, and the start of what was reported. Kept after the post or comment is
  * deleted; a purged member's ids are set to {@code null}. Handled through its {@link ReportStatus} (V55), with who set it
- * last and when.
+ * last and when. The site's AI reports too ({@link #isByAi}, V190), without a reporter.
  */
 @Entity
 @Table(name = "board_reports", uniqueConstraints =
@@ -57,6 +57,20 @@ public class BoardReport {
     @Column(name = "reporter_id")
     private Long reporterId;
 
+    /** Made by the site's AI, not by a member: {@link #reporterId} is then {@code null}. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "by_ai", nullable = false, updatable = false)
+    private boolean byAi;
+
+    /** The AI closed the post as secret with this report, and its author may not open it until somebody who decides does. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "holds_post", nullable = false)
+    private boolean holdsPost;
+
+    /** When the author said that the post the AI closed is no advertisement. */
+    @Column(name = "objected_at")
+    private Instant objectedAt;
+
     @Column(length = 50)
     private String reason;
 
@@ -91,6 +105,14 @@ public class BoardReport {
     public static BoardReport of(Article article, Long reporterId, String reason, String detail) {
         return new BoardReport(article.getBoard().getId(), article.getId(), ReportTarget.ARTICLE, article.getId(),
                 article.getAuthorId(), article.getTitle(), reporterId, reason, detail);
+    }
+
+    /** The AI's report of a post, with its own words for why; {@code holds}: it closes the post too. */
+    public static BoardReport byAi(Article article, String reason, String why, boolean holds) {
+        var report = of(article, null, reason, why);
+        report.byAi = true;
+        report.holdsPost = holds;
+        return report;
     }
 
     /** A report of a comment. */
@@ -147,6 +169,11 @@ public class BoardReport {
     public Instant getHandledAt() { return handledAt; }
     public String getTargetSummary() { return targetSummary; }
     public Long getReporterId() { return reporterId; }
+    public boolean isByAi() { return byAi; }
+    public Instant getObjectedAt() { return objectedAt; }
+
+    public void object(Instant now) { this.objectedAt = now; }
+
     public String getReason() { return reason; }
     public String getDetail() { return detail; }
     public Instant getCreatedAt() { return createdAt; }

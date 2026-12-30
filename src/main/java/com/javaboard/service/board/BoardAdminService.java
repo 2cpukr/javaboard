@@ -121,6 +121,7 @@ public class BoardAdminService {
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
         board.changePhotoFilter(request.photoFilter());
+        board.changeFindAds(request.findAds());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
         board.changeSecretCommentsShared(request.secretCommentsShared());
         board.changeSecretPostsShared(request.secretPostsShared());
@@ -185,7 +186,7 @@ public class BoardAdminService {
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
                 displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
-                board.allowsGiveaways(), board.listsUnderPost(), board.offersPhotoFilter(), board.allowsCommentPhotos(), board.allowsCommentVideos(), board.sharesSecretComments(), board.sharesSecretPosts(), board.locksAnsweredPosts(), board.letsAuthorsCloseComments(), board.getCloseCommentsFrom(), board.allowsCollection(),
+                board.allowsGiveaways(), board.listsUnderPost(), board.offersPhotoFilter(), board.findsAds(), board.allowsCommentPhotos(), board.allowsCommentVideos(), board.sharesSecretComments(), board.sharesSecretPosts(), board.locksAnsweredPosts(), board.letsAuthorsCloseComments(), board.getCloseCommentsFrom(), board.allowsCollection(),
                 board.getCategoryMode(), byBoard.getOrDefault(board.getId(), List.of()));
     }
 }
