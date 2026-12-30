@@ -75,34 +75,25 @@
     .list-head:has(> .board-list-count > .search-result) > .board-list-name { margin-right: auto; }
 }
 
-/* A row of any list of posts on a phone: the title on two lines at most, what it is from small and faint under it, and at the
-   end of the row one number, its comments. A faint line parts the rows. What came since it was read ("+3") stands before the number. */
+/* A row of any list of posts on a phone: the title on two lines at most, what it is from small and faint under it, and its
+   comments right after it as on a wide screen (user decision 2026-12-30). A faint line parts the rows. */
 @media (max-width: 767px) {
-    :is(.article-row, .recent-list) a:has(> .title-line) { position: relative; row-gap: 1px; padding-block: 0.625rem; padding-right: calc(var(--row-end) + 2.25rem); }
+    :is(.article-row, .recent-list) a:has(> .title-line) { position: relative; row-gap: 1px; padding-block: 0.625rem; padding-right: var(--row-end); }
     .article-row { --row-end: 1rem; }
     .recent-list { --row-end: 0rem; }
     .recent-list > li { margin: 0; }
     .recent-list:not(.my-rows) > li, .article-row:not(.gallery-card) { position: relative; }
     .recent-list:not(.my-rows) > li::after, .article-row:not(.gallery-card)::after { content: ""; position: absolute; right: var(--row-end); bottom: 0; left: var(--row-end); height: 1px; background: var(--jb-slate-200); }
-    /* Under a picture the number stands beside the words. */
     .gallery-card { --row-end: 0.25rem; }
-    .gallery-card .gallery-text { position: relative; padding-right: 1.75rem; }
-    .gallery-card .gallery-text:has(.since-mark) { padding-right: 3.5rem; }
     #phone-posts .site-slot { margin-block: 0.75rem; }
     .title-line { line-height: 1.3125rem; }
-    #site-columns :is(.article-row, .recent-list) .title-line :is(.post-title, .comment-mark)::after { content: none; }
-    :is(.article-row, .recent-list) .comment-mark {
-        position: absolute; top: 0; bottom: 0; right: var(--row-end); display: flex; align-items: center; font-size: var(--jb-mark-size); font-variant-numeric: tabular-nums; color: var(--jb-slate-400);
-    }
-    :is(.article-row, .recent-list) :is(.fresh-mark, .comment-mark > i) { display: none; }
-    :is(.article-row, .recent-list) .since-mark { position: absolute; top: 0; bottom: 0; right: calc(var(--row-end) + 1.75rem); display: flex; align-items: center; font-size: var(--jb-mark-size); color: var(--brand-600); }
-    :is(.article-row, .recent-list) a:has(.since-mark) { padding-right: calc(var(--row-end) + 3.75rem); }
+    :is(.article-row, .recent-list) .fresh-mark { display: none; }
     :is(.row-facts, .row-author) { font-size: var(--jb-mark-size); line-height: 1.125rem; word-spacing: 0.375rem; }
     :is(.row-board, .row-votes) { word-spacing: 0; }
     :is(.row-author, .recent-box) .row-name { display: none; }
     .row-badge { font-size: var(--jb-mark-size); }
     /* Anywhere in a row opens the post, the author's name too, which stands too near the title to be missed by a finger; the
-       member menu is on the post (user decision 2026-12-29, as in the app). A row's badge stands left of the number. */
+       member menu is on the post (user decision 2026-12-29, as in the app). */
     .article-row > a :is(.member-name, .member-plain) { pointer-events: none; }
 
     /* Notices: rows like the others, told only by the mark before their title (user request 2026-12-30). */
@@ -149,42 +140,32 @@
     #content article > header .post-share { display: none; }
     #content article .article-content { padding-top: 1rem; line-height: 1.7; }
 
-    /* One line of icons: 추천 with its count at its start, 답글, 수정, 목록 and "…" at its end. What "…" opens stands in
-       lines of its own under them. */
+    /* One line of icons: 추천 with its count at its start, and at its end what can be done with the post, 목록 last. Nothing is
+       behind "…" (user decision 2026-12-30); where all of them do not fit, each takes a little less. */
     .post-end { display: flex; flex-wrap: wrap; align-items: center; padding: 0.75rem 1rem; }
-    .post-end > *, .post-end .post-actions > div:last-of-type > * { order: 2; }
-    .post-end > p, .post-end > div:not(.post-actions) { order: 1; flex: 1 0 100%; margin-inline: -1rem; }
-    .post-end::after { content: ""; order: 1; flex: 1 0 100%; height: 0; }
-    #content .post-end > #votes { order: -5; padding: 0; }
-    .post-end .post-actions, .post-end .post-actions > div:last-of-type { display: contents; }
+    .post-end > p, .post-end > div:not(.post-actions) { flex: 1 0 100%; order: 1; margin-inline: -1rem; }
+    #content .post-end > #votes { padding: 0; }
+    /* The last one's picture ends where the text does. */
+    #content .post-end > .post-actions { flex: 1 1 0; min-width: 0; margin-right: -0.6875rem; padding: 0; }
     .post-end .post-actions > div:first-of-type { display: none; }
+    .post-end .post-actions > div:last-of-type { flex: 1; flex-wrap: nowrap; gap: 0; min-width: 0; }
+    .post-end .post-actions > div:last-of-type > * { flex: 0 1 2.75rem; min-width: 0; }
     /* What stands over the post on a phone (fragments/phone-top). */
     #content .post-end #scrap { display: none; }
-    /* Whatever comes next, it is at the end. */
-    #content .post-end > .post-actions::before { content: ""; order: -4; flex: 1 1 0; }
-    #content .post-end .reply-link { order: -3; }
-    #content .post-end .edit-link { order: -2; }
-    #content .post-end .list-button { order: -1; }
-    #content .post-end > .post-actions > .more-button { order: 0; }
-    #content .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-actions > div:last-of-type > :not(.reply-link, .edit-link, .list-button) { display: none; }
-    /* The managers' line (fragments/post-admin) comes last and is behind "…" too, with the form it opens. */
+    .post-end .reply-link { order: 1; }
+    .post-end .edit-link { order: 2; }
+    .post-end .list-button { order: 3; }
+    /* The managers' line (fragments/post-admin) comes last, with the form it opens. */
     #content .post-end > .post-admin { order: 3; flex: 1 0 100%; column-gap: 0; margin-top: 0.25rem; padding: 0.25rem 0 0; }
     .post-admin > .admin-only-mark { margin-right: 0.625rem; }
     #content .post-end > .post-admin :is(a, button) { margin-right: 0.875rem; }
-    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-admin { display: none; }
-    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) + #wide-notice { display: none; }
-    /* Nothing behind it for this reader. */
-    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .reply-link, .edit-link, .list-button)), :has(+ .post-admin)) > .more-button { display: none; }
     #content .post-end :is(a, button) {
         display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0 1.25rem 0 0; padding: 0; border: 0; border-radius: 0;
         background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
     #content .post-end #votes button { gap: 0.375rem; min-width: 2.75rem; margin-right: 0.25rem; }
-    #content .post-end :is(.reply-link, .edit-link, .list-button, .more-button):not([hidden]) { justify-content: center; width: min(2.75rem, 11.5vw); margin: 0; }
-    /* The last one's picture ends where the text does. */
-    #content .post-end > .post-actions > .more-button:not([hidden]) { margin-right: -0.6875rem; }
-    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .reply-link, .edit-link, .list-button)), :has(+ .post-admin)) .list-button { margin-right: -0.6875rem; }
-    #content .post-end #votes button > svg, .phone-icon > svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    #content .post-end > .post-actions :is(a, button) { justify-content: center; width: 100%; margin: 0; }
+    #content .post-end #votes button > svg, .phone-icon > svg { flex: none; width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
     #content .post-end #votes button[aria-pressed="true"] { font-weight: 700; color: var(--brand-800); }
     #votes button[aria-pressed="true"] > svg { fill: currentColor; }
     .post-end #votes form { gap: 0; }
@@ -194,7 +175,7 @@
     /* A comment: who in bold and when faint, both small, then what it says; lines part them. */
     #content #comments-title { font-weight: 700; color: var(--brand-800); }
     #content .comment-list > .comment { margin-inline: 1rem; padding: 0.75rem 0; border-top-width: 1px; }
-    #content .comment-list > .comment-reply { margin-left: 2.125rem; }
+    #content .comment-list > .comment-reply, .comment:not(.comment-reply) > .is-reply { margin-left: 2.125rem; }
     .comment span:has(> .comment-author) { flex-grow: 0; }
     /* When, and "수정됨", as high as the "N" after the name (.fresh-mark; user decision 2026-12-29). The row gap keeps a
        time that goes under a long name clear of it. */
@@ -219,6 +200,18 @@
     .comment-form.is-folded { --comment-box: 2.75rem; }
     .comment-form.is-folded :is(.comment-marks, .char-count, .comment-media, button[type="submit"]) { display: none; }
     .comment-form.is-folded textarea { min-height: 0; height: 2.625rem; field-sizing: fixed; }
+}
+/* What goes with a comment, a photo or a video, is an icon without a box in one line with the button that sends it; a chosen one
+   and the address box stand between them and the text (user decision 2026-12-30). */
+@media (max-width: 639px) {
+    .comment-form:not(.is-folded):has(> .comment-media) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .comment-form:has(> .comment-media) > *, .comment-form:has(> .comment-media) .comment-box { grid-column: 1 / -1; }
+    .comment-form:not(.is-folded) > .comment-media, .comment-form:not(.is-folded):has(> .comment-media) > :has(> .comment-box) { display: contents; }
+    .comment-form > .comment-media > * { order: 1; grid-column: 1 / -1; }
+    .comment-form > .comment-media > .comment-media-buttons { order: 2; grid-column: 1; gap: 0; margin: 0.5rem 0 0 -0.6875rem; }
+    .comment-form:has(> .comment-media) button[type="submit"] { order: 3; grid-column: 2; margin-top: 0.5rem; }
+    #content .comment-media-buttons > button { width: 2.75rem; height: 2.75rem; border: 0; background: none; box-shadow: none; color: var(--jb-faint); }
+    .comment-media-buttons svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
 }
 
 /* Page numbers: numbers alone. */

@@ -84,7 +84,7 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     });
 }
 
-// "…" on a phone (a post's and a comment's): the actions beside it that people use less show while it is open
+// "…" on a phone of a comment: the actions beside it that people use less show while it is open
 // (.more-button in phone-sheet.css); without this script all of them show.
 for (const more of document.querySelectorAll(".more-button")) {
     more.hidden = false;

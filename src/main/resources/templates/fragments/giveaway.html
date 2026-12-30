@@ -9,7 +9,7 @@
 <section th:fragment="panel(giveaway, postUrl, visitor)" id="giveaway" aria-labelledby="giveaway-title"
          th:classappend="${giveaway.state == 'CANCELED'} ? 'is-canceled'"
          th:attr="data-lanes=${giveaway.ladder == null ? null : #lists.size(giveaway.ladder.results)}"
-         class="giveaway mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:p-5">
+         class="giveaway mx-4 mb-6 sm:mx-5">
     <header class="flex items-center justify-between gap-2">
         <h2 id="giveaway-title" class="box-title giveaway-title min-w-0"><span class="text-indigo-700">추첨</span>
             <span th:text="|${giveaway.methodLabel} ${giveaway.winners}명|">선착순 1명</span></h2>
@@ -110,7 +110,7 @@
     <p th:if="${giveawayError}" role="alert" class="giveaway-error mt-3 text-sm text-rose-700" th:text="${giveawayError}">오류</p>
 
     <th:block th:with="acts=${giveaway.canApply or giveaway.short or giveaway.canWithdraw or giveaway.canEdit or giveaway.canCancel}, waiting=${giveaway.ladder != null and (giveaway.open() or giveaway.state == 'UPCOMING')}">
-    <div th:if="${acts or waiting}" class="relative mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3" th:classappend="${acts} ? '' : 'sm:hidden'">
+    <div th:if="${acts or waiting}" class="relative mt-3 flex flex-wrap items-center justify-end gap-2" th:classappend="${acts} ? '' : 'sm:hidden'">
         <div th:if="${waiting}" class="ladder-note mr-auto sm:hidden"><th:block th:replace="~{fragments/form :: pressNote('ladder-about', '사다리', '빈 번호를 골라 신청하세요. 가로줄은 신청이 끝나면 나옵니다.', '')}"></th:block></div>
         <form th:if="${giveaway.canApply}" id="giveaway-apply" th:action="${postUrl + '/giveaway/apply'}" method="post"
               th:attr="data-confirm=${giveaway.confirmation}">

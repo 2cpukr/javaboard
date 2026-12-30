@@ -6,7 +6,7 @@
 
 <!--/* What only the board's managers and administrators may do with the post: words on one line under the buttons everyone knows,
        with the mark once before them (user decision 2026-12-29). 삭제 and 댓글 닫기 are here on somebody else's post, and among the
-       buttons above on one's own, where any author has them. On a phone the line is behind "…" (phone-sheet.css). */-->
+       buttons above on one's own, where any author has them. In the line they are words on a phone too. */-->
 <section th:fragment="line" class="post-admin flex flex-wrap items-center gap-x-6 border-t border-slate-200 px-4 py-1.5 sm:px-5" aria-label="관리자 전용"
          th:with="word='-mx-2 rounded px-2 text-slate-700 hover:bg-slate-100 inline-flex items-center py-2 text-sm font-medium'">
     <span th:replace="~{fragments/board :: adminMark}"></span>
@@ -29,7 +29,7 @@
 
 <form th:fragment="delete(look)" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-    <button type="submit" class="delete-button inline-flex items-center text-sm font-medium" th:classappend="${look}">삭제</button>
+    <button type="submit" class="delete-button inline-flex items-center text-sm font-medium" th:classappend="${look}"><th:block th:unless="${article.mine}">삭제</th:block><th:block th:if="${article.mine}"><th:block th:replace="~{fragments/post-icons :: named('trash', '삭제')}"></th:block></th:block></button>
 </form>
 
 <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
@@ -37,7 +37,8 @@
       th:attr="data-confirm=${article.commentsClosed == null} ? '댓글을 닫을까요? 다시 열 때까지 아무도 댓글과 답글을 쓰지 못합니다.'">
     <input type="hidden" name="closed" th:value="${article.commentsClosed == null}">
     <button type="submit" class="comments-close-button inline-flex items-center text-sm font-medium" th:classappend="${look}"
-            th:text="${article.commentsClosed == null} ? '댓글 닫기' : '댓글 열기'">댓글 닫기</button>
+            th:with="closed=${article.commentsClosed != null}, word=${closed ? '댓글 열기' : '댓글 닫기'}"><th:block th:unless="${article.mine}" th:text="${word}">댓글 닫기</th:block><th:block
+            th:if="${article.mine}"><th:block th:replace="~{fragments/post-icons :: named(${closed ? 'openComments' : 'closeComments'}, ${word})}"></th:block></th:block></button>
 </form>
 </body>
 </html>

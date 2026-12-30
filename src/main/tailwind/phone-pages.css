@@ -73,13 +73,16 @@
 }
 /* 내 글 and 스크랩: rows like any list's; the date goes with the board under the title. */
 .activity-day { display: none; }
+.activity-head { display: contents; }
 @media (max-width: 767px) {
     #content .my-rows.recent-list { --row-end: 0rem; padding-bottom: 0; }
     .my-rows.recent-list > .activity-row { position: relative; min-height: 0; padding: 0; border: 0; }
     .my-rows.recent-list > .activity-row:has(> .scrap-end) { --row-end: 2.25rem; }
-    .my-rows.recent-list .activity-link { padding: 0.5rem calc(var(--row-end) + 2rem) 0.5rem 0; }
+    .my-rows.recent-list .activity-link { padding: 0.5rem var(--row-end) 0.5rem 0; }
     .my-rows.recent-list .activity-link > span { flex-wrap: wrap; gap: 1px 0.625rem; }
-    .my-rows.recent-list .activity-title { flex: 1 0 100%; white-space: normal; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; }
+    .my-rows.recent-list .activity-head { display: block; flex: 1 0 100%; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; }
+    .my-rows.recent-list .activity-title { display: inline; overflow: visible; white-space: normal; }
+    .my-rows.recent-list .activity-title:not(:last-child)::after { content: "\00a0"; }
     .my-rows.recent-list :is(.recent-board, .activity-day) { position: static; display: block; margin: 0; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
     .my-rows.recent-list .activity-date { display: none; }
     .my-rows.recent-list > .activity-row > .scrap-end { position: absolute; top: 0; right: 0; }
@@ -116,7 +119,7 @@
     #content header > .site-search > input { height: 2.625rem; padding: 0 0.75rem 0 2.5rem; border-radius: 4px; }
     #content header > .site-search > button { position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.625rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--jb-slate-500); }
     #content .search-tabs { padding: 0.125rem 1rem; border: 0; }
-    #content .search-result { position: relative; display: flex; flex-wrap: wrap; gap: 1px 0.625rem; padding: 0.5rem 3rem 0.5rem 1rem; border: 0; }
+    #content .search-result { position: relative; display: flex; flex-wrap: wrap; gap: 1px 0.625rem; padding: 0.5rem 1rem; border: 0; }
     #content .search-result > .search-title { flex: 1 0 100%; margin: 0; font-weight: 400; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; }
     #content .search-result > .search-snippet { flex: 1 0 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25rem; color: var(--jb-slate-500); }
     #content .search-result > .search-board { order: 1; font-size: var(--jb-mark-size); font-weight: 400; line-height: 1.125rem; color: var(--jb-slate-400); }
@@ -124,8 +127,6 @@
     #content .search-facts > :not(.search-date, .in-comments) { display: none; }
     #content .search-facts > .in-comments { order: 1; padding: 0; background: none; font-weight: 400; color: inherit; }
     #content .search-date { margin: 0; }
-    #content .search-result .comment-mark { position: absolute; top: 0.5rem; right: 1rem; font-size: var(--jb-mark-size); line-height: 1.3125rem; color: var(--jb-slate-400); }
-    #content .search-result .comment-mark > i { display: none; }
     #content .search-mark { padding: 0; background: none; font-weight: 700; color: var(--brand-800); }
     #content .search-results + div { border: 0; }
 }

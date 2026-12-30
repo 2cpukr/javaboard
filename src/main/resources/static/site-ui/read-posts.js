@@ -99,8 +99,8 @@
     }
 
     /**
-     * On an upright tablet a title too long for its lines is cut by the browser (.title-line in site.css), and its marks with
-     * it (a phone has them at the end of the row: phone-sheet.css). Those with marks are cut here instead, so much sooner that
+     * On a phone or an upright tablet a title too long for its lines is cut by the browser (.title-line in site.css), and its marks with
+     * it. Those with marks are cut here instead, so much sooner that
      * the marks fit. Halves its way to where: each round writes them all before it reads them all, so that the page is laid
      * out once a round. May run again.
      */
@@ -109,7 +109,7 @@
             title.textContent = title.textContent;
             title.classList.remove("is-cut");
         }
-        if (!window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches) {
+        if (!window.matchMedia("(max-width: 1023px)").matches) {
             return;
         }
         const tooLong = line => line.scrollHeight > line.clientHeight + 1;

@@ -177,7 +177,7 @@
                video=${editing and comment.video != null ? comment.video.url() : null},
                media=${editing ? (photo != null or video != null or board.commentMedia()) : #strings.endsWith(action, '/comments') and board.commentMedia()}"
       th:attr="enctype=${media} ? 'multipart/form-data'"
-      method="post" th:hidden="${folded}" class="comment-form mt-2">
+      method="post" th:hidden="${folded}" class="comment-form mt-2" th:classappend="${parentId != null} ? 'is-reply'">
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
     <!--/* 비밀글 as on the write page: over the start of the button (on a phone over the right end of the box), in the line of "댓글 0" when no comment comes between

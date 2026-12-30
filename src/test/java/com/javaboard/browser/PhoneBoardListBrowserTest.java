@@ -558,36 +558,71 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         screenshot("phone-post-close");
     }
 
-    /** User decision 2026-12-29: one line of icons, 답글 and 목록 at its end, and what is rarely pressed behind "…" on the next line. */
-    @Test
-    void theRarerButtonsUnderAPostAreBehindTheDots() {
-        openPhone(360);
+    /** User decision 2026-12-30: every button under a post is an icon on one line, nothing behind "…", and 목록 is the last. */
+    @ParameterizedTest
+    @ValueSource(ints = {320, 360})
+    void theButtonsUnderAPostAreOneLineOfIcons(int width) {
+        openPhone(width);
         signInAs(READER, PASSWORD);
         page.navigate(TALK + "/" + posts.getFirst());
-        var more = page.locator(".post-actions > .more-button");
-        var rest = page.locator(".post-actions .report-link");
-        var list = page.locator(".post-actions .list-button:visible");
-        assertThat(more).hasAccessibleName("더보기");
+        assertThat(page.locator(".post-actions .more-button")).hasCount(0);
         var line = page.locator(".post-end :is(a, button):visible");
         expectOneLine("post buttons", line);
         for (var button : line.all()) {
             assertThat(button).hasCSS("border-top-width", "0px");
             var room = button.boundingBox();
-            assertThat(Math.min(room.width, room.height)).as("room for a finger").isGreaterThanOrEqualTo(40);
+            assertThat(room.height).as("room for a finger").isGreaterThanOrEqualTo(40);
+            assertThat(room.width).as("room for a finger").isGreaterThanOrEqualTo(30);
         }
         assertThat(page.locator(".post-actions .reply-link")).hasAccessibleName("답글");
+        var report = page.locator(".post-actions .report-link");
+        assertThat(report).hasAccessibleName("신고");
+        assertThat(report.locator("svg")).isVisible();
+        var list = page.locator(".post-actions .list-button:visible");
         assertThat(list).hasCount(1);
         assertThat(list).hasAccessibleName("목록");
-        assertThat(list.boundingBox().x).as("at the end of the line").isGreaterThan(180);
-        assertThat(rest).isHidden();
-        more.click();
-        assertThat(more).hasAttribute("aria-expanded", "true");
-        assertThat(rest).isVisible();
-        assertThat(middle(rest)).as("under the first line").isGreaterThan(middle(more) + 20);
+        assertThat(list.boundingBox().x).as("at the end of the line").isGreaterThan(report.boundingBox().x);
         expectNoSidewaysScroll("post buttons");
-        screenshot("phone-post-buttons");
-        more.click();
-        assertThat(rest).isHidden();
+        screenshot("phone-post-buttons-" + width);
+    }
+
+    /** User decision 2026-12-30: the box that answers a comment starts further in than the one for a new comment, and its button says 댓글 as well. */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void theBoxOfAnAnswerIsFurtherIn(int width) {
+        openPhone(width);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK + "/" + posts.get(6));
+        if (page.locator(".comment-reply-button").count() == 0) {
+            page.locator("#comment-write textarea").fill("칸을 견줄 댓글입니다");
+            page.locator("#comment-write button[type=submit]").click();
+        }
+        page.locator(".comment-reply-button").first().click();
+        var answer = page.locator(".comment-form.is-reply");
+        assertThat(answer.locator("button[type=submit]")).hasText("댓글");
+        var fresh = page.locator("#comment-write .comment-box").boundingBox();
+        var box = answer.locator(".comment-box").boundingBox();
+        assertThat(box.x).isGreaterThan(fresh.x + 30);
+        assertThat(box.x + box.width).as("its right edge as the other's").isCloseTo(fresh.x + fresh.width, within(1.0));
+    }
+
+    /** User decision 2026-12-30: on a phone 사진 and 동영상 are icons without a box in one line with the button that sends the comment. */
+    @Test
+    void theIconsForAPhotoAndAVideoStandInTheLineOfTheButton() {
+        jdbcTemplate.update("UPDATE boards SET comment_photos = TRUE, comment_videos = TRUE WHERE code = 'bpl_talk'");
+        openPhone(360);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK + "/" + posts.getFirst());
+        page.locator("#comment-write textarea").click();
+        var photo = page.locator("#comment-write .comment-media-photo");
+        assertThat(photo).hasCSS("border-top-width", "0px");
+        var icon = photo.boundingBox();
+        var video = page.locator("#comment-write .comment-media-video").boundingBox();
+        var send = page.locator("#comment-write button[type=submit]").boundingBox();
+        assertThat(icon.y).isCloseTo(video.y, within(1.0));
+        assertThat(icon.y + icon.height / 2).isCloseTo(send.y + send.height / 2, within(2.0));
+        assertThat(video.x + video.width).isLessThan(send.x);
+        assertThat(Math.min(icon.width, icon.height)).as("easy to press").isGreaterThanOrEqualTo(44);
     }
 
     /** User decision 2026-12-29: 스크랩 and URL stand before 검색 over the post, a long board name gives way to them. */

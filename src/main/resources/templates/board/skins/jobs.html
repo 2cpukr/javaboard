@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The 구인 skin's part of a post's page (JobBoardSkin.postFragment): whether it is open (until its closing date),
-       closed or past its date, and for its author or a board manager while it is open the 마감 button (JobController,
-       confirmed first, site-ui/common.js). Uses job (JobBoardSkin.Job), permissions, postUrl and jobError. */-->
-<section th:fragment="post" class="job-state flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
-         aria-label="모집 상태">
-    <span class="job-status rounded-full px-2.5 py-1 text-xs font-semibold"
-          th:classappend="${job.open()} ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'"
-          th:text="${job.closed()} ? '마감' : (${job.expired()} ? '기간 만료' : '모집중')">모집중</span>
+<!--/* The 구인 skin's part of a post's page (JobBoardSkin.postFragment), one line: the closing date (and the category), whether
+       the job is open, closed or past its date in words of the text's size, and at the end of the line, for its author or a board
+       manager while it is open, the 마감 button (JobController, confirmed first, site-ui/common.js). The state is no pill, which
+       looked like something to press (user decision 2026-12-30). Uses article.extras, job (JobBoardSkin.Job), permissions, postUrl
+       and jobError. */-->
+<section th:fragment="post" class="job-state" aria-label="모집 상태">
+    <dl th:unless="${#lists.isEmpty(article.extras)}"><div th:each="extra : ${article.extras}"><dt th:text="${extra.label()}">마감일</dt> <dd th:text="${extra.value()}">2027-01-27</dd></div></dl>
+    <span class="job-status" th:classappend="${job.open()} ? 'is-open'"
+          th:text="${job.closed()} ? '마감됨' : (${job.expired()} ? '기간 만료' : '모집중')">모집중</span>
     <form th:if="${job.open() and (job.poster() or permissions.manage)}" th:action="${postUrl + '/close'}" method="post"
           data-confirm="공고를 마감할까요? 글쓴이와 댓글을 단 회원만 내용을 볼 수 있고, 되돌릴 수 없습니다.">
-        <button type="submit" class="job-close min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">마감</button>
+        <button type="submit" class="job-close rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">마감</button>
     </form>
     <p th:if="${jobError}" role="alert" class="job-error w-full text-sm text-rose-700" th:text="${jobError}">오류</p>
 </section>
