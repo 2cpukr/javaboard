@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 class LinkSummaryAdminTest extends BoardWebTest {
 
     private static final String API = "/api/admin/link-summary/";
+    private static final String DETAIL_ON = "<input[^>]*name=\"detail\"[^>]*checked";
     private static final String PROMPT = "link_summary.prompt.";
 
     @MockitoBean
@@ -43,7 +44,7 @@ class LinkSummaryAdminTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         siteSettings().keep(LinkSummarySettings.ENABLED_KEY, LinkSummarySettings.LIMIT_KEY, LinkSummarySettings.EXCLUDED_KEY,
-                LinkSummarySettings.RETRY_KEY, PROMPT + "openai", PROMPT + "deepseek");
+                LinkSummarySettings.RETRY_KEY, LinkSummarySettings.DETAIL_KEY, PROMPT + "openai", "link_summary.detail_prompt.openai");
         members().admin("lsadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
     }
 
@@ -68,9 +69,11 @@ class LinkSummaryAdminTest extends BoardWebTest {
 
     @Test
     void settingsAreSavedHere() throws Exception {
-        assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"50\",\"excluded\":\"a.example.com\\nb.example.com\",\"retryTimes\":\"5분,60분\"}").statusCode())
+        siteSettings().put(LinkSummarySettings.DETAIL_KEY, true);
+        assertThat(page()).containsPattern(DETAIL_ON);
+        assertThat(send("PUT", "settings", "{\"enabled\":true,\"detail\":false,\"dailyLimit\":\"50\",\"excluded\":\"a.example.com\\nb.example.com\",\"retryTimes\":\"5분,60분\"}").statusCode())
                 .isEqualTo(204);
-        assertThat(page()).contains(">켜짐</span>", "value=\"50\"", "a.example.com\nb.example.com", "value=\"5분, 1시간\"");
+        assertThat(page()).doesNotContainPattern(DETAIL_ON).contains(">켜짐</span>", "value=\"50\"", "a.example.com\nb.example.com", "value=\"5분, 1시간\"");
         assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"50\",\"excluded\":\"\",\"retryTimes\":\"1시간, 5분\"}").statusCode()).isEqualTo(400);
         assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"0\",\"excluded\":\"\"}").statusCode()).isEqualTo(400);
         assertThat(send("PUT", "settings", "{\"enabled\":true}").statusCode()).isEqualTo(400);
@@ -78,12 +81,14 @@ class LinkSummaryAdminTest extends BoardWebTest {
 
     @Test
     void eachAiHasItsOwnPrompt() throws Exception {
-        assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"- 딱 <한> 문장\"}").statusCode()).isEqualTo(204);
-        assertThat(page()).contains("- 딱 &lt;한&gt; 문장</textarea>", "중국어를 섞지 않는다", "인사말이나 설명 없이");
+        assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"- 딱 <한> 문장\",\"detail\":\"- 스무 줄\"}").statusCode()).isEqualTo(204);
+        assertThat(page()).contains("- 딱 &lt;한&gt; 문장</textarea>", "- 스무 줄</textarea>", "- 반드시 한국어로만 열 줄을 쓴다.", "중국어를 섞지 않는다", "인사말이나 설명 없이");
         for (var bad : new String[]{"", "   ", "가".repeat(2001)}) {
-            assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"" + bad + "\"}").statusCode()).isEqualTo(400);
+            assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"" + bad + "\",\"detail\":\"x\"}").statusCode()).isEqualTo(400);
+            assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"x\",\"detail\":\"" + bad + "\"}").body()).contains("\"detail\"");
         }
-        assertThat(send("PUT", "prompts/other", "{\"prompt\":\"x\"}").statusCode()).isEqualTo(404);
+        assertThat(send("PUT", "prompts/other", "{\"prompt\":\"x\",\"detail\":\"x\"}").statusCode()).isEqualTo(404);
+        assertThat(page()).as("neither is saved without the other").contains("- 딱 &lt;한&gt; 문장</textarea>", "- 스무 줄</textarea>");
     }
 
     @Test
@@ -103,6 +108,22 @@ class LinkSummaryAdminTest extends BoardWebTest {
         verify(ai, never()).askOne(eq("claude"), anyString(), anyString(), anyInt());
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_summaries", Integer.class)).isEqualTo(before);
         assertThat(page()).doesNotContain("- 시험 중");
+    }
+
+    @Test
+    void aTryOfAForeignPageShowsWhatOpensUnderIt() throws Exception {
+        var request = """
+                {"address":"https://news.lsadm.example.com/en","prompts":{"openai":"- 짧게","deepseek":"- 짧게"},"details":{"openai":"- 스무 줄","deepseek":""}}""";
+        assertThat(send("POST", "try", request).body()).as("a page in Korean").contains("\"lines\":[]").doesNotContain("자세히 보기:");
+        verify(ai, never()).askOne(anyString(), argThat(rules -> rules.contains("\"lines\"")), anyString(), anyInt());
+
+        when(pages.read(any(), any())).thenReturn(Optional.of("<article>" + "The new card draws less power. ".repeat(40) + "</article>"));
+        when(ai.askOne(anyString(), argThat(rules -> rules != null && rules.endsWith("- 스무 줄")), anyString(), anyInt()))
+                .thenReturn(new AiAnswer(JsonMapper.builder().build().readTree("{\"lines\":\"• 첫 줄\\n둘째 줄\"}"), 100, 20));
+        var answer = send("POST", "try", request).body();
+        assertThat(JsonPath.<List<String>>read(answer, "$[0].lines")).containsExactly("첫 줄", "둘째 줄");
+        assertThat(JsonPath.<String>read(answer, "$[0].title")).isEqualTo("메모리 오름");
+        assertThat(JsonPath.<String>read(answer, "$[1].failure")).as("an empty prompt").startsWith("자세히 보기:");
     }
 
     @Test

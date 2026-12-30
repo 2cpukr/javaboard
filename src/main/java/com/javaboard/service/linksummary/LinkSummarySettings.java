@@ -24,6 +24,7 @@ import java.util.Optional;
 public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingChangeWarning {
 
     public static final String ENABLED_KEY = "link_summary.enabled";
+    public static final String DETAIL_KEY = "link_summary.detail_enabled";
     public static final String LIMIT_KEY = "link_summary.daily_limit";
     public static final String EXCLUDED_KEY = "link_summary.excluded_hosts";
     public static final String RETRY_KEY = "link_summary.retry_times";
@@ -33,10 +34,13 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처·제목·짧은 요약을 보여 줌. 켠 뒤에 올리거나 고친 글부터, "
                     + "비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
+    private static final SiteSettingDefinition DETAIL = SiteSettingDefinition.bool(DETAIL_KEY, true,
+            "해외 링크의 요약 아래에 \"한국어로 자세히 보기\" (링크 AI 요약을 켰을 때만. 누가 처음 펼 때 한 번만 만들어 함께 씀)");
     private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, 300, 1, 100_000);
 
     private final AiChat ai;
     private final CachedSetting<Boolean> enabled;
+    private final CachedSetting<Boolean> detail;
     private final CachedSetting<Integer> limit;
     private final CachedSetting<List<String>> excluded;
     private final CachedSetting<RetryTimes> retryTimes;
@@ -44,6 +48,7 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     public LinkSummarySettings(SettingCache settings, AiChat ai) {
         this.ai = ai;
         this.enabled = settings.flag(ENABLED);
+        this.detail = settings.flag(DETAIL);
         this.limit = settings.number(LIMIT);
         this.excluded = settings.of(EXCLUDED_KEY, HostList::parse, List.of());
         this.retryTimes = settings.of(RETRY_KEY, RetryTimes::parse, RetryTimes.parse(RetryTimes.FIRST).orElseThrow());
@@ -61,8 +66,8 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(ENABLED,
-                LIMIT.definition("링크 AI 요약 하루 한도(개) (1~100000, 기본 300, 넘으면 그날은 주소만 보임)",
+        return List.of(ENABLED, DETAIL,
+                LIMIT.definition("링크 AI 요약 하루 한도(개) (1~100000, 기본 300, 요약과 자세히 보기를 함께 셈. 넘으면 그날은 주소만 보임)",
                         "링크 AI 요약 하루 한도는 1~100000 사이의 정수로 입력하세요."),
                 new SiteSettingDefinition(EXCLUDED_KEY, "STRING", "",
                         "링크를 요약하지 않을 사이트 (한 줄에 하나, 예: example.com, 하위 도메인 포함. 이미 만든 요약도 바로 안 보임)",
@@ -81,6 +86,11 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
 
     public boolean enabled() {
         return enabled.get();
+    }
+
+    /** Whether a link to a page in another language opens for more in Korean. */
+    boolean detail() {
+        return detail.get();
     }
 
     /** The sites left out, one a line. */

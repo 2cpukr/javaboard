@@ -70,7 +70,7 @@
                     <div th:replace="~{admin/dialogs :: errors('try-errors')}"></div>
                     <div class="flex justify-end"><button type="submit" th:class="${button}">시험하기</button></div>
                 </form>
-                <div th:replace="~{admin/ai-prompts :: prompts(${ads.prompts()})}"></div>
+                <div th:replace="~{admin/ai-prompts :: prompts(${ads.prompts()}, null)}"></div>
             </div>
         </section>
     </div>
