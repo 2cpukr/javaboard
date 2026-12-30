@@ -559,7 +559,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `./update-switch.sh --backup` | 지금 DB와 올린 파일을 백업하기(사이트는 켜 둔 채로, 매일 백업용) |
 | `./update-switch.sh --no-backup` | DB를 백업하지 않고 바꾸기(호스팅 업체가 백업하거나 `pg_dump`가 없을 때) |
 
-백업은 `.env`의 DB 계정으로 `pg_dump`를 실행해 만듭니다. `pg_dump`가 있고 버전이 DB 서버보다 낮지 않아야 합니다. 백업하지 못하면 바꾸지 않고 이전 버전을 다시 켭니다. 처음 켤 때도 DB에 이미 내용이 있으면(bootRun으로 쓰던 DB 등) 먼저 백업합니다(`psql`로 확인). 올린 파일은 업데이트가 건드리지 않으므로 이 백업에 없습니다.
+백업은 `.env`의 DB 계정으로 `pg_dump`를 실행해 만듭니다. `pg_dump`가 있고 버전이 DB 서버보다 낮지 않아야 합니다. 백업하지 못하면 바꾸지 않고 이전 버전을 다시 켭니다. DB에 접속할 수 없으면 켜져 있는 사이트를 멈추지 않고 끝냅니다. 처음 켤 때도 DB에 이미 내용이 있으면(bootRun으로 쓰던 DB 등) 먼저 백업합니다(`psql`로 확인). 올린 파일은 업데이트가 건드리지 않으므로 이 백업에 없습니다.
 
 매일 백업(DB와 올린 파일)은 `crontab -e`에 한 줄 넣습니다(새벽 4시, 경로는 자기 폴더로). `run/backup/`에 DB는 30일, 올린 파일(`data/`와 `.env`에서 다른 곳으로 정한 업로드 폴더, 내 화면 폴더 `custom/`은 javaboard 폴더에서 바로 쓸 때만)은 자리를 많이 차지해 7일 둡니다. 올린 파일 크기의 8배쯤 빈 공간이 필요합니다.
 
@@ -569,7 +569,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 - 실패하면 `run/logs/backup.log`에 까닭이 남습니다. 가끔 `run/backup/`의 날짜를 확인하세요. 같은 컴퓨터가 고장 나면 함께 잃으니 다른 곳에도 복사해 둡니다.
 - `.env`는 백업에 없습니다. 안전한 곳에 따로 둡니다(8.7).
-- 올린 파일을 되살리려면 이 폴더에서 `tar -xzf run/backup/files-날짜.tar.gz`(다른 곳으로 정한 업로드 폴더가 `/`로 시작하는 경로면 `-C /`를 붙임).
+- 올린 파일을 되살리려면 이 폴더에서 `tar -xzf run/backup/files-날짜.tar.gz data`(`custom`도 백업했으면 뒤에 붙임). `.env`에서 이 폴더 밖으로 정한 업로드 폴더는 묶음 안에 맨 앞 `/` 없이 들어 있으므로 따로 되살립니다. 예를 들어 `/srv/icons`면 `tar -C / -xzf run/backup/files-날짜.tar.gz srv/icons`. 묶음 전체를 `-C /`로 풀면 `data/`가 엉뚱한 곳(`/data`)으로 갑니다.
+- 업로드 폴더를 사이트 폴더 밖에 두면 `.env`에 `/`로 시작하는 경로로 적습니다(`../`로 시작하면 묶음 안에서 `../`가 빠져 되살릴 자리를 알기 어려움).
 
 컴퓨터가 켜질 때 저절로 켜지게 하려면 `crontab -e`에 한 줄 넣습니다(cron을 쓸 수 있는 곳, 경로는 자기 폴더로). DB가 먼저 켜지도록 1분 기다립니다.
 
@@ -577,7 +578,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 @reboot sleep 60 && /home/내계정/2cpu-custom/update-switch.sh --start
 ```
 
-새 버전이 켜지지 않으면 까닭을 보여 주고 끝납니다. DB가 이미 바뀌었을 수 있어 자동으로 되돌리지 않습니다. 되돌리려면 이전 jar로 바꾼 뒤 켜고, DB 마이그레이션이 적용됐으면 켜기 전에 `run/backup/`의 백업을 복원합니다(**지금 DB의 내용은 백업 때로 돌아갑니다**, `app_user`·`app_db`는 `.env`의 값으로).
+새 버전이 켜지지 않으면 까닭을 보여 주고 끝납니다. DB가 이미 바뀌었을 수 있어 자동으로 되돌리지 않습니다. 되돌리려면 이전 jar로 바꾼 뒤 켜고, DB 마이그레이션이 적용됐으면 켜기 전에 `run/backup/`의 백업을 복원합니다(**지금 DB의 내용은 백업 때로 돌아갑니다**, `app_user`·`app_db`는 `.env`의 값으로). 백업은 가장 새것이 아니라 **화면에 나온 "이전 버전과 맞는 DB 백업"**을 씁니다. 업데이트가 두 번 이어서 실패했으면 가장 새 백업은 실패한 버전이 이미 바꾼 DB입니다. 그 이름은 `run/javaboard.jar.prev.backup`에도 적혀 있습니다.
 
 ```bash
 ./update-switch.sh --stop
@@ -1063,10 +1064,14 @@ sudo cat /var/backups/javaboard/app_db-날짜.dump | sudo -u postgres pg_restore
 업로드 폴더도 같은 시점으로 맞추려면(필요할 때만):
 
 ```bash
-sudo tar -C /opt/javaboard -xzf /var/backups/javaboard/files-날짜.tar.gz && sudo chown -R javaboard:javaboard /opt/javaboard/data
+sudo tar -C /opt/javaboard -xzf /var/backups/javaboard/files-날짜.tar.gz data && sudo chown -R javaboard:javaboard /opt/javaboard/data
 ```
 
+내 사이트 화면 폴더(`custom`)도 되살리려면 `data` 뒤에 `custom`을 붙입니다.
+
 `/opt/javaboard` 밖에 둔 업로드 폴더는 묶음 안에 맨 앞 `/` 없이 들어 있습니다. 예를 들어 `/srv/uploads`면 `sudo tar -C / -xzf /var/backups/javaboard/files-날짜.tar.gz srv/uploads`로 되살립니다.
+
+**업데이트를 되돌리는 중이면 여기서 켜지 않습니다.** 지금 켜면 새 버전이 되살린 DB를 다시 바꿉니다. 10.3의 3번으로 가서 이전 jar로 바꾼 뒤 켭니다.
 
 ```bash
 sudo systemctl start javaboard
@@ -1154,7 +1159,7 @@ sudo systemctl start javaboard
 
 순서는 소스 받기(`git pull`), 새 버전 만들기(`./update-build.sh`, 사이트가 켜져 있는 동안), 운영 교체(`./update-switch.sh`)입니다.
 
-업데이트 전 위치를 적어 둡니다(새 마이그레이션 확인과 내 화면 폴더 비교에 씀).
+업데이트 전 위치를 적어 둡니다(새 마이그레이션 확인, 내 화면 폴더 비교, 되돌리기에 씀). 새 버전이 켜지지 않아 고친 코드로 **다시 시도할 때는 새로 적지 않습니다**: 마지막으로 잘 돌던 버전의 위치가 남아 있어야 합니다.
 
 > 실행 계정: **[javaboard]** — 소스 폴더(`/home/javaboard/javaboard`)에서 합니다.
 
@@ -1165,6 +1170,8 @@ git rev-parse HEAD > ../javaboard-before-update.txt
 ```bash
 git pull
 ```
+
+지난번에 되돌리면서 소스를 옛 위치로 돌렸으면(10.3) `You are not currently on a branch`가 나옵니다. `git checkout main`을 먼저 하고 다시 받습니다.
 
 내 사이트 저장소를 쓰면 그 폴더에서도 `git pull`하고, 아래 스크립트(손으로 하면 빌드와 jar 복사)는 사이트 저장소 폴더에서 합니다.
 
@@ -1218,7 +1225,8 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 
 차례로 점검 화면 켜기, 사이트 멈추기, 백업(8.7), 이전 jar를 `javaboard.jar.prev`로 남기기, 새 jar와 `javaboard-start.sh`로 바꾸기, 켜기, `/healthz`가 답할 때까지 기다리기, 점검 화면 끄기를 합니다.
 
-- 백업이 실패하면 바꾸지 않고 이전 버전을 다시 켭니다.
+- 백업이 실패하면 바꾸지 않고 처음 상태로 돌려 둡니다: 켜져 있던 사이트는 이전 버전을 다시 켜고, 꺼져 있던 사이트와 이미 켜져 있던 점검 화면은 그대로 둡니다.
+- `javaboard.jar.prev`에는 정상으로 켜진 적이 있는 버전만 남깁니다(켜진 것을 확인한 jar의 체크섬을 `javaboard.jar.ok`에 적어 둠). 켜지지 않은 버전을 다시 바꿔도 마지막으로 잘 돌던 jar가 남습니다.
 - 새 버전이 10분 안에 켜지지 않으면 점검 화면을 켜 둔 채 알려 주고 끝납니다. DB 마이그레이션이 이미 적용됐을 수 있어 자동으로 되돌리지 않습니다. 10.2대로 고치거나 10.3대로 되돌립니다. DB 변경이 더 오래 걸리는 업데이트면 기다리는 시간을 초로 늘립니다(`JAVABOARD_START_WAIT=1800 ./update-switch.sh`).
 - 점검 화면은 `/var/www/javaboard-pages` 폴더가 있을 때만 켜고 끕니다(8.4). 관리자 IP에서는 점검 중에도 사이트가 열립니다.
 - 앱 폴더가 `/opt/javaboard`가 아니면 두 스크립트 모두 환경변수 `JAVABOARD_HOME`으로 알려 줍니다. 서비스 이름은 `javaboard`(8.3)여야 합니다.
@@ -1285,15 +1293,39 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 
 마이그레이션에는 되돌리는 기능이 없습니다. **업데이트 직전 백업으로 복원하는 것이 확실한 방법**입니다.
 
-1. [관리자] 앱을 멈춥니다.
-2. [관리자] 8.7의 복원 순서로 업데이트 직전 백업을 복원합니다(업로드 폴더는 필요할 때만).
-3. [관리자] 이전 jar로 바꿉니다.
+**순서가 중요합니다.** 되살린 DB는 이전 버전이 처음 열어야 합니다. 새 버전이 먼저 켜지면 DB를 다시 바꾸고, 이미 켜진 서비스는 jar를 바꾼 뒤 `start`를 해도 새 버전 그대로 돕니다.
+
+1. [관리자] 점검 화면을 켜고(이미 켜져 있으면 그대로) 앱을 멈춥니다.
+
+   ```bash
+   sudo touch /var/www/javaboard-pages/maintenance.on
+   ```
+
+   ```bash
+   sudo systemctl stop javaboard
+   ```
+
+2. [관리자] 8.7의 복원 순서로 이전 버전과 맞는 백업을 복원합니다(업로드 폴더는 필요할 때만). **8.7의 마지막 `systemctl start`는 하지 않습니다.**
+
+   맞는 백업은 `javaboard.jar.prev`를 남긴 시각 전에 만든 것 중 가장 새것입니다. 업데이트가 두 번 이어서 실패했으면 그 뒤의 더 새 백업은 실패한 버전이 이미 바꾼 DB이니 쓰지 않습니다.
+
+   ```bash
+   ls -l --time-style=full-iso /opt/javaboard/javaboard.jar.prev && sudo ls -l /var/backups/javaboard
+   ```
+
+3. [관리자] 이전 jar로 바꾸고 켭니다.
 
    ```bash
    sudo cp /opt/javaboard/javaboard.jar.prev /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
    ```
 
-4. [javaboard] 소스도 이전 위치로 돌려 둡니다(다음 업데이트 때 다시 받음).
+4. [관리자] `curl http://127.0.0.1:8080/healthz`가 `ok`를 답하고 서버 로그의 `Member ledger:` 줄(8.7)이 괜찮으면 점검 화면을 끕니다. 관리자 IP에서는 점검 중에도 사이트가 열리므로, 끄지 않은 것을 모르기 쉽습니다.
+
+   ```bash
+   sudo rm -f /var/www/javaboard-pages/maintenance.on
+   ```
+
+5. [javaboard] 소스도 이전 위치로 돌려 둡니다. 다음 업데이트 때는 `git pull` 전에 `git checkout main`을 먼저 합니다.
 
    ```bash
    git checkout "$(cat ../javaboard-before-update.txt)"

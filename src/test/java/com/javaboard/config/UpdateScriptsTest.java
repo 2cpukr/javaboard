@@ -15,6 +15,8 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * {@code update-build.sh} and {@code update-switch.sh} on an installed site made of stand-ins: Gradle writes a jar with
  * what the file "version" says, sudo notes the command and does what it would do to the site, and curl finds the site
- * up after a start, unless its jar says "broken". Without an installed site it runs in the source folder
+ * up after a start, unless its jar says "broken" (then it is only running) or the file "slow" is there. Without an installed site it runs in the source folder
  * (deploy/run-here.sh): there java is a process that lives until it is stopped, and notes the settings it was given.
  */
 @EnabledOnOs({OS.LINUX, OS.MAC})
@@ -47,6 +49,7 @@ class UpdateScriptsTest {
                         printf 'Caused by: org.springframework.X: a\\nCaused by: org.postgresql.X: no password\\n'
                         exit 1
                     fi
+                    if grep -q hangs "$2"; then trap 'exit 143' TERM; while :; do /bin/sleep 0.05; done; fi
                     env > "$T/env"
                     trap 'rm -f "$T/up"; echo stopped >> "$T/calls"; exit 143' TERM
                     : > "$T/up"
@@ -60,8 +63,8 @@ class UpdateScriptsTest {
             if [ "$1" = -l ]; then [ ! -f "$T/not-allowed" ]; exit; fi
             echo "$*" >> "$T/calls"
             case "$*" in
-                *"systemctl stop"*) rm -f "$T/up" ;;
-                *"systemctl start"*) grep -q broken "$JAVABOARD_HOME/javaboard.jar" || : > "$T/up" ;;
+                *"systemctl stop"*) rm -f "$T/up" "$T/running" ;;
+                *"systemctl start"*) : > "$T/running"; grep -q broken "$JAVABOARD_HOME/javaboard.jar" || : > "$T/up" ;;
                 *backup*) [ ! -f "$T/no-backup" ] ;;
                 *touch*) : > "$2" ;;
                 *"rm -f"*) rm -f "$3" ;;
@@ -101,11 +104,13 @@ class UpdateScriptsTest {
         executable(tools.resolve("java"), JAVA);
         executable(tools.resolve("sudo"), SUDO);
         executable(tools.resolve("id"), "#!/bin/sh\necho 1000\n");
+        executable(tools.resolve("systemctl"), "#!/bin/sh\nif [ -f \"$T/running\" ]; then echo active; else echo inactive; exit 3; fi\n");
         executable(tools.resolve("sleep"), "#!/bin/sh\nexec /bin/sleep 0.05\n");
         executable(tools.resolve("curl"), """
                 #!/bin/sh
                 case "$*" in *:8123/*) ;; *) exit 1 ;; esac
-                [ -f "$T/up" ] && printf 200 || exit 7
+                [ -f "$T/up" ] || exit 7
+                if [ -f "$T/slow" ]; then printf 503; else printf 200; fi
                 """);
         executable(tools.resolve("pg_dump"), """
                 #!/bin/sh
@@ -126,6 +131,7 @@ class UpdateScriptsTest {
         Files.writeString(home.resolve("javaboard-start.sh"), "old script");
         Files.writeString(Files.createDirectory(home.resolve("app")).resolve(".source"), "1 2 | Java | -Xmx2g");
         Files.writeString(temp.resolve("up"), "");
+        Files.writeString(temp.resolve("running"), "");
     }
 
     @Test
@@ -177,6 +183,43 @@ class UpdateScriptsTest {
         assertThat(home.resolve("javaboard.jar")).hasContent("fixed");
         assertThat(home.resolve("javaboard.jar.prev")).as("the last one that ran").hasContent("old");
         assertThat(pages.resolve("maintenance.on")).doesNotExist();
+    }
+
+    @Test
+    void afterTwoFailuresTheOldVersionAndItsOwnBackupAreNamed() throws Exception {
+        update("broken 1", 1);
+        var kept = home.resolve("javaboard.jar.prev");
+        // The backup of the second try has what the first broken version made of the database.
+        Files.setLastModifiedTime(kept, FileTime.from(Instant.now().minus(Duration.ofDays(400))));
+        var day = LocalDate.ofInstant(Files.getLastModifiedTime(kept).toInstant(), ZoneId.of("UTC"));
+        assertThat(update("broken 2", 1)).contains("그 jar와 맞는 백업: " + day).doesNotContain("방금 만든");
+        assertThat(kept).hasContent("old");
+    }
+
+    @Test
+    void aSiteThatIsSlowAtThatMomentIsStillTheVersionToGoBackTo() throws Exception {
+        update("good", 0);
+        Files.writeString(temp.resolve("slow"), "");
+        update("broken", 1);
+        assertThat(home.resolve("javaboard.jar.prev")).as("not the one before it").hasContent("good");
+    }
+
+    @Test
+    void withoutABackupTheSiteIsLeftAsItWas() throws Exception {
+        Files.writeString(temp.resolve("no-backup"), "");
+        Files.writeString(temp.resolve("slow"), "");
+        assertThat(update("new", 1)).contains("이전 버전을 다시 켰습니다");
+        assertThat(temp.resolve("running")).as("it comes back with its database").exists();
+        assertThat(pages.resolve("maintenance.on")).doesNotExist();
+
+        // Off, with the page on since an update that failed.
+        Files.delete(temp.resolve("running"));
+        Files.delete(temp.resolve("up"));
+        Files.writeString(pages.resolve("maintenance.on"), "");
+        assertThat(update("newer", 1)).contains("전처럼 꺼져 있습니다");
+        assertThat(temp.resolve("running")).doesNotExist();
+        assertThat(pages.resolve("maintenance.on")).exists();
+        assertThat(home.resolve("javaboard.jar")).hasContent("old");
     }
 
     @Test
@@ -262,6 +305,40 @@ class UpdateScriptsTest {
     }
 
     @Test
+    void inItsOwnFolderAVersionThatHangsIsNotTheOneToGoBackTo() throws Exception {
+        notInstalled();
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n");
+        update("good", 0);
+        assertThat(update("hangs 1", 1)).contains("이전 버전과 맞는 DB 백업: ");
+        var backup = source.resolve("run/javaboard.jar.prev.backup");
+        var first = Files.readString(backup).strip();
+        assertThat(update("hangs 2", 1)).contains("이전 버전과 맞는 DB 백업: " + first);
+        assertThat(source.resolve("run/javaboard.jar.prev")).hasContent("good");
+
+        assertThat(run(0, "update-switch.sh", "--stop")).contains("껐습니다");
+        Files.copy(source.resolve("run/javaboard.jar.prev"), source.resolve("run/javaboard.jar"), StandardCopyOption.REPLACE_EXISTING);
+        run(0, "update-switch.sh", "--start");
+        run(0, "update-switch.sh", "--stop");
+        Files.writeString(source.resolve("version"), "broken");
+        run(0, "update-build.sh");
+        assertThat(run(1, "update-switch.sh", "--no-backup")).contains("DB 백업의 기록이 없습니다");
+        assertThat(source.resolve("run/javaboard.jar.prev")).as("it ran, though it was off now").hasContent("good");
+    }
+
+    @Test
+    void inItsOwnFolderTheSiteIsNotStoppedWhileItsDatabaseIsDown() throws Exception {
+        notInstalled();
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n");
+        update("good", 0);
+        var running = pid();
+        Files.writeString(temp.resolve("no-database"), "");
+        assertThat(update("new", 1)).contains("켜져 있는 사이트는 그대로입니다", "--no-backup").doesNotContain("멈춥니다");
+        assertThat(pid()).isEqualTo(running);
+        assertThat(temp.resolve("up")).exists();
+        assertThat(source.resolve("run/javaboard.jar")).hasContent("good");
+    }
+
+    @Test
     void theFirstStartBacksUpADatabaseAlreadyInUse() throws Exception {
         notInstalled();
         Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n");
@@ -316,6 +393,14 @@ class UpdateScriptsTest {
         var list = new ProcessBuilder("tar", "-tzf", files.toString()).start();
         assertThat(new String(list.getInputStream().readAllBytes())).contains("data/attachments/photo", "icons/level.png")
                 .doesNotContain(".part");
+
+        // Put back as INSTALL.md 8.0 says: what is in the folder there, what is elsewhere from the root.
+        var back = Files.createDirectory(temp.resolve("back"));
+        for (var name : List.of("data", icons.toString().substring(1))) {
+            assertThat(new ProcessBuilder("tar", "-C", back.toString(), "-xzf", files.toString(), name).start().waitFor()).isZero();
+        }
+        assertThat(back.resolve("data/attachments/photo")).hasContent("x");
+        assertThat(back.resolve(icons.toString().substring(1)).resolve("level.png")).hasContent("x");
 
         Files.writeString(temp.resolve("no-backup"), "");
         assertThat(run(1, "update-switch.sh", "--backup")).contains("백업하지 못했습니다");
@@ -414,6 +499,13 @@ class UpdateScriptsTest {
         assertThat(file.toFile().setExecutable(true)).isTrue();
     }
 
+    /** Builds a version with that content and switches to it; what the switch printed. */
+    private String update(String version, int expectedExit) throws Exception {
+        Files.writeString(source.resolve("version"), version);
+        run(0, "update-build.sh");
+        return run(expectedExit, "update-switch.sh");
+    }
+
     /** Runs the core's script for that folder, as the site's own script of the same name does; what it printed. */
     private String run(int expectedExit, String script, String... options) throws Exception {
         var command = new ArrayList<>(List.of("sh", core.resolve(script).toString()));
@@ -426,6 +518,7 @@ class UpdateScriptsTest {
         environment.put("JAVABOARD_HOME", home.toString());
         environment.put("JAVABOARD_PAGES_DIR", pages.toString());
         environment.put("JAVABOARD_START_WAIT", "60");
+        environment.put("TZ", "UTC");
         environment.remove("JAVA");
         var running = process.start();
         var output = new String(running.getInputStream().readAllBytes());

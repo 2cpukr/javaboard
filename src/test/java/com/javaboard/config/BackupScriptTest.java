@@ -68,6 +68,8 @@ class BackupScriptTest {
         assertThat(old).as("gone on the 30th day, as the record of withdrawn members is").doesNotExist();
         assertThat(recent).exists();
         assertThat(made("app_db-*.dump")).hasSize(1);
+        assertThat(made("app_db-*.dump").getFirst().getFileName().toString()).as("two in one minute both stay")
+                .matches("app_db-\\d{8}-\\d{6}\\.dump");
         assertThat(packed()).contains("data/attachments/photo", "custom/templates/index.html")
                 .noneMatch(name -> name.endsWith(".part"));
     }

@@ -1,0 +1,20 @@
+Codex가 업데이트·백업·장애 복구 관점에서 리뷰한 PR #897을 검토해줘. (U01~U05를 실제 소스코드로 검증하고, 격리된 환경에서 재현하고, PR에 댓글. 코드 수정·머지·닫기는 하지 않음)
+
+(검토 결과: U05는 현행 유지, 나머지와 새로 찾은 N1~N4는 고치기를 권함)
+
+u05 빼고 모두 고쳐줘. pr에 남기고, docs/review 업데이트 하고,pr은 닫아주고
+
+사용자 결정:
+- U01~U04와 새로 찾은 N1~N4를 고침. U05(최대 동시접속 통계)는 그대로.
+- PR #897은 병합하지 않고 닫고, 검토 문서와 결정은 docs/review에 남김.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- update-switch.sh: 켜진 것을 확인한 jar만 javaboard.jar.prev로 남김(표시 javaboard.jar.ok, has_run·note_run을 두 방식이 함께 씀). 실패하면 이전 jar에 맞는 백업의 시각을 알림. 백업이 실패하면 서비스와 점검 화면을 처음 상태로 돌려 둠.
+- deploy/run-here.sh: DB에 접속하지 못하면 사이트를 멈추지 않고 끝냄(이미 있던 has_tables를 씀). 이전 jar에 맞는 백업 이름을 run/javaboard.jar.prev.backup에 적고 실패하면 보여 줌.
+- deploy/javaboard-backup.sh: 백업 이름에 초를 넣음. /opt/javaboard에 설치한 사이트는 관리자가 백업 스크립트를 다시 설치해야 바뀜(INSTALL 8.7의 install 명령, 안 해도 동작은 전과 같음).
+- INSTALL.md: 10.3 되돌리기 순서(8.7의 마지막 start를 하지 않음, 맞는 백업 고르기, 점검 화면 끄기), 8.0·8.7의 파일 되살리기 명령, 10.1의 다시 시도할 때와 되돌린 뒤 git pull.
+- 검토 문서와 결정: docs/review/2026-12-30-update-recovery.md.
+
+테스트: UpdateScriptsTest, BackupScriptTest 통과. 고친 스크립트를 실제 jar 두 버전과 PostgreSQL 16, 가짜 데이터로 다시 실행해 확인함(systemd와 sudo는 흉내).
+확인하지 못한 것: 실제 systemd와 운영 서버.
