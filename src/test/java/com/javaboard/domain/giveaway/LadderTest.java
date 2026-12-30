@@ -28,6 +28,27 @@ class LadderTest {
         }
     }
 
+    /** Members choose their lanes, so none may be likelier to reach a result than another. */
+    @Test
+    void everyLaneReachesEveryResultEquallyOften() {
+        var random = new Random(5);
+        final int draws = 20_000;
+        for (int lanes : new int[]{2, 5, 10}) {
+            var reached = new int[lanes][lanes];
+            for (int i = 0; i < draws; i++) {
+                var ladder = Ladder.draw(lanes, random);
+                for (int lane = 0; lane < lanes; lane++) {
+                    reached[lane][ladder.follow(lane)]++;
+                }
+            }
+            for (var lane : reached) {
+                for (int times : lane) {
+                    assertThat(times * lanes / (double) draws).isBetween(0.85, 1.15);
+                }
+            }
+        }
+    }
+
     @Test
     void aRungSwapsItsTwoLanes() {
         var ladder = new Ladder(3, List.of(new Ladder.Rung(0, 0), new Ladder.Rung(1, 1)));

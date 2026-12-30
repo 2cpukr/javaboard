@@ -15,11 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Reading a post's giveaway for one viewer: its rules and conditions, how many applied (never who), whether the viewer
+ * Reading a post's giveaway for one viewer: its rules and conditions, how many applied (who only on a ladder), whether the viewer
  * applied or won, what they may do, and once drawn the winners' names. A fixed number of queries.
  */
 @Service
@@ -81,24 +82,28 @@ public class GiveawayQueryService {
                 : entries.countByGiveawayId(giveaway.getId());
     }
 
-    /** A ladder's results, and once drawn its rungs and every entrant's lane and result by name. */
+    /** A ladder's results, who starts where, and once drawn its rungs and every entrant's result. */
     private GiveawayView.LadderPanel ladder(Giveaway giveaway, Long viewerId) {
         if (giveaway.getMethod() != GiveawayMethod.LADDER) {
             return null;
         }
         var drawn = giveaway.ladder();
-        if (drawn == null) {
-            return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, null, List.of());
-        }
-        var placed = entries.findByGiveawayIdOrderByIdAsc(giveaway.getId()).stream()
-                .filter(entry -> entry.getLadderLane() != null).toList();
+        var placed = (drawn == null ? entries.findActive(giveaway.getId())
+                : entries.findByGiveawayIdOrderByIdAsc(giveaway.getId())).stream()
+                .filter(entry -> entry.getLadderLane() != null && (drawn == null || entry.getLadderResult() != null))
+                .sorted(Comparator.comparingInt(GiveawayEntry::getLadderLane)).toList();
         var authors = names.authors(placed.stream().map(GiveawayEntry::getUserId).toList());
-        var lanes = placed.stream().map(entry -> {
+        var seats = placed.stream().map(entry -> {
             var found = MemberDisplayNames.Author.of(authors, entry.getUserId());
-            return new GiveawayView.LadderPanel.Lane(entry.getLadderLane(), entry.getLadderResult(), found.name(),
-                    found.key(), entry.getUserId().equals(viewerId));
-        }).sorted(java.util.Comparator.comparingInt(GiveawayView.LadderPanel.Lane::lane)).toList();
-        return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, drawn.text(), lanes);
+            return new GiveawayView.LadderPanel.Seat(entry.getLadderLane(), found.name(), found.key(),
+                    entry.getUserId().equals(viewerId));
+        }).toList();
+        if (drawn == null) {
+            return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, null, List.of(), seats);
+        }
+        var lanes = seats.stream().map(seat -> new GiveawayView.LadderPanel.Lane(seat.lane(), drawn.follow(seat.lane()),
+                seat.name(), seat.key(), seat.mine())).toList();
+        return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, drawn.text(), lanes, seats);
     }
 
     private static String state(Giveaway giveaway, Instant now) {

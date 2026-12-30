@@ -298,24 +298,38 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             window.locator("[name=ladderResults]").fill("커피");
             screenshot(name.formatted("edit"));
             window.locator("button[type=submit]").click();
-            assertThat(page.locator(".giveaway-ladder-results")).containsText("커피, 꽝, 꽝");
+            assertThat(page.locator(".ladder-prize")).hasText(new String[]{"커피", "꽝", "꽝"});
         }
 
         open("browser-feat-reader", true);
         page.navigate(post);
+        assertThat(page.locator(".giveaway-apply")).isDisabled();
+        page.locator(".ladder-seat").nth(1).click();
+        assertThat(page.locator(".giveaway-apply")).hasText("2번으로 신청");
+        page.locator(".ladder-note button").click();
+        assertThat(page.locator("#ladder-about")).isVisible();
+        expectNoSidewaysScroll("ladder-choose-phone");
+        screenshot("ladder-choose-phone");
         page.locator(".giveaway-apply").click();
         page.waitForURL("**" + post + "**");
-        assertThat(page.locator(".giveaway-applied")).isVisible();
+        assertThat(page.locator(".ladder-seat.is-mine")).containsText("2");
+        screenshot("ladder-mine-phone");
         // The period ends with one of three lanes taken: the next draw runs the ladder with whoever joined.
         jdbcTemplate.update("UPDATE giveaways SET ends_at = ? WHERE method = 'LADDER'",
                 java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)));
         giveawayDraw.drawDue();
         page.navigate(post);
-        assertThat(page.locator(".ladder-board svg")).isVisible();
+        assertThat(page.locator(".ladder-lines svg")).isVisible();
         assertThat(page.locator(".ladder-mine")).containsText("내 결과: ");
         page.waitForTimeout(2000);
         expectNoSidewaysScroll("ladder-mobile");
         screenshot("ladder-mobile");
+
+        // Called off, the post still says what it was.
+        jdbcTemplate.update("UPDATE giveaways SET status = 'CANCELED' WHERE method = 'LADDER'");
+        page.navigate(post);
+        assertThat(page.locator("#giveaway")).containsText("추첨이 취소되었습니다.");
+        screenshot("ladder-canceled");
     }
 
     @Test

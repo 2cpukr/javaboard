@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * A post's giveaway as its page shows it to one viewer. Nobody sees who applied, only how many; once drawn, the
- * winners' names (a ladder: every entrant's name with the result they reached).
+ * winners' names. A ladder instead shows who starts where from the moment they apply, and once drawn the result each
+ * reached.
  *
  * @param state      {@code UPCOMING}, {@code OPEN}, {@code DRAWING} (ended, being drawn), {@code DRAWN} or
  *                   {@code CANCELED}
@@ -29,15 +30,30 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
 
     /**
      * A ladder: its results in lane order, and once drawn its rungs ("row:lane" joined by ";", lane = left of the
-     * rung, {@code rows} rows) and every entrant's lane and result. Entrants are named only after the draw.
+     * rung, {@code rows} rows) and every entrant's lane and result.
+     *
+     * @param seats the lanes taken, by whom; the others are free
      */
-    public record LadderPanel(List<String> results, int rows, String rungs, List<Lane> lanes) {
+    public record LadderPanel(List<String> results, int rows, String rungs, List<Lane> lanes, List<Seat> seats) {
+
+        public record Seat(int lane, String name, String key, boolean mine) {
+        }
 
         public record Lane(int lane, int result, String name, String key, boolean mine) {
         }
 
         public boolean drawn() {
             return rungs != null;
+        }
+
+        /** Who starts from a lane, or {@code null} while it is free. */
+        public Seat seat(int lane) {
+            return seats.stream().filter(seat -> seat.lane() == lane).findFirst().orElse(null);
+        }
+
+        /** Whether a result is a miss ("꽝"). */
+        public boolean misses(int result) {
+            return GiveawayForm.MISS.equals(results.get(result));
         }
 
         /** The viewer's lane, or {@code null}. */

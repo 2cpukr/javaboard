@@ -169,8 +169,8 @@ public class GiveawayService {
     }
 
     /**
-     * Calls the giveaway off before its draw. With no applications it is deleted; otherwise it
-     * stays as called off and its applications go.
+     * Calls the giveaway off before its draw. It stays on the post, so readers see what it was and that it was
+     * called off (user decision 2026-12-30); its applications go.
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {
@@ -180,10 +180,6 @@ public class GiveawayService {
         if (giveaway.getStatus() != GiveawayStatus.OPEN) {
             throw new BusinessException(HttpStatus.CONFLICT, giveaway.getStatus() == GiveawayStatus.DRAWN
                     ? "당첨자가 정해진 추첨은 취소할 수 없습니다." : "이미 취소한 추첨입니다.");
-        }
-        if (entries.countByGiveawayId(giveaway.getId()) == 0) {
-            giveaways.delete(giveaway);
-            return;
         }
         draw.callOff(giveaway);
     }

@@ -1,0 +1,40 @@
+/* A post's ladder (fragments/giveaway.html, site-ui/ladder.js; user decision 2026-12-30): the starts on top, the results at
+   the bottom and one column a lane. More lanes than fit a phone move sideways inside the box. */
+.ladder-scroll { overflow-x: auto; padding: 0.75rem 0.25rem; border: 1px solid var(--jb-slate-200); border-radius: 0.5rem;
+    background-color: var(--jb-page); font-size: var(--jb-text-size); }
+.ladder { --lanes: 2; min-width: calc(var(--lanes) * 3.75rem); }
+.ladder[data-lanes="3"] { --lanes: 3; }
+.ladder[data-lanes="4"] { --lanes: 4; }
+.ladder[data-lanes="5"] { --lanes: 5; }
+.ladder[data-lanes="6"] { --lanes: 6; }
+.ladder[data-lanes="7"] { --lanes: 7; }
+.ladder[data-lanes="8"] { --lanes: 8; }
+.ladder[data-lanes="9"] { --lanes: 9; }
+.ladder[data-lanes="10"] { --lanes: 10; }
+.ladder-row { display: grid; grid-template-columns: repeat(var(--lanes), minmax(0, 1fr)); }
+.ladder-seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.25rem;
+    min-width: 0; min-height: 4.375rem; padding: 0 0.125rem 0.25rem; }
+.ladder-seat > b { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 2px solid var(--jb-slate-300);
+    border-radius: 9999px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--jb-slate-500); }
+.ladder-seat > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ladder-seat.is-free > b { border-color: var(--brand-600); color: var(--brand-700); }
+.ladder-seat.is-free:hover > b, .ladder-seat > :checked + b { background-color: var(--brand-50); }
+.ladder-seat > :checked + b { box-shadow: 0 0 0 4px var(--brand-200); }
+.ladder-seat > :focus-visible + b { outline: 2px solid var(--brand-600); outline-offset: 3px; }
+.ladder-seat.is-taken > b { border-color: var(--jb-slate-200); background-color: var(--jb-slate-200); }
+.ladder-seat.is-mine > b { border-color: var(--brand-600); background-color: var(--brand-600); color: oklch(var(--pc, 100% 0 0)); }
+.ladder-name { max-width: 100%; overflow: hidden; line-height: 1.25rem; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-500); }
+.is-mine > .ladder-name { font-weight: 600; color: var(--brand-700); }
+.ladder-lines { position: relative; }
+.ladder-lines > .ladder-row { height: 9.5rem; }
+.ladder-lines i { justify-self: center; width: 3px; background-color: var(--jb-slate-300); }
+.ladder-cover { position: absolute; inset: 1.375rem 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.625rem;
+    border: 1px dashed var(--jb-slate-300); border-radius: 0.5rem; background-color: var(--jb-slate-100); color: var(--jb-slate-700); }
+.ladder-cover > b { position: sticky; right: 8rem; left: 8rem; font-size: 1.375rem; color: var(--jb-slate-400); }
+.ladder-lines > svg { display: block; color: var(--jb-slate-300); }
+.ladder-prize { display: flex; align-items: center; justify-content: center; margin: 0.25rem 0.125rem 0; padding: 0.375rem 0.125rem; border-radius: 0.375rem;
+    line-height: 1.3; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+/* Its question mark stands at the left end of the last line, so its box opens to the right. */
+.ladder-note > .press-note-ask { margin: 0 0 0 -0.625rem; }
+.ladder-note > .press-note { right: auto; left: 0; }
+.ladder-note > .press-note::before { right: auto; left: 0.5rem; }

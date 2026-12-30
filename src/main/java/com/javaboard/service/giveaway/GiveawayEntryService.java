@@ -52,9 +52,14 @@ public class GiveawayEntryService {
         this.points = points;
     }
 
-    /** Records the application; returns what to tell the member. */
+    /**
+     * Records the application; returns what to tell the member.
+     *
+     * @param lane on a ladder the lane (0-based) the member starts from, {@code null} for any free one (an app from
+     *             before lanes were chosen); unused by the other methods
+     */
     @Transactional
-    public String apply(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
+    public String apply(Board board, Long articleId, Long memberId, Integer lane, BoardPermissions permissions) {
         var giveaway = taking(board, articleId, memberId, permissions);
         if (giveaway.getAuthorId().equals(memberId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 추첨에는 신청할 수 없습니다.");
@@ -71,7 +76,11 @@ public class GiveawayEntryService {
         eligibility.refusal(giveaway, memberId, points.enabled()).ifPresent(reason -> {
             throw new BusinessException(HttpStatus.CONFLICT, reason);
         });
-        entries.saveAndFlush(new GiveawayEntry(giveaway.getId(), memberId));
+        var entry = new GiveawayEntry(giveaway.getId(), memberId);
+        if (giveaway.getMethod() == GiveawayMethod.LADDER) {
+            entry.startAt(freeLane(giveaway, lane));
+        }
+        entries.saveAndFlush(entry);
         if (giveaway.getMethod().drawnWhenFull()
                 && entries.countActive(giveaway.getId()) >= giveaway.getWinners()) {
             draw.draw(giveaway, Instant.now());
@@ -81,6 +90,30 @@ public class GiveawayEntryService {
             return draw.won(giveaway.getId(), memberId) ? "신청했습니다. 당첨되었습니다!" : "신청했습니다.";
         }
         return "신청했습니다.";
+    }
+
+    /**
+     * The lane as asked, if nobody holds it, or any free one. The giveaway's row is locked, so two never get the same.
+     * Who withdrew or was blocked holds none: their lane is taken from them, and should they come back before the draw
+     * they get one of those left.
+     */
+    private Integer freeLane(Giveaway giveaway, Integer lane) {
+        int lanes = giveaway.ladderResultList().size();
+        var entrants = entries.findActive(giveaway.getId());
+        if (lane == null) {
+            lane = draw.freeLanes(entrants, lanes).poll();
+        } else if (lane < 0 || lane >= lanes) {
+            throw new BusinessException(HttpStatus.CONFLICT, "없는 자리입니다. 다시 고르세요.");
+        } else {
+            final Integer wanted = lane;
+            if (entrants.stream().anyMatch(entry -> wanted.equals(entry.getLadderLane()))) {
+                throw new BusinessException(HttpStatus.CONFLICT, "다른 회원이 먼저 고른 자리입니다. 다른 자리를 고르세요.");
+            }
+        }
+        if (lane != null) {
+            entries.findByGiveawayIdAndLadderLane(giveaway.getId(), lane).forEach(gone -> gone.startAt(null));
+        }
+        return lane;
     }
 
     /** Withdraws the member's application while the giveaway takes applications. */

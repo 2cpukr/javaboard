@@ -294,7 +294,12 @@ class GiveawayTest extends BoardWebTest {
 
         // Called off with nobody applied: gone. With an application it stays as called off.
         act(writer, article, "cancel");
-        assertThat(page(writer, post(giving, article))).contains("추첨을 취소했습니다.").doesNotContain("giveaway-apply");
+        assertThat(page(writer, post(giving, article))).contains("추첨을 취소했습니다.", "추첨이 취소되었습니다.")
+                .doesNotContain("giveaway-apply");
+        long climbing = postWith("ga-writer", "취소할 사다리", ladder(3, "커피"));
+        act(writer, climbing, "cancel");
+        assertThat(page(writer, post(giving, climbing))).as("what it was, and that it was called off")
+                .contains("사다리 3명", "커피, 꽝, 꽝", "가입 30일 이상", "취소됨", "추첨이 취소되었습니다.").doesNotContain("ladder-seat");
         long applied = postWithGiveaway("RANDOM", 1, 0);
         var a = member("ga-a");
         act(a, applied, "apply");
@@ -359,7 +364,7 @@ class GiveawayTest extends BoardWebTest {
         var changed = ladder(3, "피자");
         changed.put("shown", shown);
         assertThat(location(submitForm(writer, edit, edit, changed))).endsWith("#giveaway");
-        assertThat(page(writer, post(giving, article))).contains("사다리 3명", "피자, 꽝, 꽝");
+        assertThat(page(writer, post(giving, article))).contains("사다리 3명", ">피자<", ">꽝<");
         assertThat(submitForm(writer, edit, edit, changed).body()).as("from before that change").contains("그사이 다른 곳에서 바뀌어");
         // Its method too, while nobody applied.
         var other = form("RANDOM", 3, 0);
@@ -484,7 +489,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(withdrawn.body(), "$.state.applied")).isFalse();
         assertThat((Integer) JsonPath.read(withdrawn.body(), "$.state.applicants")).isZero();
 
-        // With an applicant the giveaway stays as canceled; without one it is removed.
+        // It stays as canceled, with an applicant or without one.
         appCall("POST", path + "/apply", a, null);
         var canceled = appCall("POST", path + "/cancel", writer, null);
         assertThat(canceled.statusCode()).as(canceled.body()).isEqualTo(200);
@@ -493,9 +498,9 @@ class GiveawayTest extends BoardWebTest {
         assertThat(appCall("POST", path + "/cancel", writer, null).statusCode()).as("already").isEqualTo(409);
 
         var emptyPath = boardPath + "/articles/" + postWithGiveaway("RANDOM", 1, 0) + "/giveaway";
-        var removed = appCall("POST", emptyPath + "/cancel", writer, null);
-        assertThat(removed.statusCode()).as(removed.body()).isEqualTo(200);
-        assertThat((Object) JsonPath.read(removed.body(), "$.state")).isNull();
+        var empty = appCall("POST", emptyPath + "/cancel", writer, null);
+        assertThat(empty.statusCode()).as(empty.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(empty.body(), "$.state.state")).isEqualTo("CANCELED");
     }
 
     @Test
@@ -566,13 +571,18 @@ class GiveawayTest extends BoardWebTest {
         long article = postWith("ga-writer", "사다리", ladder(3, "\n커피 \n"));
         long before = points("ga-a");
         var a = member("ga-a");
-        assertThat(page(a, post(giving, article))).contains("사다리 3명", "커피, 꽝, 꽝", "giveaway-apply")
-                .doesNotContain("giveaway-ladder\"");
+        assertThat(page(a, post(giving, article))).contains("사다리 3명", ">커피<", ">꽝<", "giveaway-apply",
+                "aria-label=\"1번 자리\"", "aria-label=\"3번 자리\"").doesNotContain("data-rungs");
 
-        act(a, article, "apply");
-        act(member("ga-b"), article, "apply");
-        assertThat(page(a, post(giving, article))).contains("추첨에 신청했습니다.", "2명");
+        applyAt(a, article, 2);
+        var b = member("ga-b");
+        assertThat(applyAt(b, article, 2)).contains("다른 회원이 먼저 고른 자리입니다.");
+        assertThat(applyAt(b, article, 3)).contains("없는 자리입니다.");
+        assertThat(applyAt(b, article, 0)).as("who starts where is seen, not where it leads")
+                .contains("신청가", ">나<", "2명").doesNotContain("aria-label=\"1번 자리\"", "data-rungs");
+        // An app from before lanes were chosen gets the one left.
         assertThat(location(act(member("ga-c"), article, "apply"))).contains("#giveaway");
+        assertThat(lanes(article)).containsExactlyInAnyOrderEntriesOf(Map.of("ga-a", 2, "ga-b", 0, "ga-c", 1));
 
         var html = page(a, post(giving, article));
         assertThat(html).contains("giveaway-ladder", "data-rungs=", "/site-ui/ladder", "내 결과: ", "신청가 → ",
@@ -597,6 +607,40 @@ class GiveawayTest extends BoardWebTest {
         var paid = ladder(2, "커피");
         paid.put("costPoints", "100");
         assertThat(refusal(paid)).contains("사다리는 포인트를 쓰지 않습니다.");
+    }
+
+    /** Withdrawing frees the lane, and so does being blocked: the one back finds another at the draw. */
+    @Test
+    void aLaneIsFreeAgainWhenItsMemberLeaves() throws Exception {
+        long article = postWith("ga-writer", "빈 자리 사다리", ladder(3, "커피"));
+        var a = member("ga-a");
+        applyAt(a, article, 1);
+        act(a, article, "withdraw");
+        applyAt(member("ga-gone"), article, 1);
+        jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE username = 'ga-gone'");
+        try {
+            assertThat(page(a, post(giving, article))).contains("aria-label=\"2번 자리\"");
+            assertThat(applyAt(a, article, 1)).contains("신청했습니다.");
+        } finally {
+            jdbcTemplate.update("UPDATE users SET status = 'ACTIVE' WHERE username = 'ga-gone'");
+        }
+        endNow(article);
+        assertThat(lanes(article)).containsEntry("ga-a", 1).hasSize(2);
+        assertThat(lanes(article).get("ga-gone")).isIn(0, 2);
+    }
+
+    /** The post after applying at a lane (0-based). */
+    private String applyAt(HttpClient client, long article, int lane) throws Exception {
+        submitForm(client, post(giving, article), post(giving, article) + "/giveaway/apply", Map.of("lane", String.valueOf(lane)));
+        return page(client, post(giving, article));
+    }
+
+    private Map<String, Integer> lanes(long article) {
+        var lanes = new LinkedHashMap<String, Integer>();
+        jdbcTemplate.query("SELECT u.username, e.ladder_lane FROM giveaway_entries e JOIN giveaways g ON g.id = e.giveaway_id "
+                + "JOIN users u ON u.id = e.user_id WHERE g.article_id = ?",
+                (org.springframework.jdbc.core.RowCallbackHandler) row -> lanes.put(row.getString(1), row.getInt(2)), article);
+        return lanes;
     }
 
     private String refusal(Map<String, Object> giveaway) throws Exception {

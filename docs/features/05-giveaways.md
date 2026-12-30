@@ -9,16 +9,16 @@
 - 포인트(사용자 결정): 당첨자는 차감 포인트를 냄(사라짐, `GIVEAWAY_WIN`). 떨어진 신청자는 만들 때 정해진 수수료(차감 포인트 × 사이트 설정 `giveaway.loser_fee_percent`, "포인트" 그룹, 기본 20%, 내림, 가진 만큼만)를 내고(`GIVEAWAY_FEE`), 그 합이 글쓴이에게(`GIVEAWAY_INCOME`). 신청자가 한 명이면 글쓴이가 받는 것이 없어 판매가 되지 않음. 포인트는 추첨 때만 움직임. 차감 포인트 상한은 사이트 설정 `giveaway.max_cost_points`(기본 10,000, 0~1,000,000, 리뷰 2026-12-19: 큰 차감 포인트로 가짜 추첨에서 수수료를 모으지 못하게, 상한은 관리자가 정함 — 사용자). 추첨은 신청자가 많아도 가볍게: 잔액은 천 명씩 한 쿼리(`PointQueryService.balances`), 포인트는 `PointLedger.applyAll`로 회원 잠금과 사용할 포인트를 묶어 읽고 회원마다 기록 한 줄만 씀(회원마다 잠금·flush·조회 없음). 드물게 추첨 사이 포인트가 줄어 당첨자 잔액이 음수가 될 수 있음(사용자: 그대로 둠).
 - 신청(`/giveaway/apply`, 로그인·읽기 권한·회원 등급): 한 사람 한 번(유일 제약), 글쓴이 본인·글쓴이가 차단한 회원(`MessageBlockService.hasBlocked`) 안 됨, 조건 미달·차감 포인트보다 적게 가지면 안 됨(이유를 그대로 보여 줌). 신청 중에는 취소(`/withdraw`). 추첨 행을 잠그고(`lockByArticleId`) 처리해 선착순이 넘치지 않음.
 - 추첨(`GiveawayDraw`): 선착순은 인원이 찬 신청에서, 아니면 끝난 뒤 매분(`javaboard.giveaway.draw-cron`, 기본 매분 30초, 테스트는 `-`; `@JobLabel` "추첨") 끝난 OPEN 추첨을 50개씩 각자 트랜잭션에서. 당첨 순서의 회원이 차감 포인트를 못 내면 다음 사람. 신청한 뒤 탈퇴·이용정지된 회원은 뽑지 않고 포인트도 받지 않으며, 선착순·사다리의 찬 자리와 추첨 전 신청 수에서도 뺌(`GiveawayEntryRepository.findActive`). 다시 추첨 없음. 끝났을 때 글쓴이가 탈퇴·차단됐거나 글이 비밀글이면(`GiveawayRepository.isOffered`) 추첨하지 않고 취소(CANCELED)하며 포인트는 움직이지 않음; 사다리도 같음. 그런 추첨에는 새로 신청할 수도 없음(선착순이 마지막 신청으로 추첨되지 않게). 당첨자에게 알림 `GIVEAWAY`(V77 제약, 글쓴이 이름으로, 글 `#giveaway`).
-- 누가 보나(사용자 결정): 신청한 사람 수는 모두, 누가 신청했는지는 글쓴이도 못 봄. 추첨 뒤 당첨자 닉네임만 글에. 주소 같은 정보는 사이트가 받지 않고 쪽지로. 당첨자가 연락이 없어도 다음 순번으로 넘기지 않음.
-- 취소: 글쓴이가 추첨 전에만(`/giveaway/cancel`). 신청자가 없으면 추첨을 지움, 있으면 CANCELED로 두고 신청을 지움. 추첨 뒤 취소 없음. 글을 지우면 추첨과 신청도 지우고 돌려주지 않음. 글을 옮기면 추첨과 신청·당첨이 따라감(`GiveawayMover`), 복사에는 안 따라감(두 번 추첨 방지).
+- 누가 보나(사용자 결정): 신청한 사람 수는 모두, 누가 신청했는지는 글쓴이도 못 봄. 추첨 뒤 당첨자 닉네임만 글에(사다리는 아래처럼 신청하는 때부터 닉네임이 보임). 주소 같은 정보는 사이트가 받지 않고 쪽지로. 당첨자가 연락이 없어도 다음 순번으로 넘기지 않음.
+- 취소: 글쓴이가 추첨 전에만(`/giveaway/cancel`). 신청자가 없어도 CANCELED로 두고(신청은 지움) 글에 방식·인원·기간·조건·결과와 "추첨이 취소되었습니다."가 남음(사용자 결정 2026-12-30). 추첨 뒤 취소 없음. 글을 지우면 추첨과 신청도 지우고 돌려주지 않음. 글을 옮기면 추첨과 신청·당첨이 따라감(`GiveawayMover`), 복사에는 안 따라감(두 번 추첨 방지).
 - 앱 `/api/v1/boards/{code}/articles/{id}/giveaway`(만들기는 글쓰기·답글 JSON의 `giveaway`, 편집 값 `/form`, 고치기 PUT, `/apply`, `/withdraw`, `/cancel` → `{message, state}`), 글쓰기 화면이 쓸 한도 `GET /api/v1/boards/{code}/giveaway/limits`, 글 보기 JSON의 `giveaway`(`GiveawayView`, 게시판이 안 쓰면 null).
 - 회원 완전 삭제: 그 회원의 신청을 지움(`GiveawayMemberCleaner`), 그 회원의 추첨은 글과 함께 남음.
 - 사다리(사용자 결정 2026-12-19, "글쓴이가 조건을 만드는 사다리, 나눔처럼"): 추첨의 세 번째 방법 `LADDER`(같은 게시판 설정·만들기 화면·신청 조건·기간·신청/취소·옮기기·삭제·앱 API).
   - 글쓴이가 참가 인원(`winners`, 2~10명)을 정하고 결과를 한 줄에 하나씩(한 줄 20자, 금지어 검사; `ladderResults`) 원하는 것만 적으면 남는 자리는 "꽝"으로 채워 저장함(`GiveawayService.ladderResults`, V79 `giveaways.ladder_results`, 사용자 결정 2026-12-29). 결과가 하나도 없거나 인원보다 많으면 거부. 포인트는 쓰지 않음(차감 포인트를 넣으면 거부).
-  - 자리가 다 찬 참가에서 바로, 아니면 끝난 뒤 추첨 작업이 사다리를 한 번 그림(`domain/giveaway/Ladder`: 10줄, 이웃 사이마다 반반으로 가로대, 붙은 가로대 없음 → 칸마다 다른 결과; `SecureRandom`).
-  - 참가자는 무작위 칸을 받고(`giveaway_entries.ladder_lane`·`ladder_result`), 가로대는 `ladder_rungs`("줄:칸;…").
+  - 자리가 다 찬 참가에서 바로, 아니면 끝난 뒤 추첨 작업이 사다리를 한 번 그림(`domain/giveaway/Ladder`: 10줄, 붙은 가로대 없음 → 칸마다 다른 결과; `SecureRandom`). 회원이 자리를 고르므로 어느 칸이든 모든 결과에 같은 확률로 닿아야 함: 칸마다의 결과를 먼저 섞고, 남는 줄에는 무작위 가로대를, 마지막 칸 수만큼의 줄에는 그 결과로 가는 가로대를 놓음(홀짝 자리 바꾸기). 가로대를 무작위로만 놓으면 5칸의 첫 칸이 바로 아래 결과에 29%로 닿음(`LadderTest`).
+  - 신청할 때 시작 자리를 고름(사용자 결정 2026-12-30, `apply`의 `lane`, 0부터; 이미 찬 자리와 없는 자리는 거부, 안 보내면 빈 자리 아무 데나 — 옛 앱). 자리는 `giveaway_entries.ladder_lane`에, 결과는 추첨 때 `ladder_result`에. 신청한 뒤 탈퇴·이용정지된 회원의 자리는 빈 자리이고, 다른 회원이 가져간 뒤 돌아오면 추첨 때 남은 자리를 받음. 가로대는 `ladder_rungs`("줄:칸;…").
   - 참가자 모두에게 알림 `LADDER`(V79 제약).
-  - 추첨 뒤에는 참가자 닉네임과 결과가 글에 보임(다른 방식과 달리, 사다리라서).
-  - 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 칸별 이름·결과)로 그리고 `site-ui/ladder.js`가 SVG로 사다리를 그려 참가자마다 내려가는 길을 차례로 보여 줌(이름을 누르면 다시, 움직임 줄이기면 바로).
+  - 고른 자리의 닉네임은 신청하는 때부터, 결과는 추첨 뒤에 글에 보임(다른 방식과 달리, 사다리라서). 가로대는 추첨 때에야 그리므로 그 전에는 아무도(서버도) 모름.
+  - 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 찬 자리 `seats`, 추첨 뒤 칸별 이름·결과 `lanes`)로 시작 번호와 결과를 그리고(`src/main/tailwind/ladder.css`, 자리는 라디오 단추라 스크립트 없이도 신청됨), 추첨 뒤 `site-ui/ladder.js`가 SVG로 가로대와 내가 내려가는 길(내가 없으면 모두 차례로)을 보여 줌(목록의 이름을 누르면 그 길, 움직임 줄이기면 바로).
   - 결과는 서버가 정한 목록이 기준.
 - 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·수정·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/board/AppGiveawayController`, `fragments/giveaway.html`.

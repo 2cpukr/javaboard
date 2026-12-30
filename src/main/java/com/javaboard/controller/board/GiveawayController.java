@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -120,13 +121,13 @@ public class GiveawayController {
     }
 
     @PostMapping("/boards/{code}/{id}/giveaway/apply")
-    public String apply(@PathVariable String code, @PathVariable Long id,
+    public String apply(@PathVariable String code, @PathVariable Long id, @RequestParam(required = false) Integer lane,
                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                         RedirectAttributes flash) {
         var board = access.open(code);
         return act(board, id, flash, () -> {
             try {
-                return entries.apply(board, id, principal.getUserId(), access.permissions(authentication, board));
+                return entries.apply(board, id, principal.getUserId(), lane, access.permissions(authentication, board));
             } catch (DataIntegrityViolationException e) {
                 // A double click raced its own first application, which counted.
                 throw new BusinessException(HttpStatus.CONFLICT, GiveawayEntryService.ALREADY_APPLIED);

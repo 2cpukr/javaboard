@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -97,14 +98,16 @@ public class AppGiveawayController {
     }
 
     @PostMapping(POST_GIVEAWAY + "/apply")
-    @Operation(summary = "추첨 신청", description = "한 번만. 조건이 안 되거나 포인트가 모자라면 409(detail에 이유)")
+    @Operation(summary = "추첨 신청", description = "한 번만. 조건이 안 되거나 포인트가 모자라면 409(detail에 이유). "
+            + "사다리는 lane에 시작 자리(0부터)를 보냄, 이미 찬 자리면 409, 안 보내면 빈 자리 아무 데나")
     public AppDone<GiveawayView> apply(@PathVariable String code, @PathVariable Long id,
+                                       @RequestParam(required = false) Integer lane,
                                        @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                        Authentication authentication) {
         var board = access.open(code);
         String message;
         try {
-            message = entries.apply(board, id, principal.getUserId(), access.permissions(authentication, board));
+            message = entries.apply(board, id, principal.getUserId(), lane, access.permissions(authentication, board));
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(HttpStatus.CONFLICT, GiveawayEntryService.ALREADY_APPLIED);
         }
@@ -122,7 +125,7 @@ public class AppGiveawayController {
     }
 
     @PostMapping(POST_GIVEAWAY + "/cancel")
-    @Operation(summary = "추첨 취소", description = "글쓴이만, 당첨자가 정해지기 전. 신청한 사람이 없으면 추첨이 지워짐")
+    @Operation(summary = "추첨 취소", description = "글쓴이만, 당첨자가 정해지기 전. 추첨은 취소됨(CANCELED)으로 남음")
     public AppDone<GiveawayView> cancel(@PathVariable String code, @PathVariable Long id,
                                         @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                         Authentication authentication) {
