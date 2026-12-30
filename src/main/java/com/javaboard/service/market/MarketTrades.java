@@ -118,12 +118,17 @@ public class MarketTrades {
         article.markSecret(article.getExtras().get(WAS_SECRET) != null);
     }
 
-    /** An edit never opens a closed trade again (a board where authors choose secrecy would let them). */
+    /**
+     * A new post is on sale by name, which tells it from those written before the board became a 중고장터
+     * ({@link MarketSales}). An edit never opens a closed trade again (a board where authors choose secrecy would let them).
+     */
     @EventListener
     public void onArticleSaved(ArticleSavedEvent event) {
-        if (!event.created() && MarketBoardSkin.ID.equals(event.board().getSkin())) {
+        if (MarketBoardSkin.ID.equals(event.board().getSkin())) {
             var article = articles.find(event.board(), event.articleId());
-            if (MarketBoardSkin.status(article).closed()) {
+            if (event.created()) {
+                article.noteExtras(article.getExtras().with(Map.of(MarketBoardSkin.STATUS, MarketStatus.SELLING.name())));
+            } else if (MarketBoardSkin.status(article).closed()) {
                 article.markSecret(true);
             }
         }

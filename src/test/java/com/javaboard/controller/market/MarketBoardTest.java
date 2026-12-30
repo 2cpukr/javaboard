@@ -159,7 +159,7 @@ class MarketBoardTest extends BoardWebTest {
         balance("mkt-seller", 1000);
         long id = write(seller, market, "책 팝니다", "전공책");
         assertThat(status(member("mkt-other"), id, "SOLD").statusCode()).isEqualTo(403);
-        assertThat(stored(id)).containsEntry("EXTRA_1", null);
+        assertThat(stored(id)).as("on sale by name").containsEntry("EXTRA_1", "SELLING");
 
         status(member("mkt-manager"), id, "UNSOLD");
         assertThat(stored(id)).containsEntry("EXTRA_1", "UNSOLD").containsEntry("IS_SECRET", true);

@@ -48,8 +48,7 @@ public class MarketRules {
 
     private List<String> forBuyer(boolean signedIn) {
         var rules = new ArrayList<>(List.of("완료나 미판매로 끝나면 글이 닫히고, 댓글을 단 회원만 계속 볼 수 있습니다.",
-                "댓글을 달아 두면 거래가 끝날 때 알림을 받습니다.",
-                "완료한 거래 수는 판매자가 직접 표시한 것이라 거래를 보증하지 않습니다."));
+                "댓글을 달아 두면 거래가 끝날 때 알림을 받습니다."));
         if (signedIn && blocks.enabled()) {
             rules.add("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.");
         }

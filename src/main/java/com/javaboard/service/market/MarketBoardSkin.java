@@ -12,7 +12,6 @@ import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.dto.board.SellerGroup;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,25 +47,24 @@ public class MarketBoardSkin implements BoardSkin {
             new PostState("hold", MarketStatus.HOLD.label(), STATUS, Set.of(MarketStatus.HOLD.name()), false),
             new PostState("closed", "끝남", STATUS, Set.of(MarketStatus.SOLD.name(), MarketStatus.UNSOLD.name(), MarketStatus.RELISTED.name()), false));
 
-    private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final MarketRelists relists;
     private final MarketRules rules;
 
-    public MarketBoardSkin(ArticleCommentRepository comments, ArticleSummaryRepository summaries, MarketRelists relists,
+    public MarketBoardSkin(ArticleCommentRepository comments, MarketRelists relists,
                            MarketRules rules) {
         this.rules = rules;
         this.relists = relists;
-        this.summaries = summaries;
         this.comments = comments;
     }
 
     /**
-     * A trade on its page: its status, whether the viewer wrote it, whether it is closed but may go back on sale, how many trades
-     * its seller marked 완료 on this board ({@code null} once the seller is gone) and what the seller may do to put it
+     * A trade on its page: its status, whether the viewer wrote it, whether it is closed but may go back on sale, whether
+     * its seller is of the board's seller group ({@code dealer}) or has counts to ask for ({@code counted},
+     * {@link MarketSales}; neither once the seller is gone) and what the seller may do to put it
      * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules}).
      */
-    public record Trade(MarketStatus status, boolean seller, boolean reopens, Long completed, MarketRelists.Relist relist,
+    public record Trade(MarketStatus status, boolean seller, boolean reopens, boolean dealer, boolean counted, MarketRelists.Relist relist,
                         List<String> rules) {
 
         /** The states an open trade may be switched between, in the order they are shown. */
@@ -124,11 +122,11 @@ public class MarketBoardSkin implements BoardSkin {
     @Transactional(readOnly = true)
     public Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         boolean seller = article.isWrittenBy(viewerId);
-        var completed = article.getAuthorId() == null ? null
-                : summaries.countByStatus(board.getId(), article.getAuthorId(), MarketStatus.SOLD.name());
+        boolean dealer = article.getAuthorId() != null && isDealer(board, article.getAuthorId());
         var status = status(article);
         var relist = seller ? relist(board, article) : relists.again(article);
-        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, completed, relist,
+        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, dealer,
+                article.getAuthorId() != null && !dealer, relist,
                 rules.of(board, seller, viewerId != null)));
     }
 
@@ -174,6 +172,12 @@ public class MarketBoardSkin implements BoardSkin {
 
     MarketRelists.Relist relist(Board board, ArticleHead article) {
         return relists.of(article, rule(board));
+    }
+
+    /** Whether the member is of the group the board names as its sellers; nobody where it names none. */
+    boolean isDealer(Board board, Long memberId) {
+        var rule = rule(board);
+        return rule.group() != 0 && relists.allows(rule, memberId);
     }
 
     boolean mayRelist(Board board, Long memberId) {

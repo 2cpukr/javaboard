@@ -86,6 +86,7 @@
 | `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 추첨 수정 값 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/withdraw` | 추첨 신청 취소 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/market-status` | 중고장터: 거래 상태 바꾸기 | 로그인 |
+| `GET /api/v1/boards/{code}/articles/{id}/seller-counts` | 중고장터: 판매자의 판매 기록 | 누구나 |
 | `PUT /api/v1/boards/{code}/articles/{id}/poll` | 투표 수정 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/poll` | 투표 삭제 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/poll/close` | 투표 마감 | 로그인 |

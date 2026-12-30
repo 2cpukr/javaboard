@@ -133,7 +133,9 @@ class AppSkinActionTest extends BoardWebTest {
         appCall("PUT", articles("appsk_market") + "/" + old + "/market-status", other, "{\"status\":\"SOLD\"}");
         var closed = appCall("GET", articles("appsk_market") + "/" + old, other, null).body();
         assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.relist.now")).isTrue();
-        assertThat((Integer) JsonPath.read(closed, "$.skin.trade.completed")).isEqualTo(1);
+        assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.counted")).isTrue();
+        var counts = appCall("GET", articles("appsk_market") + "/" + old + "/seller-counts", other, null);
+        assertThat((Integer) JsonPath.read(counts.body(), "$.sold")).as(counts.body()).isEqualTo(1);
         assertThat((String) JsonPath.read(appCall("GET", relist, other, null).body(), "$.note")).startsWith("지난 글의");
         assertThat(appCall("GET", relist, writer, null).statusCode()).isEqualTo(403);
 
@@ -163,7 +165,7 @@ class AppSkinActionTest extends BoardWebTest {
         assertThat((List<String>) JsonPath.read(appCall("GET", post, other, null).body(), "$.skin.trade.rules"))
                 .anyMatch(rule -> rule.startsWith("보류는"));
         assertThat((List<String>) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.rules"))
-                .anyMatch(rule -> rule.contains("보증하지 않습니다")).noneMatch(rule -> rule.startsWith("보류는"));
+                .anyMatch(rule -> rule.contains("알림을 받습니다")).noneMatch(rule -> rule.startsWith("보류는"));
 
         var info = "/api/v1/boards/appsk_market";
         var choice = info + "/list-choice";
@@ -171,6 +173,8 @@ class AppSkinActionTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE code = 'appsk_market'", "relistGroup=" + sellers.getId());
         try {
             assertThat((Boolean) JsonPath.read(appCall("GET", info, writer, null).body(), "$.sellerFilter")).isTrue();
+            assertThat((Boolean) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.dealer")).isTrue();
+            assertThat(appCall("GET", post + "/seller-counts", writer, null).statusCode()).as("of the seller group").isEqualTo(404);
             assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?general=true", null, null).body(),
                     "$.rows[*].id")).contains(person).doesNotContain(shop);
             assertThat(appCall("PUT", choice, null, "{\"general\":true}").statusCode()).isEqualTo(401);

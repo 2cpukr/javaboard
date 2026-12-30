@@ -33,7 +33,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /boards/{code}/{id}/comment-images/{imageId}", "GET /boards/{code}/{id}/comment-images/{imageId}/original",
             "GET /boards/{code}/{id}/copy",
             "GET /boards/{code}/{id}/files/{fileId}", "GET /boards/{code}/{id}/files/{fileId}/image",
-            "GET /boards/{code}/{id}/files/{fileId}/original", "GET /boards/{code}/{id}/link-detail",
+            "GET /boards/{code}/{id}/files/{fileId}/original", "GET /boards/{code}/{id}/link-detail", "GET /boards/{code}/{id}/seller-counts",
             // Fetching a post ahead of the click, and the page's report that it is shown now.
             "GET /prefetch-rules/", "POST /boards/{code}/{id}/seen",
             // A member's 내 글 모음 while they keep it open (PostCollectionSecurityTest).
@@ -73,7 +73,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "POST /api/v1/auth/social/signup", "POST /api/v1/auth/social/register", "POST /api/v1/auth/social/link",
             "POST /api/v1/auth/find-password", "GET /api/v1/boards", "GET /api/v1/boards/{code}",
             "GET /api/v1/boards/{code}/articles", "GET /api/v1/boards/{code}/articles/{id}",
-            "GET /api/v1/boards/{code}/articles/{id}/comments", "GET /api/v1/boards/{code}/articles/{id}/link-detail", "GET /api/v1/boards/{code}/images/{imageId}",
+            "GET /api/v1/boards/{code}/articles/{id}/comments", "GET /api/v1/boards/{code}/articles/{id}/link-detail",
+            "GET /api/v1/boards/{code}/articles/{id}/seller-counts", "GET /api/v1/boards/{code}/images/{imageId}",
             "GET /api/v1/boards/{code}/{id}/comment-images/{imageId}", "GET /api/v1/boards/{code}/{id}/files/{fileId}",
             "GET /api/v1/boards/{code}/{id}/files/{fileId}/image", "GET /api/v1/boards/{code}/{id}/files/{fileId}/original");
 

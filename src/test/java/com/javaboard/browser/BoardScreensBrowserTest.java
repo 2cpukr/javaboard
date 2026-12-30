@@ -1066,6 +1066,11 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".market-status")).hasText("보류");
         assertThat(page.locator(".market-selling")).hasText("판매중");
         screenshot("desktop-market-hold");
+        assertThat(page.locator("#market-counts")).isHidden();
+        page.locator(".market-sales button").click();
+        assertThat(page.locator("#market-counts .market-counts")).containsText("보류 1");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#market-counts")).isHidden();
         page.locator(".market-sold").click();
         agree();
         assertThat(page.locator(".market-status")).hasText("완료");
