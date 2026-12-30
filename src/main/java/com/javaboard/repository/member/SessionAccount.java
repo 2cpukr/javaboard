@@ -1,5 +1,6 @@
 package com.javaboard.repository.member;
 
+import com.javaboard.domain.member.MyBoardsShape;
 import java.time.Instant;
 
 import com.javaboard.domain.security.AdminRole;
@@ -19,7 +20,7 @@ import com.javaboard.domain.security.AdminRole;
  *                           header shows it)
  * @param adminRole          the role of that active admin row, so a session signed in under another role (changed
  *                           since) is caught; {@code null} when there is none or it was not read
- * @param counters           what every site page shows of the member's row (points, unread counts, nickname icon, one AdSense unit), so the page need
+ * @param counters           what every site page shows of the member's row (points, unread counts, nickname icon, one AdSense unit, 내 게시판), so the page need
  *                           not read the row again; {@code null} when it was not read (app tokens)
  * @param menuGranter        whether that admin row may give others menu permissions, so the admin header need not ask
  */
@@ -32,18 +33,20 @@ public record SessionAccount(String passwordHash, Long activeAdminUserId, int me
      *                       to be shown as they are
      * @param iconFile       the member's nickname icon file, {@code null} for none
      * @param oneAdsense     whether the member chose to see only one AdSense unit on a page
+     * @param myBoards       the boards the member picked, as kept ({@code MyBoards}), {@code null} for none
+     * @param myBoardsShape  how they are shown, {@code null} until the member chooses
      */
     public record Counters(Long points, int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, String iconFile,
-                           boolean oneAdsense) {
+                           boolean oneAdsense, String myBoards, MyBoardsShape myBoardsShape) {
     }
 
     /** As the session check's query reads it. */
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole, Long points,
                           int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, String iconFile,
-                          boolean oneAdsense, boolean menuGranter) {
+                          boolean oneAdsense, String myBoards, MyBoardsShape myBoardsShape, boolean menuGranter) {
         this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, adminRole,
-                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt, iconFile, oneAdsense), menuGranter);
+                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt, iconFile, oneAdsense, myBoards, myBoardsShape), menuGranter);
     }
 
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,

@@ -1,6 +1,8 @@
 package com.javaboard.controller.site;
 
 import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.dto.member.MemberCardView;
+import com.javaboard.service.board.MyBoards;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.board.home.HomePopularPosts;
 import com.javaboard.service.board.home.SiteMenu;
@@ -16,9 +18,11 @@ import java.util.stream.Stream;
 
 /**
  * The row of board names over the lists of a phone and an upright tablet (fragments/phone-top, user decision
- * 2026-12-28): 최근, 인기 and the boards the visitor may list, in the order of the menu ({@link SiteMenu}). It stands on
+ * 2026-12-28): 최근, 인기 and the boards the visitor may list, in the order of the menu ({@link SiteMenu}). A member who
+ * picked 내 게시판 ({@link MyBoards}) sees only those, and the board they are in, whose name stands nowhere else there; every
+ * board is under 게시판 in the bar (user decision 2026-12-30). It stands on
  * the pages it leads to (the home page, {@code /recent}, {@code /popular} and a board's list), by their address; 인기 only
- * while there is a popular post to see. Templates: {@code @boardStrip.places(siteBoards)}.
+ * while there is a popular post to see. Templates: {@code @boardStrip.places(siteBoards, siteMember)}.
  */
 @Component("boardStrip")
 public class BoardStrip {
@@ -28,8 +32,10 @@ public class BoardStrip {
     private final SiteMenu menu;
     private final HomeLayout home;
     private final HomePopularPosts popular;
+    private final MyBoards mine;
 
-    public BoardStrip(SiteMenu menu, HomeLayout home, HomePopularPosts popular) {
+    public BoardStrip(SiteMenu menu, HomeLayout home, HomePopularPosts popular, MyBoards mine) {
+        this.mine = mine;
         this.menu = menu;
         this.home = home;
         this.popular = popular;
@@ -40,15 +46,15 @@ public class BoardStrip {
     }
 
     /** The row for the page being drawn; empty where it does not stand, and on a site without a board to list. */
-    public List<Place> places(List<BoardMenu> boards) {
+    public List<Place> places(List<BoardMenu> boards, MemberCardView member) {
         if (boards == null || boards.isEmpty() || !(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
             return List.of();
         }
         var request = attributes.getRequest();
-        return places(boards, request.getRequestURI().substring(request.getContextPath().length()));
+        return places(boards, mine.among(member, boards), request.getRequestURI().substring(request.getContextPath().length()));
     }
 
-    List<Place> places(List<BoardMenu> boards, String path) {
+    private List<Place> places(List<BoardMenu> boards, List<BoardMenu.Item> own, String path) {
         boolean recentHere = path.isEmpty() || path.equals("/") || path.equals("/recent");
         boolean popularHere = path.equals("/popular");
         if (boards.isEmpty() || !recentHere && !popularHere && !LIST.matcher(path).matches()) {
@@ -62,7 +68,9 @@ public class BoardStrip {
         if (popularHere || !popular.on(ids, 1).isEmpty()) {
             places.add(new Place("인기", "/popular", popularHere));
         }
-        names(boards).forEach(board -> places.add(new Place(board.name(), board.href(), path.equals(board.href()))));
+        var names = own.isEmpty() ? names(boards) : Stream.concat(own.stream().map(BoardStrip::link), names(boards)
+                .filter(board -> path.equals(board.href()) && own.stream().noneMatch(mine -> mine.code().equals(board.board()))));
+        names.forEach(board -> places.add(new Place(board.name(), board.href(), path.equals(board.href()))));
         return places;
     }
 
@@ -70,6 +78,10 @@ public class BoardStrip {
         var arranged = menu.groups(boards);
         return arranged != null ? arranged.stream().flatMap(group -> group.links().stream()).filter(link -> link.board() != null)
                 : boards.stream().flatMap(group -> group.boards().stream())
-                        .map(board -> new SiteMenu.Link(board.name(), "/boards/" + board.code(), board.code()));
+                        .map(BoardStrip::link);
+    }
+
+    private static SiteMenu.Link link(BoardMenu.Item board) {
+        return new SiteMenu.Link(board.name(), "/boards/" + board.code(), board.code());
     }
 }

@@ -513,6 +513,23 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
     .list-check:is([aria-current], [aria-pressed="true"])::before { border-color: var(--brand-800, var(--brand-600)); background-color: var(--brand-800, var(--brand-600));
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 4 4L19 7'/%3E%3C/svg%3E"); }
     .list-tool:not([aria-pressed="true"]) :is(.list-tool-gap, .list-tool-slash) { display: none; }
+    /* A board's star (내 게시판, fragments/phone-top :: star), filled while the board is among them. */
+    .my-board-star[aria-pressed="true"] { color: var(--brand-800, var(--brand-600)); }
+    .my-board-star[aria-pressed="true"] > svg { fill: currentColor; }
+    /* 내 게시판 on a wide screen (fragments/sidebar-parts :: mine and myRow). */
+    #all-boards { margin-top: 0.875rem; }
+    #all-boards > summary { display: flex; width: fit-content; align-items: center; gap: 0.25rem; min-height: 1.5rem; font-size: var(--jb-mark-size); color: var(--jb-slate-500); cursor: pointer; list-style: none; }
+    #all-boards > summary::-webkit-details-marker { display: none; }
+    #all-boards > summary:hover { color: var(--jb-slate-800); }
+    #all-boards > summary > svg { width: 0.75rem; height: 0.75rem; }
+    #all-boards[open] > summary > svg { transform: rotate(180deg); }
+    @media (min-width: 1024px) {
+        #all-boards:not([open]) ~ div { display: none; }
+        #my-boards-row { display: flex; flex-wrap: wrap; gap: 0.25rem 1.625rem; margin-bottom: 0.8125rem; font-size: var(--jb-text-size); line-height: 1.375rem; }
+        #my-boards-row > a { color: var(--jb-slate-900); }
+        #my-boards-row > a:hover { color: var(--brand-700); }
+        #my-boards-row > a[aria-current] { font-weight: 600; color: var(--brand-700); }
+    }
     .list-tool-gap { stroke: var(--jb-slate-100); stroke-width: 5; }
     /* Beside them, words of the board's managers (신고 관리, 답변 대기): buttons on a line of their own on a phone. */
     .list-link { @apply mb-2 inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium ring-1 ring-inset; }
