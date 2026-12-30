@@ -114,6 +114,12 @@ class AppBoardExtrasTest extends BoardWebTest {
     }
 
     @Test
+    void aVisitorsListOffersWritingAfterSigningIn() throws Exception {
+        assertThat((Boolean) JsonPath.read(get("", null).body(), "$.signInToWrite")).isTrue();
+        assertThat((Boolean) JsonPath.read(get("", token("appx-reader")).body(), "$.signInToWrite")).isFalse();
+    }
+
+    @Test
     void theBoardSaysHowManyFilesAPostTakes() throws Exception {
         assertThat((Integer) JsonPath.read(get("", null).body(), "$.maxFiles")).isEqualTo(2);
         var plain = boardRepository.save(new Board(gallery.getGroup(), "appx_nofiles", new BoardSettings("앱 첨부 없음", null, 20,

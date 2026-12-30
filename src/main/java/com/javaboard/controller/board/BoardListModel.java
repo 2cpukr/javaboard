@@ -11,6 +11,7 @@ import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
 import jakarta.servlet.http.HttpServletRequest;
+import com.javaboard.service.board.WritePlaces;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
@@ -30,9 +31,11 @@ public class BoardListModel {
     private final GlobalNotices globalNotices;
     private final BoardSkins skins;
     private final MemberIconSettings iconSettings;
+    private final WritePlaces writePlaces;
 
     public BoardListModel(PostLister lister, SearchQueries searchQueries, GlobalNotices globalNotices,
-                          BoardSkins skins, MemberIconSettings iconSettings) {
+                          BoardSkins skins, MemberIconSettings iconSettings, WritePlaces writePlaces) {
+        this.writePlaces = writePlaces;
         this.lister = lister;
         this.searchQueries = searchQueries;
         this.globalNotices = globalNotices;
@@ -74,6 +77,8 @@ public class BoardListModel {
         model.addAttribute("rewardColumn", skin.rewardColumn(board));
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
+        // A visitor's 글쓰기 leads to the sign-in page and on to writing.
+        model.addAttribute("signInToWrite", writePlaces.afterSignIn(board, permissions, viewerId));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
         return listed;
     }

@@ -68,6 +68,11 @@ public class JobBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "마감일이 있는 채용 공고";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/basic :: list";
     }

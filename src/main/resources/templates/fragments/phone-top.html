@@ -10,7 +10,8 @@
 <th:block th:fragment="strip(places, banner)">
 <div class="top-tools" th:with="onBoard=${board != null and permissions != null}">
     <a th:href="@{/search}" class="top-tool top-search" aria-label="검색" title="검색"><svg th:replace="~{fragments/search-fold :: glass}"></svg></a>
-    <a th:if="${onBoard and permissions.write and writePath != null}" th:href="@{${writePath}}" data-write-link class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
+    <a th:if="${onBoard and permissions.write and writePath != null and signInToWrite == null}" th:href="@{${writePath}}" data-write-link class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
+    <a th:if="${onBoard and signInToWrite != null}" th:href="@{/login(next=${signInToWrite})}" rel="nofollow" class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
     <a th:if="${!onBoard and siteMember != null}" th:href="@{/write}" class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
 </div>
 <th:block th:if="${banner != null}"><th:block th:replace="~{fragments/banner :: slot(${banner})}"></th:block></th:block>

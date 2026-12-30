@@ -20,6 +20,11 @@ class BasicBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "제목이 한 줄씩 나오는 보통 게시판";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/basic :: list";
     }

@@ -20,6 +20,11 @@ class BasicLatestSkin implements LatestSkin {
     }
 
     @Override
+    public String description() {
+        return "최근 글 제목 다섯 개";
+    }
+
+    @Override
     public String widgetFragment() {
         return "board/latest/basic :: widget";
     }

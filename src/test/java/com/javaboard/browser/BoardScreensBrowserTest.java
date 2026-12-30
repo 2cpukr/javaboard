@@ -133,13 +133,37 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
     /** A fresh browser on the screen size, signed in as the member and on the home page. */
     private void signIn(String screen, String username) {
+        visit(screen);
+        signInAs(username, PASSWORD);
+    }
+
+    /** A fresh browser on the screen size, not signed in. */
+    private void visit(String screen) {
         if (context != null) {
             context.close();
         }
         openPage(screen.equals("mobile")
                 ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
                 : new Browser.NewContextOptions().setViewportSize(1280, 800));
-        signInAs(username, PASSWORD);
+    }
+
+    /** User decision 2026-12-30: a visitor's 글쓰기 stands where a member's does, and leads to signing in and on to the form. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aVisitorSignsInAndGoesOnToWriting(String screen) {
+        visit(screen);
+        page.navigate("/boards/brw_keep");
+        var write = page.locator(screen.equals("mobile") ? ".top-tool[aria-label='글쓰기']" : ".write-link:visible");
+        assertThat(write).hasCount(1);
+        expectNoSidewaysScroll(screen + "-board-visitor");
+        screenshot(screen + "-board-visitor");
+        write.click();
+        page.waitForURL("**/login?next=**");
+        page.locator("#username").fill("browser-board-" + screen);
+        page.locator("#password").fill(PASSWORD);
+        page.keyboard().press("Enter");
+        page.waitForURL("**/boards/brw_keep/write");
+        assertThat(page.locator("#article-body")).isVisible();
     }
 
     @ParameterizedTest
@@ -1072,6 +1096,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         signIn("desktop", "browser-voter-desktop");
         page.navigate(job);
         assertThat(page.locator(".closed-notice")).hasText("마감된 공고입니다.");
+        assertThat(page.locator("main article .list-button:visible")).hasCount(2);
         assertThat(page.locator("main")).not().containsText("브라우저 연락처");
         screenshot("desktop-job-closed");
     }

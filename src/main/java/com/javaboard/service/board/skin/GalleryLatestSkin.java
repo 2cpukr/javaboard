@@ -34,6 +34,11 @@ class GalleryLatestSkin implements LatestSkin {
     }
 
     @Override
+    public String description() {
+        return "최근 글 네 개를 사진과 함께";
+    }
+
+    @Override
     public String widgetFragment() {
         return "board/latest/gallery :: widget";
     }

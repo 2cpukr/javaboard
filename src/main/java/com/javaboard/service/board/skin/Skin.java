@@ -8,4 +8,9 @@ public interface Skin {
 
     /** The name administrators choose it by. */
     String label();
+
+    /** What it is for, in a few words, shown under the names when it is chosen; empty for none. */
+    default String description() {
+        return "";
+    }
 }

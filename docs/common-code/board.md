@@ -21,7 +21,7 @@
   - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 신고된 글·댓글 지우기 `ReportedDeletion`, 관리자가 지우면 신고도 끝내기 `DeletedReports`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
   - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
 - 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`). 목록 줄 말고 DB에서 더 읽는 것은 `BoardSkin.forVisitors`로 비회원용 목록에 함께 담음(기억한 목록이 DB를 쓰지 않게)
-- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 `badges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
+- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·한 줄 설명 `description`·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 `badges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
   - 글에 상태가 있는 스킨(중고장터의 판매중·보류·끝남)은 `BoardSkin.states()`에 `PostState`(값을 둔 칸 `ExtraColumn`)를 선언하면 목록의 "<첫 상태>만" 단추, 내 글의 상태별 개수와 거르기, 앱 API(`openState`·`states`)가 따라옴. 내 글의 상태 표시는 `stateBadge`, 다시 올리기는 `relistable`, 끝나서 비밀이 된 글의 안내는 `endedNotice`, 이름 메뉴 쪽지에 글 제목을 넣으려면 `messagesNamePost`
   - 게시판 글쓰기 포인트와 다르게 셀 글은 `service/point/WritePointRule` 빈. 지난 글로 채운 새 글은 `ArticleForm.startFrom(글)`(사진·첨부가 사본으로 옮겨짐)
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
@@ -45,7 +45,7 @@
   - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
 - 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppOneLineController`가 함께 씀).
-- 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
+- 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·한 줄 설명 `description`·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
 - 글자 수 한도: 회원이 쓰는 글 종류마다 `service/settings/TextLengthLimit` 하위 빈(설정 하나, `count` 줄바꿈 1자, `tooLong` 문구) + 폼 칸의 `@WithinContentLimit(limit = ...)`, 화면은 입력창 아래(글쓰기 화면과 댓글은 입력창 구석)에 `fragments/form :: charCount(입력창 id, 한도)`(`site-ui/char-count.js`).
   - 지금: 글 `ArticleContentLimit`, 댓글 `CommentContentLimit`, 쪽지 `MessageContentLimit`, 닉네임 `NicknameLengthLimit`(글자 수 2~N, 폼 칸 대신 `MemberAccountRules`가 확인).
 - 첨부 파일: 게시판별 규칙 `domain/board/BoardAttachments`, 글 저장 때 파일 검사·저장은 `ArticleSavedEvent`를 받는 `service/attachment/AttachmentService`(글 모듈은 이벤트만 발행), 보관 `AttachmentStore`(웹 밖 무작위 이름·작은 사본), 보내기·기록 `AttachmentFileService`, 글 사진을 방금 확인한 대로 다시 보내기 `ShownPictures.image`(파일·글 열림을 잠깐 기억), 화면 `AttachmentQueryService` + `fragments/attachment :: images|list|form` + `site-ui/attachments.js`.

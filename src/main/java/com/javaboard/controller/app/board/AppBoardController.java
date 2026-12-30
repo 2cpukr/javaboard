@@ -16,6 +16,7 @@ import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppBoardViews;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.WritePlaces;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -67,10 +68,13 @@ public class AppBoardController {
     private final CheckedForms forms;
     private final RequestKeys once;
     private final BoardCategories categories;
+    private final WritePlaces writePlaces;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
                               AppBoardViews views, SearchQueries searchQueries, CheckedForms forms,
-                              MemberDisplayNames names, RequestKeys once, BoardCategories categories) {
+                              MemberDisplayNames names, RequestKeys once, BoardCategories categories,
+                              WritePlaces writePlaces) {
+        this.writePlaces = writePlaces;
         this.categories = categories;
         this.once = once;
         this.names = names;
@@ -91,7 +95,8 @@ public class AppBoardController {
 
     @GetMapping("/{code}")
     @Operation(summary = "게시판 정보", description = "게시판 설정과 내 권한(글쓰기·댓글 버튼을 보일지). postForm이 false면 앱에서 글을 쓸 수 없는 게시판")
-    public AppBoardView board(@PathVariable String code, Authentication authentication) {
+    public AppBoardView board(@PathVariable String code, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                              Authentication authentication) {
         var board = access.open(code);
         var skin = skins.of(board.getSkin());
         var permissions = access.permissions(authentication, board);
@@ -100,7 +105,8 @@ public class AppBoardController {
                 categories.of(board), lister.offersPhotos(board), WriteTemplates.startingContent(board),
                 board.getEditor().isRich(), permissions.read() || permissions.write() ? PostNotice.of(board) : null,
                 skin.states().stream().findFirst().orElse(null),
-                board.getAttachments().enabled() ? board.getAttachments().maxCount() : 0);
+                board.getAttachments().enabled() ? board.getAttachments().maxCount() : 0,
+                writePlaces.afterSignIn(board, permissions, userId(principal)) != null);
     }
 
     @GetMapping("/{code}/articles")

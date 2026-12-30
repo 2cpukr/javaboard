@@ -153,6 +153,7 @@
             <nav id="board-setting-tabs" hidden aria-label="게시판 설정 묶음" class="mt-4">
                 <div class="flex flex-wrap gap-2">
                     <button th:replace="~{admin/tabs :: tab('basic', '기본', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('skin', '스킨', ~{})}"></button>
                     <button th:replace="~{admin/tabs :: tab('list', '목록', ~{})}"></button>
                     <button th:replace="~{admin/tabs :: tab('write', '글쓰기', ~{})}"></button>
                     <button th:replace="~{admin/tabs :: tab('files', '첨부 파일', ~{})}"></button>
@@ -162,7 +163,6 @@
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-acl">권한 <span aria-hidden="true">↗</span></button>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-points">포인트 <span aria-hidden="true">↗</span></button>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-write-texts">양식·안내문 <span aria-hidden="true">↗</span></button>
-                    <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-skin-options">스킨 설정 <span aria-hidden="true">↗</span></button>
                 </div>
                 <p id="board-extra-note" class="mt-1 text-xs text-slate-500">↗ 표시는 따로 열리는 창입니다(이 창은 닫힘). 새 게시판은 저장한 뒤 열 수 있습니다.</p>
             </nav>
@@ -193,32 +193,26 @@
                                class="admin-input">
                         <span class="mt-1 block text-xs text-slate-500">게시판 목록 위에 보입니다.</span>
                     </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">스킨</span>
-                        <select name="skin"
-                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                            <option th:each="skin : ${skins}" th:value="${skin.id()}" th:text="${skin.label()}"
-                                    th:attr="data-settings=${skin.suggestedSettings()}">기본</option>
-                        </select>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">게시판 열기</span>
+                            <span class="block text-xs text-slate-500">체크를 풀면 게시판을 닫아 메뉴와 화면에 보이지 않습니다. 글은 그대로 남고 다시 열면 돌아옵니다.</span></span>
                     </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">최신글 스킨</span>
-                        <select name="latestSkin"
-                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                            <option th:each="skin : ${latestSkins}" th:value="${skin.id()}" th:text="${skin.label()}">기본</option>
-                        </select>
-                    </label>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="skin" aria-label="스킨">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <fieldset th:replace="~{admin/skin-choice :: choice('skin', '스킨', ${skins}, true)}"></fieldset>
                     <!--/* What the skin just chosen changes in the other tags (boards-ui/board-skin-change.js). */-->
                     <div id="skin-changes" hidden role="status" class="scroll-mb-24 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 sm:col-span-2">
                         <p class="font-semibold"></p>
                         <ul class="mt-0.5 space-y-0.5"></ul>
                         <p class="mt-0.5"></p>
                     </div>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">게시판 열기</span>
-                            <span class="block text-xs text-slate-500">체크를 풀면 게시판을 닫아 메뉴와 화면에 보이지 않습니다. 글은 그대로 남고 다시 열면 돌아옵니다.</span></span>
-                    </label>
+                    <fieldset th:replace="~{admin/skin-choice :: choice('latestSkin', '최신글 스킨', ${latestSkins}, false)}"></fieldset>
+                    <div class="sm:col-span-2">
+                        <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-skin-options">스킨 설정 <span aria-hidden="true">↗</span></button>
+                    </div>
                 </div>
             </section>
             <section class="board-setting-group" data-group="list" aria-label="목록">
@@ -559,9 +553,9 @@
             </label>
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
-                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·영문 주소·이름·설명·열림은 그대로).</span>
+                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음(그룹·영문 주소·이름·설명·열림)은 가져오지 않습니다.</span>
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="skin" checked class="admin-checkbox"><span>스킨</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>

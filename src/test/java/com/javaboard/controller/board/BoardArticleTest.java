@@ -160,10 +160,23 @@ class BoardArticleTest extends BoardWebTest {
                 .contains("data-member-posts");
     }
 
+    /** User decision 2026-12-30: visitors see 글쓰기 where every member may write; elsewhere it would lead to a refusal. */
+    @Test
+    void aVisitorIsNotSentToSignInWhereMembersMayNotWrite() throws Exception {
+        var readOnly = board(free.getGroup(), "art_readonly", "글 읽기만", true);
+        for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
+            allow("BOARD", readOnly.getId(), permission, AclSubjectType.LEVEL, "1");
+        }
+        allow("BOARD", readOnly.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "3");
+        assertThat(page(browser(), "/boards/art_readonly")).contains("글 읽기만").doesNotContain("write-link", "aria-label=\"글쓰기\"");
+    }
+
     @Test
     void membersWriteEditAndDeleteTheirOwnPosts() throws Exception {
         var visitor = browser();
-        assertThat(page(visitor, "/boards/art_free")).contains("글 자유", "글 그룹").doesNotContain("class=\"write-link");
+        assertThat(page(visitor, "/boards/art_free")).contains("글 자유", "글 그룹").as("writing leads to signing in and back to the form")
+                .contains("href=\"/login?next=/boards/art_free/write\" rel=\"nofollow\" class=\"write-link")
+                .doesNotContain("data-write-link");
         assertThat(location(get(visitor, "/boards/art_free/write"))).startsWith("/login");
 
         var writer = member("art-writer");

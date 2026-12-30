@@ -172,7 +172,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // Picking the Q&A skin brings its 스킨 설정 button; the board's fee and reward limits are saved and read back.
         assertThat(page.locator("tr.board-row:has-text('browser_free') .edit-skin-options")).hasCount(0);
         page.locator("tr.board-row:has-text('browser_free') .edit-board").click();
-        board.locator("select[name=skin]").selectOption("qna");
+        pickSkin(board, "qna");
         page.locator("#board-submit").click();
         expectNotice("게시판 '브라우저 자유'을(를) 수정했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .edit-skin-options").click();
@@ -365,6 +365,11 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[data-close]").first().click();
     }
 
+    private static void pickSkin(com.microsoft.playwright.Locator dialog, String id) {
+        dialog.locator("#board-setting-tabs [data-tab=skin]").click();
+        dialog.locator("label:has(input[name=skin][value=" + id + "])").click();
+    }
+
     /** A skin tried and put back leaves the settings as they were, and the form shows what is saved. */
     @Test
     void aSkinChangesItsSettingsBackWhenItIsPutBack() {
@@ -384,19 +389,18 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("#board-setting-tabs [data-tab=view]").click();
         board.locator("input[name=useReport]").check();
         board.locator("#board-setting-tabs [data-tab=basic]").click();
-        var skin = board.locator("select[name=skin]");
         var changes = board.locator("#skin-changes");
         assertThat(changes).isHidden();
-        skin.selectOption("inquiry");
+        pickSkin(board, "inquiry");
         assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 안 씀 → 항상 비밀글",
                 "목록 범위: 전체 → 본인 글만 (다른 회원의 글이 안 보임)", "신고: 켬 → 끔"});
         screenshot("admin-board-skin-change");
         // Another skin starts from what was there before the first.
-        skin.selectOption("jobs");
+        pickSkin(board, "jobs");
         assertThat(changes).isHidden();
         assertThat(board.locator("input[name=useReport]")).isChecked();
-        skin.selectOption("inquiry");
-        skin.selectOption("basic");
+        pickSkin(board, "inquiry");
+        pickSkin(board, "basic");
         assertThat(changes).isHidden();
         assertThat(board.locator("input[name=secretMode][value=OFF]")).isChecked();
         assertThat(board.locator("input[name=listScope][value=ALL]")).isChecked();
@@ -408,16 +412,16 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         // Saved with the other skin, its settings are the board's own: they stay, and the form says so.
         row.locator(".edit-board").click();
-        skin.selectOption("inquiry");
+        pickSkin(board, "inquiry");
         page.locator("#board-submit").click();
         expectNotice("게시판 '스킨 게시판'을(를) 수정했습니다.");
         assertThat(row.locator(".secret-setting, .list-scope-setting")).hasCount(2);
         row.locator(".edit-board").click();
         assertThat(changes).isHidden();
-        skin.selectOption("basic");
+        pickSkin(board, "basic");
         assertThat(changes).containsText("앞 스킨의 설정이 남아 있습니다");
         assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 항상 비밀글", "목록 범위: 본인 글만 (다른 회원의 글이 안 보임)"});
-        skin.selectOption("inquiry");
+        pickSkin(board, "inquiry");
         assertThat(changes).isHidden();
         board.locator("[data-close]").first().click();
     }
@@ -577,7 +581,14 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator(".edit-board").first().click();
         var dialog = page.locator("#board-dialog");
         assertThat(dialog).isVisible();
-        dialog.locator("select[name=skin]").selectOption("inquiry");
+        dialog.locator("#board-setting-tabs [data-tab=skin]").click();
+        assertThat(dialog.locator(".board-setting-group[data-group=skin] .board-extra[data-open=edit-skin-options]")).isVisible();
+        assertThat(dialog.locator("input[name=skin] + span")).hasText(new String[]{"기본", "갤러리", "1:1 문의", "한줄", "Q&A", "상담 문의", "중고장터", "구인"});
+        pickSkin(dialog, "inquiry");
+        assertThat(dialog.locator(".skin-about").first()).hasText("1:1 문의: 쓴 회원과 관리자만 보는 문의");
+        dialog.locator("label:has(input[name=latestSkin][value=gallery])").click();
+        assertThat(dialog.locator("[name=latestSkin]:checked")).hasValue("gallery");
+        assertThat(dialog.locator(".skin-about").last()).hasText("갤러리: 최근 글 네 개를 사진과 함께");
         assertThat(dialog.locator("[name=secretMode]:checked")).hasValue("ALWAYS");
         assertThat(dialog.locator("[name=listScope]:checked")).hasValue("OWN");
         assertThat(dialog.locator("[name=useRecommend]")).not().isChecked();

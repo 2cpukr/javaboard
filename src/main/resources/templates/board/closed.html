@@ -22,8 +22,10 @@
             </dl>
         </header>
         <p class="closed-notice px-4 py-14 text-center text-base text-slate-600 sm:px-5" th:text="${post.notice()}">마감된 공고입니다.</p>
-        <footer class="border-t border-slate-200 px-4 py-3 sm:px-5">
-            <a th:href="${base}" class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+        <!--/* At both ends like an open post's (view.html); a phone has the one. */-->
+        <footer class="flex justify-between border-t border-slate-200 px-4 py-3 sm:px-5">
+            <a th:href="${base}" class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+            <a th:href="${base}" class="list-button max-sm:hidden inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
         </footer>
     </article>
 </main>

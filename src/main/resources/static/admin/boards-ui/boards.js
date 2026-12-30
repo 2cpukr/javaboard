@@ -18,7 +18,7 @@ const labels = {
 // as [field, data-* key of the edit button, kind, group]; the group is the tag (board-setting-tabs) the field is under,
 // and the 가져올 묶음 box that copies it.
 const SETTINGS = [
-    ["skin", "skin", "", "basic"], ["latestSkin", "latestSkin", "", "basic"],
+    ["skin", "skin", "", "skin"], ["latestSkin", "latestSkin", "", "skin"],
     ["pageRows", "pageRows", "", "list"], ["newMarkHours", "newMarkHours", "", "list"],
     ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
     ["photoFilter", "photoFilter", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
@@ -53,10 +53,10 @@ const settingGroups = (() => {
         idOf: group => group.dataset.group
     });
 
-    // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons beside the
-    // tags close this dialog (asking first about changes) and open that one, for a board that is already saved.
+    // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons under the
+    // tags, and 스킨 설정 in the 스킨 group, close this dialog (asking first about changes) and open that one, for a board that is already saved.
     let boardId = null;
-    const extras = [...nav.querySelectorAll(".board-extra")];
+    const extras = [...document.querySelectorAll("#board-form .board-extra")];
     const rowButton = open => boardId === null ? null : document.querySelector(
         `.edit-board[data-id="${CSS.escape(boardId)}"]`)?.closest("tr")?.querySelector(`.${open}`);
     for (const extra of extras) {

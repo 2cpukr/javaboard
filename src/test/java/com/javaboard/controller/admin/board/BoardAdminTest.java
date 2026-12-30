@@ -365,8 +365,8 @@ class BoardAdminTest extends WebIntegrationTest {
             assertThat(refused.body()).contains("스킨을 다시 고르세요.");
         }
         assertThat(jdbcTemplate.queryForObject("SELECT skin FROM boards WHERE id = ?", String.class, id)).isEqualTo("gallery");
-        assertThat(get("/admin/boards")).contains("<option value=\"basic\">기본</option>",
-                "<option value=\"gallery\">갤러리</option>", "data-skin=\"gallery\"");
+        assertThat(get("/admin/boards")).contains("name=\"skin\" value=\"basic\" data-about=\"제목이 한 줄씩 나오는 보통 게시판\" checked=\"checked\"",
+                "name=\"skin\" value=\"gallery\"", "data-skin=\"gallery\"");
 
         var latest = """
                 {"groupId":%d,"name":"스킨 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",

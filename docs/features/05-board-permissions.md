@@ -1,6 +1,7 @@
 # 게시판 권한 (Board permissions)
 
 - ACL 대상 종류 `BOARD_GROUP`/`BOARD`(id 키, `BoardAcl`). 권한: 목록 LIST(글 목록, 게시판 메뉴, 홈 위젯; `BoardAccess.menu`), 읽기 READ(글, 댓글, 파일, 투표), 글쓰기 WRITE, 답글 REPLY, 댓글 COMMENT, 다운로드 DOWNLOAD, 관리 MANAGE(남의 글·댓글 삭제, 공지·비밀 전환, 복사·이동).
+- 비회원 목록의 글쓰기(사용자 결정 2026-12-30): 새 회원(레벨 2)이 쓸 수 있는 게시판이면 비회원의 목록에도 회원과 같은 자리에 "글쓰기"를 두고, 누르면 로그인 화면을 거쳐 그 게시판의 글쓰기 화면(한줄은 목록)으로 갑니다(`WritePlaces.afterSignIn`, 모델 `signInToWrite`). 그 밖의 게시판에는 두지 않고, 비회원이 바로 쓰는 상담 문의는 그대로 폼을 엽니다. 앱은 게시판 정보의 `signInToWrite`로 압니다.
 - LIST와 READ가 따로여서 비회원에게 목록만 보이고 글은 로그인해야 읽게 할 수 있습니다(403 화면이 로그인을 안내; 로그인하면 그 글로 돌아옴, 아래 "로그인 뒤 돌아오기"). 목록만 보는 사람의 게시판 검색은 제목과 글쓴이만 찾습니다(`05-list-searches.md`).
 - 게시판에 규칙이 없으면 그룹을 따릅니다. 새 그룹은 레벨 1 LIST/READ/DOWNLOAD, 레벨 2 WRITE/REPLY/COMMENT로 시작합니다(`BoardAcl.NEW_GROUP_GRANTS`, `AclRuleService.replace`라 `ACL_UPDATE`도 남음). 레벨은 관리자만 권한 창에서 권한마다 고릅니다(누구나, 회원만, 레벨 n부터, 맡은 사람만; `acl.js`, 문구 `AclLevelText`; 게시판 관리자는 못 바꿈). V32가 EVERYONE을 LEVEL 1, MEMBERS를 LEVEL 2로 바꾸고 READ 규칙마다 LIST를 더했습니다.
 - 권한 창(`admin/acl :: dialog`, 사용자 결정 2026-12-26): 맡은 사람은 닉네임으로 넣습니다(`acl-keepers.js`, `GET /api/admin/acl/{종류}/{키}/member?nickname=`; 없는 닉네임, 차단·탈퇴, 최고 관리자는 400과 이유). MANAGE만으로는 읽지 못하므로 저장할 때 그 회원(USER)에게 그 종류의 모든 권한을 줍니다. MANAGE를 레벨로 주는 칸은 없고, 이미 있는 규칙만 보이고 뺄 수 있습니다. 그룹을 따르는 동안은 서버가 준 상위의 줄(`AclMatrixView.parentRows`)에서 시작하고, 바꾼 것이 없으면 저장하지 않습니다(그룹에서 떨어지지 않게). 아무도 남지 않는 표도 저장하지 않습니다(빈 표는 "그룹을 따름"이라 오히려 열림).
