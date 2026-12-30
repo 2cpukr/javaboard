@@ -19,7 +19,7 @@ public class SiteCollectionSwitch implements SiteSettingDefinitions {
     public static final String KEY = "site.collection_enabled";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(KEY, false,
             "사이트 모음 사용. 끄면 모음 주소가 닫히고 첫 화면은 최신 글로 돌아갑니다. 고른 글은 남습니다. "
-                    + "모음은 관리자 메뉴 \"사이트 모음\"에서 만들고, 글을 넣을 수 있는 게시판은 게시판 관리의 \"내 글 모음에 넣기 허용\"으로 켭니다.");
+                    + "모음은 관리자 메뉴 \"사이트 모음\"에서 만들고, 글을 넣을 수 있는 게시판은 게시판 관리의 \"내 글 모음에 넣기\"로 켭니다.");
 
     private final CachedSetting<Boolean> enabled;
 

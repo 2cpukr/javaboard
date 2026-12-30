@@ -143,7 +143,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         var board = page.locator("#upload-board-list > div:has-text('/browser_file')");
         assertThat(board.locator("select")).hasValue("");
         board.locator("select").selectOption("0");
-        assertThat(board.locator("[data-lines]")).hasText("목록 글 수 15 → 33");
+        assertThat(board.locator("[data-lines]")).hasText("한 쪽에 보이는 글 15 → 33");
         screenshot("admin-settings-file-upload");
         page.locator("#upload-apply").click();
         expectNotice("설정 파일을 적용했습니다.");

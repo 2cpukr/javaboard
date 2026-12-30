@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The settings of a long form as rows of one shape: what it is called on the left, its switch, choice or number on the
+       right (setting-rows.css, common-ui/setting-rows.js). Rows stand in a .opt-card. "more" is the explanation, which opens
+       under the row by the question mark (null: none). Rows that only count while another one is on: those in a .opt-under
+       after the row whose box has the class opt-opens (or opt-shuts: while it is not chosen), the two in one .opt-part. */-->
+
+<!--/* What a row is called, with its question mark. "box" is the id of the field it names (null: a group of choices). */-->
+<div th:fragment="name(id, box, label, asks)" class="opt-name">
+    <th:block th:if="${box}"><label th:for="${box}" th:text="${label}">이름</label></th:block>
+    <span th:unless="${box}" th:id="|${id}-name|" th:text="${label}">이름</span>
+    <th:block th:if="${asks}"><button th:replace="~{admin/setting-rows :: ask(${label})}"></button></th:block>
+</div>
+<button th:fragment="ask(label)" type="button" class="opt-ask" aria-expanded="false" th:aria-label="|${label} 설명|"
+        th:title="|${label} 설명|"><svg th:replace="~{fragments/form :: question}"></svg></button>
+<p th:fragment="more(text)" class="opt-more" th:text="${text}">설명</p>
+
+<!--/* On or off, saved with the form. */-->
+<div th:fragment="onOff(name, label, checked, more, opens)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>
+    <input type="checkbox" role="switch" class="admin-switch" th:classappend="${opens} ? 'opt-opens'" th:id="|setting-${name}|"
+           th:name="${name}" th:checked="${checked}">
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
+<!--/* One of a few: options maps each value to its words, chosen is the first value; "opens" and "shuts" are values too. */-->
+<div th:fragment="choice(name, label, options, chosen, more, opens, shuts)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, null, ${label}, ${more != null})}"></div>
+    <div class="opt-choice" role="radiogroup" th:aria-labelledby="|${name}-name|">
+        <label th:each="option : ${options}">
+            <input type="radio" th:name="${name}" th:value="${option.key}" th:checked="${option.key == chosen}"
+                   th:classappend="${option.key == opens ? 'opt-opens' : option.key == shuts ? 'opt-shuts' : ''}">
+            <span th:text="${option.value}">안 씀</span>
+        </label>
+    </div>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
+<!--/* A number and what it counts. */-->
+<div th:fragment="number(name, label, unit, min, max, value, more)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>
+    <div th:replace="~{admin/setting-rows :: numberBox(${name}, ${unit}, ${min}, ${max}, ${value})}"></div>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+<div th:fragment="numberBox(name, unit, min, max, value)" class="opt-number">
+    <input type="number" required th:id="|setting-${name}|" th:name="${name}" th:min="${min}" th:max="${max}" th:value="${value}">
+    <span th:text="${unit}">개</span>
+</div>
+</body>
+</html>

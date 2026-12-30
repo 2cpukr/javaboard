@@ -78,7 +78,7 @@
                         </div>
                     </form>
                 </div>
-                <p th:if="${#lists.isEmpty(boards)}" class="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">모음에 넣을 수 있는 게시판이 없습니다. 게시판 관리에서 "내 글 모음에 넣기 허용"을 켠 게시판의 글만 넣을 수 있습니다.</p>
+                <p th:if="${#lists.isEmpty(boards)}" class="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">모음에 넣을 수 있는 게시판이 없습니다. 게시판 관리에서 "내 글 모음에 넣기"를 켠 게시판의 글만 넣을 수 있습니다.</p>
                 <p th:if="${!#lists.isEmpty(boards) and found.isEmpty()}" class="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">찾은 글이 없습니다.</p>
                 <ul id="found-posts">
                     <li th:each="row : ${found.content}" class="found-post sc-row">

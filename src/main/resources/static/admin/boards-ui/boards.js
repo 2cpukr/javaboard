@@ -3,29 +3,29 @@
 const request = window.adminApi.client("../api/admin/boards");
 
 const labels = {
-    groupId: "게시판 그룹", code: "영문 주소", name: "이름", description: "설명", pageRows: "목록 글 수",
-    deletedCommentDisplay: "삭제된 댓글 표시", active: "게시판 열기",
-    useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", findAds: "AI로 광고 글 찾기", usePoll: "투표 사용", useGiveaway: "추첨 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기 허용", useScrap: "스크랩 가능", secretMode: "비밀글", secretPostsShared: "비밀글을 볼 수 있는 사람", secretCommentsShared: "비밀 댓글을 볼 수 있는 사람", editLockComments: "수정을 막는 댓글 수", deleteLockComments: "삭제를 막는 댓글 수", authorClosesComments: "글쓴이가 댓글 닫기", closeCommentsFrom: "글쓴이가 닫을 수 있는 댓글 수", listScope: "목록 범위",
-    useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
-    attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
-    attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
-    contentEditor: "본문 입력 방식", editorImageMaxMb: "편집기 이미지 최대 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
-    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", photoFilter: "사진 글만 보기", categoryMode: "카테고리", categories: "카테고리 목록",
+    groupId: "게시판 그룹", code: "영문 주소", name: "이름", description: "설명", pageRows: "한 쪽에 보이는 글",
+    deletedCommentDisplay: "지운 댓글", active: "게시판 열기",
+    useRecommend: "추천", useDisrecommend: "비추천", showVotesInList: "목록에 추천 수 보이기", useReport: "신고", findAds: "AI로 광고 글 찾기", usePoll: "투표 넣기", useGiveaway: "추첨 넣기", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기", useScrap: "스크랩", secretMode: "비밀글", secretPostsShared: "비밀글을 볼 수 있는 사람", secretCommentsShared: "비밀 댓글을 볼 수 있는 사람", editLockComments: "수정을 막는 댓글 수", deleteLockComments: "삭제를 막는 댓글 수", authorClosesComments: "글쓴이가 댓글 닫기", closeCommentsFrom: "글쓴이가 닫을 수 있는 댓글 수", listScope: "보이는 글",
+    useAttachment: "파일 첨부", attachmentMaxCount: "글 하나에 파일 수", attachmentMaxMb: "파일 하나의 크기",
+    attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "첨부 사진 자리",
+    attachmentImageWidth: "사진 최대 너비", attachmentOriginalView: "원본 보기",
+    contentEditor: "본문 입력", editorImageMaxMb: "편집기 사진 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
+    popularEnabled: "인기글 뽑기", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "그룹·전체 공지 보이기", photoFilter: "사진 글만 단추", categoryMode: "카테고리", categories: "카테고리 목록",
     copy: "다른 게시판 설정 복사"
 };
 
 // The settings a board can take from another (everything but its group, code, name, description, place and state),
-// as [field, data-* key of the edit button, kind, group]; the group is the tag (board-setting-tabs) the field is under,
+// as [field, data-* key of the edit button, kind, group]; the group is the one of #board-setting-tabs the field is under,
 // and the 가져올 묶음 box that copies it.
 const SETTINGS = [
     ["skin", "skin", "", "skin"], ["latestSkin", "latestSkin", "", "skin"],
     ["pageRows", "pageRows", "", "list"], ["newMarkHours", "newMarkHours", "", "list"],
-    ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
+    ["showGlobalNotices", "showGlobalNotices", "check", "list"], ["listScope", "listScope", "", "list"],
     ["photoFilter", "photoFilter", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
     ["popularMinRecommends", "popularMinRecommends", "", "list"], ["popularMinViews", "popularMinViews", "", "list"],
     ["categoryMode", "categoryMode", "", "write"], ["categories", "categories", "categories", "write"],
-    ["secretMode", "secretMode", "", "write"], ["secretPostsShared", "secretPostsShared", "", "write"], ["secretCommentsShared", "secretCommentsShared", "", "write"],
-    ["editLockComments", "editLockComments", "", "write"], ["deleteLockComments", "deleteLockComments", "", "write"], ["authorClosesComments", "authorClosesComments", "check", "write"], ["closeCommentsFrom", "closeCommentsFrom", "", "write"], ["contentEditor", "contentEditor", "", "write"],
+    ["secretMode", "secretMode", "", "write"], ["secretPostsShared", "secretPostsShared", "", "write"],
+    ["editLockComments", "editLockComments", "", "write"], ["deleteLockComments", "deleteLockComments", "", "write"], ["contentEditor", "contentEditor", "", "write"],
     ["editorImageMaxMb", "editorImageMaxMb", "", "write"], ["usePoll", "usePoll", "check", "write"],
     ["useGiveaway", "useGiveaway", "check", "write"],
     ["useAttachment", "useAttachment", "check", "files"], ["attachmentMaxCount", "attachmentMaxCount", "", "files"],
@@ -40,11 +40,12 @@ const SETTINGS = [
     ["findAds", "findAds", "check", "view"],
     ["listUnderPost", "listUnderPost", "check", "view"],
     ["deletedCommentDisplay", "commentDisplay", "", "comments"], ["commentPhotos", "commentPhotos", "check", "comments"],
-    ["commentVideos", "commentVideos", "check", "comments"]
+    ["commentVideos", "commentVideos", "check", "comments"], ["secretCommentsShared", "secretCommentsShared", "", "comments"],
+    ["authorClosesComments", "authorClosesComments", "check", "comments"], ["closeCommentsFrom", "closeCommentsFrom", "", "comments"]
 ];
 
-// The setting groups of the board form: the tags at its top show one group at a time, so the long form needs no
-// scrolling. Without JavaScript the tags stay hidden and every group shows.
+// The setting groups of the board form: the line on top shows one at a time. Without JavaScript
+// the line stays hidden and every group shows.
 const settingGroups = (() => {
     const nav = document.querySelector("#board-setting-tabs");
     const { show } = window.adminTabs.attach({
@@ -52,9 +53,11 @@ const settingGroups = (() => {
         sections: document.querySelectorAll(".board-setting-group"),
         idOf: group => group.dataset.group
     });
+    const shown = document.querySelector(".opt-dialog-groups");
+    nav.addEventListener("click", () => { shown.scrollTop = 0; });
 
     // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons under the
-    // tags, and 스킨 설정 in the 스킨 group, close this dialog (asking first about changes) and open that one, for a board that is already saved.
+    // groups, and 스킨 설정 in the 스킨 group, close this dialog (asking first about changes) and open that one, for a board that is already saved.
     let boardId = null;
     const extras = [...document.querySelectorAll("#board-form .board-extra")];
     const rowButton = open => boardId === null ? null : document.querySelector(
@@ -74,7 +77,9 @@ const settingGroups = (() => {
             // A board's skin without settings has no 스킨 설정; a new board has none of them until it is saved.
             extra.disabled = !rowButton(extra.dataset.open);
         }
+        document.querySelector("#board-extra-note").hidden = id !== null;
         show("basic");
+        shown.scrollTop = 0;
     }
 
     return { show, open };
@@ -87,8 +92,6 @@ function fillSettings(fields, data, groups = null) {
         }
         if (kind === "check") {
             fields[name].checked = data[key] === "true";
-        } else if (kind === "notices") {
-            fields[name].value = data[key] === "false" ? "false" : "true";
         } else if (kind === "categories" && groups) {
             // Copied from another board: its names are added, the board's own (and their posts) stay.
             fields[name].value = window.boardCategories.merge(fields[name].value, data[key]);
@@ -105,8 +108,8 @@ function settingValues(fields) {
 
 const skinChange = window.boardSkinChange(document.querySelector("#board-form"), labels);
 
-// 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
-// the tags); 적용 fills those settings of the board form from that board's edit button, as the server had it when the form
+// 다른 게시판 설정 복사: the button at the top opens a dialog to pick a board and the groups to take (the names of
+// the groups); 적용 fills those settings of the board form from that board's edit button, as the server had it when the form
 // was opened, and names what changed (nothing is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정)
 // are copied by the server with the board.
 const copy = (() => {
@@ -198,6 +201,7 @@ const openBoard = window.adminDialogs.editor({
             fields.categories.value = "";
             window.boardCategories.show();
         }
+        document.querySelector("#board-dialog-name").textContent = data?.name ?? "";
         skinChange.reset();
         copy.reset(fields, data?.id ?? null, page);
         settingGroups.open(data?.id ?? null);
@@ -223,7 +227,7 @@ const openBoard = window.adminDialogs.editor({
                 newMarkHours: fields.newMarkHours.value, skin: fields.skin.value,
                 latestSkin: fields.latestSkin.value, popularEnabled: fields.popularEnabled.checked,
                 popularMinRecommends: fields.popularMinRecommends.value || 0, popularMinViews: fields.popularMinViews.value || 0,
-                showGlobalNotices: fields.showGlobalNotices.value !== "false",
+                showGlobalNotices: fields.showGlobalNotices.checked,
                 useGiveaway: fields.useGiveaway.checked,
                 listUnderPost: fields.listUnderPost.checked, photoFilter: fields.photoFilter.checked,
                 commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked,

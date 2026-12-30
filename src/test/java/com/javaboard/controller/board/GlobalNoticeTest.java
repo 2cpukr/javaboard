@@ -156,11 +156,11 @@ class GlobalNoticeTest extends BoardWebTest {
     }
 
     @Test
-    void eachBoardChoosesWithARadioButtonShownByDefault() throws Exception {
+    void eachBoardChoosesWithASwitchOnByDefault() throws Exception {
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
         var html = page(admin, "/admin/boards");
-        assertThat(html).contains("name=\"showGlobalNotices\" value=\"true\" checked", "name=\"showGlobalNotices\" value=\"false\"")
+        assertThat(html).contains("name=\"showGlobalNotices\" checked")
                 .contains("data-show-global-notices=\"true\"", "data-show-global-notices=\"false\"");
     }
 }
