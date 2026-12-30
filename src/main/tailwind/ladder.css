@@ -48,12 +48,14 @@
 .giveaway-places summary { margin-top: 0.5rem; padding: 0.625rem; text-align: center; cursor: pointer; list-style: none; }
 .giveaway-places summary::-webkit-details-marker { display: none; }
 .giveaway-places details[open] > summary { display: none; }
-/* The facts, and what applying asks for, a line each: name, how much, and at the right how much the member has. */
-:is(.giveaway-facts, .giveaway-conditions) li { display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.75rem; }
+/* The facts, and what applying asks for, a line each: name, how much, and at the right how much the member has. No wider
+   than what they say, however wide the box is (user request 2026-12-30). */
+.giveaway-tables { width: fit-content; max-width: 100%; }
+:is(.giveaway-facts, .giveaway-conditions) li { display: flex; align-items: center; gap: 0.625rem; padding: 0.25rem 0.75rem; }
 :is(.giveaway-facts, .giveaway-conditions) li + li { border-top: 1px solid var(--jb-slate-200); }
 :is(.giveaway-facts, .giveaway-conditions) li > :first-child { flex: none; width: 3.5rem; color: var(--jb-slate-500); }
 :is(.giveaway-facts, .giveaway-conditions) b { font-weight: 600; }
-.giveaway-mine { margin-left: auto; }
+.giveaway-mine { margin-left: auto; padding-left: 1.25rem; }
 .giveaway-conditions svg { flex: none; width: 1rem; height: 1rem; }
 /* Called off: the box stays as it was, faded, with a stamp on it (user decision 2026-12-30): in the empty middle of a ladder,
    otherwise at the lower right. */

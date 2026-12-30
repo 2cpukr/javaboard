@@ -17,15 +17,16 @@
               th:classappend="${giveaway.state == 'OPEN'} ? 'bg-emerald-100 text-emerald-800' : (${giveaway.state == 'UPCOMING'} ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')"
               th:text="${giveaway.stateLabel}">신청 중</span>
     </header>
-    <ul class="giveaway-facts mt-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700">
+    <div class="giveaway-tables mt-3 text-sm text-slate-700">
+    <ul class="giveaway-facts rounded-lg border border-slate-200">
         <li><span>마감</span> <b class="giveaway-period" th:text="${giveaway.endsAt}">마감 일시</b></li>
         <li><span>신청</span> <b class="giveaway-applicants tabular-nums" th:text="|${giveaway.applicants}명|">0명</b></li>
         <li th:if="${giveaway.costText != null}"><span>포인트</span> <b class="giveaway-points" th:text="${giveaway.costText}">신청할 때 100점</b></li>
     </ul>
     <!--/* A line a condition; a member who could apply sees beside each how much they have (user decision 2026-12-30). */-->
-    <div th:if="${!giveaway.checks.isEmpty()}" class="giveaway-conditions mt-3 text-sm text-slate-700">
+    <div th:if="${!giveaway.checks.isEmpty()}" class="giveaway-conditions mt-3">
         <p id="giveaway-conditions-title" class="font-medium">신청 조건</p>
-        <ul aria-labelledby="giveaway-conditions-title" class="mt-1 rounded-lg border border-slate-200 bg-white">
+        <ul aria-labelledby="giveaway-conditions-title" class="mt-1 rounded-lg border border-slate-200">
             <li th:each="check : ${giveaway.checks}"><span th:text="${check.label()}">가입</span>
                 <b th:text="${check.need()}">30일 이상</b>
                 <th:block th:if="${check.met() != null}">
@@ -34,6 +35,7 @@
                     <span class="sr-only" th:text="${check.met()} ? '채움' : '모자람'">채움</span>
                 </th:block></li>
         </ul>
+    </div>
     </div>
 
     <!--/* First come: a numbered place each, filled in the order they applied with the names of who did, at once. */-->
