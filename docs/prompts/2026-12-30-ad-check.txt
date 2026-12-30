@@ -5,18 +5,25 @@
 - 게시판마다 켜는 설정, 처음에는 끔.
 - 프롬프트는 관리자가 보고 고침(링크 요약과 같이 AI마다).
 
+광고글의 광고성 지수를 0-100까지 만들 수 있쟎아? 그 지수가 일정숫자 (관리자 지정) 넘으면 자동으로 비밀글 만들 수 있지?
+
+글쓴이에게도 알려줘. ai의 평가라서 관리자에게 알려주면 프럼프트를 개선한다고
+
+관리자 설정에 기본 80점 이상만 스팸에 올리고, 90점 이상은 차단하게 해줘. 이것은 실제 운영하면서 숫자를 바꾸면 될 것 같아
+
 --- 답변, Claude Opus 5.6 (Claude Code)
 
-켠 게시판의 새 글과 고친 글을 AI가 보고, 광고로 의심되면 신고 관리에 올립니다. 글은 그대로 두고 처리는 사람이 합니다. 규칙은 `docs/features/05-ad-check.md`.
+켠 게시판의 새 글과 고친 글을 AI가 보고, 광고 점수를 매깁니다. 80점부터 신고 관리에 올리고 90점부터 비밀글로도 바꿉니다("차단"은 회원이 아니라 글을 비밀글로 닫는 것). 지우는 것은 사람이 합니다. 규칙은 `docs/features/05-ad-check.md`.
 
 제안하고 반영한 것
-- 새 화면을 만들지 않고 신고로 올림(신고한 사람 "AI", 사유 "광고 의심"). 게시판 관리자 알림과 할 일이 그대로 쓰임. 한 글에 한 번만.
+- 새 화면을 만들지 않고 신고로 올림(신고한 사람 "AI", 사유 "광고 의심 92점"). 게시판 관리자 알림과 할 일이 그대로 쓰임. 한 글에 한 번만.
 - 비밀글, 관리자와 게시판 관리자의 글, 댓글은 보지 않음. 글쓴이는 보내지 않고 전화번호·이메일은 가림.
+- 비밀글로 바뀐 글의 글쓴이에게 알림이 가고, 글에서 "광고가 아닙니다"를 누르면 관리자에게 알림. 관리자가 "조치 불필요"로 하면 다시 공개되고 AI가 또 바꾸지 않음. 글쓴이는 스스로 풀지 못함.
 - 하루 한도(기본 500개). 글쓴이의 신고 제한에는 세지 않고 허위신고 표시도 없음.
 
 변경 내용
-- 마이그레이션 V190: `boards.find_ads`, `board_reports.by_ai`, `ad_check_days`.
-- `service/adcheck`, `service/report/AiReports`, 관리자 메뉴 "광고 글 찾기"(`/admin/ad-check`, 최고 관리자), 게시판 설정 "AI로 광고 글 찾기"(설정 파일에도 담김).
+- 마이그레이션 V190: `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`, `ad_check_days`, 알림 종류 POST_CLOSED·POST_REOPENED.
+- `service/adcheck`, `service/report/AiReports`·`AiHeldPosts`(잠근 글, `SecretHold`), 관리자 메뉴 "광고 글 찾기"(`/admin/ad-check`, 최고 관리자), 게시판 설정 "AI로 광고 글 찾기"(설정 파일에도 담김).
 - 새 공통 코드: `service/ai/AiPrompts`(AI마다의 프롬프트), `service/ai/AiTryOut`(시험), 조각 `admin/ai-prompts`, `ai-ui/ai-prompts.js`. 링크 요약도 이것을 씀.
 - 재사용: `AiChat`, `OutboxQueue`, `ArticleSavedEvent`, `BoardManagers.tell`, `SettingChanges`.
 

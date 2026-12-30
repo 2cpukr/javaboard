@@ -34,7 +34,7 @@ public class AdCheckApiController {
 
     @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "광고 글 찾기 설정 저장", description = "하루 한도. 바뀌면 SITE_SETTING_UPDATE로 감사 기록됩니다. 볼 게시판은 게시판 설정에서 켭니다.")
+    @Operation(summary = "광고 글 찾기 설정 저장", description = "하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수(0은 안 바꿈). 바뀌면 SITE_SETTING_UPDATE로 감사 기록됩니다. 볼 게시판은 게시판 설정에서 켭니다.")
     public void update(@RequestBody AdCheckSettingsRequest request) {
         service.update(request);
     }

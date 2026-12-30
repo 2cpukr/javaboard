@@ -36,7 +36,7 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        siteSettings().keep(AdCheckSettings.LIMIT_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
+        siteSettings().keep(AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
         members().admin("adadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
         var group = openGroup("adadm_group", "광고 관리 그룹");
         var on = board(group, "adadm_on", "광고 보는 게시판", true);
@@ -48,8 +48,8 @@ class AdCheckAdminTest extends BoardWebTest {
     void threeAis() {
         when(ai.known()).thenReturn(List.of(new AiChat.Known("openai", "OpenAI", "m1", true, "KEY_1"),
                 new AiChat.Known("deepseek", "DeepSeek", "m2", true, "KEY_2"), new AiChat.Known("claude", "Claude", "m3", false, "KEY_3")));
-        answers("openai", "{\"ad\":true,\"reason\":\"업체 링크\"}");
-        answers("deepseek", "{\"ad\":false,\"reason\":\"\"}");
+        answers("openai", "{\"score\":95,\"reason\":\"업체 링크\"}");
+        answers("deepseek", "{\"score\":12,\"reason\":\"질문 글\"}");
     }
 
     private void answers(String id, String json) {
@@ -69,11 +69,21 @@ class AdCheckAdminTest extends BoardWebTest {
     @Test
     void theBoardsAndTheLimitAreShown() throws Exception {
         assertThat(page()).contains("광고 보는 게시판").doesNotContain("광고 안 보는 게시판");
-        assertThat(send("PUT", "settings", "{\"dailyLimit\":\" 70 \"}").statusCode()).isEqualTo(204);
-        assertThat(page()).contains("value=\"70\"");
-        for (var bad : new String[]{"{\"dailyLimit\":\"0\"}", "{\"dailyLimit\":\"많이\"}", "{}"}) {
-            assertThat(send("PUT", "settings", bad).statusCode()).as(bad).isEqualTo(400);
+        assertThat(page()).contains("name=\"reportScore\"", "value=\"80\"", "name=\"secretScore\"", "value=\"90\"");
+        assertThat(settings(" 70 ", "75", "95").statusCode()).isEqualTo(204);
+        assertThat(page()).contains("value=\"70\"", "value=\"75\"", "value=\"95\"");
+        assertThat(settings("70", "75", "74").body()).contains("낮을 수 없습니다");
+        for (var bad : new String[][]{{"0", "75", "95"}, {"많이", "75", "95"}, {"70", "0", "95"}, {"70", "75", "101"}, {"70", "75", ""}}) {
+            assertThat(settings(bad[0], bad[1], bad[2]).statusCode()).as(String.join(",", bad)).isEqualTo(400);
         }
+        assertThat(send("PUT", "settings", "{}").statusCode()).isEqualTo(400);
+        assertThat(page()).contains("value=\"70\"", "value=\"75\"", "value=\"95\"");
+        assertThat(settings("500", "80", "0").statusCode()).as("0 closes nothing").isEqualTo(204);
+        assertThat(settings("500", "80", "90").statusCode()).isEqualTo(204);
+    }
+
+    private HttpResponse<String> settings(String limit, String report, String secret) throws Exception {
+        return send("PUT", "settings", "{\"dailyLimit\":\"" + limit + "\",\"reportScore\":\"" + report + "\",\"secretScore\":\"" + secret + "\"}");
     }
 
     @Test
@@ -92,7 +102,7 @@ class AdCheckAdminTest extends BoardWebTest {
         var answer = send("POST", "try", """
                 {"title":"업체 소개","text":"010-1234-5678 연락","prompts":{"openai":"- 시험 중","deepseek":"- 짧게","claude":"- 짧게"}}""");
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
-        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].title")).containsExactly("광고로 의심됨", "광고 아님", null);
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].title")).containsExactly("95점, 신고 관리에 올리고 비밀글로 바꿈", "12점, 그대로 둠", null);
         assertThat(JsonPath.<String>read(answer.body(), "$[0].summary")).isEqualTo("업체 링크");
         assertThat(JsonPath.<String>read(answer.body(), "$[2].failure")).contains("KEY_3");
         // The prompt as typed, after the rules nobody can take away.

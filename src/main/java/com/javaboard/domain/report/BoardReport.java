@@ -62,6 +62,15 @@ public class BoardReport {
     @Column(name = "by_ai", nullable = false, updatable = false)
     private boolean byAi;
 
+    /** The AI closed the post as secret with this report, and its author may not open it until somebody who decides does. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "holds_post", nullable = false)
+    private boolean holdsPost;
+
+    /** When the author said that the post the AI closed is no advertisement. */
+    @Column(name = "objected_at")
+    private Instant objectedAt;
+
     @Column(length = 50)
     private String reason;
 
@@ -98,10 +107,11 @@ public class BoardReport {
                 article.getAuthorId(), article.getTitle(), reporterId, reason, detail);
     }
 
-    /** The AI's report of a post, with its own words for why. */
-    public static BoardReport byAi(Article article, String reason, String why) {
+    /** The AI's report of a post, with its own words for why; {@code holds}: it closes the post too. */
+    public static BoardReport byAi(Article article, String reason, String why, boolean holds) {
         var report = of(article, null, reason, why);
         report.byAi = true;
+        report.holdsPost = holds;
         return report;
     }
 
@@ -160,6 +170,10 @@ public class BoardReport {
     public String getTargetSummary() { return targetSummary; }
     public Long getReporterId() { return reporterId; }
     public boolean isByAi() { return byAi; }
+    public Instant getObjectedAt() { return objectedAt; }
+
+    public void object(Instant now) { this.objectedAt = now; }
+
     public String getReason() { return reason; }
     public String getDetail() { return detail; }
     public Instant getCreatedAt() { return createdAt; }

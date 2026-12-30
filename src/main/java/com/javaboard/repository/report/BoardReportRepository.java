@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface BoardReportRepository extends JpaRepository<BoardReport, Long> {
 
@@ -29,6 +30,18 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
 
     /** Whether the site's AI reported this target. */
     boolean existsByTargetTypeAndTargetIdAndByAiTrue(ReportTarget targetType, Long targetId);
+
+    /** Whether the AI's report keeps this target closed. */
+    boolean existsByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget targetType, Long targetId);
+
+    /** The AI's report that keeps this target closed. */
+    Optional<BoardReport> findFirstByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget targetType, Long targetId);
+
+    /** Lets a post go that the AI's report kept closed; returns 0 when none did. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update BoardReport r set r.holdsPost = false where r.targetType = com.javaboard.domain.report.ReportTarget.ARTICLE "
+            + "and r.targetId = :articleId and r.holdsPost = true")
+    int release(@Param("articleId") Long articleId);
 
     /**
      * What was reported, as its newest report: of one board, or of all boards when {@code boardId} is null, of one

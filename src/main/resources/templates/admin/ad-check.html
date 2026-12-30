@@ -16,8 +16,8 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">광고 글 찾기</h1>
-            <p class="mt-1 text-sm text-slate-500">켠 게시판에 올리거나 고친 글을 AI가 보고, 광고로 의심되면 <a th:href="@{/admin/reports}" class="font-medium text-indigo-700 hover:underline">신고 관리</a>에 올립니다.
-                글을 지우거나 숨기지는 않습니다.</p>
+            <p class="mt-1 text-sm text-slate-500">켠 게시판에 올리거나 고친 글에 AI가 광고 점수(0~100)를 매기고, 정한 점수 이상이면 <a th:href="@{/admin/reports}" class="font-medium text-indigo-700 hover:underline">신고 관리</a>에 올립니다.
+                더 높은 점수면 비밀글로도 바꿉니다. 글을 지우지는 않습니다.</p>
         </header>
 
         <form id="settings-form" class="admin-card admin-form" aria-labelledby="settings-title">
@@ -36,6 +36,14 @@
                         <span th:if="${ads.boards().isEmpty()}" class="text-sm text-slate-500">없음</span>
                     </div>
                     <p class="mt-2 text-xs text-slate-500"><a th:href="@{/admin/boards}" class="font-medium text-indigo-700 hover:underline">게시판 관리</a>의 게시판 수정에서 "AI로 광고 글 찾기"로 켜고 끕니다.</p>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block text-sm"><span class="font-medium text-slate-700">신고 관리에 올릴 점수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="reportScore" type="number" min="1" max="100" required th:value="${ads.reportScore()}" th:class="${input}">
+                        <span class="mt-1 block text-xs text-slate-500">이 점수 이상이면 올립니다. 글은 그대로 보입니다.</span></label>
+                    <label class="block text-sm"><span class="font-medium text-slate-700">비밀글로 바꿀 점수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="secretScore" type="number" min="0" max="100" required th:value="${ads.secretScore()}" th:class="${input}">
+                        <span class="mt-1 block text-xs text-slate-500">이 점수 이상이면 신고 관리에 올리고 글쓴이와 관리자만 보게 바꿉니다. "조치 불필요"를 누르면 다시 공개됩니다. 0은 바꾸지 않음.</span></label>
                 </div>
                 <label class="block text-sm"><span class="font-medium text-slate-700">하루 한도(개)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="dailyLimit" type="number" min="1" max="100000" required th:value="${ads.dailyLimit()}" th:class="${input}">

@@ -341,7 +341,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ad-check/settings` | 하루 한도 저장 |
+| `PUT /api/admin/ad-check/settings` | 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 

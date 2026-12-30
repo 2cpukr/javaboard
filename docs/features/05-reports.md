@@ -6,7 +6,7 @@
 - 사유: 설정 `report.reasons`(한 줄 하나, 최대 20개·50자, 기본 스팸·광고, 욕설·비방, 음란·선정적인 내용, 개인정보 노출, 불법 정보, 도배; `ReportReasons`, `ReportReasonAdminService`가 `PUT /api/admin/reports/reasons`로 저장, `SITE_SETTING_UPDATE`) 중 하나 또는 "기타"(NULL로 저장, 내용 필수), 내용 선택(500자).
 - 신고는 그때의 사유 문구, 대상 작성자, 제목이나 본문 앞부분(`target_summary`)을 복사하고 글·댓글에 FK가 없어 지워져도 남습니다. 완전 삭제된 회원은 `reporter_id`/`target_author_id`를 NULL로(`BoardReportMemberCleaner`).
 - AI가 광고로 의심한 글(`by_ai`, V190)도 신고로 함께 나옵니다([AI로 광고 글 찾기](05-ad-check.md)). 화면 위에는 그것을 켠 게시판이 있을 때만 "AI 광고" 줄이 보입니다.
-- 신고만으로 글을 숨기지 않습니다. 신고 접수는 감사 없음(테이블이 기록).
+- 회원의 신고만으로 글을 숨기지 않습니다(AI가 광고 점수를 높게 준 글만 비밀글로 바뀜). 신고 접수는 감사 없음(테이블이 기록).
 - 목록(`BoardReportQueryService`, 관리자와 게시판 관리자 화면이 함께 씀)은 신고된 글·댓글·쪽지를 **하나에 한 줄**로 보입니다(`ReportedTargetView`, 가장 새 신고가 대표 — `BoardReportRepository.NEWEST`; 사용자 결정 2026-12-25). 신고한 사람과 사유는 그 줄에 모으고(같은 사유는 한 번만, 신고자 50명까지, 그 뒤는 "외 N명"), 두 건부터 "신고 N건"이 붙습니다. 최신순, 있으면 링크·없으면 "(삭제됨)". 탭과 "할 일", 게시판의 "신고 관리 n"이 세는 것도 신고 수가 아니라 신고된 글·댓글의 수입니다.
 - 처리 상태(V55 `board_reports.status`·`handled_by`·`handled_at`, `domain/report/ReportStatus`): OPEN 미처리(기본), DONE 처리 완료, NO_ACTION 조치 불필요, ON_HOLD 보류. 상태를 바꾸면 **같은 글·댓글(`target_type`+`target_id`)의 신고가 모두** 함께 바뀌고 처리자·시각이 남습니다(`ReportHandlingService`, `BoardReportRepository.setStatus`). 그 뒤 새로 들어온 신고는 미처리로 시작해 다시 보게 합니다.
 - 신고된 글·댓글을 게시판 관리자가 지우면 끝나지 않은 신고(미처리·보류, 글이면 그 아래 댓글의 신고도)가 같은 트랜잭션에서 처리 완료가 됩니다(`DeletedReports`가 `ArticleDeletingEvent`·`CommentDeletingEvent`를 받아 `ReportHandlingService.finishDeleted`, 감사 `REPORT_HANDLE` 한 줄 `deleted=true`). 신고 관리의 "삭제"만이 아니라 글 화면, 다른 게시판으로 이동, 앱에서 지워도 같습니다. 글쓴이가 자기 글을 지운 것은 신고를 그대로 둡니다(무엇이 신고됐는지 관리자가 보게).

@@ -2,6 +2,10 @@
 ALTER TABLE boards ADD COLUMN find_ads BOOLEAN DEFAULT FALSE NOT NULL;
 -- 회원이 아니라 AI가 올린 신고: 신고한 회원(reporter_id)이 없고, 글쓴이의 신고 제한에 세지 않는다.
 ALTER TABLE board_reports ADD COLUMN by_ai BOOLEAN DEFAULT FALSE NOT NULL;
+-- AI가 점수를 높게 주어 글을 비밀글로 바꾼 신고: 관리자가 다시 공개할 때까지 글쓴이가 풀지 못한다.
+ALTER TABLE board_reports ADD COLUMN holds_post BOOLEAN DEFAULT FALSE NOT NULL;
+-- 글쓴이가 광고가 아니라고 알린 때.
+ALTER TABLE board_reports ADD COLUMN objected_at TIMESTAMP;
 
 -- 하루 한도를 세는 수. 어느 글인지는 두지 않는다.
 CREATE TABLE ad_check_days (
@@ -10,3 +14,11 @@ CREATE TABLE ad_check_days (
     asked INTEGER NOT NULL,
     CONSTRAINT uk_ad_check_days UNIQUE (check_date)
 );
+
+-- 알림 종류: AI가 내 글을 비밀글로 바꿈, 다시 공개됨.
+ALTER TABLE notifications DROP CONSTRAINT ck_notifications_type;
+ALTER TABLE notifications ADD CONSTRAINT ck_notifications_type
+    CHECK (notification_type IN ('MESSAGE', 'COMMENT', 'COMMENT_REPLY', 'ARTICLE_REPLY', 'POINT', 'AI_APP', 'MARKETING',
+                                 'GIVEAWAY', 'LADDER', 'ANSWER_CHOSEN', 'INQUIRY', 'REPORT', 'POLL_CLOSED',
+                                 'SITE_MESSAGE', 'MARKETING_CONSENT', 'NOTICE', 'POINT_GIFT', 'COLLECTION_PICKED', 'COLLECTION_TAKEDOWN',
+                                 'TRADE_CLOSED', 'AI_WRITE', 'POST_CLOSED', 'POST_REOPENED'));

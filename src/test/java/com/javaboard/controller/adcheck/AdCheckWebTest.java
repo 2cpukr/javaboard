@@ -38,8 +38,9 @@ import static org.mockito.Mockito.when;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AdCheckWebTest extends BoardWebTest {
 
-    private static final String AD = "{\"ad\":true,\"reason\":\"업체 <링크>로 이끎\"}";
-    private static final String NO_AD = "{\"ad\":false,\"reason\":\"\"}";
+    private static final String AD = "{\"score\":85,\"reason\":\"업체 <링크>로 이끎\"}";
+    private static final String SURE = "{\"score\":90,\"reason\":\"업체 홍보\"}";
+    private static final String NO_AD = "{\"score\":79,\"reason\":\"제품 이야기\"}";
 
     @MockitoBean
     private AiChat ai;
@@ -63,6 +64,8 @@ class AdCheckWebTest extends BoardWebTest {
     @BeforeEach
     void answersAd() {
         siteSettings().put(AdCheckSettings.LIMIT_KEY, 500);
+        siteSettings().put(AdCheckSettings.REPORT_KEY, 80);
+        siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
         jdbcTemplate.update("DELETE FROM ad_check_days");
         when(ai.configured()).thenReturn(true);
         answer(AD);
@@ -101,7 +104,7 @@ class AdCheckWebTest extends BoardWebTest {
     void aSuspiciousPostIsReportedAndStaysWhereItIs() throws Exception {
         long article = post(member("adchk-writer"), on, "좋은 업체 소개", "여기로 오세요");
         assertThat(reports(article)).singleElement().satisfies(report -> assertThat(report).containsEntry("REPORTER_ID", null)
-                .containsEntry("REASON", "광고 의심").containsEntry("DETAIL", "업체 <링크>로 이끎").containsEntry("BY_AI", true));
+                .containsEntry("REASON", "광고 의심 85점").containsEntry("DETAIL", "업체 <링크>로 이끎").containsEntry("BY_AI", true));
         assertThat(page(browser(), "/boards/adchk_on/" + article)).contains("여기로 오세요").doesNotContain("광고 의심");
 
         // The board takes no reports of members, yet its managers get to the list and are told; others are not shown it.
@@ -138,11 +141,11 @@ class AdCheckWebTest extends BoardWebTest {
     @Test
     void anOrdinaryPostAndAnAnswerInAnotherFormAreLeftAlone() throws Exception {
         var writer = member("adchk-writer");
-        for (var answer : new String[]{NO_AD, "{}", "{\"ad\":\"true\"}"}) {
+        for (var answer : new String[]{NO_AD, "{}", "{\"score\":\"95\"}", "{\"score\":101}"}) {
             answer(answer);
             assertThat(reports(post(writer, on, "사용기", "써 보니 좋네요"))).as(answer).isEmpty();
         }
-        askedTimes(3);
+        askedTimes(4);
     }
 
     @Test
@@ -205,5 +208,93 @@ class AdCheckWebTest extends BoardWebTest {
         long other = post(member("adchk-reader"), off, "신고할 글", "본문");
         assertThat(page(honest, "/boards/adchk_off/" + other + "/report")).contains("name=\"reason\"");
         assertThat(page(honest, "/my/reports")).doesNotContain("잘못 본 글");
+    }
+
+    private boolean secret(long article) {
+        return jdbcTemplate.queryForObject("SELECT is_secret FROM articles WHERE id = ?", Boolean.class, article);
+    }
+
+    private int told(String type, String username, long target) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = ? AND user_id = ? AND target_id = ?",
+                Integer.class, type, Long.valueOf(userId(username)), target);
+    }
+
+    @Test
+    void aHighScoreClosesThePostAndItsAuthorMayAnswerButNotOpenIt() throws Exception {
+        answer(SURE);
+        var writer = member("adchk-writer");
+        long article = post(writer, on, "거의 확실한 광고", "본문");
+        var post = "/boards/adchk_on/" + article;
+        assertThat(reports(article).getFirst()).containsEntry("REASON", "광고 의심 90점, 비밀글로 바꿈");
+        assertThat(get(browser(), post).statusCode()).isEqualTo(403);
+        assertThat(told("POST_CLOSED", "adchk-writer", article)).isOne();
+        assertThat(page(writer, post)).contains("id=\"ai-held\"", "AI의 평가라 틀릴 수 있습니다", "광고가 아닙니다</button>");
+
+        // Neither an edit without the tick nor the author's button opens it.
+        var edit = post + "/edit";
+        submitForm(writer, edit, edit, fields("거의 확실한 광고", "고침", false));
+        looked();
+        assertThat(secret(article)).isTrue();
+        assertThat(submitForm(writer, post, post + "/secret", Map.of("secret", "false")).statusCode()).isNotEqualTo(302);
+        assertThat(secret(article)).isTrue();
+
+        // Somebody else cannot answer for them.
+        submitForm(member("adchk-reader"), "/boards/adchk_on", post + "/not-ad", Map.of());
+        assertThat(page(writer, post)).contains("광고가 아닙니다</button>");
+        submitForm(writer, post, post + "/not-ad", Map.of());
+        assertThat(page(writer, post)).contains("관리자에게 알렸습니다").doesNotContain("광고가 아닙니다</button>");
+        var manager = member("adchk-manager");
+        assertThat(page(manager, "/boards/adchk_on/reports")).contains("글쓴이가 광고가 아니라고 알려 왔습니다.");
+        assertThat(told("REPORT", "adchk-manager", (Long) reports(article).getFirst().get("ID"))).isEqualTo(2);
+    }
+
+    @Test
+    void sayingThatNothingIsWrongOpensItForGood() throws Exception {
+        answer(SURE);
+        var writer = member("adchk-writer");
+        long article = post(writer, on, "잘못 닫힌 글", "본문");
+        var report = "/api/admin/reports/" + reports(article).getFirst().get("ID") + "/status";
+        assertThat(sendJson("PUT", report, "adchk-admin", PASSWORD, "{\"status\":\"NO_ACTION\"}").statusCode()).isEqualTo(200);
+        assertThat(page(browser(), "/boards/adchk_on/" + article)).contains("잘못 닫힌 글");
+        assertThat(told("POST_REOPENED", "adchk-writer", article)).isOne();
+        var edit = "/boards/adchk_on/" + article + "/edit";
+        submitForm(writer, edit, edit, fields("잘못 닫힌 글", "고침", false));
+        looked();
+        assertThat(secret(article)).as("the AI does not close it again").isFalse();
+        askedTimes(1);
+    }
+
+    @Test
+    void aManagerOpensItOnThePostOrConfirmsIt() throws Exception {
+        answer(SURE);
+        var writer = member("adchk-writer");
+        var manager = member("adchk-manager");
+        long opened = post(writer, on, "글에서 여는 글", "본문");
+        var post = "/boards/adchk_on/" + opened;
+        submitForm(manager, post, post + "/secret", Map.of("secret", "false"));
+        assertThat(secret(opened)).isFalse();
+        assertThat(told("POST_REOPENED", "adchk-writer", opened)).isOne();
+
+        long confirmed = post(writer, on, "진짜 광고", "본문");
+        var report = "/api/admin/reports/" + reports(confirmed).getFirst().get("ID") + "/status";
+        assertThat(sendJson("PUT", report, "adchk-admin", PASSWORD, "{\"status\":\"DONE\"}").statusCode()).isEqualTo(200);
+        assertThat(page(writer, "/boards/adchk_on/" + confirmed)).contains("관리자가 광고로 확인해").doesNotContain("광고가 아닙니다</button>");
+    }
+
+    @Test
+    void zeroClosesNothingAndABoardWithoutSecretPostsIsClosedToo() throws Exception {
+        answer(SURE);
+        var writer = member("adchk-writer");
+        siteSettings().put(AdCheckSettings.SECRET_KEY, 0);
+        long open = post(writer, on, "비밀글 안 씀", "본문");
+        assertThat(secret(open)).isFalse();
+        assertThat(reports(open)).hasSize(1);
+        siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
+        jdbcTemplate.update("UPDATE boards SET secret_mode = 'OFF' WHERE id = ?", on.getId());
+        try {
+            assertThat(secret(post(writer, on, "비밀글 끈 게시판", "본문"))).isTrue();
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", on.getId());
+        }
     }
 }

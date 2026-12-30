@@ -9,4 +9,4 @@
 - 목록에서 볼 수 없는 비밀글의 제목(자물쇠가 든 글 링크)을 누르면 화면을 옮기지 않고 그 제목 아래 토스트로 같은 문구를 보입니다. 목록은 모두에게 같으므로 누를 때 서버에 묻습니다(`site-ui/common.js` → `GET /boards/{code}/{id}?refusal`, `SecretPostController`: 비밀글이라 안 열리면 200 `{"message"}`, 그 밖에는 204이고 링크대로 이동; 조회수·포인트는 그대로). 새 탭으로 열거나 주소로 들어오면 안내 화면입니다.
 - 게시판·사이트 검색은 남의 비밀글을 빼고 보이는 댓글로만 찾습니다(`ArticleTextMatch.visibleTo(viewerId, moderator, 모든 글을 보여 주는 게시판 id)` — 게시판 표를 조인하지 않음, 댓글 쪽 조건; 게시판 검색은 MANAGE, 사이트 검색은 최고 관리자가 모두 봄).
 - 징계용 전환(설정과 관계없이, 수정으로 치지 않음 — 수정 시각 그대로, 일괄 갱신): 게시판 관리자(최고 관리자 포함)와 그 글의 신고 담당 관리자는 글의 "비밀글로"/"비밀글 해제"(`POST /boards/{code}/{id}/secret`, `ARTICLE_SECRET`), 댓글의 "비밀로"/"비밀 해제"(`POST /boards/{code}/{id}/comments/{commentId}/secret`, `COMMENT_SECRET`, OPTIONAL 게시판은 댓글 작성자도). 관리자는 게시판 관리 → 공지 목록의 비밀글 칸으로도(`PUT /api/admin/boards/{id}/articles/{articleId}/secret`, `BOARD_SECRET_UPDATE`).
-- OPTIONAL 게시판에서 작성자가 글을 고치면 폼 값으로 다시 정해지므로 관리자가 잠근 글을 작성자가 풀 수 있습니다(누가 잠갔는지 기록하지 않음). 설정을 끄면 기존 비밀은 그대로, 복사·이동도 유지합니다.
+- OPTIONAL 게시판에서 작성자가 글을 고치면 폼 값으로 다시 정해지므로 관리자가 잠근 글을 작성자가 풀 수 있습니다(누가 잠갔는지 기록하지 않음; AI가 광고로 보고 잠근 글만은 풀 수 없음, [AI로 광고 글 찾기](05-ad-check.md)). 설정을 끄면 기존 비밀은 그대로, 복사·이동도 유지합니다.

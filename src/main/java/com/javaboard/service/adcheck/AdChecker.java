@@ -13,10 +13,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.Optional;
 
 /**
- * Has the AI look at one queued post and, when it takes it for an advertisement, reports it ({@link AiReports}): people
- * decide what happens to it. Not looked at: secret posts, posts of administrators and of the board's managers, and a
+ * Has the AI look at one queued post and score how much it looks like an advertisement: from one score on it is reported
+ * ({@link AiReports}), from a higher one closed as secret too, and people decide what happens to it. Not looked at: secret posts, posts of administrators and of the board's managers, and a
  * post the AI reported before. A post is a stranger's text and may try to give the AI orders, so the AI has nothing to
- * use but its answer, and that is only a yes or no and a short reason shown as plain text.
+ * use but its answer, and that is only a number and a short reason shown as plain text.
  */
 @Component
 class AdChecker implements OutboxHandler {
@@ -30,10 +30,13 @@ class AdChecker implements OutboxHandler {
     private final AiChat ai;
     private final AdCheckPrompts prompts;
     private final AdCheckBudget budget;
+    private final AdCheckSettings settings;
     private final TransactionTemplate transaction;
 
     AdChecker(ArticleRepository articles, AiReports reports, AdministratorKeys administrators, BoardManagers managers,
-              AiChat ai, AdCheckPrompts prompts, AdCheckBudget budget, TransactionTemplate transaction) {
+              AiChat ai, AdCheckPrompts prompts, AdCheckBudget budget, AdCheckSettings settings,
+              TransactionTemplate transaction) {
+        this.settings = settings;
         this.articles = articles;
         this.reports = reports;
         this.administrators = administrators;
@@ -64,8 +67,8 @@ class AdChecker implements OutboxHandler {
             return;
         }
         try {
-            AdVerdict.of(ai.ask(prompts::rules, post.get().question(), AdVerdict.MAX_ANSWER_TOKENS)).filter(AdVerdict::ad)
-                    .ifPresent(found -> reports.advertisement(articleId, found.reason()));
+            AdVerdict.of(ai.ask(prompts::rules, post.get().question(), AdVerdict.MAX_ANSWER_TOKENS)).filter(found -> settings.reports(found.score()))
+                    .ifPresent(found -> reports.advertisement(articleId, found.score(), found.reason(), settings.closes(found.score())));
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; asking again changes nothing until they act.
             return;

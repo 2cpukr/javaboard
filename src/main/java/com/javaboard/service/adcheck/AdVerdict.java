@@ -8,9 +8,10 @@ import java.util.Optional;
 /**
  * What an AI thinks of a post.
  *
- * @param reason why it takes the post for an advertisement, plain text cut to its room; {@code null} when it does not
+ * @param score  how much it looks like an advertisement, 0 to 100
+ * @param reason why, plain text cut to its room
  */
-record AdVerdict(boolean ad, String reason) {
+record AdVerdict(int score, String reason) {
 
     /** The longest answer paid for. */
     static final int MAX_ANSWER_TOKENS = 400;
@@ -19,13 +20,11 @@ record AdVerdict(boolean ad, String reason) {
 
     /** Empty when it did not answer as told. */
     static Optional<AdVerdict> of(JsonNode answer) {
-        if (!answer.path("ad").isBoolean()) {
+        var score = answer.path("score");
+        if (!score.isIntegralNumber() || !score.canConvertToInt() || score.intValue() < 0 || score.intValue() > 100) {
             return Optional.empty();
         }
-        if (!answer.path("ad").booleanValue()) {
-            return Optional.of(new AdVerdict(false, null));
-        }
         var reason = HiddenCharacters.shown(answer.path("reason").asString("").replaceAll("\\s+", " "), MAX_REASON);
-        return Optional.of(new AdVerdict(true, reason.isEmpty() ? NO_REASON : reason));
+        return Optional.of(new AdVerdict(score.intValue(), reason.isEmpty() ? NO_REASON : reason));
     }
 }
