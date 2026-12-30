@@ -148,9 +148,9 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, post(giving, article))).contains("id=\"giveaway\"", "선착순 2명", "신청 조건", ">30일 이상<", "giveaway-apply");
 
         act(a, article, "apply");
-        assertThat(page(a, post(giving, article))).contains(">신청가<", "내 자리", "giveaway-withdraw", "1명");
+        assertThat(page(a, post(giving, article))).contains(">신청가<", "내 자리", ">신청 완료!<", "giveaway-withdraw", "1명");
         assertThat(page(browser(), post(giving, article))).as("who applied is seen at once").contains(">신청가<")
-                .doesNotContain("내 자리");
+                .doesNotContain("내 자리", "신청 완료!");
         assertThat(points("ga-a")).as("paid at once").isEqualTo(before - 100);
         var fresh = member("ga-new");
         act(fresh, article, "apply");
@@ -201,7 +201,7 @@ class GiveawayTest extends BoardWebTest {
         act(a, withdrawn, "apply");
         act(a, withdrawn, "withdraw");
         assertThat(points("ga-a")).isEqualTo(before);
-        assertThat(page(a, post(giving, withdrawn))).doesNotContain("내 자리");
+        assertThat(page(a, post(giving, withdrawn))).doesNotContain("내 자리", "신청 완료!");
         act(a, withdrawn, "apply");
         assertThat(points("ga-a")).as("applying again").isEqualTo(before - 100);
         act(writer, withdrawn, "cancel");
@@ -549,7 +549,7 @@ class GiveawayTest extends BoardWebTest {
         var a = member("ga-a");
         assertThat(page(a, post(later, article))).as("made before: still shown").contains("id=\"giveaway\"", "giveaway-apply");
         submitForm(a, post(later, article), post(later, article) + "/giveaway/apply", Map.of());
-        assertThat(page(a, post(later, article))).contains("추첨에 신청했습니다.", "1명");
+        assertThat(page(a, post(later, article))).contains(">신청 완료!<", "1명");
         var token = appToken("ga-c", PASSWORD);
         var api = "/api/v1/boards/" + later.getCode() + "/articles/" + article;
         assertThat((Object) JsonPath.read(appCall("GET", api, token, null).body(), "$.giveaway")).isNotNull();
@@ -669,7 +669,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(quiet, post(giving, article))).as("all met").contains("giveaway-apply", "나는 1개", "채움")
                 .doesNotContain("모자람", "조건이 모자랍니다");
         act(quiet, article, "apply");
-        assertThat(page(quiet, post(giving, article))).contains("추첨에 신청했습니다.", "giveaway-withdraw");
+        assertThat(page(quiet, post(giving, article))).contains(">신청 완료!<", "giveaway-withdraw");
     }
 
     @Test
