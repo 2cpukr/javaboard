@@ -55,7 +55,7 @@ class DailyVoteTest extends DailyVoteWebTest {
 
     @Test
     void aMemberVotesOnceForPointsAndOnlyThenSeesTheResult() throws Exception {
-        assertThat(page(browser(), PAGE)).contains(today().getMonthValue() + "월 " + today().getDayOfMonth() + "일 ~ ", "vote-pick", "아직 후보가 없습니다")
+        assertThat(page(browser(), PAGE)).contains(today().getMonthValue() + "월 " + today().getDayOfMonth() + "일 ~ ", "vote-pick", "아직 vs가 없습니다")
                 .doesNotContain("vote-result", "vote-new-row");
         var one = member("vote-one");
         assertThat(vote(one, "A")).contains("vote-result", "is-mine", ">100%<", ">1명<");
@@ -93,16 +93,16 @@ class DailyVoteTest extends DailyVoteWebTest {
         assertThat(add(author, "공랭", "공랭")).contains("서로 다른 둘을 적어 주세요.");
         assertThat(add(author, "spam.com", "수랭")).contains("링크는 넣을 수 없습니다.", "value=\"수랭\"");
         assertThat(page(author, PAGE)).contains("id=\"vote-new\"").doesNotContain("write-wait");
-        assertThat(add(author, "공랭", "수랭")).contains("후보를 올렸습니다.", "공랭 vs 수랭", "한표올린이", "삭제")
-                .satisfies(TextOrder.inOrder("write-wait", "후보는 7일에 하나만 올릴 수 있습니다.", "부터</b>", "다시 올릴 수 있습니다."));
+        assertThat(add(author, "공랭", "수랭")).contains("vs를 올렸습니다.", "공랭 vs 수랭", "한표올린이", "삭제")
+                .satisfies(TextOrder.inOrder("write-wait", "vs는 7일에 하나만 올릴 수 있습니다.", "부터</b>", "다시 올릴 수 있습니다."));
         assertThat(page(author, PAGE + "?missed=true")).doesNotContain("write-wait");
-        assertThat(add(author, "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
-        assertThat(add(member("vote-one"), "수랭", "공랭")).contains("같은 후보가 이미 있습니다.");
+        assertThat(add(author, "산", "바다")).contains("vs는 7일에 하나만 올릴 수 있습니다.");
+        assertThat(add(member("vote-one"), "수랭", "공랭")).contains("같은 vs가 이미 있습니다.");
         assertThat(page(browser(), PAGE)).contains("공랭 vs 수랭").doesNotContain(">신고</button>", ">삭제</button>");
 
         long id = candidate("공랭");
-        assertThat(send(member("vote-one"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("이미 걸렸거나 없어진 후보");
-        assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.")
+        assertThat(send(member("vote-one"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("이미 걸렸거나 없어진 vs");
+        assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("vs를 지웠습니다.")
                 .doesNotContain("공랭 vs 수랭", "write-wait");
         assertThat(number("SELECT count(*) FROM member_audit_logs WHERE action = 'DAILY_VOTE_DELETE' AND detail LIKE ?", "%id=" + id + "%"))
                 .isEqualTo(1);
@@ -139,7 +139,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         add(member("vote-two"), "산", "바다");
         long first = candidate("공랭");
         long second = candidate("산");
-        assertThat(recommend("vote-author", first, true)).contains("내 후보는 추천할 수 없습니다.");
+        assertThat(recommend("vote-author", first, true)).contains("내 vs는 추천할 수 없습니다.");
         assertThat(recommend("vote-one", second, true)).satisfies(TextOrder.inOrder("산 vs 바다", "공랭 vs 수랭"))
                 .contains("aria-pressed=\"true\"");
         recommend("vote-one", second, true);
@@ -178,7 +178,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         set(NewMemberSettings.DAYS_KEY, "5");
         try {
             assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("투표 방법", "vs 1개에 한번 선택하면 2점을 받습니다.",
-                    "추천을 10개 이상 받은 후보가 추천이 많거나 오래된 순서로 7일마다 밤 12시에 변경됩니다.",
+                    "추천을 10개 이상 받은 vs가 추천이 많거나 오래된 순서로 7일마다 밤 12시에 변경됩니다.",
                     "내가 올린 vs가 선택되면, 100포인트를 받습니다.", "사진까지 올렸으면 150포인트를 받습니다.", "선택된 vs를 추천한 선착순 5명은 10점, 나머지는 2점을 받습니다.",
                     "추천은 하루에 4번까지", "가입하고 5일이 지나면"));
         } finally {
@@ -215,7 +215,7 @@ class DailyVoteTest extends DailyVoteWebTest {
             assertThat(number("SELECT count(*) FROM daily_vote_marks WHERE candidate_id = ?", id)).as("its day over").isZero();
             assertThat(page(member("vote-one"), PAGE)).contains("지금 걸린 vs 신고").doesNotContain("공랭 vs 수랭");
             assertThat(page(member("vote-author"), PAGE)).doesNotContain("지금 걸린 vs 신고");
-            assertThat(add(member("vote-author"), "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
+            assertThat(add(member("vote-author"), "산", "바다")).contains("vs는 7일에 하나만 올릴 수 있습니다.");
         } finally {
             set(DailyVoteSettings.RECOMMENDERS_KEY, "5");
         }
@@ -231,7 +231,7 @@ class DailyVoteTest extends DailyVoteWebTest {
             jdbcTemplate.update("DELETE FROM daily_votes");
             assertThat(vote(member("vote-four"), "A")).contains("vote-result", "공랭", "data-confirm=\"지금 걸린 vs를 신고할까요?\"");
 
-            assertThat(report("vote-author", id)).contains("내 후보는 신고할 수 없습니다.");
+            assertThat(report("vote-author", id)).contains("내 vs는 신고할 수 없습니다.");
             assertThat(report("vote-one", id)).contains("신고했습니다.");
             assertThat(report("vote-one", id)).contains("이미 신고했습니다.");
             report("vote-two", id);
@@ -262,8 +262,8 @@ class DailyVoteTest extends DailyVoteWebTest {
         assertThat(number("SELECT reports FROM daily_vote_candidates WHERE id = ?", id)).as("not reported").isZero();
         give("vote-four", 150);
         give("vote-one", 150);
-        assertThat(page(member("vote-four"), PAGE)).contains("지금 걸린 vs를 신고할까요? 100점을 냅니다. 7일 안에 내려가지 않으면 돌려받지 못합니다.",
-                "신고하면 100점을 내고, 7일 안에 그 후보가 내려가면 돌려받습니다.");
+        assertThat(page(member("vote-four"), PAGE)).contains("지금 걸린 vs를 신고할까요? 100점을 냅니다. 7일 안에 삭제되지 않으면 돌려받지 못합니다.",
+                "신고하면 100점을 내고, 7일 안에 그 vs가 삭제되면 돌려받습니다.");
         report("vote-four", id);
         assertThat(points("vote-four")).isEqualTo(50);
         report("vote-one", id);
@@ -308,7 +308,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         long id = candidate("공랭");
         give("vote-one", 100);
         report("vote-one", id);
-        assertThat(page(admin, PAGE)).contains("data-confirm=\"이 후보를 삭제할까요?\"", ">삭제</button>").doesNotContain(">신고</button>");
+        assertThat(page(admin, PAGE)).contains("data-confirm=\"이 vs를 삭제할까요?\"", ">삭제</button>").doesNotContain(">신고</button>");
         assertThat(page(member("vote-two"), PAGE)).contains(">신고</button>").doesNotContain(">삭제</button>");
 
         jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
@@ -347,7 +347,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         give("vote-two", 100);
         report("vote-one", id);
         report("vote-two", id);
-        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("A vs B</span>", "다음 후보", "신고 2건", "공랭 vs 수랭",
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("A vs B</span>", "다음 vs", "신고 2건", "공랭 vs 수랭",
                 "올린 사람", "data-down=\"true\"", ">삭제</button>"));
 
         handle(reported(id), "NO_ACTION");
@@ -400,7 +400,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         jdbcTemplate.update("DELETE FROM daily_votes");
         picker.nightly();
         jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
-        assertThat(report("vote-one", past)).contains("이미 걸렸거나 없어진 후보");
+        assertThat(report("vote-one", past)).contains("이미 걸렸거나 없어진 vs");
         assertThat(points("vote-one")).isEqualTo(100);
     }
 
@@ -409,16 +409,16 @@ class DailyVoteTest extends DailyVoteWebTest {
     void aCandidateIsReplacedAtOnceUnlessItWasReported() throws Exception {
         var author = member("vote-author");
         add(author, "공랭", "수냉");
-        assertThat(send(author, PAGE + "/candidates/" + candidate("공랭") + "/delete", Map.of())).contains("후보를 지웠습니다.");
+        assertThat(send(author, PAGE + "/candidates/" + candidate("공랭") + "/delete", Map.of())).contains("vs를 지웠습니다.");
         assertThat(add(author, "공랭", "수랭")).as("a slip of the pen put right").contains("공랭 vs 수랭");
 
         long id = candidate("공랭");
         give("vote-one", 100);
         report("vote-one", id);
-        assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.")
+        assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("vs를 지웠습니다.")
                 .doesNotContain("공랭 vs 수랭", "신고받");
         assertThat(points("vote-one")).as("paid back").isEqualTo(100);
-        assertThat(add(author, "공랭", "수랭")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
+        assertThat(add(author, "공랭", "수랭")).contains("vs는 7일에 하나만 올릴 수 있습니다.");
         jdbcTemplate.update("UPDATE daily_vote_candidates SET created_at = ?, closed_at = ?",
                 java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)), java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)));
         assertThat(add(author, "산", "바다")).contains("산 vs 바다");

@@ -63,7 +63,7 @@ public class DailyVoteMarks {
         gate.hold(userId);
         var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() && !found.isHidden()).orElseThrow(DailyVoteCandidates::gone);
         if (candidate.getAuthorId().equals(userId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 추천할 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "내 vs는 추천할 수 없습니다.");
         }
         var mark = marks.findByCandidateIdAndUserIdAndKind(id, userId, Kind.RECOMMEND);
         if (mark.isPresent() == on) {
@@ -116,7 +116,7 @@ public class DailyVoteMarks {
         var candidate = candidates.findLocked(id).filter(found -> !found.isHidden() && (found.isWaiting() || picker.isHung(id)))
                 .orElseThrow(DailyVoteCandidates::gone);
         if (candidate.getAuthorId().equals(userId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 신고할 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "내 vs는 신고할 수 없습니다.");
         }
         return candidate;
     }

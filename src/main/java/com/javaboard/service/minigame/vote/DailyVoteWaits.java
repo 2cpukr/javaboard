@@ -43,7 +43,7 @@ public class DailyVoteWaits {
         return members.joinedAt(userId).map(joined -> joined.plus(newMemberFor())).filter(now::isBefore)
                 .map(until -> wait(until, "가입하고 " + newMembers.days() + "일이 지나면 올릴 수 있습니다.", "올릴 수 있습니다."))
                 .or(() -> candidates.lastPutUp(userId).map(last -> last.plus(BETWEEN)).filter(now::isBefore)
-                        .map(until -> wait(until, "후보는 " + BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.", "다시 올릴 수 있습니다.")));
+                        .map(until -> wait(until, "vs는 " + BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.", "다시 올릴 수 있습니다.")));
     }
 
     /** 409 while {@link #candidate} tells to wait. */

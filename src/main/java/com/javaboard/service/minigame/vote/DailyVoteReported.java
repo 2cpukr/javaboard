@@ -42,7 +42,7 @@ class DailyVoteReported implements ReportedKind {
     private static Place place(DailyVoteCandidate candidate, Long hung) {
         boolean isHung = candidate.getId().equals(hung);
         var label = candidate.isHidden() ? "비밀" : switch (candidate.getStatus()) {
-            case WAITING -> "다음 후보";
+            case WAITING -> "다음 vs";
             case MISSED -> "미진행";
             default -> isHung ? "지금 걸린 것" : "지난 투표";
         };

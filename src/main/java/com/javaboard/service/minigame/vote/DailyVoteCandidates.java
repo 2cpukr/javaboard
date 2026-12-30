@@ -26,7 +26,7 @@ import java.util.Optional;
 @Service
 public class DailyVoteCandidates {
 
-    static final String GONE = "이미 걸렸거나 없어진 후보입니다.";
+    static final String GONE = "이미 걸렸거나 없어진 vs입니다.";
 
     private final DailyVoteGame game;
     private final DailyVoteCandidateRepository candidates;
@@ -71,7 +71,7 @@ public class DailyVoteCandidates {
     /** 409 when another candidate ({@code but}: not this one) says the same. */
     private void requireNew(DailyVoteText.Choices words, Long but) {
         if (candidates.existsSame(Status.WAITING, words.a().toLowerCase(Locale.ROOT), words.b().toLowerCase(Locale.ROOT), but)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "같은 후보가 이미 있습니다. 목록에 있으면 그 후보를 추천해 주세요.");
+            throw new BusinessException(HttpStatus.CONFLICT, "같은 vs가 이미 있습니다. 목록에 있으면 그 vs를 추천해 주세요.");
         }
     }
 
@@ -111,7 +111,7 @@ public class DailyVoteCandidates {
     private static DailyVoteCandidate editable(Optional<DailyVoteCandidate> found, Long userId) {
         var candidate = found.filter(own -> own.isWaiting() && own.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
         if (!candidate.isEditable()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "추천을 받았거나 확인 중인 후보는 고칠 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "추천을 받았거나 확인 중인 vs는 고칠 수 없습니다.");
         }
         return candidate;
     }

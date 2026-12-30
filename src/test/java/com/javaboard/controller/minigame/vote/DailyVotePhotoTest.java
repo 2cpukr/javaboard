@@ -103,7 +103,7 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
 
     @Test
     void aCandidatesPhotoIsSeenByAllAndGoesWithItsFile() throws Exception {
-        assertThat(addWithPhoto("votep-author", "공랭", "수랭")).contains("후보를 올렸습니다.", "alt=\"공랭 사진\"");
+        assertThat(addWithPhoto("votep-author", "공랭", "수랭")).contains("vs를 올렸습니다.", "alt=\"공랭 사진\"");
         long photo = photoOf(candidate("공랭"));
         assertThat(page(browser(), PAGE)).contains(PAGE + "/photos/" + photo + "?size=small").doesNotContain("사진 넣기", ">수정</a>");
         assertThat(status(PAGE + "/photos/" + photo)).isEqualTo(200);
@@ -277,12 +277,12 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         assertThat(page(author, PAGE)).contains(edit);
         assertThat(page(member("votep-one"), PAGE)).doesNotContain(">수정</a>");
         assertThat(page(author, edit)).contains("id=\"vote-change\"", "value=\"공랭\"", ">저장</button>", "data-kept=");
-        assertThat(send(member("votep-one"), edit, Map.of("choiceA", "해킹", "choiceB", "수랭"))).contains("이미 걸렸거나 없어진 후보");
+        assertThat(send(member("votep-one"), edit, Map.of("choiceA", "해킹", "choiceB", "수랭"))).contains("이미 걸렸거나 없어진 vs");
 
-        assertThat(send(author, edit, Map.of("choiceA", "바다", "choiceB", "산"))).contains("같은 후보가 이미 있습니다.");
+        assertThat(send(author, edit, Map.of("choiceA", "바다", "choiceB", "산"))).contains("같은 vs가 이미 있습니다.");
         assertThat(send(author, edit, Map.of("choiceA", "spam.com", "choiceB", "산"))).contains("링크는 넣을 수 없습니다.");
         long first = photoOf(id);
-        assertThat(send(author, edit, Map.of("choiceA", "공랭", "choiceB", "일체형 수랭"))).contains("후보를 고쳤습니다.", "공랭 vs 일체형 수랭");
+        assertThat(send(author, edit, Map.of("choiceA", "공랭", "choiceB", "일체형 수랭"))).contains("vs를 고쳤습니다.", "공랭 vs 일체형 수랭");
         assertThat(photoOf(id)).as("the photo stays").isEqualTo(first);
         var file = storedName();
         sendWithPhoto(author, edit, Map.of("choiceA", "공랭", "choiceB", "수랭"), 800, "filesA");
@@ -307,7 +307,7 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         give("votep-one", 100);
         report("votep-one", id);
         assertThat(send(member("votep-author"), PAGE + "/candidates/" + id + "/edit", Map.of("choiceA", "다른", "choiceB", "말")))
-                .contains("확인 중인 후보는 고칠 수 없습니다.").doesNotContain("신고받");
+                .contains("확인 중인 vs는 고칠 수 없습니다.").doesNotContain("신고받");
         assertThat(candidate("공랭")).isEqualTo(id);
     }
 
@@ -320,7 +320,7 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
         var file = storedName();
         give("votep-one", 100);
         report("votep-one", id);
-        assertThat(send(member("votep-author"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.");
+        assertThat(send(member("votep-author"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("vs를 지웠습니다.");
         assertThat(number("SELECT count(*) FROM daily_vote_candidates WHERE id = ?", id)).isEqualTo(1);
         assertThat(photos()).isZero();
         assertThat(store.find(file)).isEmpty();

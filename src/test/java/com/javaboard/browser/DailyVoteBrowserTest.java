@@ -131,7 +131,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         page.keyboard().press("Escape");
 
         // One a week: from when instead of the form. The one put up is changed in its row, which stays when voting in place.
-        assertThat(page.locator(".write-wait")).containsText("후보는 7일에 하나만");
+        assertThat(page.locator(".write-wait")).containsText("vs는 7일에 하나만");
         assertThat(page.locator("#vote-new")).isHidden();
         row.locator("a.vote-small").click();
         var form = page.locator(".vote-row > #vote-change");
@@ -151,7 +151,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(photoB.locator("img")).isVisible();
         assertThat(page.locator(".vote-chosen-add:visible")).hasCount(1);
         form.locator("button[type=submit]").click();
-        assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
+        assertThat(page.locator(".site-toast")).containsText("vs를 고쳤습니다.");
         assertThat(row.locator(".vote-thumb img")).hasCount(1);
         assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "세 화면 사진");
         var thumbs = row.locator(".vote-thumbs").boundingBox();

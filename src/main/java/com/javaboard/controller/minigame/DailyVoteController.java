@@ -79,7 +79,7 @@ public class DailyVoteController {
         if (!result.hasErrors()) {
             try {
                 candidates.add(principal.getUserId(), form.getChoiceA(), form.getChoiceB(), form.photos());
-                redirect.addFlashAttribute("voteNotice", "후보를 올렸습니다.");
+                redirect.addFlashAttribute("voteNotice", "vs를 올렸습니다.");
                 return BACK;
             } catch (BusinessException e) {
                 if (e.getStatus() == HttpStatus.NOT_FOUND) {
@@ -116,7 +116,7 @@ public class DailyVoteController {
         if (!result.hasErrors()) {
             try {
                 candidates.edit(principal.getUserId(), id, form.getChoiceA(), form.getChoiceB(), form.photos());
-                return act(at, redirect, () -> "후보를 고쳤습니다.");
+                return act(at, redirect, () -> "vs를 고쳤습니다.");
             } catch (BusinessException e) {
                 if (e.getStatus() == HttpStatus.NOT_FOUND) {
                     throw e;
@@ -177,7 +177,7 @@ public class DailyVoteController {
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
         return act(at, redirect, () -> {
             candidates.deleteOwn(principal.getUserId(), id);
-            return "후보를 지웠습니다.";
+            return "vs를 지웠습니다.";
         });
     }
 

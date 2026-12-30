@@ -85,10 +85,10 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
     /** What is asked before that is sent, for the vote of now or a coming candidate. */
     public String askReport(boolean hung) {
         if (administrator) {
-            return hung ? "지금 걸린 vs를 삭제할까요? 다른 질문으로 바뀝니다." : "이 후보를 삭제할까요?";
+            return hung ? "지금 걸린 vs를 삭제할까요? 다른 질문으로 바뀝니다." : "이 vs를 삭제할까요?";
         }
-        return (hung ? "지금 걸린 vs를" : "이 후보를") + " 신고할까요?" + (reportPoints == 0 ? ""
-                : " %,d점을 냅니다. %d일 안에 내려가지 않으면 돌려받지 못합니다.".formatted(reportPoints, reportDays));
+        return (hung ? "지금 걸린 vs를" : "이 vs를") + " 신고할까요?" + (reportPoints == 0 ? ""
+                : " %,d점을 냅니다. %d일 안에 삭제되지 않으면 돌려받지 못합니다.".formatted(reportPoints, reportDays));
     }
 
     /** What is asked before one is closed. */
