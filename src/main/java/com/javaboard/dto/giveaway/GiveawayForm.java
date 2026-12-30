@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * The giveaway form (web and app). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone; an empty start means
- * now. The {@code min*} conditions are optional each, but at least one is required; empty means none. A ladder
+ * now. The {@code min*} conditions are optional each, but at least one is required; empty or 0 means none. A ladder
  * (사다리) takes {@code winners} entrants and the author's results, one per line; the places left are {@link #MISS}.
  * {@code shown} is the mark of the values an edit started from ({@link ShownValues}).
  */
@@ -44,23 +44,36 @@ public class GiveawayForm {
     @com.javaboard.service.wordfilter.NoBannedWords
     private String ladderResults;
 
-    @Min(value = 1, message = "가입 일수는 1 이상으로 입력하세요.")
+    @Min(value = 0, message = "가입 일수는 0 이상으로 입력하세요.")
     @Max(value = 3650, message = "가입 일수는 3650 이하로 입력하세요.")
     private Integer minJoinDays;
 
-    @Min(value = 1, message = "포인트 조건은 1 이상으로 입력하세요.")
+    @Min(value = 0, message = "포인트 조건은 0 이상으로 입력하세요.")
     @Max(value = MAX_POINTS, message = "포인트 조건이 너무 큽니다.")
     private Long minPoints;
 
-    @Min(value = 1, message = "게시글 수 조건은 1 이상으로 입력하세요.")
+    @Min(value = 0, message = "게시글 수 조건은 0 이상으로 입력하세요.")
     @Max(value = 100_000, message = "게시글 수 조건이 너무 큽니다.")
     private Integer minArticles;
 
-    @Min(value = 1, message = "댓글 수 조건은 1 이상으로 입력하세요.")
+    @Min(value = 0, message = "댓글 수 조건은 0 이상으로 입력하세요.")
     @Max(value = 100_000, message = "댓글 수 조건이 너무 큽니다.")
     private Integer minComments;
 
     private String shown;
+
+    /**
+     * A new giveaway's form, with the conditions it starts with (user decision 2026-12-30). Not the fields' own values:
+     * a condition left out of what is sent is none.
+     */
+    public static GiveawayForm fresh() {
+        var form = new GiveawayForm();
+        form.minJoinDays = 7;
+        form.minPoints = 0L;
+        form.minArticles = 1;
+        form.minComments = 1;
+        return form;
+    }
 
     public boolean isLadder() { return method == GiveawayMethod.LADDER; }
 
@@ -72,7 +85,12 @@ public class GiveawayForm {
 
     /** Whether the author set at least one condition. */
     public boolean hasCondition() {
-        return minJoinDays != null || minPoints != null || minArticles != null || minComments != null;
+        return set(minJoinDays) != null || set(minPoints) != null || set(minArticles) != null || set(minComments) != null;
+    }
+
+    /** The condition as it is kept: {@code null} when there is none. */
+    public static <N extends Number> N set(N condition) {
+        return condition == null || condition.longValue() == 0 ? null : condition;
     }
 
     public String getShown() { return shown; }

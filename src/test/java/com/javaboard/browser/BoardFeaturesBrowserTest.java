@@ -239,6 +239,11 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         window.locator("[name=winners]").fill("5");
         window.locator("[name=ladderResults]").fill("커피\n치킨");
         assertThat(window.locator(".ladder-says")).isHidden();
+        // The conditions start filled; the members here have written nothing.
+        assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("7");
+        assertThat(window.getByLabel("포인트 얼마 이상")).hasValue("0");
+        window.getByLabel("게시글 몇 개 이상").fill("0");
+        window.getByLabel("댓글 몇 개 이상").fill("0");
         window.getByLabel("가입한 지 며칠 이상").fill("1");
     }
 

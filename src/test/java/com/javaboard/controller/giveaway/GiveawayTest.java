@@ -26,6 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -346,6 +347,39 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, "/notifications")).contains("신청한 추첨", "이 취소되었습니다.");
         assertThat(page(a, post(giving, applied))).contains("추첨이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
+    }
+
+    /** A new one's window starts with conditions; 0 is none, and what is stored comes back as it is. */
+    @Test
+    void theConditionsStartFilledAndZeroIsNone() throws Exception {
+        var writer = member("ga-writer");
+        var write = "/boards/ga_on/write";
+        assertThat(conditions(page(writer, write + "/giveaway"))).containsExactly("7", "0", "1", "1");
+
+        var fields = form("LADDER", 2, 0);
+        fields.put("ladderResults", "커피");
+        for (var name : List.of("minJoinDays", "minPoints", "minArticles", "minComments")) {
+            fields.put(name, "0");
+        }
+        var none = submitInPlace(writer, write, write + "/giveaway", fields);
+        assertThat(none.statusCode()).isEqualTo(409);
+        assertThat(none.body()).contains("신청 조건");
+        fields.put("minPoints", "-1");
+        assertThat(submitInPlace(writer, write, write + "/giveaway", fields).body()).contains("포인트 조건은 0 이상으로 입력하세요.");
+
+        fields.put("minPoints", "0");
+        fields.put("minJoinDays", "3");
+        long article = postWith("ga-writer", "포인트 조건이 0인 사다리", fields);
+        assertThat(page(writer, post(giving, article))).contains("가입 3일 이상").doesNotContain("0점 이상", "0개 이상");
+        assertThat(conditions(page(writer, post(giving, article) + "/giveaway/edit"))).containsExactly("3", "", "", "");
+    }
+
+    /** What the four boxes of the conditions hold, in their order. */
+    private static List<String> conditions(String html) {
+        return Pattern.compile("<input[^>]* name=\"min[^>]*>").matcher(html).results().map(box -> {
+            var value = Pattern.compile(" value=\"([^\"]*)\"").matcher(box.group());
+            return value.find() ? value.group(1) : "";
+        }).toList();
     }
 
     /** Only with a new post: its form checks it, and a refused one keeps the post from going up. */
