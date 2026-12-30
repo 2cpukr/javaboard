@@ -259,6 +259,21 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             expectNoSidewaysScroll("ladder-window");
             screenshot(name.formatted("window"));
             var window = page.locator("dialog.form-window[open]");
+            // Looked at first, as the post will show it: nothing to press in it, and back at what was written.
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator("h2").first()).hasText("미리보기");
+            assertThat(window.locator(".giveaway .ladder-prize")).hasText(new String[]{"커피", "치킨", "꽝", "꽝", "꽝"});
+            assertThat(window.locator(".giveaway button:enabled, .giveaway input:enabled")).hasCount(0);
+            assertThat(window.locator("[name=winners]")).isHidden();
+            expectNoSidewaysScroll("ladder-preview");
+            screenshot(name.formatted("preview"));
+            window.locator("button:text-is('돌아가기')").click();
+            assertThat(window.locator("[name=winners]")).hasValue("5");
+            window.locator("[name=winners]").fill("1");
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator(".form-window-problem")).hasText("사다리 인원은 2~10명으로 입력하세요.");
+            window.locator("[name=winners]").fill("5");
+            window.locator("button:text-is('미리보기')").click();
             window.locator("button[type=submit]").click();
             assertThat(window).hasCount(0);
             assertThat(page.locator(".post-part-title")).hasText("추첨: 사다리(커피, 치킨, 꽝 3개)");
@@ -290,6 +305,10 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             }
             chooseTab("랜덤");
             assertThat(window.locator("[name=winners]")).hasValue("3");
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator(".giveaway-title")).hasText("랜덤 3명");
+            screenshot(name.formatted("preview-random"));
+            window.locator("button:text-is('돌아가기')").click();
             chooseTab("사다리");
             assertThat(window.locator("[name=winners]")).hasValue("5");
             screenshot(name.formatted("tabs"));

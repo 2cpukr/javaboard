@@ -94,6 +94,11 @@ public class GiveawayService {
         rules(form, Instant.now());
     }
 
+    /** The giveaway these values would make, stored nowhere; refused as making it would be. */
+    Giveaway unsaved(Board board, GiveawayForm form, Instant now) {
+        return new Giveaway(board.getId(), null, null, rules(form, now));
+    }
+
     private static void requireAllowed(Board board) {
         if (!board.allowsGiveaways()) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 추첨을 쓰지 않습니다.");

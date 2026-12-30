@@ -10,6 +10,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.service.giveaway.GiveawayEntryService;
+import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.giveaway.GiveawayService;
 import com.javaboard.service.giveaway.GiveawaySettings;
 import com.javaboard.service.point.PointSettings;
@@ -47,16 +48,18 @@ public class GiveawayController {
     private final BoardAccess access;
     private final GiveawayService giveaways;
     private final GiveawayEntryService entries;
+    private final GiveawayQueryService queries;
     private final PointSettings points;
     private final GiveawaySettings settings;
     private final PostPartEditTime editTime;
 
     public GiveawayController(BoardAccess access, GiveawayService giveaways, GiveawayEntryService entries,
-                              PointSettings points, GiveawaySettings settings, PostPartEditTime editTime) {
+                              GiveawayQueryService queries, PointSettings points, GiveawaySettings settings, PostPartEditTime editTime) {
         this.editTime = editTime;
         this.access = access;
         this.giveaways = giveaways;
         this.entries = entries;
+        this.queries = queries;
         this.points = points;
         this.settings = settings;
     }
@@ -77,6 +80,23 @@ public class GiveawayController {
             giveaways.check(board, form);
             return "/boards/" + board.getCode() + "/write";
         });
+    }
+
+    /**
+     * The box the post would show for these values (a new post's or an edit's), as a piece of HTML for the form's window
+     * (site-ui/form-window.js), or why they are refused as a {@link SentAnswer}; nothing is stored.
+     */
+    @PostMapping("/boards/{code}/write/giveaway/preview")
+    public Object preview(@PathVariable String code, @Valid @ModelAttribute("form") GiveawayForm form, BindingResult result,
+                          Authentication authentication, HttpServletRequest request, Model model) {
+        var board = readable(code, authentication);
+        var answer = SentAnswer.of(result, request, () -> {
+            model.addAttribute("giveaway", queries.preview(board, form));
+            return "";
+        });
+        model.addAttribute("preview", true);
+        return answer.getStatusCode().isError() ? answer
+                : "fragments/giveaway :: panel(giveaway=${giveaway}, postUrl='', visitor=false)";
     }
 
     @GetMapping("/boards/{code}/{id}/giveaway/edit")

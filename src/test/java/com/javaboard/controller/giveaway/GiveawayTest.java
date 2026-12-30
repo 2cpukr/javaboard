@@ -369,6 +369,27 @@ class GiveawayTest extends BoardWebTest {
         assertThat(get(browser(), write + "/giveaway").statusCode()).as("a visitor signs in first").isEqualTo(302);
     }
 
+    /** The form's preview: the box of the post for these values, with nothing stored. */
+    @Test
+    void itIsLookedAtBeforeItIsPutIn() throws Exception {
+        var writer = member("ga-writer");
+        var write = "/boards/ga_on/write";
+        var count = "SELECT COUNT(*) FROM giveaways";
+        var before = jdbcTemplate.queryForObject(count, Integer.class);
+        var ladder = submitInPlace(writer, write, write + "/giveaway/preview", ladder(3, "커피"));
+        assertThat(ladder.statusCode()).isEqualTo(200);
+        assertThat(ladder.body()).startsWith("<section").contains("사다리 3명", ">커피<", ">꽝<", "신청 중", "0명", "자리를 고르세요")
+                .doesNotContain("<html", "giveaway-cancel");
+        assertThat(submitInPlace(writer, write, write + "/giveaway/preview", form("RANDOM", 2, 100)).body())
+                .contains("랜덤 2명", "당첨 시 100점 차감", ">신청</button>");
+        var refused = submitInPlace(writer, write, write + "/giveaway/preview", ladder(1, "커피"));
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("\"error\":\"사다리 인원은");
+        assertThat(jdbcTemplate.queryForObject(count, Integer.class)).isEqualTo(before);
+        assertThat(submitInPlace(browser(), "/login", write + "/giveaway/preview", ladder(3, "커피")).body())
+                .as("members only").doesNotContain("커피");
+    }
+
     private static String shownIn(String form) {
         return form.replaceAll("(?s).*name=\"shown\" value=\"(\\w+)\".*", "$1");
     }

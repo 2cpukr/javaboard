@@ -9,7 +9,8 @@
 // form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. A button
 // (button[data-form-window="address"]: 투표 on the post form, post-part.js) has no page to go to instead: it takes the form
 // itself once the server found nothing wrong with it (event "javaboard:form-taken", the form as its detail) and may fill
-// it as its window is made ("javaboard:form-opening"). Loaded after board.js and the scripts of the forms.
+// it as its window is made ("javaboard:form-opening"). A form may show what it makes before it is sent: its button
+// button[data-window-preview="address"] (추첨). Loaded after board.js and the scripts of the forms.
 for (const link of document.querySelectorAll("[data-form-window]")) {
     let dialog = null;
     let busy = false;
@@ -116,6 +117,8 @@ function formWindow(link, page) {
         problem.textContent = text;
         problem.hidden = !text;
     }
+    previewIn(dialog, form, say);
+
     let sending = false;
     form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -147,4 +150,73 @@ function formWindow(link, page) {
         location.replace(result.address);
     });
     return dialog;
+}
+
+/**
+ * The form's 미리보기: the address answers the form's values with what the post would show, which stands in the window in
+ * place of the boxes until 돌아가기, nothing in it to be pressed; what is wrong with the values is said as when sending.
+ */
+function previewIn(dialog, form, say) {
+    const open = form.querySelector("[data-window-preview]");
+    if (!open) {
+        return;
+    }
+    const title = dialog.querySelector("#form-window-title, .form-window-head h2");
+    const name = title.textContent;
+    const cancel = form.querySelector("[data-window-foot] a");
+    const back = Object.assign(document.createElement("button"),
+        {type: "button", className: cancel.className, textContent: "돌아가기", hidden: true});
+    cancel.after(back);
+    const box = Object.assign(document.createElement("div"), {className: "form-window-preview"});
+    form.querySelector("[data-window-foot]").before(box);
+
+    function show(shown) {
+        box.replaceChildren(...shown);
+        const on = shown.length > 0;
+        form.classList.toggle("is-previewing", on);
+        title.textContent = on ? open.textContent : name;
+        open.hidden = cancel.hidden = on;
+        back.hidden = !on;
+        form.scrollTop = 0;
+    }
+    show([]);
+    let asking = false;
+    open.addEventListener("click", async () => {
+        if (asking) {
+            return;
+        }
+        asking = true;
+        say("");
+        let text = "";
+        try {
+            const response = await fetch(open.dataset.windowPreview, {method: "POST", body: new FormData(form),
+                credentials: "same-origin", headers: {Accept: "text/html, application/json"}});
+            text = await response.text();
+        } catch {
+            // Said below.
+        }
+        asking = false;
+        const shown = new DOMParser().parseFromString(text, "text/html").querySelector("body > section");
+        if (!shown || !dialog.open) {
+            say(inPlaceAnswer(text)?.error || "미리보기를 받지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
+            return;
+        }
+        // Only to be looked at, and no part of the form it stands in.
+        shown.querySelectorAll("form").forEach(inner => inner.replaceWith(...inner.childNodes));
+        shown.querySelectorAll("button, input").forEach(control => {
+            control.disabled = true;
+            control.removeAttribute("name");
+            control.removeAttribute("form");
+        });
+        shown.removeAttribute("aria-labelledby");
+        [shown, ...shown.querySelectorAll("[id]")].forEach(element => element.removeAttribute("id"));
+        show([document.adoptNode(shown)]);
+        back.focus();
+    });
+    back.addEventListener("click", () => {
+        show([]);
+        say("");
+        open.focus();
+    });
+    dialog.addEventListener("close", () => show([]));
 }

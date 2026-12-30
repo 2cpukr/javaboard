@@ -97,6 +97,8 @@
             </div>
 
             <div data-window-foot class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <button type="button" hidden th:data-window-preview="@{/boards/{code}/write/giveaway/preview(code=${board.code})}"
+                        class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">미리보기</button>
                 <div class="ml-auto flex gap-2">
                     <a th:href="${postUrl + '#giveaway'}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                     <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"
