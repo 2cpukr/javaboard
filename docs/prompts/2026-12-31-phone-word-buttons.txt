@@ -1,0 +1,15 @@
+모바일 웹이나 앱에서 댓글 답글 아이콘이 식별이 안되. 의미가. 댓글 답글이라고 사각 아이콘을 만들어서 시안을 줘봐
+댓글닫기, 수정...ㅠㅠ 진짜 모르겠다
+
+사용자 결정:
+- A안: 네모 칸에 글자(두 줄까지). 고르지 않은 것: 한 줄 글자 버튼, 그림 밑에 이름.
+- "웹처럼 관리자 버튼은 밑의 줄로 보내줘": PC와 같게 관리자만 쓰는 버튼만 선 밑의 줄에. 내 글의 삭제와 댓글 닫기는 윗줄에 그대로. 고르지 않은 것: 내 글의 삭제와 댓글 닫기도 밑으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 휴대폰(640px 미만) 글 아래의 삭제, 댓글 닫기, 모음넣기, 비밀글로, 신고, 답글, 수정, 목록이 그림 대신 작은 네모 칸 안의 이름. 관리자만의 버튼은 전처럼 선 밑의 줄에 글자.
+- 댓글에 답하는 단추와 댓글 제목 줄의 단추는 "댓글" 네모 칸. 넓은 화면의 ↳는 그대로이고 이름은 "댓글"로 맞춤(답하는 댓글도 댓글).
+- 공통 모양 .word-box(phone-sheet.css)를 더하고, 쓰는 곳이 없어진 fragments/post-icons.html은 지움.
+
+테스트: PhoneBoardListBrowserTest, BoardScreensBrowserTest, BoardManagerBrowserTest, CommentWritingBrowserTest, BoardArticleTest, CommentsClosedTest, 템플릿 검사. 전체는 PR의 검사에서.
+앱은 javaboard-flutter에서 같은 모양으로 바꿈.

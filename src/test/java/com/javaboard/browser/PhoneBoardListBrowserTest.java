@@ -14,6 +14,7 @@ import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -570,10 +571,10 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         screenshot("phone-post-close");
     }
 
-    /** User decision 2026-12-30: every button under a post is an icon on one line, nothing behind "…", and 목록 is the last. */
+    /** User decision 2026-12-31: every button under a post is its word in a small square, since pictures alone were not understood; 목록 is the last. */
     @ParameterizedTest
     @ValueSource(ints = {320, 360})
-    void theButtonsUnderAPostAreOneLineOfIcons(int width) {
+    void theButtonsUnderAPostAreWordsInSquaresOnOneLine(int width) {
         openPhone(width);
         signInAs(READER, PASSWORD);
         page.navigate(TALK + "/" + posts.getFirst());
@@ -581,25 +582,45 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         var line = page.locator(".post-end :is(a, button):visible");
         expectOneLine("post buttons", line);
         for (var button : line.all()) {
-            assertThat(button).hasCSS("border-top-width", "0px");
             var room = button.boundingBox();
             assertThat(room.height).as("room for a finger").isGreaterThanOrEqualTo(40);
             assertThat(room.width).as("room for a finger").isGreaterThanOrEqualTo(30);
         }
-        // A reply to the post is another post: a sheet of paper, not the arrow of a reply to a comment.
-        var reply = page.locator(".post-actions .reply-link");
-        assertThat(reply).hasAccessibleName("답글");
-        assertThat(reply.locator("svg")).isVisible();
-        assertThat(reply.locator("svg path").getAttribute("d")).endsWith("m3-3H9");
-        var report = page.locator(".post-actions .report-link");
-        assertThat(report).hasAccessibleName("신고");
-        assertThat(report.locator("svg")).isVisible();
-        var list = page.locator(".post-actions .list-button:visible");
-        assertThat(list).hasCount(1);
-        assertThat(list).hasAccessibleName("목록");
-        assertThat(list.boundingBox().x).as("at the end of the line").isGreaterThan(report.boundingBox().x);
+        var buttons = page.locator(".post-actions :is(a, button):visible");
+        assertThat(buttons).hasText(new String[]{"답글", "신고", "목록"});
+        assertThat(buttons.locator("svg")).hasCount(0);
+        for (var square : buttons.locator(".word-box").all()) {
+            assertThat(square).hasCSS("border-top-width", "1px");
+            expectWordInside(square);
+        }
         expectNoSidewaysScroll("post buttons");
         screenshot("phone-post-buttons-" + width);
+    }
+
+    /** What answers a comment says 댓글 on a phone and is an arrow on a wide screen (user decision 2026-12-31). */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void theButtonThatAnswersACommentSaysSo(int width) {
+        openPhone(width);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK + "/" + posts.get(6));
+        if (page.locator(".comment-reply-button").count() == 0) {
+            page.locator("#comment-write textarea").fill("버튼을 볼 댓글입니다");
+            page.locator("#comment-write button[type=submit]").click();
+        }
+        var answer = page.locator(".comment-reply-button").first();
+        assertThat(answer).hasAccessibleName("댓글");
+        boolean phone = width < 640;
+        assertThat(answer.locator("svg")).isVisible(new LocatorAssertions.IsVisibleOptions().setVisible(!phone));
+        assertThat(answer.locator(".word-box")).isVisible(new LocatorAssertions.IsVisibleOptions().setVisible(phone));
+        if (phone) {
+            expectWordInside(answer.locator(".word-box"));
+        }
+    }
+
+    private static void expectWordInside(Locator square) {
+        assertThat((Boolean) square.evaluate("box => box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight"))
+                .as("the word fits its square").isTrue();
     }
 
     /** User decision 2026-12-30: the box that answers a comment starts further in than the one for a new comment, and its button says 댓글 as well. */
