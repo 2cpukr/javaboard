@@ -58,7 +58,7 @@ class MarketSellerTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("mks-shop", "단골가게", "mks-viewer", "단골손님"));
+        members(Map.of("mks-shop", "단골가게", "mks-viewer", "단골손님", "mks-counted", "세는판매자"));
         members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
                 "mks-other", "단골구경꾼", "mks-manager", "단골지기", "mks-dealer", "단골업자"));
         menuAdmin(ADMIN, PASSWORD);
@@ -121,9 +121,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(get(seller, relist(old)).statusCode()).as("still on sale").isEqualTo(409);
         status(seller, old, "SOLD");
 
-        var completed = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE author_id = ? AND extra_1 = 'SOLD'",
-                Integer.class, Long.valueOf(userId("mks-seller")));
-        assertThat(page(seller, post(old))).contains(relist(old), "다시 올리기", "이 판매자가 완료한 거래 " + completed + "건");
+        assertThat(page(seller, post(old))).contains(relist(old), "다시 올리기", post(old) + "/seller-counts");
         assertThat(page(member("mks-manager"), post(old))).as("the seller's alone").doesNotContain("market-relist");
         assertThat(get(member("mks-manager"), relist(old)).statusCode()).isEqualTo(403);
         assertThat(get(browser(), relist(old)).statusCode()).isEqualTo(302);
@@ -206,7 +204,9 @@ class MarketSellerTest extends BoardWebTest {
         long first = write(dealer, market, "판매중인 공유기", "다섯 대");
         var buyer = member("mks-buyer");
         comment(buyer, first);
-        assertThat(page(dealer, post(first))).contains(relist(first), "market-sold");
+        assertThat(page(dealer, post(first))).contains(relist(first), "market-sold", ">판매자</span>").doesNotContain("seller-counts");
+        assertThat(get(buyer, post(first) + "/seller-counts").statusCode()).as("of the seller group").isEqualTo(404);
+        assertThat(page(buyer, post(write(other, market, "보통 회원의 새 글", "내용")))).contains("/seller-counts").doesNotContain(">판매자</span>");
         assertThat(page(dealer, "/my/articles?board=" + market.getId())).contains(relist(first));
         assertThat(page(dealer, relist(first))).contains("올리면 지난 글은 비밀글이 되어", "올리면 100점을 씁니다.");
         long before = balance("mks-dealer");
@@ -271,19 +271,47 @@ class MarketSellerTest extends BoardWebTest {
         jdbcTemplate.update("DELETE FROM board_list_choices WHERE user_id = ?", Long.valueOf(userId("mks-viewer")));
     }
 
+    /** One press of the "i" tells what the seller posted here since the board became a market, an item put up again once. */
+    @Test
+    void theSellersCountsAreAskedForOnThePost() throws Exception {
+        var seller = member("mks-counted");
+        long before = write(seller, market, "장터가 되기 전의 글", "내용");
+        jdbcTemplate.update("UPDATE articles SET extra_1 = NULL WHERE id = ?", before);
+        long open = write(seller, market, "판매중인 글", "내용");
+        long sold = write(seller, market, "팔린 글", "내용");
+        long held = write(seller, market, "보류한 글", "내용");
+        long unsold = write(seller, market, "못 판 글", "내용");
+        long notice = write(seller, market, "공지가 된 글", "내용");
+        jdbcTemplate.update("UPDATE articles SET is_notice = TRUE WHERE id = ?", notice);
+        status(seller, sold, "SOLD");
+        status(seller, held, "HOLD");
+        status(seller, unsold, "UNSOLD");
+        assertThat(counts(open)).isEqualTo("판매 4 완료 1 보류 1 미판매 1");
+        postId(submitForm(seller, relist(unsold), relist(unsold), fields("못 판 글 다시", "내용", false)));
+        assertThat(counts(open)).as("put up again: once").isEqualTo("판매 4 완료 1 보류 1 미판매 0");
+
+        assertThat(page(browser(), post(open))).as("counted only when asked for").contains("data-fold-src=\"" + post(open) + "/seller-counts\"")
+                .doesNotContain("market-counts-note");
+        assertThat(get(member("mks-other"), post(sold) + "/seller-counts").statusCode()).as("a closed trade").isEqualTo(403);
+    }
+
+    private String counts(long id) throws Exception {
+        return page(browser(), post(id) + "/seller-counts").replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").replaceAll(" 이 게시판에.*", "").strip();
+    }
+
     @Test
     void theRulesBesideTheStatusFitWhoeverLooks() throws Exception {
         var seller = member("mks-seller");
         long id = write(seller, market, "규칙을 볼 노트북", "한 대");
         assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "market-sold", "장터 규칙 설명", "보류는 글이 그대로", "판매중으로 되돌릴 수 있습니다.",
-                "낸 포인트는")).doesNotContain("거래를 보증하지 않습니다");
+                "낸 포인트는"));
         var buyer = member("mks-other");
-        assertThat(page(buyer, post(id))).contains("댓글을 단 회원만 계속 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.", "거래를 보증하지 않습니다.")
+        assertThat(page(buyer, post(id))).contains("댓글을 단 회원만 계속 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.")
                 .contains("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.").doesNotContain("보류는 글이 그대로");
-        assertThat(page(browser(), post(id))).as("a visitor blocks no one").contains("거래를 보증하지 않습니다.")
+        assertThat(page(browser(), post(id))).as("a visitor blocks no one").contains("거래가 끝날 때 알림을 받습니다.")
                 .doesNotContain("차단할 수 있습니다");
         siteSettings().put("block.enabled", "false");
-        assertThat(page(buyer, post(id))).as("blocking turned off").contains("거래를 보증하지 않습니다.")
+        assertThat(page(buyer, post(id))).as("blocking turned off").contains("거래가 끝날 때 알림을 받습니다.")
                 .doesNotContain("차단할 수 있습니다");
     }
 

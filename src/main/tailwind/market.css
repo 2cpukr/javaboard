@@ -17,6 +17,13 @@
 .market-action { @apply relative inline-flex h-8 items-center px-3 text-sm leading-none; border: 1px solid var(--jb-slate-300); border-radius: 4px; color: var(--jb-slate-700); }
 .market-action:hover { background: var(--jb-slate-100); }
 .market-action::after { content: ""; position: absolute; inset: -6px 0; }
+/* The seller's counts behind an "i" at the row's end, and "판매자" in its place on a post of the seller group. */
+.market-sales { position: relative; margin-left: auto; }
+.market-sales > .press-note { right: -0.25rem; max-width: min(20rem, 100vw - 2rem); white-space: normal; }
+.market-counts { display: flex; flex-wrap: wrap; gap: 0 0.75rem; color: var(--jb-slate-500); }
+.market-counts b { font-weight: 600; color: var(--jb-slate-900); }
+.market-counts-note { margin-top: 0.25rem; font-size: var(--jb-mark-size, 0.75rem); color: var(--jb-slate-500); }
+.market-dealer { margin-left: auto; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-faint); }
 /* A post that is past (중고장터: 완료, 보류, 미판매, 다시 올림; fragments/board row): the letter of its state in a small square before
    its title and the whole row faint. The square tells it from a post that was read (user decision 2026-12-30). */
 .article-row.is-past > a > span, .article-row.is-past > a > span * { color: var(--jb-faint); }
