@@ -54,7 +54,7 @@
 :is(.giveaway-facts, .giveaway-conditions) li { display: flex; align-items: center; gap: 0.625rem; padding: 0.25rem 0.75rem; }
 :is(.giveaway-facts, .giveaway-conditions) li + li { border-top: 1px solid var(--jb-slate-200); }
 :is(.giveaway-facts, .giveaway-conditions) li > :first-child { flex: none; width: 3.5rem; color: var(--jb-slate-500); }
-:is(.giveaway-facts, .giveaway-conditions) b { font-weight: 600; }
+:is(.giveaway-facts, .giveaway-conditions) b { font-weight: inherit; }
 .giveaway-mine { margin-left: auto; padding-left: 1.25rem; }
 .giveaway-conditions svg { flex: none; width: 1rem; height: 1rem; }
 /* Called off: the box stays as it was, faded, with a stamp on it (user decision 2026-12-30): in the empty middle of a ladder,
