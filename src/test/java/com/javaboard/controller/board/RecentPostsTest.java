@@ -109,7 +109,7 @@ class RecentPostsTest extends BoardWebTest {
         // A phone's home page is the first of them, with the same links under it.
         var phone = send(request("/").setHeader("User-Agent", "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) "
                 + "Chrome/140.0.0.0 Mobile Safari/537.36").setHeader("Accept", "text/html").GET()).body();
-        assertThat(phone).satisfies(inOrder("id=\"phone-posts\"", "aria-current=\"page\"", "href=\"/recent?page=2\"", ">다음</a>"));
+        assertThat(phone).satisfies(inOrder("id=\"phone-posts\"", "aria-current=\"page\"", "href=\"/recent?page=2\"", ">다음</span></a>"));
     }
 
     @Test

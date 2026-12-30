@@ -226,11 +226,19 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .board-list-paper { overflow: hidden; overflow: clip; }
 /* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
 .article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
-/* On a phone the page links are one line from edge to edge, so that 이전 and 다음 keep their places from page to page
-   (fragments/board :: pagination shows only the pages next to this one there). */
+/* On a phone the page links stand close together in the middle of one line, 이전 and 다음 as arrows (Heroicons (MIT) chevrons)
+   that keep their places from page to page (user decision 2026-12-30; fragments/board :: pagination shows only the pages next
+   to this one there): on the first and the last page the arrow that leads nowhere stays, faint, and is no link. */
 @media (max-width: 639px) {
-    .board-pagination { flex-wrap: nowrap; }
-    .board-pagination > * { flex: 1 1 0; min-width: min-content; max-width: 4.5rem; justify-content: center; padding-left: 0; padding-right: 0; white-space: nowrap; }
+    .board-pagination { flex-wrap: nowrap; gap: 0; }
+    .board-pagination > *, .board-pagination:not(:has(> [rel="prev"]))::before, .board-pagination:not(:has(> [rel="next"]))::after {
+        flex: 0 1 2.75rem; min-width: min-content; height: 2.75rem; justify-content: center; padding-left: 0; padding-right: 0; white-space: nowrap; }
+    .board-pagination > [rel]::before, .board-pagination:not(:has(> [rel="prev"]))::before, .board-pagination:not(:has(> [rel="next"]))::after {
+        content: ""; background-color: currentColor; mask: var(--arrow) center / 1.125rem no-repeat; }
+    .board-pagination > [rel]::before { flex: 1; align-self: stretch; }
+    .board-pagination:not(:has(> [rel="prev"]))::before, .board-pagination:not(:has(> [rel="next"]))::after { color: var(--jb-slate-300); }
+    .board-pagination, .board-pagination > [rel="prev"] { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.75 19.5 8.25 12l7.5-7.5'/%3E%3C/svg%3E"); }
+    .board-pagination::after, .board-pagination > [rel="next"] { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8.25 4.5 7.5 7.5-7.5 7.5'/%3E%3C/svg%3E"); }
 }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
