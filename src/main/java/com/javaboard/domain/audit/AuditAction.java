@@ -260,6 +260,11 @@ public enum AuditAction implements AuditActionType {
     POPUP_PLACE("PATCH", "/api/admin/popups/{id}/place", "POPUP"),
     POPUP_DELETE("DELETE", "/api/admin/popups/{id}", "POPUP"),
 
+    /** Logos shown for a period; detail {@code active=true|false} when only switched on or off. */
+    SITE_LOGO_CREATE("POST", "/api/admin/site-logos", "SITE_LOGO"),
+    SITE_LOGO_UPDATE("PUT", "/api/admin/site-logos/{id}", "SITE_LOGO"),
+    SITE_LOGO_DELETE("DELETE", "/api/admin/site-logos/{id}", "SITE_LOGO"),
+
     /** Marketing mailings; detail {@code channel=..., audience=...}. */
     MARKETING_CREATE("POST", "/api/admin/marketing", "MARKETING"),
     MARKETING_CANCEL("POST", "/api/admin/marketing/{id}/cancel", "MARKETING"),

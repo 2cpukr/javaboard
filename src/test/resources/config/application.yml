@@ -125,6 +125,10 @@ javaboard:
     cache-ttl: 0s
     scheduled-flush: false
     upload-dir: ${java.io.tmpdir}/javaboard-test-banners-${random.uuid}
+  # Logo tests see changes at once.
+  site:
+    logo:
+      cache-ttl: 0s
   # Popup tests write the statistics themselves (PopupCounter.flush) and see changes at once.
   popup:
     cache-ttl: 0s

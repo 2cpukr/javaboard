@@ -62,6 +62,7 @@
 
 - [배너 (Banners)](features/04-banners.md)
 - [팝업 (Popup notices)](features/04-popup-notices.md)
+- [기간마다 바뀌는 로고 (Site logos)](features/04-site-logos.md)
 - [쪽지 (Messages)](features/04-messages.md)
 - [알림 (Notifications)](features/04-notifications.md)
 - [마케팅·공지 발송 (Marketing mailings)](features/04-marketing-mailings.md)

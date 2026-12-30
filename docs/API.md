@@ -545,6 +545,16 @@
 | `POST /api/admin/withdrawn-members/{id}/info` | 탈퇴 회원 정보 조회 |
 | `POST /api/admin/withdrawn-members/{id}/restore` | 탈퇴 회원 복구 |
 
+### 로고 관리 (`site-logos`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/site-logos` | 로고 등록 |
+| `POST /api/admin/site-logos/images` | 로고 그림 올리기 |
+| `PUT /api/admin/site-logos/{id}` | 로고 수정 |
+| `DELETE /api/admin/site-logos/{id}` | 로고 삭제 |
+| `PUT /api/admin/site-logos/{id}/on` | 로고 켜고 끄기 |
+
 ### 팝업 관리 (`popups`)
 
 | 주소 | 하는 일 |
