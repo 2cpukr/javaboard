@@ -106,7 +106,7 @@ public class DailyVoteController {
                 throw e;
             });
         }
-        return screen.edit(new DailyVotePage.Editing(id, true), at, authentication, principal, model, redirect);
+        return screen.edit(new DailyVotePage.Editing(id, null, true), at, authentication, principal, model, redirect);
     }
 
     @PostMapping("/games/vote/candidates/{id}/edit")
@@ -124,7 +124,7 @@ public class DailyVoteController {
                 FormErrors.reject(result, e);
             }
         }
-        return screen.edit(new DailyVotePage.Editing(id, true), at, authentication, principal, model, redirect);
+        return screen.edit(new DailyVotePage.Editing(id, null, true), at, authentication, principal, model, redirect);
     }
 
     /** {@code on}: true recommends, false takes it back, so a second press sent twice changes nothing. */

@@ -74,7 +74,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         var admin = admin();
         assertThat(page(admin, PAGE)).contains("비밀로 닫을까요?", ">비밀로</button>");
         assertThat(press(admin, id, "close")).contains("비밀로 닫았습니다.", LOCK, "공랭 vs 수랭", ">다시 열기</button>", ">삭제</button>")
-                .doesNotContain(">비밀로</button>", "photos?candidate=", "data-rank=\"1\"");
+                .doesNotContain(">비밀로</button>", "/candidates/" + id + "/photos", "data-rank=\"1\"");
         assertThat(lastAudit("DAILY_VOTE_ADMIN_CLOSE")).containsEntry("target_id", String.valueOf(id));
 
         assertThat(page(member("votec-author"), PAGE)).contains(LOCK, "공랭 vs 수랭", ">삭제</button>").doesNotContain("다시 열기");

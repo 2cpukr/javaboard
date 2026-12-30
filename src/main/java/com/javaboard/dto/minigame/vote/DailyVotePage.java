@@ -61,10 +61,10 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
     }
 
     /**
-     * What is being changed in place: the waiting {@code candidate}, or the vote of now ({@code null}). {@code words}: also its
+     * What is being changed in place: the waiting {@code candidate}, or the {@code vote} of now (the other {@code null}). {@code words}: also its
      * words, by its member; an administrator changes only the photos.
      */
-    public record Editing(Long candidate, boolean words) {
+    public record Editing(Long candidate, Long vote, boolean words) {
 
         public boolean hung() {
             return candidate == null;
@@ -73,7 +73,7 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
 
     /** Whether what {@code editing} names is on this page and may still be changed. */
     public boolean shows(Editing editing) {
-        return editing.hung() ? !today.closed()
+        return editing.hung() ? today.id().equals(editing.vote()) && !today.closed()
                 : !missed && candidates.stream().anyMatch(row -> row.id().equals(editing.candidate()) && !row.closed());
     }
 

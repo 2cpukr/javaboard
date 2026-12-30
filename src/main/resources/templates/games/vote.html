@@ -20,7 +20,7 @@
                 <h1 id="vote-today-title" data-part class="box-title"><th:block th:if="${today.closed() and today.a() != null}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block> <th:block th:text="${today.term()}">12월 28일 ~ 1월 3일</th:block></h1>
                 <span id="vote-by" data-part class="vote-author vote-total" th:text="${today.author()}">닉네임</span>
                 <span id="vote-total" data-part class="vote-end">
-                    <a th:if="${vote.administrator() and !today.closed()}" class="vote-small" th:href="@{/games/vote/photos(page=${nav.current})}" rel="nofollow" aria-label="지금 걸린 vs 수정">수정</a>
+                    <a th:if="${vote.administrator() and !today.closed()}" class="vote-small" th:href="@{/games/vote/{id}/photos(id=${today.id()},page=${nav.current})}" rel="nofollow" aria-label="지금 걸린 vs 수정">수정</a>
                     <form th:if="${today.candidateId() != null}" th:action="@{/games/vote/candidates/{id}/report(id=${today.candidateId()})}"
                           method="post" data-in-parts th:data-confirm="${vote.askReport(true)}">
                         <th:block th:replace="~{:: back}"></th:block>
@@ -101,7 +101,7 @@
                             <span class="vote-author" th:text="${row.author()}">닉네임</span>
                             <b th:if="${row.next()}">다음</b>
                             <a th:if="${row.editable()}" class="vote-small" th:href="@{/games/vote/candidates/{id}/edit(id=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
-                            <a th:if="${vote.administrator() and !row.editable() and !still}" class="vote-small" th:href="@{/games/vote/photos(candidate=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
+                            <a th:if="${vote.administrator() and !row.editable() and !still}" class="vote-small" th:href="@{/games/vote/candidates/{id}/photos(id=${row.id()},page=${nav.current})}" rel="nofollow" th:aria-label="|${words} 수정|">수정</a>
                             <!--/* One 삭제: an administrator's own is theirs to delete like any member's, but once it is closed it goes as an administrator's, whose deleting pays its reporters back. */-->
                             <form th:if="${row.mine() and !(vote.administrator() and row.closed())}" th:action="@{/games/vote/candidates/{id}/delete(id=${row.id()})}" method="post"
                                   data-in-parts data-confirm="이 후보를 삭제할까요?">

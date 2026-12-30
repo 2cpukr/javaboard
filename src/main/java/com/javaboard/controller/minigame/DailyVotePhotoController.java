@@ -60,12 +60,20 @@ public class DailyVotePhotoController implements SitePublicPages {
                 administrators.are(authentication)));
     }
 
-    /** The page with an administrator's form for the photos of a candidate, in its row, or else of the vote of now, under it. */
-    @GetMapping("/games/vote/photos")
-    public String editForm(@RequestParam(required = false) Long candidate, DailyVoteBack at, Authentication authentication,
+    /** The page with an administrator's form for the photos of a candidate, in its row. */
+    @GetMapping("/games/vote/candidates/{id}/photos")
+    public String candidateForm(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
+                                @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
+        administrators.require(authentication);
+        return screen.edit(new DailyVotePage.Editing(id, null, false), at, authentication, principal, model, redirect);
+    }
+
+    /** The same for the vote of now, under it. */
+    @GetMapping("/games/vote/{id}/photos")
+    public String voteForm(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
         administrators.require(authentication);
-        return screen.edit(new DailyVotePage.Editing(candidate, false), at, authentication, principal, model, redirect);
+        return screen.edit(new DailyVotePage.Editing(null, id, false), at, authentication, principal, model, redirect);
     }
 
     @PostMapping("/games/vote/photos")
@@ -88,6 +96,6 @@ public class DailyVotePhotoController implements SitePublicPages {
                 FormErrors.reject(result, e);
             }
         }
-        return screen.edit(new DailyVotePage.Editing(candidate, false), at, authentication, principal, model, redirect);
+        return screen.edit(new DailyVotePage.Editing(candidate, vote, false), at, authentication, principal, model, redirect);
     }
 }
