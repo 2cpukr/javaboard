@@ -76,7 +76,7 @@ summary.my-who { cursor: pointer; }
 .my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .my-row-form .form-field > label, .my-row-name { font-weight: 400; color: var(--jb-slate-500); word-break: keep-all; }
 .my-row-form .required-mark { display: none; }
-.my-row-form input:not([type="checkbox"], [type="file"]) { height: var(--my-box); padding-top: 0; padding-bottom: 0; }
+.my-row-form input:not([type="checkbox"], [type="radio"], [type="file"]) { height: var(--my-box); padding-top: 0; padding-bottom: 0; }
 .my-row-form .form-field :is(input, textarea).border-slate-300 { background-color: var(--jb-page); }
 .my-row-form .form-field > .my-row-wide { grid-column: 2 / -1; }
 .my-row-form .form-field > :is(ul, p:not([id$="-hint"], .form-field-side)) { grid-column: 2 / -1; }
@@ -91,6 +91,14 @@ summary.my-who { cursor: pointer; }
 .my-row-end > a:first-child { margin-left: -0.5rem; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
+/* 내 게시판: each board on a line with its arrows and the cross; the arrow that leads nowhere stays, faint. */
+.my-order > li { display: flex; align-items: center; min-height: 2.25rem; }
+.my-order-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-900); }
+.my-order button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; color: var(--jb-slate-500); }
+.my-order button:not(:disabled):hover { color: var(--jb-slate-900); background: var(--jb-slate-100); }
+.my-order button:disabled { opacity: 0.35; }
+.my-order svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1023px) { .my-shape { display: none; } .my-order > li { min-height: 2.75rem; } .my-order button { width: 2.75rem; height: 2.75rem; } }
 /* A row that is a tick itself, saved when pressed: only its words are pressed. */
 .my-tick-row { cursor: default; }
 .my-tick-row > .my-row-tick { min-height: 2.75rem; color: var(--jb-slate-900); }

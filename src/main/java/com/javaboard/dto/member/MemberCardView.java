@@ -1,5 +1,6 @@
 package com.javaboard.dto.member;
 
+import com.javaboard.domain.member.MyBoardsShape;
 import java.util.List;
 
 /**
@@ -11,9 +12,11 @@ import java.util.List;
  * @param level    member level; administrators always count as the highest
  * @param iconUrl  where the member's nickname icon is shown from, large, {@code null} for none (then the first letter)
  * @param oneAdsense whether the member chose to see only one AdSense unit on a page (fragments/banner, 내 정보)
+ * @param myBoards the ids of the boards the member picked ({@code MyBoards}), {@code null} for an account without a profile, which cannot pick
+ * @param myBoardsShape how a wide screen shows them
  */
 public record MemberCardView(String username, String nickname, List<MemberGroupView> groups, boolean admin, int level,
-                             String iconUrl, boolean oneAdsense) {
+                             String iconUrl, boolean oneAdsense, List<Long> myBoards, MyBoardsShape myBoardsShape) {
 
     /** The first letter of the nickname, shown while there is no icon. */
     public String initial() {

@@ -134,7 +134,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select new com.javaboard.repository.member.SessionAccount(coalesce(u.passwordHash, ''), a.id, u.memberLevel, "
             + "u.username, p.nickname, case when u.totpEnabled = true then true else false end, case when u.githubId is not null then true else false end, "
             + "a.adminRole, u.points, u.unreadNotifications, u.unreadMessages, u.unreadSyncedAt, p.iconFile, "
-            + "case when p.oneAdsense = true then true else false end, case when a.menuGranter = true then true else false end) from User u "
+            + "case when p.oneAdsense = true then true else false end, p.myBoards, p.myBoardsShape, case when a.menuGranter = true then true else false end) from User u "
             + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
             + "left join UserProfile p on p.userId = u.id "
             + "where u.id = :id and u.status = :status")
