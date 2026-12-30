@@ -3,6 +3,7 @@ package com.javaboard.service.answer;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.ai.AiEmbedding;
 import com.javaboard.service.ai.SentText;
+import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -48,6 +49,7 @@ class PostVectorMaker {
     }
 
     @Scheduled(fixedDelayString = "${javaboard.ai.embedding.interval:1m}", initialDelayString = "${javaboard.ai.embedding.interval:1m}")
+    @JobLabel("AI 답 보기의 글 벡터 만들기")
     void run() {
         try {
             if (!vectors.ready()) {
