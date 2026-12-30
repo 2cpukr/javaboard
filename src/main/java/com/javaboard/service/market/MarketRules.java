@@ -1,0 +1,58 @@
+package com.javaboard.service.market;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.service.message.BlockRules;
+import com.javaboard.service.point.BoardPointSettingsService;
+import com.javaboard.service.point.PointSettings;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The rules of a 중고장터 board in plain words, behind the question mark beside a trade's status on the web and in the
+ * app (user decision 2026-12-30): the seller reads what the buttons do, everyone else what to know before buying. Those
+ * of putting a post up again are left out, and what the site or board has turned off is not promised.
+ */
+@Component
+public class MarketRules {
+
+    private final BlockRules blocks;
+    private final PointSettings points;
+    /** Asked for when needed: a board's points hang on the skins, and a skin on these rules. */
+    private final ObjectProvider<BoardPointSettingsService> boardPoints;
+
+    public MarketRules(BlockRules blocks, PointSettings points, ObjectProvider<BoardPointSettingsService> boardPoints) {
+        this.blocks = blocks;
+        this.points = points;
+        this.boardPoints = boardPoints;
+    }
+
+    List<String> of(Board board, boolean seller, boolean signedIn) {
+        return seller ? forSeller(board) : forBuyer(signedIn);
+    }
+
+    private List<String> forSeller(Board board) {
+        var rules = new ArrayList<>(List.of("보류는 글이 그대로 열려 있습니다.",
+                "완료나 미판매로 끝내면 글이 닫히고, 나와 댓글을 단 회원만 볼 수 있습니다. 댓글을 단 회원에게 알림이 갑니다.",
+                "거래가 깨지면 판매중으로 되돌릴 수 있습니다."));
+        if (points.enabled()) {
+            var price = boardPoints.getObject().rules(board.getId());
+            if (price.enabled() && price.write() < 0) {
+                rules.add("글을 쓸 때 낸 포인트는 거래가 끝나거나 글을 지워도 돌려받지 않습니다.");
+            }
+        }
+        return List.copyOf(rules);
+    }
+
+    private List<String> forBuyer(boolean signedIn) {
+        var rules = new ArrayList<>(List.of("완료나 미판매로 끝나면 글이 닫히고, 댓글을 단 회원만 계속 볼 수 있습니다.",
+                "댓글을 달아 두면 거래가 끝날 때 알림을 받습니다.",
+                "완료한 거래 수는 판매자가 직접 표시한 것이라 거래를 보증하지 않습니다."));
+        if (signedIn && blocks.enabled()) {
+            rules.add("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.");
+        }
+        return List.copyOf(rules);
+    }
+}

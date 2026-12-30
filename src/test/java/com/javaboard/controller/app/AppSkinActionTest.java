@@ -6,6 +6,11 @@ import com.javaboard.service.board.skin.JobBoardSkin;
 import com.javaboard.service.board.skin.OneLineBoardSkin;
 import com.javaboard.service.market.MarketBoardSkin;
 import com.javaboard.service.qna.QnaBoardSkin;
+import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
+import com.javaboard.repository.member.UserGroupMemberRepository;
+import com.javaboard.repository.member.UserGroupRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -26,6 +31,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppSkinActionTest extends BoardWebTest {
+
+    @Autowired
+    private UserGroupRepository userGroups;
+    @Autowired
+    private UserGroupMemberRepository memberships;
 
     private String writer;
     private String other;
@@ -139,6 +149,40 @@ class AppSkinActionTest extends BoardWebTest {
         assertThat((String) JsonPath.read(mine, "$.rows[0].state.tone")).isEqualTo("OVER");
         assertThat((Boolean) JsonPath.read(mine, "$.rows[0].relist")).as("already put up again").isFalse();
         assertThat((List<String>) JsonPath.read(mine, "$.states[*].label")).containsExactly("판매중", "보류", "끝남");
+    }
+
+    @Test
+    void theRulesFitWhoeverLooksAndTheListsChecksAreKept() throws Exception {
+        var sellers = userGroups.save(new UserGroup("APPSK_SELLERS", "앱 판매자들", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("appsk-other"))).orElseThrow(), sellers));
+        int shop = (int) created(appCall("POST", articles("appsk_market"), other, "{\"title\":\"앱 가게 글\",\"content\":\"내용\"}"));
+        int person = (int) created(appCall("POST", articles("appsk_market"), writer, "{\"title\":\"앱 개인 글\",\"content\":\"내용\"}"));
+        var post = articles("appsk_market") + "/" + shop;
+        assertThat((List<String>) JsonPath.read(appCall("GET", post, other, null).body(), "$.skin.trade.rules"))
+                .anyMatch(rule -> rule.startsWith("보류는"));
+        assertThat((List<String>) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.rules"))
+                .anyMatch(rule -> rule.contains("보증하지 않습니다")).noneMatch(rule -> rule.startsWith("보류는"));
+
+        var info = "/api/v1/boards/appsk_market";
+        var choice = info + "/list-choice";
+        assertThat((Boolean) JsonPath.read(appCall("GET", info, writer, null).body(), "$.sellerFilter")).as("no group").isFalse();
+        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE code = 'appsk_market'", "relistGroup=" + sellers.getId());
+        try {
+            assertThat((Boolean) JsonPath.read(appCall("GET", info, writer, null).body(), "$.sellerFilter")).isTrue();
+            assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?general=true", null, null).body(),
+                    "$.rows[*].id")).contains(person).doesNotContain(shop);
+            assertThat(appCall("PUT", choice, null, "{\"general\":true}").statusCode()).isEqualTo(401);
+            assertThat(appCall("PUT", choice, writer, "{\"state\":\"selling\",\"general\":true}").statusCode()).isEqualTo(204);
+            var kept = appCall("GET", info, writer, null).body();
+            assertThat((String) JsonPath.read(kept, "$.listChoice.state")).isEqualTo("selling");
+            assertThat((Boolean) JsonPath.read(kept, "$.listChoice.general")).isTrue();
+            assertThat((Boolean) JsonPath.read(appCall("GET", info, other, null).body(), "$.listChoice.general")).as("their own").isFalse();
+            assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market"), writer, null).body(), "$.rows[*].id"))
+                    .as("the app asks for what is on").contains(person, shop);
+        } finally {
+            jdbcTemplate.update("DELETE FROM board_list_choices");
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE code = 'appsk_market'");
+        }
     }
 
     @Test

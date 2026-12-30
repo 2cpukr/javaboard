@@ -4,6 +4,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.CategoryField;
 import com.javaboard.dto.board.CategoryView;
+import com.javaboard.dto.board.ListChoice;
 import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.domain.board.ExtraColumn;
@@ -31,6 +32,8 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                                    + "쓰지 않거나 이 게시판의 글을 읽을 수도 쓸 수도 없으면 null")
                            PostNotice postNotice,
                            @Schema(description = "목록에 \"<label>만\" 단추를 둠(글 목록의 state=key). 중고장터의 판매중, 없으면 null") PostState openState,
+                           @Schema(description = "목록에 \"일반판매\" 단추를 둠(글 목록의 general=true, 판매자 그룹이 아닌 회원의 글만)") boolean sellerFilter,
+                           @Schema(description = "회원이 켜 둔 목록의 체크 버튼. 처음 목록을 이대로 부름(비회원은 모두 꺼짐)") ListChoice listChoice,
                            @Schema(description = "글 하나에 붙일 수 있는 첨부 파일 수. 첨부를 쓰지 않는 게시판은 0", example = "5") int maxFiles,
                            @Schema(description = "비회원의 목록에도 글쓰기 단추를 두고, 누르면 로그인한 뒤 쓰게 함. 로그인했으면 false") boolean signInToWrite) {
 

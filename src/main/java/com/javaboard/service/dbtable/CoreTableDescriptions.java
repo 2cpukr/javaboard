@@ -42,6 +42,7 @@ class CoreTableDescriptions implements TableDescriptions {
             spring_session_attributes=로그인 세션 값
             boards=게시판
             board_groups=게시판 그룹
+            board_list_choices=회원이 켜 둔 목록의 체크 버튼
             board_categories=게시판 카테고리
             board_point_settings=게시판 포인트 설정
             articles=게시글

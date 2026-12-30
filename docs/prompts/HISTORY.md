@@ -1096,3 +1096,5 @@
 - [x] 휴대폰 글 보기의 아이콘 한 줄(삭제·모음까지, "…" 없앰)과 작아진 맨 위 아이콘, 제목 바로 뒤의 댓글 수 (2026-12-30-phone-post-icons-and-reply-box.txt)
 - [x] 구인 글의 마감 상태와 버튼을 마감일 줄로, 답글 아이콘과 들여 쓴 답글 칸(버튼 "댓글") (2026-12-30-phone-post-icons-and-reply-box.txt)
 - [x] 휴대폰 댓글 칸의 사진과 동영상 아이콘을 버튼과 한 줄에, 추첨의 바깥 상자 없앰 (2026-12-30-phone-post-icons-and-reply-box.txt)
+- [x] 중고장터 글의 거래 상태 옆 물음표로 장터 규칙 안내 (2026-12-30-market-rules-and-general-check.txt)
+- [x] 중고장터 목록의 "일반판매" 체크 버튼과 회원별로 기억하는 체크 버튼 (2026-12-30-market-rules-and-general-check.txt)
