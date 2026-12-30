@@ -54,6 +54,15 @@ answers() {
     [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port:-8080}/healthz")" = 200 ]
 }
 
+# has_run <jar in use>: whether that version has run normally: it answers now, or answered after it was started here (.ok).
+# Only such a version is kept as javaboard.jar.prev. A process alone does not tell: a version can hang while it starts.
+has_run() {
+    answers || [ "$(cksum < "$1")" = "$(cat "$1.ok" 2> /dev/null)" ]
+}
+note_run() {
+    cksum < "$1" > "$1.ok" || :
+}
+
 if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
     . "$core/deploy/run-here.sh"
     exit 0
@@ -74,19 +83,31 @@ maintenance() {
         off) sudo /usr/bin/rm -f "$pages/maintenance.on" ;;
     esac || say "점검 화면을 바꾸지 못했습니다($1). 업데이트는 이어서 합니다."
 }
-# Before the new jar is in place: the old version goes on as it was.
+# Before the new jar is in place: everything goes on as it was, also a site that did not answer (the database was down: it
+# comes back by itself with the database) and a maintenance page left on by an update that failed before.
 give_up() {
     trap '' INT TERM
     rm -f "$home/javaboard.jar.new"
     say "$1 새 버전으로 바꾸지 않았습니다." >&2
-    if [ "$was_up" = yes ]; then
-        sudo /usr/bin/systemctl start javaboard && say "이전 버전을 다시 켰습니다." >&2
+    if [ "$was_running" = yes ]; then
+        if sudo /usr/bin/systemctl start javaboard; then
+            say "이전 버전을 다시 켰습니다." >&2
+        else
+            say "이전 버전을 다시 켜지 못했습니다. 관리자 계정에서 systemctl status javaboard로 이유를 보세요." >&2
+        fi
+    else
+        say "사이트는 전처럼 꺼져 있습니다." >&2
     fi
-    maintenance off
+    [ "$page_was" = on ] || maintenance off
     exit 1
 }
 
-if answers; then was_up=yes; else was_up=no; fi
+if has_run "$home/javaboard.jar"; then worth_keeping=yes; else worth_keeping=no; fi
+case $(systemctl is-active javaboard || :) in
+    active | activating | reloading) was_running=yes ;;
+    *) was_running=no ;;
+esac
+if [ -f "$pages/maintenance.on" ]; then page_was=on; else page_was=off; fi
 # The large copy is made while the site still runs.
 cp "$jar" "$home/javaboard.jar.new" || refuse "$home 에 새 jar를 복사하지 못했습니다. 사이트는 그대로입니다."
 
@@ -99,11 +120,12 @@ sudo /usr/local/bin/javaboard-backup.sh || give_up "백업이 실패했습니다
 
 say "3/4 새 버전으로 바꾸고 켭니다."
 trap '' INT TERM
-# A version that did not start is not worth keeping: javaboard.jar.prev stays the last one that ran.
-if [ "$was_up" = yes ] || [ ! -f "$home/javaboard.jar.prev" ]; then
+# A version that did not start is not worth keeping: javaboard.jar.prev stays the last one that ran. Copied right after the
+# backup, so the time of the file also tells which backup belongs to it (the folder of the backups is open to root only).
+if [ "$worth_keeping" = yes ] || [ ! -f "$home/javaboard.jar.prev" ]; then
     cp "$home/javaboard.jar" "$home/javaboard.jar.prev" || give_up "이전 jar를 남겨 두지 못했습니다."
 else
-    say "사이트가 켜져 있지 않았으므로 javaboard.jar.prev는 전에 남긴 것을 그대로 둡니다."
+    say "쓰던 버전은 정상으로 켜진 적이 없으므로 javaboard.jar.prev는 전에 남긴 것을 그대로 둡니다."
 fi
 if ! cmp -s "$core/deploy/javaboard-start.sh" "$home/javaboard-start.sh"; then
     { cp "$core/deploy/javaboard-start.sh" "$home/javaboard-start.sh.new" && chmod 755 "$home/javaboard-start.sh.new" \
@@ -119,12 +141,14 @@ until answers; do
     if [ "$waited" -ge "$wait_seconds" ]; then
         say "새 버전이 아직 응답하지 않습니다. 점검 화면은 켜 두었습니다." >&2
         say "관리자 계정에서 journalctl -u javaboard -n 100으로 이유를 보고, INSTALL.md 10.2대로 고치거나 10.3대로 되돌리세요." >&2
-        say "이전 jar는 $home/javaboard.jar.prev, 백업은 방금 만든 것을 씁니다. DB가 바뀌었을 수 있어 자동으로 되돌리지 않습니다." >&2
+        say "DB가 바뀌었을 수 있어 자동으로 되돌리지 않습니다. 되돌릴 때 쓸 이전 jar: $home/javaboard.jar.prev" >&2
+        say "그 jar와 맞는 백업: $(date -r "$home/javaboard.jar.prev" '+%Y-%m-%d %H:%M:%S') 전에 만든 것 중 가장 새것(그 뒤의 백업은 다른 버전이 바꾼 DB일 수 있음)" >&2
         exit 1
     fi
     sleep 2
     waited=$((waited + 2))
 done
+note_run "$home/javaboard.jar"
 maintenance off
 say "끝났습니다. 새 버전이 켜졌습니다."
 for page in "$site"/deploy/nginx/*.html "$core"/deploy/nginx/*.html; do

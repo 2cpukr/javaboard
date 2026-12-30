@@ -3,8 +3,8 @@
 # folder (INSTALL.md 8.0). Read by update-switch.sh, not run by itself.
 # The site runs in the folder bootRun uses, with the same .env, uploaded files (data/) and ledger. What belongs to this
 # way of running is in run/, open to this account only and unknown to git: the jar in use (a build never touches it),
-# the one before (.prev), the logs, and the backups: the database before each new version, and with the uploaded files
-# every day where cron runs --backup.
+# the one before (.prev) and which backup belongs to it (.prev.backup), the logs, and the backups: the database before each
+# new version, and with the uploaded files every day where cron runs --backup.
 
 run=$site/run
 
@@ -99,6 +99,7 @@ wait_for_site() {
         sleep 1
         waited=$((waited + 1))
     done
+    note_run "$run/javaboard.jar"
     page off
     say "사이트가 켜졌습니다: http://localhost:$port (이 창을 닫아도 계속 켜져 있습니다)"
 }
@@ -163,6 +164,18 @@ backup_files() {
     fi
 }
 
+# What to go back to, and the backup of the database from just before that version was replaced.
+say_previous() {
+    [ -f "$run/javaboard.jar.prev" ] || return 0
+    say "이전 버전으로 되돌리는 방법은 INSTALL.md 8.0에 있습니다. DB가 이미 바뀌었을 수 있어 자동으로 되돌리지 않습니다." >&2
+    kept=$(cat "$run/javaboard.jar.prev.backup" 2> /dev/null || :)
+    if [ -f "$kept" ]; then
+        say "이전 버전과 맞는 DB 백업: $kept" >&2
+    else
+        say "이전 버전과 맞는 DB 백업의 기록이 없습니다(백업 없이 바꿨거나 오래되어 지워짐)." >&2
+    fi
+}
+
 make_run() {
     (umask 077 && mkdir -p "$run") && chmod 700 "$run" && echo '*' > "$run/.gitignore" || refuse "$run 폴더를 만들지 못했습니다."
 }
@@ -201,11 +214,17 @@ if [ ! -f "$run/javaboard.jar" ] && [ "$mode" != --no-backup ]; then
     first=$(has_tables) || refuse "DB에 이미 쓰던 내용이 있는지 확인하지 못해 켜지 않았습니다. 바꾼 것은 없습니다.
 $env_file 의 DB 주소·계정·비밀번호가 맞는지, DB가 켜져 있는지, psql이 있는지 보세요(INSTALL.md 3, 4). 새로 만든 빈 DB라 백업할 것이 없으면: ./update-switch.sh --no-backup"
 fi
-make_run
-
 new=no
-if ! cmp -s "$jar" "$run/javaboard.jar"; then
-    new=yes
+cmp -s "$jar" "$run/javaboard.jar" || new=yes
+# Without its database the old version could not be started again either, and nothing here would start it later.
+if [ "$new" = yes ] && [ "$was_up" = yes ] && [ "$mode" != --no-backup ]; then
+    has_tables > /dev/null || refuse "DB에 접속하지 못해 백업할 수 없으므로 바꾸지 않았습니다. 켜져 있는 사이트는 그대로입니다.
+DB가 켜져 있는지, $env_file 의 DB 정보가 맞는지, psql이 있는지 보세요. 백업을 따로 했으면: ./update-switch.sh --no-backup"
+fi
+make_run
+worth_keeping=no
+if [ "$new" = yes ]; then
+    if [ -f "$run/javaboard.jar" ] && has_run "$run/javaboard.jar"; then worth_keeping=yes; fi
     cp "$jar" "$run/javaboard.jar.new" || refuse "새 jar를 복사하지 못했습니다. 바꾼 것은 없습니다."
 fi
 # Not to be interrupted between stop and start. Never TERM here: the site would inherit that and could not be stopped.
@@ -229,8 +248,9 @@ if [ "$new" = yes ]; then
                 refuse "DB를 백업하지 못해 새 버전으로 바꾸지 않았습니다(쓰던 것은 그대로 둠). pg_dump가 있고 그 버전이 DB 서버보다 낮지 않은지 보세요. 백업을 따로 했으면: ./update-switch.sh --no-backup"
             fi
         fi
-        if [ -f "$run/javaboard.jar" ] && { [ "$was_up" = yes ] || [ ! -f "$run/javaboard.jar.prev" ]; }; then
+        if [ -f "$run/javaboard.jar" ] && { [ "$worth_keeping" = yes ] || [ ! -f "$run/javaboard.jar.prev" ]; }; then
             mv "$run/javaboard.jar" "$run/javaboard.jar.prev"
+            if [ "$mode" = --no-backup ]; then rm -f "$run/javaboard.jar.prev.backup"; else echo "$dump" > "$run/javaboard.jar.prev.backup"; fi
         fi
     fi
     mv "$run/javaboard.jar.new" "$run/javaboard.jar"
@@ -239,7 +259,7 @@ say "켭니다. 처음이거나 DB가 바뀌는 업데이트면 1~2분 걸릴 �
 start_site
 trap - INT
 if ! wait_for_site; then
-    [ ! -f "$run/javaboard.jar.prev" ] || say "이전 버전으로 되돌리는 방법은 INSTALL.md 8.0에 있습니다. DB가 이미 바뀌었을 수 있어 자동으로 되돌리지 않습니다." >&2
+    say_previous
     exit 1
 fi
 say "- 끄기: ./update-switch.sh --stop, 다시 켜기: ./update-switch.sh --start"

@@ -6,7 +6,7 @@
 set -eu
 APP=/opt/javaboard
 DIR=/var/backups/javaboard
-DAY=$(date +%Y%m%d-%H%M)
+DAY=$(date +%Y%m%d-%H%M%S)
 # 실패하면 텔레그램으로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에
 # TELEGRAM_BOT_TOKEN=...  TELEGRAM_CHAT_ID=...  두 줄. 없으면 알리지 않음
 [ -r /etc/javaboard-backup.conf ] && . /etc/javaboard-backup.conf
