@@ -43,11 +43,11 @@ public record BoardRequest(
         @Size(max = 255, message = "설명은 255자 이하여야 합니다.")
         @Schema(example = "자유롭게 이야기를 나눕니다.")
         String description,
-        @NotNull(message = "목록 글 수를 입력하세요.") @Min(value = 5, message = "목록 글 수는 5~100이어야 합니다.")
-        @Max(value = 100, message = "목록 글 수는 5~100이어야 합니다.")
+        @NotNull(message = "한 쪽에 보이는 글 수를 입력하세요.") @Min(value = 5, message = "한 쪽에 보이는 글 수는 5~100이어야 합니다.")
+        @Max(value = 100, message = "한 쪽에 보이는 글 수는 5~100이어야 합니다.")
         @Schema(description = "한 페이지에 보이는 글 수", example = "20")
         Integer pageRows,
-        @NotNull(message = "삭제된 댓글 표시 방법을 선택하세요.")
+        @NotNull(message = "지운 댓글을 어떻게 보일지 선택하세요.")
         @Schema(description = "답글이 달린 댓글을 지웠을 때: SHOW_TEXT(\"삭제된 댓글입니다.\" 표시) 또는 HIDE(흔적 없이 숨기고 답글은 표시)",
                 example = "SHOW_TEXT")
         DeletedCommentDisplay deletedCommentDisplay,

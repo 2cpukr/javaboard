@@ -5,7 +5,7 @@ package com.javaboard.domain.board;
  * posts and nothing of others' anywhere (list, searches, home page); administrators and board managers see all.
  */
 public enum ListScope {
-    ALL("전체"),
+    ALL("모든 글"),
     OWN("본인 글만");
 
     private final String label;

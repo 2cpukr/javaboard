@@ -4,9 +4,9 @@
 <!--/* A board's skin as buttons, all in sight (the 스킨 group of admin/boards.html): "name" is the form's field, the first skin starts
        chosen, and the line under them says what the chosen one is for (boards-ui/board-skin-change.js). "suggests":
        these skins change other settings (data-settings). */-->
-<fieldset th:fragment="choice(name, title, skins, suggests)" class="skin-choice sm:col-span-2">
-    <legend class="text-sm font-medium text-slate-700" th:text="${title}">스킨</legend>
-    <div class="mt-1 grid grid-cols-4 gap-2">
+<fieldset th:fragment="choice(name, title, skins, suggests)" class="skin-choice">
+    <legend class="opt-title" th:text="${title}">스킨</legend>
+    <div class="grid grid-cols-4 gap-2">
         <label th:each="skin, each : ${skins}"
                class="relative flex cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white px-1 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500">
             <input type="radio" class="sr-only" th:name="${name}" th:value="${skin.id()}" th:checked="${each.first}"

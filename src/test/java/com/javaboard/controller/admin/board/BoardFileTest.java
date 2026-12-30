@@ -83,7 +83,7 @@ class BoardFileTest extends BoardWebTest {
         var chosen = "\"" + target.getId() + "\":" + placeOf(file);
         var compared = compare(file, chosen);
         assertThat(lines(compared, target)).extracting(line -> line.get("name") + " " + line.get("now") + " " + line.get("value"))
-                .contains("스킨 기본 Q&A", "목록 글 수 20 35", "추천 사용 아니요 예", "비밀글 안 씀 작성자 선택", "카테고리 더하기 null 질문",
+                .contains("스킨 기본 Q&A", "한 쪽에 보이는 글 20 35", "추천 아니요 예", "비밀글 안 씀 작성자 선택", "카테고리 더하기 null 질문",
                         "글쓰기 포인트 0 7", "글쓰기 양식  ■ 증상:");
         assertThat(boardRepository.findById(target.getId()).orElseThrow().getPageRows()).as("nothing is changed yet").isEqualTo(20);
 

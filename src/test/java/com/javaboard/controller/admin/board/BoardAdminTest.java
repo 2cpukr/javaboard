@@ -426,7 +426,7 @@ class BoardAdminTest extends WebIntegrationTest {
         var boards = get("/admin/boards");
         assertThat(boards).contains("<title>게시판 관리 | Javaboard</title>", "boards-ui/boards-", "screen_board",
                 "그룹과 같음", "data-parent-type=\"BOARD_GROUP\"", "name=\"deletedCommentDisplay\" value=\"HIDE\"",
-                "흔적 없이 숨김");
+                "흔적 없이");
         assertThat(boards).containsPattern("<option value=\"" + group + "\">화면 그룹</option>");
     }
 

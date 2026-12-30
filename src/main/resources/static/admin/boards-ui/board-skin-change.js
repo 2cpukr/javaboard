@@ -79,7 +79,7 @@ window.boardSkinChange = (form, labels) => {
         // The board was saved with the other skin's settings; what they were before is not known.
         const left = suggested(openedSkin).filter(([name, value]) => read(name) === value && value !== first(name));
         show("앞 스킨의 설정이 남아 있습니다", left.map(([name, value]) => line(name, null, value)),
-            "필요 없으면 위의 묶음에서 바꾸세요.");
+            "필요 없으면 다른 묶음에서 바꾸세요.");
     }
 
     function describe() {

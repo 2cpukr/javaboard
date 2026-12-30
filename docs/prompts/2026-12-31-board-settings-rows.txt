@@ -1,0 +1,17 @@
+관리자 게시판 관리의 설정하는 부분의 ux를 깔끔하게 해줘 지저분한 느낌
+(시안 A·B를 보고 처음에는 A안을 골랐다가) B안 으로 해줘..
+
+사용자 결정:
+- B안: 설정 묶음은 위 한 줄, 설정마다 이름은 왼쪽·값은 오른쪽인 한 줄, 설명은 모두 물음표 뒤.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 게시판 만들기·수정 창을 줄 모양으로 다시 그림. 켜고 끄기는 스위치, 몇 가지 중 고르기는 붙은 단추, 숫자는 단위와 함께.
+- 다른 설정을 켜야 쓰는 줄(인기글 기준, 편집기 사진 크기, 비밀글을 볼 수 있는 사람, 첨부 개수·확장자, 댓글을 닫을 수 있는 때)은 켤 때만 보임. 숨긴 동안에도 값은 그대로 저장됨.
+- 비밀 댓글을 볼 수 있는 사람과 글쓴이가 댓글 닫기는 "글쓰기"에서 "댓글" 묶음으로 옮김. 설정 복사도 같은 묶음을 따름.
+- 창 크기는 묶음이 바뀌어도 그대로이고 머리·묶음 이름·저장 단추는 늘 보임.
+- 설정 이름을 짧게 고치고(예: 목록 범위 → 보이는 글), 설정 파일 화면·오류 문구·매뉴얼도 같은 이름으로 맞춤. DB 칸과 API는 그대로.
+
+새 공통 조각: admin/setting-rows(줄), admin/tabs :: word, common-ui/setting-rows.js, setting-rows.css.
+함께 고친 문서: docs/features(05-boards 등), docs/common-code/screens.md, manual/boards.md·members.md(사진 board-edit, board-edit-collection), FAQ.md.
+테스트: 브라우저 AdminBoards(새 1)·AdminForms·AdminOlderTab·AdminLayout·AdminSettings, BoardAdminTest, BoardFile, BoardCopy, SettingsFile, 템플릿 규칙 PASS. 설정 39개를 바꿔 저장하고 다시 열어 모두 그대로인 것을 확인.

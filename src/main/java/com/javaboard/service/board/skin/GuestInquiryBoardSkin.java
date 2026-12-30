@@ -87,7 +87,7 @@ public class GuestInquiryBoardSkin extends QuestionBoardSkin {
     public void requireSettings(BoardSettings settings) {
         if (settings.listScope() != ListScope.OWN || settings.secretMode() != SecretMode.ALWAYS) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "skin",
-                    "상담 문의 스킨은 목록 범위 '본인 글만', 비밀글 '항상 비밀글'로만 쓸 수 있습니다.");
+                    "상담 문의 스킨은 보이는 글 '본인 글만', 비밀글 '항상 비밀글'로만 쓸 수 있습니다.");
         }
     }
 

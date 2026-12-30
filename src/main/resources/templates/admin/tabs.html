@@ -8,6 +8,8 @@
     <span th:text="${name}">회원</span>
     <th:block th:replace="${after}"></th:block>
 </button>
+<!--/* The same as a word in the line on top of a dialog (a .opt-tabs, setting-rows.css). */-->
+<button th:fragment="word(id, name)" type="button" aria-pressed="false" th:attr="data-tab=${id}" th:text="${name}">기본</button>
 <!--/* A small word or number after a tab's name. */-->
 <span th:fragment="note(text)" class="text-xs text-slate-500 group-aria-pressed:text-indigo-200" th:text="${text}">14</span>
 </body>

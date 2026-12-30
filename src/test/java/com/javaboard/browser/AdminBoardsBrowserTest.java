@@ -83,19 +83,24 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("input[name=code]").fill("browser_free");
         board.locator("input[name=name]").fill("브라우저 자유");
         board.locator("#board-setting-tabs [data-tab=write]").click();
-        assertThat(board.locator("input[name=secretCommentsShared][value=false]")).isChecked();
-        board.locator("input[name=secretCommentsShared][value=true]").check();
+        // Who else reads a secret post is asked only while the board has secret posts.
         assertThat(board.locator("input[name=secretPostsShared][value=false]")).isChecked();
+        assertThat(board.locator("input[name=secretPostsShared][value=true]")).isHidden();
+        board.locator("input[name=secretMode][value=OPTIONAL]").check();
         board.locator("input[name=secretPostsShared][value=true]").check();
+        board.locator("input[name=secretMode][value=OFF]").check();
         assertThat(board.locator("input[name=editLockComments]")).hasValue("0");
         assertThat(board.locator("input[name=deleteLockComments]")).hasValue("1");
         board.locator("input[name=editLockComments]").fill("3");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        assertThat(board.locator("input[name=secretCommentsShared][value=false]")).isChecked();
+        board.locator("input[name=secretCommentsShared][value=true]").check();
         assertThat(board.locator("input[name=authorClosesComments]")).not().isChecked();
+        assertThat(board.locator("input[name=closeCommentsFrom]")).isHidden();
         assertThat(board.locator("input[name=closeCommentsFrom]")).hasValue("10");
         board.locator("input[name=authorClosesComments]").check();
         board.locator("input[name=closeCommentsFrom]").fill("7");
         screenshot("admin-board-secret-comments");
-        board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
         // 댓글 holds only what is about comments; what a member does with a post is under 글 보기.
         assertThat(board.locator("input[name=commentPhotos]")).isVisible();
@@ -366,6 +371,59 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[data-close]").first().click();
     }
 
+    /** Every setting is a row of its own: it explains itself when asked, and what counts only while another is on hides with it. */
+    @Test
+    void aBoardsSettingsAreRowsThatExplainThemselvesWhenAsked() {
+        boardGroups.save(new BoardGroup("setting_rows", "설정 줄 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        assertThat(board.locator("#board-extra-note")).isVisible();
+        board.locator("#board-setting-tabs [data-tab=list]").click();
+        var ask = board.locator("[aria-label='새 글 표시 설명']");
+        var explained = board.locator(".opt-row:has([name=newMarkHours]) .opt-more");
+        assertThat(explained).isHidden();
+        ask.click();
+        assertThat(ask).hasAttribute("aria-expanded", "true");
+        assertThat(explained).containsText("0이면 붙이지 않습니다.");
+        ask.click();
+        assertThat(explained).isHidden();
+        ask.click();
+
+        assertThat(board.locator("input[name=popularMinViews]")).isHidden();
+        board.locator("input[name=popularEnabled]").check();
+        assertThat(board.locator("input[name=popularMinViews]")).isVisible();
+        board.locator("#board-setting-tabs [data-tab=files]").click();
+        // The photos of comments go by the size of one file, so it shows without attachments too.
+        assertThat(board.locator("input[name=attachmentMaxCount]")).isHidden();
+        assertThat(board.locator("input[name=attachmentMaxMb]")).isVisible();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(board.locator("input[name=editorImageMaxMb]")).isHidden();
+        board.locator("input[name=contentEditor][value=RICH]").check();
+        assertThat(board.locator("input[name=editorImageMaxMb]")).isVisible();
+
+        // The names of the groups stay on one line and nothing runs out of the dialog, on a phone too.
+        for (int width : new int[]{1280, 390}) {
+            page.setViewportSize(width, 800);
+            for (var tab : board.locator("#board-setting-tabs [data-tab]").all()) {
+                tab.click();
+                org.assertj.core.api.Assertions.assertThat((Boolean) board.evaluate("""
+                        dialog => {
+                            const tabs = [...dialog.querySelectorAll("[data-tab]")].map(tab => tab.offsetTop);
+                            const shown = dialog.querySelector(".opt-dialog-groups");
+                            return new Set(tabs).size === 1 && shown.scrollWidth <= shown.clientWidth && shown.scrollTop === 0;
+                        }""")).as(width + " " + tab.textContent()).isTrue();
+            }
+        }
+        page.setViewportSize(1280, 800);
+        board.locator("[data-close]").first().click();
+        agree();
+        // Opened again, every explanation is closed.
+        page.locator("#open-create").click();
+        assertThat(ask).hasAttribute("aria-expanded", "false");
+        board.locator("[data-close]").first().click();
+    }
+
     private static void pickSkin(com.microsoft.playwright.Locator dialog, String id) {
         dialog.locator("#board-setting-tabs [data-tab=skin]").click();
         dialog.locator("label:has(input[name=skin][value=" + id + "])").click();
@@ -394,7 +452,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(changes).isHidden();
         pickSkin(board, "inquiry");
         assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 안 씀 → 항상 비밀글",
-                "목록 범위: 전체 → 본인 글만 (다른 회원의 글이 안 보임)", "신고: 켬 → 끔"});
+                "보이는 글: 모든 글 → 본인 글만 (다른 회원의 글이 안 보임)", "신고: 켬 → 끔"});
         screenshot("admin-board-skin-change");
         // Another skin starts from what was there before the first.
         pickSkin(board, "jobs");
@@ -421,7 +479,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(changes).isHidden();
         pickSkin(board, "basic");
         assertThat(changes).containsText("앞 스킨의 설정이 남아 있습니다");
-        assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 항상 비밀글", "목록 범위: 본인 글만 (다른 회원의 글이 안 보임)"});
+        assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 항상 비밀글", "보이는 글: 본인 글만 (다른 회원의 글이 안 보임)"});
         pickSkin(board, "inquiry");
         assertThat(changes).isHidden();
         board.locator("[data-close]").first().click();
@@ -529,8 +587,8 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         copy.locator("#copy-apply").click();
         assertThat(copy).isHidden();
         assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
-        assertThat(board.locator("#copy-summary")).containsText("삭제된 댓글 표시");
-        // Only the checked groups (the names of the tags) are copied.
+        assertThat(board.locator("#copy-summary")).containsText("지운 댓글");
+        // Only the checked groups (the names on the line of groups) are copied.
         board.locator("#open-copy").click();
         copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
         copy.locator("input[name=copyGroup][value=comments]").uncheck();
@@ -569,7 +627,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("#open-copy").click();
         assertThat(copy.locator("#copy-from option")).not().containsText(new String[]{"복사 대상 (copy_target)"});
         copy.locator("[data-close]").click();
-        // The buttons beside the tags open the board's own dialogs.
+        // The buttons under the groups open the board's own dialogs.
         board.locator(".board-extra[data-open=edit-points]").click();
         assertThat(board).isHidden();
         assertThat(points.locator("input[name=write]")).hasValue("7");
@@ -684,6 +742,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("limit_note");
         board.locator("#board-setting-tabs [data-tab=files]").click();
+        board.locator("[aria-label='파일 하나에 설명']").click();
         var link = board.locator(".board-setting-group[data-group=files] .site-file-limit");
         assertThat(board.locator(".board-setting-group[data-group=files]")).containsText("의 한도 20MB까지만 받습니다.");
         screenshot("admin-board-file-limit");
