@@ -127,6 +127,6 @@ Claude Code가 실제 스크립트와 실제 jar 두 버전(V189까지, V193까�
 
 ## 구현·검증 결과
 
-- 개선 PR: [#PRNUM](https://github.com/2cpukr/javaboard/pull/PRNUM). 작업 기록: [2026-12-30-update-recovery.txt](../prompts/2026-12-30-update-recovery.txt).
+- 개선 PR: [#902](https://github.com/2cpukr/javaboard/pull/902). 작업 기록: [2026-12-30-update-recovery.txt](../prompts/2026-12-30-update-recovery.txt).
 - 테스트: `UpdateScriptsTest`(연속 실패, 느린 순간의 교체, 백업 실패 때 처음 상태, 멈춘 새 버전, DB 장애, 파일 되살리기)와 `BackupScriptTest`.
 - 고친 스크립트를 실제 jar 두 버전과 PostgreSQL 16으로 다시 실행해 U01, U02, N1, N3이 기대한 결과로 끝나는 것을 확인했다. N2는 흉내 낸 서비스로 확인했다. 실제 systemd와 운영 서버에서는 확인하지 않았다.
