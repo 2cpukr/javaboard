@@ -1,8 +1,9 @@
 "use strict";
 
-// A skin suggests settings (data-settings="name=value ..." on its option, e.g. 1:1 문의: always secret, own posts only).
+// A skin suggests settings (data-settings="name=value ..." on its button, e.g. 1:1 문의: always secret, own posts only).
 // Choosing one in the board form changes them and lists what changed under the skin; choosing another first puts those back,
 // unless they were changed by hand since. Back at the skin the board was opened with, nothing of it is changed.
+// The line under the buttons (also 최신글 스킨's) says what the chosen one is for (data-about).
 // boardSkinChange(form, labels) gives reset(), called when the form is filled (opened, or settings copied into it).
 window.boardSkinChange = (form, labels) => {
     const fields = form.elements;
@@ -13,7 +14,7 @@ window.boardSkinChange = (form, labels) => {
     // What the skin chosen now changed: [name, value before, value set].
     let changes = [];
 
-    const suggested = skin => ([...fields.skin.options].find(option => option.value === skin)?.dataset.settings ?? "")
+    const suggested = skin => ([...fields.skin].find(button => button.value === skin)?.dataset.settings ?? "")
         .split(" ").filter(Boolean).map(pair => pair.split("=")).filter(([name]) => fields[name]);
     const isBox = name => fields[name].type === "checkbox";
     const read = name => isBox(name) ? String(fields[name].checked) : fields[name].value;
@@ -81,13 +82,29 @@ window.boardSkinChange = (form, labels) => {
             "필요 없으면 위의 묶음에서 바꾸세요.");
     }
 
-    fields.skin.addEventListener("change", change);
+    function describe() {
+        for (const choice of form.querySelectorAll(".skin-choice")) {
+            const chosen = choice.querySelector("input:checked");
+            const about = chosen?.dataset.about;
+            choice.querySelector(".skin-about").textContent = about ? `${chosen.closest("label").textContent.trim()}: ${about}` : "";
+        }
+    }
+
+    form.addEventListener("change", event => {
+        if (event.target.name === "skin") {
+            change();
+        }
+        if (event.target.closest(".skin-choice")) {
+            describe();
+        }
+    });
 
     return {
         reset() {
             openedSkin = fields.skin.value;
             changes = [];
             box.hidden = true;
+            describe();
         }
     };
 };

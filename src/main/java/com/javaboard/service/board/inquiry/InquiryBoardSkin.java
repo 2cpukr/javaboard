@@ -38,6 +38,11 @@ class InquiryBoardSkin extends QuestionBoardSkin {
     }
 
     @Override
+    public String description() {
+        return "쓴 회원과 관리자만 보는 문의";
+    }
+
+    @Override
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var extras = new HashMap<>(super.listExtras(board, list, permissions));
         // Managers see how many questions wait for an answer (InquiryWaitingController lists them).

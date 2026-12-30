@@ -32,6 +32,11 @@ public class OneLineBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "제목 없이 짧게 쓰는 글";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/oneline :: list";
     }

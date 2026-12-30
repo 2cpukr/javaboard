@@ -35,6 +35,11 @@ class GalleryBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "사진을 크게 늘어놓는 목록";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/gallery :: list";
     }

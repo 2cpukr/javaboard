@@ -80,6 +80,11 @@ public class MarketBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "가격과 거래 상태가 있는 판매 글";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/basic :: list";
     }

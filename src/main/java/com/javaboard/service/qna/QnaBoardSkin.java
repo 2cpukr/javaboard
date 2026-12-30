@@ -79,6 +79,11 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     @Override
+    public String description() {
+        return "질문에 답을 받고 채택";
+    }
+
+    @Override
     public String listFragment() {
         return "board/skins/basic :: list";
     }

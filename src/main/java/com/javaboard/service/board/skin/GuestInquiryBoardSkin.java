@@ -56,6 +56,11 @@ public class GuestInquiryBoardSkin extends QuestionBoardSkin {
         return "상담 문의";
     }
 
+    @Override
+    public String description() {
+        return "로그인 없이도 남기는 문의";
+    }
+
     /** The list itself: it marks the questions without an answer. */
     @Override
     public String waitingPath(String base) {
