@@ -39,6 +39,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("ad-check", "settings-form", "[name=dailyLimit]", "499"),
             form("ad-check", "prompt-openai", "[name=prompt]", "- 다른 탭 기준").in("ai-prompts"),
             form("ai", "prices-form", "[name=openai-input]", "0.7"),
+            form("ai-answers", "boards-form", "select", "ADMINS"),
+            form("ai-answers", "limits-form", "[name=memberLimit]", "6"),
             form("attendance", "attendance-settings", "[name=pageSize]", "25"),
             form("banner-slots", "blocked-form", "[name=text]", "다른 탭 문구"),
             form("banners", "settings-form", "[name=flushSeconds]", "65"),
@@ -70,6 +72,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     /** The other forms of a page without an address of their own, and why nothing stored is saved over, or where that is tested. */
     private static final Map<String, String> SAVES_OVER_NOTHING = Map.ofEntries(
             Map.entry("ad-check#try-form", "asks about a text"),
+            Map.entry("ai-answers#try-form", "asks about a search"),
             Map.entry("ai#choice-form", "refused as the others are: anAiChosenElsewhereStays"),
             Map.entry("link-summary#try-form", "asks about a link"),
             Map.entry("mail#test-form", "sends a mail"),

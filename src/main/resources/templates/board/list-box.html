@@ -5,7 +5,7 @@
        and in the box the categories, the skin's list body and page links. board/list.html shows it as the page; board/view.html
        shows it under a post when the board asks for it (게시판 설정 "글 아래 목록", boards.list_under_post; underPost true, the
        name is then an h2). Needs board, permissions, list, skinList, writePath, searchRefusal and globalNotices
-       (BoardListModel; searchTyped too, fragments/search-fold).
+       (BoardListModel; searchTyped too, fragments/search-fold; answerOffer, null for none, board/list-answer).
        The line is no taller than the name, whatever stands in it, so the box is where a post's is (board/view.html).
        Buttons there are words without a border, 사진 글만 and 글쓰기 with their icons (user decision 2026-12-26). On a phone and
        an upright tablet the line has the search's magnifier and 글쓰기 only (user decision 2026-12-28): the description, 사진 글만
@@ -74,6 +74,10 @@
         <!--/* Right under the box with the words, which is open then. */-->
         <p th:replace="~{fragments/search :: refused(${searchRefusal}, 'border-b border-amber-100 px-4 py-2.5 sm:px-5')}"></p>
         <nav th:replace="~{fragments/board :: categories(${base}, ${categories}, ${list.search})}"></nav>
+        <th:block th:if="${answerOffer != null}">
+            <form th:replace="~{board/list-answer :: row(${answerOffer}, ${base + '/answer' + list.search.link(1)})}"></form>
+            <script defer th:src="@{/site-ui/list-answer.js}"></script>
+        </th:block>
         <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
 
         <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->

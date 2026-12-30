@@ -164,6 +164,8 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.BANNER_CREATE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.BANNER_UPDATE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.BANNER_DELETE, "bg-sky-50 text-sky-700 ring-sky-200");
+        CLASSES.put(AuditAction.AI_ANSWER_BOARD_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
+        CLASSES.put(AuditAction.AI_ANSWER_REBUILD, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_LOGO_CREATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_LOGO_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_LOGO_DELETE, "bg-indigo-50 text-indigo-700 ring-indigo-200");

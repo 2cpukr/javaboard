@@ -42,7 +42,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().member(MEMBER, PASSWORD, "서버하는곰");
-        boards("brc", "모음 그룹");
+        boards("brpc", "모음 그룹");
         siteSettings().put(CollectionSwitch.KEY, "true");
     }
 
@@ -59,11 +59,11 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         signInAs(MEMBER, PASSWORD);
         page.navigate("/my/collection");
         screenshot("collection-manage-empty");
-        put("brc_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));
-        put("brc_open", "백업은 왜 세 벌이어야 할까", null);
-        put("brc_members", "배선 정리 전과 후", picture(600, 800, new Color(0x343a46), new Color(0xe2773a)));
+        put("brpc_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));
+        put("brpc_open", "백업은 왜 세 벌이어야 할까", null);
+        put("brpc_members", "배선 정리 전과 후", picture(600, 800, new Color(0x343a46), new Color(0xe2773a)));
         screenshot("collection-added");
-        put("brc_open", "집에서 쓰는 24U 랙 구축기", picture(800, 600, new Color(0xd9d2c5), new Color(0x23282f)));
+        put("brpc_open", "집에서 쓰는 24U 랙 구축기", picture(800, 600, new Color(0xd9d2c5), new Color(0x23282f)));
         page.locator("#comments textarea").first().fill("잘 보았습니다.");
         page.locator("#comment-form button[type=submit]").click();
         assertThat(page.locator(".comment-content")).containsText("잘 보았습니다.");
@@ -169,7 +169,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         members().member("browser-footer", PASSWORD, "꼬리말쓰는곰");
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
         signInAs("browser-footer", PASSWORD);
-        put("brc_open", "꼬리말 시험 글", null);
+        put("brpc_open", "꼬리말 시험 글", null);
         page.navigate(LOOK);
         var footer = openFooter();
         footer.click();
@@ -201,7 +201,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
         signInAs("browser-order", PASSWORD);
         for (var title : new String[]{"순서 하나", "순서 둘", "순서 셋"}) {
-            write("brc_open", title, null);
+            write("brpc_open", title, null);
         }
         page.navigate("/my/collection/add");
         for (var title : new String[]{"순서 하나", "순서 둘", "순서 셋"}) {

@@ -26,9 +26,14 @@ final class PostgresTestSchema {
     }
 
     static void register(DynamicPropertyRegistry registry, String schema) {
+        register(registry, schema, schema);
+    }
+
+    /** @param searchPath where names are looked for: with {@code public} for what uses an extension's own operators */
+    static void register(DynamicPropertyRegistry registry, String schema, String searchPath) {
         String url = System.getenv("JAVABOARD_PG_TEST_URL");
         sharedExtension(url);
-        registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema);
+        registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + searchPath);
         registry.add("spring.datasource.username", () -> System.getenv("JAVABOARD_PG_TEST_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv().getOrDefault("JAVABOARD_PG_TEST_PASSWORD", ""));
         registry.add("spring.flyway.default-schema", () -> schema);
@@ -48,6 +53,9 @@ final class PostgresTestSchema {
              var statement = connection.createStatement()) {
             statement.execute("SELECT pg_advisory_lock(7235001)");
             statement.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public");
+            // The same for pgvector (V198) where the server has it.
+            statement.execute("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN "
+                    + "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public; END IF; END $$");
         } catch (SQLException failed) {
             throw new IllegalStateException("pg_trgm could not be created in the test database", failed);
         }

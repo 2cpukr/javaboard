@@ -1,0 +1,38 @@
+/* "AI 답 보기" and the answer over a searched list (board/list-answer.html): no box of its own, the answer beside a line. */
+.list-answer { padding: 0.875rem 1rem; border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); line-height: 1.65; word-break: keep-all;
+    overflow-wrap: anywhere; color: var(--jb-slate-700, #334155); }
+.list-answer-line { position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; }
+.list-answer [hidden] { display: none; }
+.list-answer-button { flex: none; height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.25rem;
+    font-size: var(--jb-button-size); font-weight: 500; }
+.list-answer-button:hover { background-color: var(--jb-slate-50, #f8fafc); }
+.list-answer-button[aria-busy="true"] { cursor: progress; opacity: 0.6; }
+.list-answer-left { flex: none; margin-left: auto; font-size: var(--jb-mark-size); color: var(--jb-faint); }
+.list-answer-wait:not(:empty) { margin-top: 0.5rem; }
+.list-answer-name { flex: none; font-weight: 600; color: var(--jb-slate-800, #1e293b); }
+.list-answer-name:focus { outline: none; }
+.list-answer-text { max-width: 44rem; margin: 0.25rem 0 0.75rem; border-left: 3px solid var(--jb-slate-200, #e2e8f0); padding-left: 0.75rem; }
+.list-answer-text > p + p { margin-top: 0.25rem; }
+.list-answer-number { white-space: nowrap; }
+.list-answer-number, .list-answer-scope, .list-answer-author { font-size: var(--jb-mark-size); color: var(--jb-faint); }
+.list-answer-sources { max-width: 44rem; }
+.list-answer-sources > li { display: grid; grid-template-columns: 0.75rem 1fr; gap: 0 0.5rem; align-items: baseline; padding: 0.375rem 0; }
+.list-answer-sources a { justify-self: start; color: var(--brand-700, #1d4ed8); text-decoration: underline; text-underline-offset: 2px; }
+.list-answer-author { grid-column: 2; }
+@media (max-width: 639px) {
+    /* The note opens under its mark, which stands at the left here. */
+    .list-answer-line > .press-note-ask { margin: -0.5rem 0 -0.5rem -0.5rem; }
+    .list-answer-line > .press-note { right: auto; left: 0; }
+    .list-answer-line > .press-note::before { right: auto; left: 3.375rem; }
+    .list-answer-line[data-answer-ask] > .press-note::before { left: 6.875rem; }
+}
+@media (min-width: 640px) {
+    .list-answer { padding-inline: 1.25rem; }
+    .list-answer-button { height: 2.25rem; }
+    .list-answer-line > .press-note { min-width: 0; font-size: var(--jb-mark-size); color: var(--jb-slate-500, #64748b); }
+    .list-answer-sources > li { grid-template-columns: 0.75rem 1fr auto; padding: 0.1875rem 0; }
+    .list-answer-author { grid-column: auto; }
+}
+@media (scripting: none) {
+    .list-answer { display: none; }
+}

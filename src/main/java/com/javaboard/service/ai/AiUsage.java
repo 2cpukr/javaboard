@@ -41,17 +41,21 @@ public class AiUsage {
     }
 
     void answered(String ai, AiAnswer answer) {
-        add(ai, 0, answer.inputTokens(), answer.outputTokens());
+        add(ai, 0, answer.inputTokens(), answer.outputTokens(), prices.micros(ai, answer.inputTokens(), answer.outputTokens()));
+    }
+
+    /** A call to an AI whose price {@link AiPrices} does not keep. */
+    void counted(String ai, long inputTokens, long costMicros) {
+        add(ai, 0, inputTokens, 0, costMicros);
     }
 
     void failed(String ai) {
-        add(ai, 1, 0, 0);
+        add(ai, 1, 0, 0, 0);
     }
 
     /** An answer already paid for is not lost because it could not be counted. */
-    private void add(String ai, int failures, long input, long output) {
+    private void add(String ai, int failures, long input, long output, long cost) {
         try {
-            long cost = prices.micros(ai, input, output);
             var day = LocalDate.now(storageTimeZone.zone());
             if (!added(day, ai, failures, input, output, cost)) {
                 try {

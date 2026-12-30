@@ -1,18 +1,10 @@
 package com.javaboard.service.ai;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -22,18 +14,15 @@ import java.util.stream.Collectors;
  */
 class AiService {
 
-    static final int TIMEOUT_SECONDS = 40;
     private static final String CLAUDE_VERSION = "2026-10-21";
     private static final int MAX_BYTES = 256 * 1024;
-    private static final Logger log = LoggerFactory.getLogger(AiService.class);
 
     private final String id;
     private final String name;
     private final String url;
     private final String model;
     private final String key;
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
-            .connectTimeout(Duration.ofSeconds(5)).build();
+    private final AiHttp http;
     private final JsonMapper json = JsonMapper.builder().build();
 
     AiService(String id, String name, String url, String model, String key) {
@@ -42,6 +31,7 @@ class AiService {
         this.url = url.strip().replaceFirst("/+$", "");
         this.model = model.strip();
         this.key = key.strip();
+        this.http = new AiHttp(name, MAX_BYTES);
     }
 
     /** Its name in the setting. */
@@ -74,14 +64,6 @@ class AiService {
      */
     AiAnswer ask(String rules, String question, int maxTokens) {
         var response = send(body(rules, question, maxTokens));
-        int status = response.statusCode();
-        if (status == 429 || status >= 500) {
-            throw new AiChat.Unavailable("HTTP " + status);
-        }
-        if (status != 200) {
-            log.warn("{} refused a question: HTTP {}", name, status);
-            throw new AiChat.Refused(status);
-        }
         var body = parsed(response.body());
         var used = body.path("usage");
         return new AiAnswer(parsed(object(written(body))), used.path(claude() ? "input_tokens" : "prompt_tokens").asLong(0),
@@ -143,22 +125,12 @@ class AiService {
     }
 
     private HttpResponse<String> send(String body) {
-        var request = HttpRequest.newBuilder(URI.create(url + (claude() ? "/messages" : "/chat/completions")))
-                .timeout(Duration.ofSeconds(TIMEOUT_SECONDS)).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body));
+        var request = AiHttp.post(url + (claude() ? "/messages" : "/chat/completions"), body);
         if (claude()) {
             request.header("x-api-key", key).header("anthropic-version", CLAUDE_VERSION);
         } else {
             request.header("Authorization", "Bearer " + key);
         }
-        try {
-            return http.send(request.build(),
-                    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_BYTES));
-        } catch (IOException e) {
-            throw new AiChat.Unavailable(e.getClass().getSimpleName());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AiChat.Unavailable("interrupted");
-        }
+        return http.send(request);
     }
 }
