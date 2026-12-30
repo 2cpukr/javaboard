@@ -261,7 +261,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
             var settings = JsonPath.<List<String>>read(getJson(admin, "/api/admin/settings").body(),
                     "$[?(@.settingKey=='home.first_page')].choices[*].label");
             assertThat(settings).contains("최신 글", "첫 화면 모음");
-            assertThat(page(admin, "/admin/settings")).contains("첫 화면 모음</td>");
+            assertThat(page(admin, "/admin/settings")).containsPattern("(?s)name=\"home.first_page\"[^>]*checked=\"checked\"[^>]*>\\s*<span>첫 화면 모음</span>");
             siteSettings().put(SiteCollectionSwitch.KEY, "false");
             assertThat(page(browser(), "/")).as("off").contains("recent-posts").doesNotContain("sc-tabs");
             assertThat(get(browser(), siteAddress(id)).statusCode()).isEqualTo(404);
