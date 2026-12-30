@@ -100,6 +100,7 @@
 | `PUT /api/v1/boards/{code}/articles/{id}/secret` | 내 글 비밀글로 바꾸기·해제 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 닫기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 열기 | 로그인 |
+| `GET /api/v1/boards/{code}/articles/{id}/link-detail` | 해외 링크의 한국어로 자세히 보기 | 누구나 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/link-summary` | 내 글의 링크 AI 요약 지우기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 정하기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 취소 | 로그인 |
@@ -333,9 +334,9 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/link-summary/settings` | 켜기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때 저장 |
-| `PUT /api/admin/link-summary/prompts/{ai}` | 그 AI의 프롬프트 저장 |
-| `POST /api/admin/link-summary/try` | 링크 하나를 키가 있는 AI마다 요약해 보기 |
+| `PUT /api/admin/link-summary/settings` | 켜기, 해외 링크의 자세히 보기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때 저장 |
+| `PUT /api/admin/link-summary/prompts/{ai}` | 그 AI의 프롬프트(요약, 자세히 보기) 저장 |
+| `POST /api/admin/link-summary/try` | 링크 하나를 키가 있는 AI마다 요약해 보기(해외 링크면 자세히 보기도) |
 
 ### 광고 글 찾기 (`ad-check`, 최고 관리자만)
 
@@ -656,6 +657,7 @@
 | `GET /boards/{code}/{id}/files/{fileId}` | 첨부 파일 받기 | 누구나 |
 | `GET /boards/{code}/{id}/files/{fileId}/image` | 첨부 사진 보기 | 누구나 |
 | `GET /boards/{code}/{id}/files/{fileId}/original` | 첨부 사진 원본 | 누구나 |
+| `GET /boards/{code}/{id}/link-detail` | 해외 링크의 한국어로 자세히 보기 | 누구나 |
 | `POST /boards/{code}/{id}/personal` | 문의한 사람의 연락처 보기 | 로그인 |
 | `POST /boards/{code}/{id}/giveaway/edit` | 추첨 수정 | 로그인 |
 | `POST /boards/{code}/{id}/poll/edit` | 투표 수정 | 로그인 |

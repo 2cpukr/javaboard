@@ -40,6 +40,10 @@ public class LinkSummary {
     @Column(length = 500)
     private String summary;
 
+    /** The page is not in Korean, so it can be opened for more in Korean ({@link LinkDetail}). */
+    @Column(name = "foreign_page", nullable = false)
+    private boolean foreignPage;
+
     @Column(name = "tried_at", nullable = false)
     private Instant triedAt;
 
@@ -54,9 +58,10 @@ public class LinkSummary {
     }
 
     /** Notes a try; {@code askedAt} is {@code null} when the AI was not asked, {@code title} when nothing can be shown. */
-    public void tried(Instant at, Instant askedAt, String source, String title, String summary) {
+    public void tried(Instant at, Instant askedAt, boolean foreignPage, String source, String title, String summary) {
         this.triedAt = at;
         this.askedAt = askedAt;
+        this.foreignPage = foreignPage;
         this.source = source;
         this.title = title;
         this.summary = summary;
@@ -71,5 +76,6 @@ public class LinkSummary {
     public String getSource() { return source; }
     public String getTitle() { return title; }
     public String getSummary() { return summary; }
+    public boolean isForeignPage() { return foreignPage; }
     public Instant getTriedAt() { return triedAt; }
 }

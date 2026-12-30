@@ -2,8 +2,8 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* Each AI's prompt with its own 저장, and under it what that AI answered to a try (static/admin/ai-ui/ai-prompts.js).
-       input, button and secondary: the page's own classes. */-->
-<div th:fragment="prompts(prompts)" class="grid gap-6 lg:grid-cols-3">
+       details: a second prompt for each AI, for "한국어로 자세히 보기"; null on a screen with one. input, button and secondary: the page's own classes. */-->
+<div th:fragment="prompts(prompts, details)" class="grid gap-6 lg:grid-cols-3">
     <form th:each="one : ${prompts}" th:id="${'prompt-' + one.ai()}" th:data-ai="${one.ai()}" class="prompt-form min-w-0 space-y-3"
           th:aria-label="|${one.name()} 프롬프트|">
         <div class="flex items-center justify-between gap-2">
@@ -12,8 +12,10 @@
                   th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
                   th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span>
         </div>
-        <label class="block text-sm"><span class="font-medium text-slate-700">프롬프트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-            <textarea name="prompt" rows="8" maxlength="2000" required th:data-first="${one.first()}" th:text="${one.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
+        <label class="block text-sm"><span class="font-medium text-slate-700"><th:block th:text="${details != null} ? '요약 프롬프트' : '프롬프트'">프롬프트</th:block><span th:replace="~{fragments/form :: requiredMark}"></span></span>
+            <textarea name="prompt" th:rows="${details != null} ? 6 : 8" maxlength="2000" required th:data-first="${one.first()}" th:text="${one.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
+        <label th:if="${details != null}" class="block text-sm" th:with="detail=${details[oneStat.index]}"><span class="font-medium text-slate-700">자세히 보기 프롬프트 (줄 수도 여기에)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+            <textarea name="detail" rows="6" maxlength="2000" required th:data-first="${detail.first()}" th:text="${detail.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
         <div th:replace="~{admin/dialogs :: errors(${'prompt-errors-' + one.ai()})}"></div>
         <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
             <span class="ml-auto flex gap-2"><button type="button" data-first-prompt th:class="${secondary}">처음 값으로</button>
@@ -23,6 +25,7 @@
                 <div class="flex justify-between gap-2 text-xs text-slate-500"><span class="try-source"></span><span class="try-seconds"></span></div>
                 <p class="try-title font-semibold text-slate-900"></p>
                 <p class="try-summary text-slate-700"></p>
+                <ul class="try-lines mt-1 list-disc space-y-0.5 pl-4 text-slate-700"></ul>
                 <p class="try-failure text-red-700"></p>
             </div>
         </div>

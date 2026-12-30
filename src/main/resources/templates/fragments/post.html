@@ -56,6 +56,9 @@
 <!--/* What the × of the author's own link boxes sends (LinkBox). */-->
 <form th:if="${article.mine and !#lists.isEmpty(article.links)}" id="link-remove" method="post" th:action="@{/boards/{code}/{id}/link-summary/remove(code=${board.code},id=${article.id})}"
       data-confirm="요약을 지우고 주소만 보일까요?"></form>
+<!--/* "한국어로 자세히 보기" under a link to a page in another language. */-->
+<script th:if="${!#lists.isEmpty(article.links) and !#lists.isEmpty(article.links.?[more])}" defer th:src="@{/site-ui/link-detail.js}"
+        th:data-from="@{/boards/{code}/{id}/link-detail(code=${board.code},id=${article.id})}"></script>
 <!--/* Colors and a copy button, only where there is code (it copies with copy-text.js, which the page's head loads). */-->
 <script th:if="${article.contentHtml != null and #strings.contains(article.contentHtml, '&lt;pre&gt;')}" defer th:src="@{/site-ui/code-view.js}"></script>
 <th:block th:if="${attachments.imagesAt('BOTTOM')}"><div th:replace="~{fragments/attachment :: images(${attachments}, false)}"></div></th:block>
