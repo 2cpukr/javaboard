@@ -9,6 +9,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
@@ -17,7 +18,8 @@ import java.util.function.Supplier;
  * 5 s; {@link BusyTimes#memberCopyAge}): members who may list the same boards see the same posts, and PostgreSQL plans
  * their query over every board's partition anew each time (100 boards: 28 of the page's 51 ms). A post written, changed
  * or deleted on this server is seen at once, since every change starts new pages; comment counts and views may be
- * those seconds late. Kept per list of boards, never shown to who may list others; nothing of the viewer is kept.
+ * those seconds late. Kept per list of boards and those
+ * of them narrowed to "일반판매", never shown to who may list others; nothing of the viewer is kept.
  */
 @Component
 class RecentPages {
@@ -25,7 +27,7 @@ class RecentPages {
     private static final int MAX_ENTRIES = 300;
 
     /** @param change how many changes there were when the page was asked for: a page read before one is not found after it */
-    private record Key(long change, List<Long> boards, int page) {
+    private record Key(long change, List<Long> boards, Set<Long> narrowed, int page) {
     }
 
     private final BusyTimes times;
@@ -42,11 +44,11 @@ class RecentPages {
 
     /** The kept page of the posts of these boards, or {@code load}'s (then kept). */
     @SuppressWarnings("unchecked")
-    <T> T get(List<Long> boards, int page, Supplier<T> load) {
+    <T> T get(List<Long> boards, Set<Long> narrowed, int page, Supplier<T> load) {
         if (!on || times.memberCopyAge().isZero()) {
             return load.get();
         }
-        var key = new Key(changes.get(), boards, page);
+        var key = new Key(changes.get(), boards, narrowed, page);
         return reads.get(key, () -> pages.get(key).map(kept -> (T) kept), () -> {
             var read = load.get();
             pages.put(key, read, times.memberCopyAge());

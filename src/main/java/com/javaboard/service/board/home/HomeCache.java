@@ -56,13 +56,19 @@ public class HomeCache implements SiteSettingDefinitions {
     /**
      * A board's newest posts for the home page, newest first, with what the page needs of the board: whether it lists
      * everyone's posts (only then it has a widget) and its latest-post skin. {@code asked} is how many the home page
-     * needed when they were read: once the administrator places more, fewer kept ones are read again.
+     * needed when they were read: once the administrator places more, fewer kept ones are read again. {@code general}
+     * are its newest posts without its sellers', for members who left "일반판매" on (the same on a board without sellers).
      */
-    record BoardPosts(boolean everyone, String latestSkin, int asked, List<RecentPost> posts) {
+    record BoardPosts(boolean everyone, String latestSkin, int asked, List<RecentPost> posts, List<RecentPost> general) {
+
+        /** As a member who left "일반판매" on sees the board. */
+        BoardPosts narrowed() {
+            return new BoardPosts(everyone, latestSkin, asked, general, general);
+        }
     }
 
-    /** What a board widget's skin adds to its {@code rows} posts for visitors who can ({@code canRead}) or cannot read the board. */
-    record ExtrasKey(Long boardId, boolean canRead, int rows) {
+    /** What a board widget's skin adds to its {@code rows} posts for visitors who can ({@code canRead}) or cannot read the board, {@code narrowed} to "일반판매" or not. */
+    record ExtrasKey(Long boardId, boolean canRead, int rows, boolean narrowed) {
     }
 
     private final CachedSetting<Integer> minutes;
