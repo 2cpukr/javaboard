@@ -55,7 +55,7 @@ public class AdminGithubSignInController {
     }
 
     @PostMapping(GithubFlows.START)
-    public String start(HttpServletRequest request) {
+    public String start(HttpServletRequest request, Model model) {
         var pending = signIn.pending(request);
         if (pending.isEmpty() || !github.available()) {
             return "redirect:" + KIND.loginPage();
@@ -69,7 +69,7 @@ public class AdminGithubSignInController {
         } else {
             return "redirect:" + KIND.otpPage();
         }
-        return "redirect:" + flows.start(request, purpose, userId);
+        return flows.start(request, purpose, userId, model);
     }
 
     @GetMapping(GithubFlows.CALLBACK)
@@ -83,7 +83,7 @@ public class AdminGithubSignInController {
         if (flow.get().purpose().signingIn()) {
             return signingIn(flow.get(), code, request, response, model);
         }
-        return settings(flow.get(), code, request);
+        return settings(flow.get(), code, request, model);
     }
 
     private String signingIn(GithubFlows.Flow flow, String code, HttpServletRequest request,
@@ -125,7 +125,7 @@ public class AdminGithubSignInController {
         return null;
     }
 
-    private String settings(GithubFlows.Flow flow, String code, HttpServletRequest request) {
+    private String settings(GithubFlows.Flow flow, String code, HttpServletRequest request, Model model) {
         var me = signedIn().filter(principal -> principal.getUserId() == flow.userId());
         if (me.isEmpty()) {
             return "redirect:" + KIND.loginPage();
@@ -147,7 +147,7 @@ public class AdminGithubSignInController {
                         flows.allowOtpSwitch(request, flow.userId());
                         return "redirect:" + SETTINGS;
                     } else {
-                        return "redirect:" + flows.start(request, Purpose.LINK, flow.userId());
+                        return flows.start(request, Purpose.LINK, flow.userId(), model);
                     }
                 }
                 default -> {

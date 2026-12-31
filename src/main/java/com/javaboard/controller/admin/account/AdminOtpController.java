@@ -74,13 +74,14 @@ public class AdminOtpController {
             model.addAttribute("switchError", OtpAccounts.WRONG_CODE);
             return view(principal, request, model);
         }
-        return "redirect:" + flows.start(request, GithubFlows.Purpose.LINK, principal.getUserId());
+        return flows.start(request, GithubFlows.Purpose.LINK, principal.getUserId(), model);
     }
 
     /** Proves the linked GitHub account, then unlinks it, allows setting OTP up, or links another ({@code then}). */
     @PostMapping("/admin/otp/github/confirm")
     public String confirmGithub(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                @RequestParam(defaultValue = "") String then, HttpServletRequest request) {
+                                @RequestParam(defaultValue = "") String then, HttpServletRequest request,
+                                Model model) {
         var purpose = switch (then) {
             case "unlink" -> GithubFlows.Purpose.UNLINK;
             case "otp" -> GithubFlows.Purpose.SWITCH_TO_OTP;
@@ -90,7 +91,7 @@ public class AdminOtpController {
         if (purpose == null || !github.available() || !secondFactor.linked(principal.getUserId())) {
             return "redirect:/admin/otp";
         }
-        return "redirect:" + flows.start(request, purpose, principal.getUserId());
+        return flows.start(request, purpose, principal.getUserId(), model);
     }
 
     @PostMapping("/admin/otp")
