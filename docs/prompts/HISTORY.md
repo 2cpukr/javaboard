@@ -1175,3 +1175,4 @@
 - [x] AI 광고 글 찾기: 못 본 글을 나중에 보기, 댓글과 사진도 보기 (2027-01-01-ad-comments-photos.txt)
 - [x] 문서: 비싼 장비 없이 서버 지키기(SSH, iptables), AI 광고 글 찾기와 링크 요약 안내 (2027-01-01-server-ai-guides.txt)
 - [x] AI가 광고로 본 회원의 글쓰기를 한동안 멈추고 신고 관리에 가입일·IP 보이기 (2027-01-01-ad-pause.txt)
+- [x] "AI 요약"과 지우는 단추를 출처 바로 옆으로 모으기 (2027-01-01-link-summary-place.txt)

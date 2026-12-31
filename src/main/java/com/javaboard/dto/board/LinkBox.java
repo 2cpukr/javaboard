@@ -20,7 +20,7 @@ public record LinkBox(String address, String source, String title, String summar
      * What a reader may take off.
      *
      * @param own        the reader's own post: a × takes all of it off that post
-     * @param everywhere an administrator: "요약 지우기" at the end of an opened one takes it off every post with the link
+     * @param everywhere an administrator: "요약 지우기" beside an opened one takes it off every post with the link
      */
     public record Removal(boolean own, boolean everywhere) {
     }
@@ -42,14 +42,16 @@ public record LinkBox(String address, String source, String title, String summar
     /**
      * The address and the summary under it as HTML, the same in text posts and web editor posts; every value is escaped.
      * The address leads there, "AI 요약" opens the summary, the rest is only read. Without a summary there is nothing to open.
+     * All there is to press stands together right after the source (user decision 2027-01-01).
      */
     public String html(Removal removal) {
         boolean own = removal.own();
-        return "<span class=\"link-box" + (own ? " is-own" : "") + "\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
+        return "<span class=\"link-box\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
                 + escape(address) + "\" href=\"" + escape(address) + NEW_TAB + ">" + escape(address) + "</a><span class=\"link-box-about\"><span class=\"link-box-head\"><span>"
-                + (source == null ? "" : escape(source)) + "</span>" + (summary == null ? "" : open()) + "</span>"
+                + (source == null ? "" : escape(source)) + "</span>" + (summary == null ? "" : open()) + (own ? remove() : "")
+                + (summary != null && removal.everywhere() ? removeEverywhere() : "") + "</span>"
                 + (title == null ? "" : "<span class=\"link-box-title\">" + escape(title) + "</span>")
-                + (summary == null ? "" : "<span class=\"link-box-text\" hidden>" + escape(summary) + (removal.everywhere() ? removeEverywhere() : "") + "</span>") + "</span>" + (own ? remove() : "") + "</span>";
+                + (summary == null ? "" : "<span class=\"link-box-text\" hidden>" + escape(summary) + "</span>") + "</span></span>";
     }
 
     private String open() {

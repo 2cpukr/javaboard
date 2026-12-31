@@ -802,13 +802,12 @@ section:not(:has(.message-check:checked)) .message-selected { visibility: hidden
 }
 /* What a link standing alone on its line leads to, under its address beside a line (LinkBox): its source and title are read,
    "AI 요약" opens the summary under them (user decision 2026-12-31). The author's own has a × after it, as wide as a finger needs. */
-.link-box { display: block; position: relative; max-width: 40rem; white-space: normal; }
+.link-box { display: block; max-width: 40rem; white-space: normal; }
 .link-box-about { display: block; margin: 0.25rem 0 0.375rem; border-left: 3px solid var(--jb-slate-200, #e2e8f0); padding-left: 0.75rem;
     color: var(--jb-slate-700, #334155); line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
 .link-box-about > span { display: block; }
 .link-box-about > .link-box-text[hidden] { display: none; }
-.link-box-about > .link-box-head { display: flex; justify-content: space-between; gap: 0.75rem; color: var(--jb-slate-500, #64748b); font-size: var(--jb-mark-size); }
-.link-box.is-own .link-box-head { padding-right: 2.25rem; }
+.link-box-about > .link-box-head { display: flex; flex-wrap: wrap; align-items: center; color: var(--jb-slate-500, #64748b); font-size: var(--jb-mark-size); }
 /* Taller to a finger than it looks. */
 .link-box-ai { display: inline-flex; flex: none; align-items: center; gap: 0.25rem; margin: -0.5rem 0; padding: 0.5rem 0 0.5rem 0.75rem; color: var(--jb-slate-500, #64748b); font-size: inherit; line-height: inherit; cursor: pointer; }
 .link-box-ai:hover { color: var(--jb-slate-800, #1e293b); }
@@ -819,9 +818,9 @@ section:not(:has(.message-check:checked)) .message-selected { visibility: hidden
 .link-box-detail { display: block; color: var(--jb-slate-500, #64748b); }
 .link-box-detail ul { list-style: disc; margin: 0; padding-left: 1rem; color: var(--jb-slate-700, #334155); }
 .link-box-detail li { margin: 0.125rem 0; }
-/* An administrator's "요약 지우기", the last line of an opened summary. */
-.link-box-off { display: block; }
-.link-box-off > button { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: -0.5rem; padding: 0.375rem 0.5rem; color: var(--jb-slate-500, #64748b); font-size: var(--jb-mark-size); line-height: 1.25; }
+/* An administrator's "요약 지우기", there while the summary is open. */
+.link-box-ai[aria-expanded="false"] ~ .link-box-off { display: none; }
+.link-box-off > button { display: inline-flex; align-items: center; gap: 0.25rem; margin: -0.5rem 0; padding: 0.5rem 0 0.5rem 0.75rem; color: var(--jb-slate-500, #64748b); font-size: var(--jb-mark-size); line-height: 1.25; }
 .link-box-off > button:hover { color: var(--jb-slate-800, #1e293b); }
-.link-box-remove { position: absolute; top: 1.125rem; right: 0; width: 2.25rem; height: 2.25rem; padding-left: 1rem; color: var(--jb-faint); line-height: 1; }
+.link-box-remove { flex: none; width: 2.25rem; height: 2.25rem; margin: -0.5rem 0; font-size: 1rem; color: var(--jb-faint); line-height: 1; }
 .link-box-remove:hover { color: var(--jb-slate-700, #334155); }

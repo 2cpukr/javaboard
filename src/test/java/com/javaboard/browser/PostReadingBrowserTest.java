@@ -21,6 +21,7 @@ import com.javaboard.domain.link.LinkSummary;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.dto.board.LinkBox;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
@@ -296,8 +297,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             var detail = page.locator(".link-box-detail");
             assertThat(button).hasText("AI 요약");
             assertThat(summary).isHidden();
-            var box = page.locator(".link-box").boundingBox();
-            assertThat(button.boundingBox().x + button.boundingBox().width).as("at the right end").isCloseTo(box.x + box.width, within(1.5));
+            var source = page.locator(".link-box-head > span").first().boundingBox();
+            assertThat(button.boundingBox().x).as("right after the source").isCloseTo(source.x + source.width, within(1.5));
             assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(28);
             button.click();
             assertThat(summary).isVisible();
@@ -320,6 +321,20 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             button.click();
             assertThat(detail).isVisible();
             assertThat(held).as("asked once").hasSize(2);
+
+            // What the author, being an administrator too, may press stands on the same line.
+            var html = new LinkBox("https://news.example.com/a", "네이버 뉴스, 매일경제", "메모리 값 올라", "4분기 D램 값 12% 상승", false).html(new LinkBox.Removal(true, true));
+            page.locator(".link-box").evaluate("(box, html) => { box.outerHTML = html; }", html);
+            var everywhere = page.locator(".link-box-off");
+            assertThat(everywhere).isHidden();
+            button.evaluate("button => { button.setAttribute('aria-expanded', 'true'); }");
+            assertThat(everywhere).isVisible();
+            var line = button.boundingBox().y + button.boundingBox().height / 2;
+            for (var one : List.of(page.locator(".link-box-remove"), everywhere)) {
+                assertThat(one.boundingBox().y + one.boundingBox().height / 2).as("on the source's line; the last one may take the next on a phone")
+                        .isBetween(line - 3, line + (width < 640 && one == everywhere ? 30 : 3));
+            }
+            expectNoSidewaysScroll("a link's buttons, " + width);
         } finally {
             siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
         }
