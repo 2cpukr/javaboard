@@ -1,0 +1,13 @@
+x는 못 읽어?
+그리고 x도 짧게 요약해줘.
+스레드도
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- X(x.com, twitter.com)의 글 링크도 짧게 요약함. X가 공개한 oEmbed(publish.x.com/oembed, 키 없음)에서 글과 글쓴이 이름만 받고 X의 스크립트는 쓰지 않음. 출처는 "X, 글쓴이 이름".
+- 지워졌거나 잠긴 글, 사진만 있는 글, 글이 아닌 주소(계정, 검색)에는 링크만 나옴. X 글은 "자세히"가 없음(짧은 요약만).
+- 끄기: "요약하지 않을 사이트"에 x.com이나 twitter.com 가운데 하나만 적으면 둘 다 빠지고 이미 만든 요약도 안 보임.
+- 다른 곳은 PostSite 빈 하나를 더하면 됨.
+- Threads는 넣지 않음: 키 없는 oEmbed의 답에 글이 들어 있지 않음("Post by @..., View on Threads"뿐이고 글은 메타의 스크립트가 채움).
+
+더한 테스트: XPostsTest. 고친 테스트: PageReaderTest, LinkSummaryWebTest. X의 실제 답은 개발 환경에서 접속이 막혀 확인하지 못함(문서의 모양으로 테스트).

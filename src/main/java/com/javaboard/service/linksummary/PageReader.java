@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 /**
  * Reads the web page behind a link a member posted, to be summarised. The address is a stranger's, so each one, also
  * where a redirect leads (at most {@value #MAX_HOPS}), is checked before it is called ({@link PublicAddresses}): http(s)
- * on its usual port, never this server's own network. Only HTML of at most {@value #MAX_BYTES} bytes, an answer within
+ * on its usual port, never this server's own network. Only HTML (or the JSON a site offers for its posts, {@link PostSite}) of at most {@value #MAX_BYTES} bytes, an answer within
  * {@value #TIMEOUT_SECONDS} seconds; nothing about the member is sent. Uses no database: call it outside a transaction.
  * Tests replace this bean.
  */
@@ -89,18 +89,27 @@ public class PageReader {
      * @throws NoAnswer when the site is down, too slow or too busy
      */
     public Optional<String> read(URI start, Predicate<String> refused) {
+        return read(start, refused, "text/html");
+    }
+
+    /** As {@link #read}, for an address that answers with JSON. */
+    public Optional<String> readJson(URI start, Predicate<String> refused) {
+        return read(start, refused, "application/json");
+    }
+
+    private Optional<String> read(URI start, Predicate<String> refused, String type) {
         var next = start;
         for (int hop = 0; hop <= MAX_HOPS; hop++) {
             if (refused.test(next.getHost()) || !callable.test(next)) {
                 return Optional.empty();
             }
-            var answer = ask(next);
+            var answer = ask(next, type);
             if (answer.isEmpty()) {
                 return Optional.empty();
             }
             var response = answer.get();
             if (response.statusCode() == 200) {
-                return html(response);
+                return text(response, type);
             }
             if (response.statusCode() >= 500 || response.statusCode() == TOO_MANY_REQUESTS) {
                 throw new NoAnswer("HTTP " + response.statusCode());
@@ -119,9 +128,9 @@ public class PageReader {
     }
 
     /** The whole answer within the time limit: a page that trickles in is cut off. */
-    private Optional<HttpResponse<byte[]>> ask(URI address) {
+    private Optional<HttpResponse<byte[]>> ask(URI address, String type) {
         var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
-                .header("User-Agent", AGENT).header("Accept", "text/html").header("Accept-Language", "ko,en;q=0.7").GET().build();
+                .header("User-Agent", AGENT).header("Accept", type).header("Accept-Language", "ko,en;q=0.7").GET().build();
         try {
             return Optional.of(WholeAnswer.of(http, request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_BYTES),
                     Duration.ofSeconds(TIMEOUT_SECONDS)));
@@ -135,9 +144,9 @@ public class PageReader {
         }
     }
 
-    private static Optional<String> html(HttpResponse<byte[]> response) {
+    private static Optional<String> text(HttpResponse<byte[]> response, String wanted) {
         var type = response.headers().firstValue("Content-Type").orElse("");
-        if (!type.toLowerCase(Locale.ROOT).startsWith("text/html")) {
+        if (!type.toLowerCase(Locale.ROOT).startsWith(wanted)) {
             return Optional.empty();
         }
         var body = response.body();

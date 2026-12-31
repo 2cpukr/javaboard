@@ -38,6 +38,8 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
             "해외 링크는 요약을 펼치면 한국어로 더 자세히 (링크 AI 요약을 켰을 때만. 누가 처음 펼 때 한 번만 만들어 함께 씀)");
     private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, 300, 1, 100_000);
 
+    private static final List<String> X = List.of("x.com", "twitter.com");
+
     private final AiChat ai;
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Boolean> detail;
@@ -106,7 +108,9 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
         return retryTimes.get();
     }
 
+    /** X has two names: either one in the list leaves out both. */
     boolean excludes(String host) {
-        return HostList.covers(excluded.get(), host);
+        var sites = excluded.get();
+        return HostList.covers(sites, host) || HostList.covers(X, host) && X.stream().anyMatch(name -> HostList.covers(sites, name));
     }
 }

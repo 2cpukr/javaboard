@@ -27,6 +27,7 @@ class PageReaderTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         page("/page", "text/html; charset=utf-8", "<p>본문</p>".getBytes(StandardCharsets.UTF_8));
         page("/euc", "text/html", "<meta charset=\"euc-kr\"><p>똠방각하</p>".getBytes(Charset.forName("MS949")));
+        page("/post", "application/json; charset=utf-8", "{\"html\":\"글\"}".getBytes(StandardCharsets.UTF_8));
         page("/file", "application/pdf", new byte[10]);
         page("/big", "text/html", new byte[PageReader.MAX_BYTES + 1]);
         leads("/moved", "/page");
@@ -100,6 +101,13 @@ class PageReaderTest {
     void pagesAreReadInTheirOwnLetters() {
         assertThat(reader.read(at("/moved"), host -> false)).contains("<p>본문</p>");
         assertThat(reader.read(at("/euc"), host -> false).orElseThrow()).contains("똠방각하");
+    }
+
+    @Test
+    void jsonIsReadOnlyWhereItIsAskedFor() {
+        assertThat(reader.readJson(at("/post"), host -> false)).contains("{\"html\":\"글\"}");
+        assertThat(reader.readJson(at("/page"), host -> false)).isEmpty();
+        assertThat(reader.read(at("/post"), host -> false)).isEmpty();
     }
 
     @Test

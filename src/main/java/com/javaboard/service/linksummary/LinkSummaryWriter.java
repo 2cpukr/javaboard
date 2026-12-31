@@ -28,14 +28,14 @@ class LinkSummaryWriter implements OutboxHandler {
 
     private final LinkSummaryRepository summaries;
     private final LinkSummarySettings settings;
-    private final PageReader pages;
+    private final LinkPages pages;
     private final AiChat ai;
     private final LinkSummaryPrompts prompts;
     private final LinkSummaryBudget budget;
     private final TransactionTemplate transaction;
     private final OutboxQueue queue;
 
-    LinkSummaryWriter(LinkSummaryRepository summaries, LinkSummarySettings settings, PageReader pages, AiChat ai,
+    LinkSummaryWriter(LinkSummaryRepository summaries, LinkSummarySettings settings, LinkPages pages, AiChat ai,
                       LinkSummaryPrompts prompts, LinkSummaryBudget budget, TransactionTemplate transaction,
                       OutboxQueue queue) {
         this.summaries = summaries;
@@ -76,23 +76,22 @@ class LinkSummaryWriter implements OutboxHandler {
         if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || budget.usedUp()) {
             return;
         }
-        Optional<String> html;
+        Optional<LinkPage> page;
         try {
-            html = pages.read(address, settings::excludes);
+            page = pages.read(address, settings::excludes);
         } catch (PageReader.NoAnswer e) {
             save(key, null, false, Optional.empty());
             settings.retryTimes().after(putOff).ifPresent(wait -> queue.addLater(KIND, (putOff + 1) + " " + address, wait));
             return;
         }
-        var page = html.map(PageText::of).filter(PageText::readable);
         if (page.isEmpty()) {
             save(key, null, false, Optional.empty());
             return;
         }
         try {
             var asked = Instant.now();
-            save(key, asked, page.get().foreign(), WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get()),
-                    WrittenSummary.MAX_ANSWER_TOKENS), PageSource.of(address.getHost(), html.get())));
+            save(key, asked, page.get().more().isPresent(), WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get().text()),
+                    WrittenSummary.MAX_ANSWER_TOKENS), page.get().source()));
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; the link is read again when someone posts it again.
             return;

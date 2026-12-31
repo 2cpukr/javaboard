@@ -276,6 +276,24 @@ class LinkSummaryWebTest extends BoardWebTest {
     }
 
     @Test
+    void aPostOnXIsAskedForWhereXOffersItAndEitherNameLeavesItOut() throws Exception {
+        when(pages.readJson(any(), any())).thenReturn(Optional.of("""
+                {"author_name":"홍길동","html":"<blockquote class=\\"twitter-tweet\\"><p lang=\\"en\\">The new card draws less power than the old one<\\/p>&mdash; 홍길동<\\/blockquote>"}"""));
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "엑스 링크", "https://x.com/linksum/status/20261231?s=20");
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "X, 홍길동", "AI 요약", "메모리 &lt;값&gt; 오름"))
+                .as("short only, also in another language").doesNotContain(MORE);
+        verify(pages, never()).read(any(), any());
+        for (var name : List.of("x.com", "twitter.com")) {
+            siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, name);
+            assertThat(page(browser(), post)).as(name).doesNotContain(BOX);
+        }
+        clearInvocations(pages, ai);
+        post(writer, open, "엑스 링크 둘", "https://x.com/linksum/status/20261232");
+        verify(pages, never()).readJson(any(), any());
+    }
+
+    @Test
     void aForeignLinkOpensForMoreInKoreanMadeOnce() throws Exception {
         var writer = member("linksum-writer");
         var korean = post(writer, open, "우리말 링크", link("korean"));
