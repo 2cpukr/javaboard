@@ -2,15 +2,15 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The rock-paper-scissors attendance game (RpsGame): the form (a hand as `choice` and a phrase), today's round and
-       the rules. `view` is RpsGame.View for form and rules, RpsGame.Result for result. The page model has `form`. */-->
+       the rules. A hand is already picked at random, so only the phrase is left to do. `view` is RpsGame.View for form and rules, RpsGame.Result for result. The page model has `form`. */-->
 <form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}" method="post" novalidate
       class="attendance-form attendance-rps-form flex flex-col gap-3">
-    <fieldset>
+    <fieldset th:with="chosen=${form.choice ?: view.startingHand().name()}">
         <legend class="sr-only">가위바위보</legend>
         <div class="mt-1 flex gap-2">
             <label th:each="hand : ${view.hands()}"
                    class="rps-hand flex h-16 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-                <input type="radio" name="choice" th:value="${hand.name()}" th:checked="${form.choice == hand.name()}" class="sr-only" required>
+                <input type="radio" name="choice" th:value="${hand.name()}" th:checked="${chosen == hand.name()}" class="sr-only" required>
                 <span class="text-[24px] leading-8" aria-hidden="true" th:text="${hand.symbol()}">✊</span><span th:text="${hand.label()}">바위</span>
             </label>
         </div>
