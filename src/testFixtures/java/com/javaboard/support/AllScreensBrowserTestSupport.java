@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Every screen that opens without choosing a thing first ({@link SiteAddresses#screens}), for a visitor, a member and
  * the top administrator, on a desktop and a phone: it fits the width, no link, button or field is cut off where nobody
- * can scroll to it, and every picture, link, button and field says what it is to a screen reader. A script error or a
+ * can scroll to it, the rows of an admin table are rows, and every picture, link, button and field says what it is to a screen reader. A script error or a
  * CSP violation fails too ({@link BrowserTestSupport}). A new screen is covered without a change here. A site repository
  * extends it too (with {@link BrowserTest} on its class), so its theme and templates are looked at. Usernames start with
  * "every-".
@@ -102,6 +102,13 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
               return [...odd];
             }""";
 
+    /** Rows of a table another style turned into something else: their cells no longer line up with the headings. */
+    private static final String BROKEN_ROWS = """
+            () => [...document.querySelectorAll('main table tr')]
+              .filter(row => row.getClientRects().length > 0 && getComputedStyle(row).display !== 'table-row'
+                && getComputedStyle(row.closest('table')).display === 'table')
+              .map(row => `${getComputedStyle(row).display} ${row.outerHTML.slice(0, 120)}`)""";
+
     @Autowired
     private ApplicationContext application;
 
@@ -143,6 +150,9 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
             }
             for (var cutOff : (List<?>) page.evaluate(CUT_OFF)) {
                 problems.add(path + ": cut off: " + cutOff);
+            }
+            for (var broken : who.equals("admin") ? (List<?>) page.evaluate(BROKEN_ROWS) : List.of()) {
+                problems.add(path + ": table row: " + broken);
             }
             for (var uneven : who.equals("admin") ? (List<?>) page.evaluate(UNEVEN) : List.of()) {
                 problems.add(path + ": uneven heights: " + uneven);
