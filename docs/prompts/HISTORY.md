@@ -1161,6 +1161,7 @@
 - [x] 링크 요약의 출처를 페이지가 적은 사이트와 언론사로 보이기 (2026-12-31-link-source.txt)
 - [x] 글 속 링크는 출처와 제목만 보이고 AI 요약은 펼쳐서 보기 (2026-12-31-link-summary-folded.txt)
 - [x] X(x.com) 글 링크도 짧게 요약하기 (2026-12-31-link-x-posts.txt)
+- [x] 메뉴의 신고·문의 숫자를 맨 위 "할 일"로 모으고 누르면 처리하는 화면 열기 (2027-01-01-menu-todo-list.txt)
 - [x] 댓글 봇의 댓글이 달린 글도 글쓴이가 지울 수 있게 하고 봇이 준 포인트 회수하기 (2027-01-01-delete-post-with-bot-comment.txt)
 - [x] 주소창에서 복사한 링크를 제목 대신 주소로 넣기 (2027-01-01-paste-address.txt)
 - [x] AI가 광고로 보고 비밀글로 바꾼 글을 최근글에서 빼기 (2027-01-01-ad-posts-out-of-newest.txt)
