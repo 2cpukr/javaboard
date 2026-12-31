@@ -1115,3 +1115,4 @@
 - [x] cron으로 새 코드를 스스로 받아 빌드까지 해 두는 auto-build.sh와 설치 문서 (2026-12-31-auto-build.txt)
 - [x] 댓글의 닉네임과 내용 사이를 휴대폰과 PC 모두 6px로 넓히기 (2026-12-31-comment-name-gap.txt)
 - [x] 중고장터: 판매자 그룹의 글에서 "판매자" 글자 빼기 (2026-12-31-market-no-seller-word.txt)
+- [x] 가위바위보 출석체크를 열면 손 하나를 무작위로 골라 두기 (2026-12-31-rps-starting-hand.txt)

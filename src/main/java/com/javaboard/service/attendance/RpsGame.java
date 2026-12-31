@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Rock-paper-scissors attendance: a hand ({@code choice}: ROCK, SCISSORS or PAPER) and a phrase; the server's hand is
@@ -23,6 +24,11 @@ public class RpsGame implements AttendanceGame {
     public record View(List<String> rules, List<String> phrases, int minLength, int maxLength) {
         public List<RpsHand> hands() {
             return List.of(RpsHand.values());
+        }
+
+        /** The hand picked when the form opens, another one each time; the member may change it. */
+        public RpsHand startingHand() {
+            return hands().get(ThreadLocalRandom.current().nextInt(hands().size()));
         }
     }
 

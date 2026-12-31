@@ -11,7 +11,6 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceGames;
-import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.minigame.snail.SnailSettings;
 import com.javaboard.service.minigame.sutda.SutdaSettings;
@@ -430,9 +429,14 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(box).hasJSProperty("scrollTop", 0);
             org.assertj.core.api.Assertions.assertThat(box.evaluate("box => box.scrollHeight <= box.clientHeight"))
                     .as("the longest greeting shows whole").isEqualTo(true);
-            box.press("Enter"); // Sends, without a hand.
-            assertThat(page.locator(".attendance-form [role=alert]")).containsText(AttendanceRpsRules.HAND_REQUIRED);
-            assertThat(box).hasValue("가".repeat(20));
+            assertThat(page.locator(".rps-hand input:checked")).hasCount(1); // Picked when the page opened.
+            page.locator(".rps-hand").nth(1).click();
+            assertThat(page.locator(".rps-hand input:checked")).hasValue("SCISSORS");
+            box.fill("가");
+            box.press("Enter"); // Sends, with too short a greeting.
+            assertThat(page.locator(".attendance-form [role=alert]")).isVisible();
+            assertThat(box).hasValue("가");
+            assertThat(page.locator(".rps-hand input:checked")).hasValue("SCISSORS");
         }
     }
 
