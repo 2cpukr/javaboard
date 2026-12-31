@@ -134,12 +134,11 @@
 }
 @media (max-width: 639px) {
     #content article > header { padding-block: 0.875rem 0; }
-    /* The line stands right under the title, so that the author (their icon may be as bold) is not read with it; the author
-       is under it at the start and the date and the views at the end (user decision 2026-12-31). */
-    #content article > header::after { content: none; }
-    #content article > header > :is(div, dl):last-child { min-height: 1.125rem; margin-top: 0.625rem; padding-top: 0.5rem; border-top: 1px solid var(--jb-slate-200); }
-    #content article > header dl { justify-content: flex-end; column-gap: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-faint); }
-    #content article > header dl > div:first-child { margin-right: auto; }
+    /* Room under the title, and the author's icon small and faint: it may be a word as bold as the title, and was read with
+       it (user decision 2026-12-31). */
+    #content article > header > :is(div, dl):last-child { min-height: 1.125rem; margin-top: 0.625rem; }
+    #content article > header .member-icon { max-height: 12px; opacity: 0.6; }
+    #content article > header dl { column-gap: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-faint); }
     #content article > header .article-author { font-weight: 400; color: inherit; }
     #content article > header .post-share { display: none; }
     #content article .article-content { padding-top: 1rem; line-height: 1.7; }

@@ -563,14 +563,17 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                 }""")).as("room between the parts").doesNotContain("false");
         // Under the title one line in the one faint tone (user decision 2026-12-27); after a name as long as this one it goes on below.
         expectOneLine("the date and the views", page.locator("#content > article > header dl > div:visible:not(:first-child)"));
-        // The line is under the title, then the author at its start and the views at its end (user decision 2026-12-31).
+        // Room between the title and the author, whose icon is smaller and fainter than the title (user decision 2026-12-31).
         assertThat((String) page.evaluate("""
                 () => {
-                    const at = selector => document.querySelector("#content > article > header " + selector).getBoundingClientRect();
-                    const line = document.querySelector("#content > article > header > div:last-child"), box = line.getBoundingClientRect();
-                    return [getComputedStyle(line).borderTopWidth === "1px", box.top > at("h1").bottom, box.top < at("dl").top,
-                        Math.abs(at(".article-author").left - box.left) < 1, Math.abs(at(".article-views").right - box.right) < 1].join(" ");
-                }""")).as("title, line, author and views").doesNotContain("false");
+                    const head = document.querySelector("#content > article > header"), author = head.querySelector(".article-author");
+                    const room = head.querySelector("dl").getBoundingClientRect().top - head.querySelector("h1").getBoundingClientRect().bottom;
+                    const icon = author.appendChild(new Image(80, 20));
+                    icon.className = "member-icon";
+                    const look = getComputedStyle(icon), seen = room >= 10 && look.maxHeight === "12px" && look.opacity === "0.6";
+                    icon.remove();
+                    return seen + " " + room + " " + look.maxHeight;
+                }""")).as("the title apart from the author").startsWith("true");
         var faint = page.locator(".article-views").evaluate("views => getComputedStyle(views).color");
         assertThat(page.locator(".article-author").evaluate("author => getComputedStyle(author).color")).isEqualTo(faint);
         // Their title is one of the page's names (user decision 2026-12-28).
