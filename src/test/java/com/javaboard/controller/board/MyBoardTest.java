@@ -65,7 +65,8 @@ class MyBoardTest extends BoardWebTest {
     void theStarPutsTheBoardOverTheMenuAndTakesItOut() throws Exception {
         assertThat(page(browser(), "/boards/mb_one")).as("a visitor has none").doesNotContain("my-board-star");
         var client = member("mb-star");
-        assertThat(page(client, "/boards/mb_one")).contains("내 게시판에 넣기").doesNotContain("id=\"my-boards\"");
+        assertThat(page(client, "/boards/mb_one")).contains("내 게시판에 넣기").doesNotContain("id=\"my-boards\"")
+                .as("the star comes after the number of posts").satisfies(inOrder("class=\"board-total", "class=\"my-board-star list-tool"));
 
         assertThat(location(submitForm(client, "/boards/mb_two", "/boards/mb_two/my-board",
                 Map.of("mine", "true", "page", "2", "photos", "true")))).as("back to the same list").startsWith("/boards/mb_two?")
