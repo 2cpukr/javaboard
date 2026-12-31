@@ -106,7 +106,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     /** Also at the narrowest an admin screen gets, with every condition a screen can have. */
     @ParameterizedTest
     @ValueSource(strings = {"security-logs", "security-logs?hours=24&q=a", "audit-logs", "member-audit-logs?hours=24", "board-audit-logs",
-            "error-logs", "mail-requests", "rate-limits", "attachment-downloads", "slow-queries", "members", "points"})
+            "error-logs", "mail-requests", "rate-limits", "attachment-downloads", "slow-queries", "members", "points", "mcp/written"})
     void theSearchButtonStaysOnTheLineOfItsBoxes(String screen) {
         page.setViewportSize(1264, 900);
         page.navigate("/admin/" + screen);

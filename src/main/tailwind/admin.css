@@ -69,7 +69,7 @@ body { font-size: var(--jb-text-size); }
        placeholder, first choice or aria-label says what they are), and how many were found at the right end. With
        .admin-card a box of its own, over the several boxes of a statistics screen. */
     .admin-find {
-        @apply flex flex-wrap items-center gap-3 border-slate-200 px-5 py-3 md:flex-nowrap;
+        @apply flex flex-wrap items-center gap-3 border-slate-200 px-5 py-3;
     }
 
     .admin-find:not(.admin-card) {
@@ -84,7 +84,7 @@ body { font-size: var(--jb-text-size); }
        give way first (as wide as their longest choice, they have room to), then the text box, and "찾기" never falls
        to a line of its own. */
     .admin-find .admin-filter {
-        @apply min-w-0 items-center md:flex-nowrap;
+        @apply min-w-0 items-center md:flex-1 md:flex-nowrap;
     }
 
     .admin-find :is(input:not([type="hidden"], [type="checkbox"]), select) {
