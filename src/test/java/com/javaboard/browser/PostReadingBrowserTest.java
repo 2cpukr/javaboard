@@ -242,9 +242,9 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                                     "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .row-facts, .sign-in-boxes, .faint-choice, .login-links, .article-row > a > .text-mark, .quick-icon, #site-header, #phone-bar, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
                             if (size !== (at.closest(".board-total") && innerWidth >= 1024
-                                    || at.closest("article > header dl > div:not(:first-child), .comment-time, .comment-edited")
+                                    || at.closest("article > header dl, .comment-author, .comment-time, .comment-edited")
                                     || at.closest(".word-box.is-low")
-                                    || innerWidth < 640 && at.closest("article > header dl, .comment-author, .word-box") ? "12px" : "14px")) others.push(size + " " + text);
+                                    || innerWidth < 640 && at.closest(".word-box") ? "12px" : "14px")) others.push(size + " " + text);
                         }
                         return others;
                     }""")).as(path + ", " + width).isEmpty();
