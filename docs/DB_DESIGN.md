@@ -34,7 +34,7 @@
 - AI 사용 통계(V189): `ai_usage_days`
 - 선착순 신청 때 낸 포인트(V194): `giveaway_entries.paid_points`
 - 추첨 취소 알림(V192): `ck_notifications_type`에 GIVEAWAY_CANCELED
-- AI로 광고 글 찾기(V190, V203): `ad_check_days`, `ad_check_waiting`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
+- AI로 광고 글 찾기(V190, V204): `ad_check_days`, `ad_check_waiting`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
 - AI 답 보기(V197, V198): `answer_boards`, `answer_uses`, `post_vectors`(pgvector가 있을 때만)
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
@@ -207,7 +207,8 @@
 - V199: 내 게시판. `user_profiles.my_boards` VARCHAR(255)(고른 것의 키를 순서대로 쉼표로: 게시판 번호나 바로가기·링크의 이름, 20개까지, 없으면 NULL), `user_profiles.my_boards_shape` VARCHAR(10)(넓은 화면의 모양 `TOP`·`FOLD`·`ROW`, NULL이면 `TOP`). 회원 완전 삭제 때 둘 다 비움
 - V201: 글쓴이가 글을 수정·삭제하지 못하게 되는 다른 회원의 댓글 수. `boards.edit_lock_comments` INTEGER NOT NULL DEFAULT 0, `boards.delete_lock_comments` INTEGER NOT NULL DEFAULT 1(0은 막지 않음). `lock_answered_posts`를 켠 게시판은 1로 옮기고 그 칸은 삭제
 - V202: 관리자 메뉴 차단 알림(`block-alerts`)과 시스템 알림(`system-alerts`)의 자리를 이미 쓰는 사이트에 만들고 시스템 상태(`system-status`)의 메뉴 권한을 두 메뉴에도 줌. 표는 그대로
-- V203: AI가 못 본 글과 댓글 `ad_check_waiting`(`target_type` ARTICLE·COMMENT, `target_id`, `tries` 다시 물은 횟수, `created_at`, UNIQUE `uk_ad_check_waiting`; 내용은 두지 않고, 보거나 30일이 지나면 지움). `ck_notifications_type`에 COMMENT_CLOSED·COMMENT_REOPENED. 테이블 1개 추가
+- V204: AI가 못 본 글과 댓글 `ad_check_waiting`(`target_type` ARTICLE·COMMENT, `target_id`, `tries` 다시 물은 횟수, `created_at`, UNIQUE `uk_ad_check_waiting`; 내용은 두지 않고, 보거나 30일이 지나면 지움). `ck_notifications_type`에 COMMENT_CLOSED·COMMENT_REOPENED. 테이블 1개 추가
+- V203: 쓰지 않게 된 AI 회사별 단가 설정(`ai.price.*`) 삭제. 단가는 모델 목록 설정 `ai.models`에 모델과 함께 둠. 표는 그대로
 - V200: 글쓴이가 지운 중고장터 글의 수. `market_deleted_sales`(`user_id`, `board_id`, `posted`·`sold`·`unsold` BIGINT, `uk_market_deleted_sales_user_board`; 회원이나 게시판을 지우면 함께 지워짐). 테이블 1개 추가
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음

@@ -172,7 +172,8 @@ javaboard:
   telegram:
     bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
   # The AIs that summarise links in posts (site setting link_summary.enabled) and look for advertisements (Board.findAds); which of them is asked,
-  # and which stands in for it, are the site settings ai.first and ai.second. The openai address may be any service that takes OpenAI's chat completions.
+  # and which stands in for it, are the site settings ai.first and ai.second.
+  # A model here is only the one the list starts with (site setting ai.models, changed on the screen AI 설정). The openai address may be any service that takes OpenAI's chat completions.
   ai:
     openai:
       url: ${JAVABOARD_OPENAI_URL:https://api.openai.com/v1}

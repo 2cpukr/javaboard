@@ -553,6 +553,8 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
     /* A board's star (내 게시판, fragments/phone-top :: star), filled while the board is among them. */
     .my-board-star[aria-pressed="true"] { color: var(--brand-800, var(--brand-600)); }
     .my-board-star[aria-pressed="true"] > svg { fill: currentColor; }
+    /* 할 일 (fragments/sidebar-parts :: todos): a line each, also where the menu's boards stand in two columns. */
+    #board-todos li { width: 100%; grid-column: 1 / -1; }
     /* 내 게시판 on a wide screen (fragments/sidebar-parts :: mine and myRow). */
     #all-boards { margin-top: 0.875rem; }
     #all-boards > summary { display: flex; width: fit-content; align-items: center; gap: 0.25rem; min-height: 1.5rem; font-size: var(--jb-mark-size); color: var(--jb-slate-500); cursor: pointer; list-style: none; }

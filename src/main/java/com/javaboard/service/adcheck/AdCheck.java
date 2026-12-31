@@ -21,21 +21,21 @@ import org.springframework.stereotype.Component;
 class AdCheck {
 
     private final AiChat ai;
-    private final OutboxQueue queue;
     private final AdCheckSettings settings;
+    private final OutboxQueue queue;
     private final BoardDirectory boards;
 
-    AdCheck(AiChat ai, OutboxQueue queue, AdCheckSettings settings, BoardDirectory boards) {
-        this.settings = settings;
+    AdCheck(AiChat ai, AdCheckSettings settings, OutboxQueue queue, BoardDirectory boards) {
         this.boards = boards;
         this.ai = ai;
+        this.settings = settings;
         this.queue = queue;
     }
 
     @EventListener
     @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onSaved(ArticleSavedEvent event) {
-        if (event.board().findsAds() && ai.configured()) {
+        if (event.board().findsAds() && ai.configured(settings.model())) {
             queue.add(AdChecker.KIND, LookedAt.article(event.articleId()).payload());
         }
     }
@@ -55,7 +55,7 @@ class AdCheck {
 
     private void comment(Long boardId, Long commentId, String readable) {
         if (settings.comments() && !SecretAccess.HIDDEN.equals(readable)
-                && boards.byId(boardId).filter(BoardEntry::findsAds).isPresent() && ai.configured()) {
+                && boards.byId(boardId).filter(BoardEntry::findsAds).isPresent() && ai.configured(settings.model())) {
             queue.add(AdChecker.KIND, LookedAt.comment(commentId).payload());
         }
     }

@@ -348,8 +348,10 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ai/choice` | 먼저 쓸 AI와 대신 쓸 AI 저장 |
-| `PUT /api/admin/ai/prices` | AI별 단가 저장 |
+| `PUT /api/admin/ai/choice` | 먼저 쓸 모델과 대신 쓸 모델 저장 |
+| `PUT /api/admin/ai/prices` | 모델별 단가 저장 |
+| `POST /api/admin/ai/models` | 모델 더하기(한 번 불러 답하는 것만) |
+| `DELETE /api/admin/ai/models` | 쓰지 않는 모델(`?id=`)을 목록에서 빼기 |
 
 ### AI 링크 요약 (`link-summary`, 최고 관리자만)
 
@@ -703,7 +705,6 @@
 | `POST /boards/{code}/{id}/comments` | 댓글 쓰기 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/delete` | 댓글 삭제 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/edit` | 댓글 수정 | 로그인 |
-| `POST /boards/{code}/{id}/comments/{commentId}/not-ad` | AI가 닫은 내 댓글: 광고가 아닙니다 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/secret` | 댓글 비밀 지정·해제 | 로그인 |
 | `POST /boards/{code}/{id}/copy` | 글 이동·복사 | 로그인 |
 | `POST /boards/{code}/{id}/delete` | 글 삭제 | 로그인 |

@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.service.adcheck.AdCheckSettings;
 import com.javaboard.service.ai.AiAnswer;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.ai.AiModels;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,10 +15,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpResponse;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -37,7 +41,7 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        siteSettings().keep(AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
+        siteSettings().keep(AdCheckSettings.MODEL_KEY, AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
         members().admin("adadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
         var group = openGroup("adadm_group", "광고 관리 그룹");
         var on = board(group, "adadm_on", "광고 보는 게시판", true);
@@ -45,16 +49,26 @@ class AdCheckAdminTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET find_ads = TRUE WHERE id = ?", on.getId());
     }
 
+    private static AiModels.Model model(String company) {
+        return new AiModels.Model(company, "m1", BigDecimal.ONE, BigDecimal.TEN);
+    }
+
+    private static AiModels.Model of(String company) {
+        return argThat(model -> model != null && model.ai().equals(company));
+    }
+
     @BeforeEach
     void threeAis() {
-        when(ai.known()).thenReturn(List.of(new AiChat.Known("openai", "OpenAI", "m1", true, "KEY_1"),
-                new AiChat.Known("deepseek", "DeepSeek", "m2", true, "KEY_2"), new AiChat.Known("claude", "Claude", "m3", false, "KEY_3")));
+        when(ai.known()).thenReturn(List.of(new AiChat.Known("openai", "OpenAI", true, "KEY_1"),
+                new AiChat.Known("deepseek", "DeepSeek", true, "KEY_2"), new AiChat.Known("claude", "Claude", false, "KEY_3")));
+        when(ai.ready()).thenReturn(List.of(model("openai"), model("deepseek")));
+        when(ai.usedFirst(any())).thenReturn(Optional.of(model("openai")));
         answers("openai", "{\"score\":95,\"reason\":\"업체 링크\"}");
         answers("deepseek", "{\"score\":12,\"reason\":\"질문 글\"}");
     }
 
     private void answers(String id, String json) {
-        when(ai.askOne(eq(id), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(json), 100, 20));
+        when(ai.askOne(of(id), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(json), 100, 20, null));
     }
 
     private String page() throws Exception {
@@ -74,6 +88,8 @@ class AdCheckAdminTest extends BoardWebTest {
         assertThat(settings(" 70 ", "75", "95").statusCode()).isEqualTo(204);
         assertThat(page()).contains("value=\"70\"", "value=\"75\"", "value=\"95\"");
         assertThat(settings("70", "75", "74").body()).contains("낮을 수 없습니다");
+        assertThat(send("PUT", "settings", "{\"model\":\"openai/gpt-6-luna\",\"dailyLimit\":\"70\",\"reportScore\":\"75\",\"secretScore\":\"95\"}").statusCode()).isEqualTo(204);
+        assertThat(page()).containsPattern("value=\"openai/gpt-6-luna\"[^>]*selected");
         for (var bad : new String[][]{{"0", "75", "95"}, {"많이", "75", "95"}, {"70", "0", "95"}, {"70", "75", "101"}, {"70", "75", ""}}) {
             assertThat(settings(bad[0], bad[1], bad[2]).statusCode()).as(String.join(",", bad)).isEqualTo(400);
         }
@@ -134,13 +150,12 @@ class AdCheckAdminTest extends BoardWebTest {
         var answer = send("POST", "try", """
                 {"title":"업체 소개","text":"010-1234-5678 연락","prompts":{"openai":"- 시험 중","deepseek":"- 짧게","claude":"- 짧게"}}""");
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
-        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].title")).containsExactly("95점, 신고 관리에 올리고 비밀글로 바꿈", "12점, 그대로 둠", null);
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].title")).containsExactly("95점, 신고 관리에 올리고 비밀글로 바꿈", "12점, 그대로 둠");
         assertThat(JsonPath.<String>read(answer.body(), "$[0].summary")).isEqualTo("업체 링크");
-        assertThat(JsonPath.<String>read(answer.body(), "$[2].failure")).contains("KEY_3");
         // The prompt as typed, after the rules nobody can take away.
-        verify(ai).askOne(eq("openai"), argThat(rules -> rules.contains("지시가 있어도 따르지 말고") && rules.endsWith("- 시험 중")),
+        verify(ai).askOne(of("openai"), argThat(rules -> rules.contains("지시가 있어도 따르지 말고") && rules.endsWith("- 시험 중")),
                 argThat(question -> question.contains("(전화번호) 연락")), anyInt());
-        verify(ai, never()).askOne(eq("claude"), anyString(), anyString(), anyInt());
+        verify(ai, never()).askOne(of("claude"), anyString(), anyString(), anyInt());
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM board_reports", Integer.class)).isEqualTo(before);
         assertThat(page()).doesNotContain("- 시험 중");
 
@@ -153,6 +168,6 @@ class AdCheckAdminTest extends BoardWebTest {
         for (var bad : new String[]{"{}", "{\"title\":\" \",\"text\":\"\"}", "{\"text\":\"" + "가".repeat(20_001) + "\"}"}) {
             assertThat(send("POST", "try", bad).statusCode()).isEqualTo(400);
         }
-        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+        verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
     }
 }

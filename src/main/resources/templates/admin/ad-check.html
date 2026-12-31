@@ -7,6 +7,7 @@
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/ai-ui/ai-prompts.js}"></script>
+        <script defer th:src="@{/admin/ai-ui/clear-box.js}"></script>
         <script defer th:src="@{/admin/ai-ui/ad-check.js}"></script>
     </th:block>
 </head>
@@ -36,6 +37,7 @@
                             </div>
                             <p class="opt-more"><a th:href="@{/admin/boards}" class="font-medium text-indigo-700 hover:underline">게시판 관리</a>의 게시판 설정에서 "AI로 광고 글 찾기"로 켜고 끕니다. 켠 게시판에 올리거나 고친 글에 AI가 광고 점수(0~100)를 매깁니다. 글을 지우지는 않습니다.</p>
                         </div>
+                        <div th:replace="~{admin/setting-rows :: choose('model', '쓸 모델', ${ads.models()}, ${ads.model()}, '&quot;AI 설정&quot;의 모델 목록에서 고릅니다. 바꾸기 전에 &quot;프롬프트와 시험&quot;에서 지금 모델과 견주어 보세요. 답하지 않으면 &quot;AI 설정&quot;의 &quot;안 될 때 대신 쓸 모델&quot;이 답합니다.')}"></div>
                         <div th:replace="~{admin/setting-rows :: onOff('photos', '사진도 보기', ${ads.photos()}, '글은 앞의 사진 3장까지, 댓글은 사진 1장을 글과 함께 바깥 AI로 보냅니다. 사진 속 전화번호나 얼굴은 가리지 못하고 그대로 갑니다. AI 비용이 조금 늘어납니다.', false)}"></div>
                         <div th:replace="~{admin/setting-rows :: onOff('comments', '댓글도 보기', ${ads.comments()}, '위 게시판의 새 댓글과 고친 댓글도 봅니다. 점수가 높으면 글처럼 신고 관리에 올리고 비밀 댓글로 바꿉니다. 비밀 댓글과 비밀글의 댓글은 보지 않습니다.', false)}"></div>
                         <div class="opt-row">
@@ -70,8 +72,8 @@
                         <h2 class="opt-title">시험</h2>
                         <div class="opt-card">
                             <div th:replace="~{admin/setting-rows :: text('try-title', 'title', '시험할 글의 제목', ${''}, null, 200, null)}"></div>
-                            <div th:replace="~{admin/setting-rows :: lines('try-text', 'text', '시험할 글의 본문', ${''}, 4, 19000, '프롬프트 칸에 적힌 그대로 모든 AI에 물어봅니다. 시험한 글은 남기지 않습니다.', ~{:: #try-foot})}"></div>
-                            <th:block th:replace="~{admin/ai-prompts :: answers(${ads.prompts()})}"></th:block>
+                            <div th:replace="~{admin/setting-rows :: lines('try-text', 'text', '시험할 글의 본문', ${''}, 4, 19000, '프롬프트 칸에 적힌 그대로 키가 있는 모든 모델에 물어봅니다. 시험한 글은 남기지 않습니다.', ~{:: #try-foot})}"></div>
+                            <th:block th:replace="~{admin/ai-prompts :: answers}"></th:block>
                         </div>
                     </div>
                 </form>

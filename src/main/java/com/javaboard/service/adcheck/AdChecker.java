@@ -59,7 +59,7 @@ class AdChecker implements OutboxHandler, AdminAlertLinkSource {
 
     @Override
     public String advice() {
-        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요. 못 본 글은 남겨 두었다가 AI가 답하면 봅니다.";
+        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 쓸 모델과 앱 로그를 확인하세요. 못 본 글은 남겨 두었다가 AI가 답하면 봅니다.";
     }
 
     @Override
@@ -72,7 +72,7 @@ class AdChecker implements OutboxHandler, AdminAlertLinkSource {
     public void send(String payload) {
         var what = LookedAt.of(payload);
         var asked = read(what);
-        if (asked.isEmpty() || !ai.configured()) {
+        if (asked.isEmpty() || !ai.configured(settings.model())) {
             return;
         }
         if (!budget.take()) {
@@ -109,7 +109,7 @@ class AdChecker implements OutboxHandler, AdminAlertLinkSource {
     /** Asks and reports what the AI takes for an advertisement; it does not wait any more then. */
     void look(LookedAt what, AdSource.Asked asked) {
         var shown = photos.read(asked.photos());
-        var answer = ai.ask(prompts::rules, asked.words().question(), shown, AdVerdict.MAX_ANSWER_TOKENS);
+        var answer = ai.ask(settings.model(), prompts::rules, asked.words().question(), shown, AdVerdict.MAX_ANSWER_TOKENS);
         AdVerdict.of(answer).filter(found -> settings.reports(found.score())).ifPresent(found -> report(what, asked, found));
         backlog.forget(what);
     }

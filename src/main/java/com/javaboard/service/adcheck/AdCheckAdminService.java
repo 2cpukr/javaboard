@@ -56,12 +56,16 @@ public class AdCheckAdminService {
     public AdCheckAdminView view() {
         return new AdCheckAdminView(boards.all().stream().filter(BoardEntry::findsAds)
                 .map(board -> new AdCheckAdminView.Place(board.id(), board.name())).toList(),
-                settings.comments(), settings.photos(), settings.dailyLimit(), settings.reportScore(), settings.secretScore(),
-                budget.usedToday(), backlog.count(), ai.configured(), prompts.views(ai));
+                settings.model().get(), settings.model().choices(), settings.comments(), settings.photos(), settings.dailyLimit(),
+                settings.reportScore(), settings.secretScore(), budget.usedToday(), backlog.count(),
+                ai.configured(settings.model()), prompts.views(ai, settings.model()));
     }
 
     @Transactional
     public void update(AdCheckSettingsRequest request) {
+        if (request.model() != null) {
+            changes.saveIfChanged(AdCheckSettings.MODEL_KEY, settings.model().get(), request.model());
+        }
         save(AdCheckSettings.COMMENTS_KEY, settings.comments(), request.comments());
         save(AdCheckSettings.PHOTOS_KEY, settings.photos(), request.photos());
         save(AdCheckSettings.LIMIT_KEY, settings.dailyLimit(), request.dailyLimit());
@@ -97,7 +101,7 @@ public class AdCheckAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "text", TOO_LONG);
         }
         var post = new PostToCheck(TRIED_BOARD, request.title(), request.text(), List.of());
-        return tryOut.ask(prompts, request.prompts(), post::question, AdVerdict.MAX_ANSWER_TOKENS).stream()
+        return tryOut.ask(settings.model(), prompts, request.prompts(), post::question, AdVerdict.MAX_ANSWER_TOKENS).stream()
                 .map(this::shown).toList();
     }
 
@@ -108,10 +112,10 @@ public class AdCheckAdminService {
 
     private AdCheckTry shown(AiTryOut.Tried tried) {
         if (tried.failure() != null) {
-            return new AdCheckTry(tried.ai(), tried.seconds(), null, null, tried.failure());
+            return new AdCheckTry(tried.by(), null, null, tried.failure());
         }
-        return AdVerdict.of(tried.answer()).map(verdict -> new AdCheckTry(tried.ai(), tried.seconds(),
+        return AdVerdict.of(tried.answer()).map(verdict -> new AdCheckTry(tried.by(),
                         verdict.score() + "점, " + what(verdict.score()), verdict.reason(), null))
-                .orElseGet(() -> new AdCheckTry(tried.ai(), tried.seconds(), null, null, "정해진 형식으로 답하지 않았습니다."));
+                .orElseGet(() -> new AdCheckTry(tried.by(), null, null, "정해진 형식으로 답하지 않았습니다."));
     }
 }

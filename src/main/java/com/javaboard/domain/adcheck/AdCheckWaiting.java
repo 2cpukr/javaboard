@@ -14,7 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 /**
- * A post or comment no AI has looked at, because the day's limit was reached or none answered (V203
+ * A post or comment no AI has looked at, because the day's limit was reached or none answered (V204
  * {@code ad_check_waiting}); only its number, gone once it was looked at.
  */
 @Entity

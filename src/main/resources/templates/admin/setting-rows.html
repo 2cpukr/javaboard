@@ -51,6 +51,15 @@
     <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
 </div>
 
+<!--/* One of many (SiteSettingDefinition.Choice). */-->
+<div th:fragment="choose(name, label, options, chosen, more)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>
+    <select class="admin-input" autocomplete="off" th:id="|setting-${name}|" th:name="${name}">
+        <option th:each="option : ${options}" th:value="${option.value()}" th:selected="${option.value() == chosen}" th:text="${option.label()}">기본</option>
+    </select>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
 <!--/* A number and what it counts. */-->
 <div th:fragment="number(name, label, unit, min, max, value, more)" class="opt-row">
     <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>

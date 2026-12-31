@@ -84,8 +84,8 @@ class ListAnswerBrowserTest extends BrowserTestSupport {
         // Another text each time: an answer to the same posts is kept for a while.
         jdbcTemplate.update("UPDATE articles SET content = content || '.' WHERE title LIKE '그래픽카드 두 장%'");
         jdbcTemplate.update("DELETE FROM answer_uses");
-        when(ai.configured()).thenReturn(true);
-        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree("""
+        when(ai.configured(any())).thenReturn(true);
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree("""
                 {"sentences":[{"text":"파는 글은 두 개이고 값은 모두 <i>삼십만원</i>입니다.","posts":[1,2]},
                 {"text":"두 장을 함께 파는 글은 직거래만 받는다고 적었습니다.","posts":[1]}]}"""));
     }
