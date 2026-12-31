@@ -224,7 +224,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title, "더보기" of the
      *  home page's boxes (user decision 2026-12-26), the authors and dates in those boxes, the count beside a board's name
      *  and, on a wide screen, the numbers, dates and views of its list, and the login page's words around its
-     *  boxes (2026-12-27) and, on a phone, the words in the small squares of the buttons (2026-12-31) are smaller. */
+     *  boxes (2026-12-27) and the words in the small squares of a comment's buttons and, on a phone, a post's (2026-12-31) are smaller. */
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void everyTextIsOneSize(int width) {
@@ -243,6 +243,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                             const size = getComputedStyle(at).fontSize;
                             if (size !== (at.closest(".board-total") && innerWidth >= 1024
                                     || at.closest("article > header dl > div:not(:first-child), .comment-time, .comment-edited")
+                                    || at.closest(".word-box.is-low")
                                     || innerWidth < 640 && at.closest("article > header dl, .comment-author, .word-box") ? "12px" : "14px")) others.push(size + " " + text);
                         }
                         return others;
