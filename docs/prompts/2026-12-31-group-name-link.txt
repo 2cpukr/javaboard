@@ -1,0 +1,11 @@
+그리고 로그인박스에서 판매자를 누르면, 판매자 페이지로 이동하게 해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 판매자 안내 화면은 2cpu에만 있으므로 javaboard에는 확장 지점 하나만 더함: MemberGroupPage(service/member). 사이트가 어떤 회원그룹의 화면 주소를 돌려주면 그 이름이 링크가 됨. 이것을 쓰는 빈이 없는 사이트는 전과 같음.
+- 링크가 되는 곳: 로그인 상자(프로필 카드)와 내 정보. 글자 모양은 그대로이고 마우스를 올리면 다른 링크처럼 색이 바뀜.
+- 마이페이지 첫 화면의 상자는 전체가 내 정보로 가는 링크라 그 안의 그룹 이름은 글자 그대로 둠.
+- 휴대폰 폭의 로그인 상자에는 회원그룹이 나오지 않으므로(전부터) 휴대폰에서는 내 정보에서 누름.
+- 템플릿을 custom 폴더에 복사해 쓰는 사이트가 옮길 것: fragments/sidebar-parts.html의 profile-groups 줄, fragments/my.html의 whoText와 groupName, my/info.html의 groupLinks.
+
+테스트: WritePaymentTest(사이트 빈으로 링크가 되는지 더함), MemberSelfServiceWebTest, TemplateContentSecurityPolicyTest. 전체는 PR의 검사에서.

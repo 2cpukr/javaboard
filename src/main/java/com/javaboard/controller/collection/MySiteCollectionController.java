@@ -71,6 +71,11 @@ public class MySiteCollectionController extends SiteCollectionDeskController {
         }
 
         @Override
+        public boolean profile() {
+            return true;
+        }
+
+        @Override
         public Optional<MyInfoLine.Line> of(Long userId) {
             return desk.mine().map(site -> new MyInfoLine.Line("my-site-collection-link", "사이트 모음", site.getTitle(), PATH));
         }

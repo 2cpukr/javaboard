@@ -24,7 +24,7 @@
             <a th:if="${memberPoints != null}" th:href="@{/my/points}" class="my-who-points" title="포인트" th:with="number=${#numbers.formatInteger(memberPoints, 1, 'COMMA')}"
                th:aria-label="|포인트 ${number}점|" th:text="${number}">0</a>
             <ul class="space-y-0.5 text-sm">
-                <li th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></li>
+                <th:block th:each="part : ${ {accountLines, profileLines} }"><li th:each="line : ${part}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></li></th:block>
             </ul>
         </section>
     </div>

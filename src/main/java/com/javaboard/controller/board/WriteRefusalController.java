@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Asked when 글쓰기, 답글 or 다시 올리기 is pressed (links marked data-write-link, site-ui/common.js): why the member may not
+ * Asked when 글쓰기, 답글 or 끌어 올리기 is pressed (links marked data-write-link, site-ui/common.js): why the member may not
  * write a post yet, so that they stay where they are and are told there. Nothing (204) when the form opens or has
  * something else to say itself. Asked on the press, so that lists and posts are read without counting anything.
  */

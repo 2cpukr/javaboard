@@ -29,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-/** 다시 올리기 of a 중고장터 post in the app, as the web's form page does it ({@link MarketRelisting}). */
+/** 끌어 올리기 of a 중고장터 post in the app, as the web's form page does it ({@link MarketRelisting}). */
 @RestController
 @RequestMapping(value = AppMarketRelistController.PATH, produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "App - Board skins")
@@ -38,7 +38,7 @@ public class AppMarketRelistController {
     /** Needs a signed-in member although it has a read under the boards (see SecurityConfig). */
     public static final String PATH = "/api/v1/boards/{code}/articles/{id}/relist";
 
-    @Schema(description = "다시 올리는 글쓰기 위에 보일 안내(드는 포인트 포함)")
+    @Schema(description = "끌어 올리는 글쓰기 위에 보일 안내(드는 포인트 포함)")
     public record RelistNote(String note) {
     }
 
@@ -58,7 +58,7 @@ public class AppMarketRelistController {
     }
 
     @GetMapping
-    @Operation(summary = "중고장터: 다시 올리기 안내", description = "글쓴이가 글을 지금 다시 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429, 게시판이 정한 회원그룹이 아니면 403)와 까닭. "
+    @Operation(summary = "중고장터: 끌어 올리기 안내", description = "글쓴이가 글을 지금 끌어 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429, 게시판이 정한 회원그룹이 아니면 403)와 까닭. "
             + "쓰기 화면은 그 글의 제목·내용·첨부(글 수정과 같은 값)로 채움")
     public RelistNote note(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
@@ -70,8 +70,8 @@ public class AppMarketRelistController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "중고장터: 다시 올리기", description = "글쓰기와 같은 칸으로 새 글을 씀. 지난 글의 첨부는 removeFiles에 든 것만 빼고 "
-            + "복사됨. 포인트는 게시판 스킨 설정의 재등록 포인트." + RequestKeys.DOCS)
+    @Operation(summary = "중고장터: 끌어 올리기", description = "글쓰기와 같은 칸으로 새 글을 씀. 지난 글의 첨부는 removeFiles에 든 것만 빼고 "
+            + "복사됨. 포인트는 게시판 스킨 설정의 끌어 올리기 포인트." + RequestKeys.DOCS)
     public AppCreated relist(@PathVariable String code, @PathVariable Long id, @RequestBody AppArticleRequest request,
                              @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                              @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
@@ -80,7 +80,7 @@ public class AppMarketRelistController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "중고장터: 다시 올리기(새 첨부 파일과 함께)", description = "multipart: article(JSON)와 files." + RequestKeys.DOCS)
+    @Operation(summary = "중고장터: 끌어 올리기(새 첨부 파일과 함께)", description = "multipart: article(JSON)와 files." + RequestKeys.DOCS)
     public AppCreated relistWithFiles(@PathVariable String code, @PathVariable Long id,
                                       @RequestPart("article") AppArticleRequest request,
                                       @RequestPart(value = "files", required = false) List<MultipartFile> files,

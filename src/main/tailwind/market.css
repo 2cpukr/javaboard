@@ -23,7 +23,7 @@
 .market-counts { display: flex; flex-wrap: wrap; gap: 0 0.75rem; color: var(--jb-slate-500); }
 .market-counts b { font-weight: 600; color: var(--jb-slate-900); }
 .market-counts-note { margin-top: 0.25rem; font-size: var(--jb-mark-size, 0.75rem); color: var(--jb-slate-500); }
-/* A post that is past (중고장터: 완료, 보류, 미판매, 다시 올림; fragments/board row): the letter of its state in a small square before
+/* A post that is past (중고장터: 완료, 보류, 미판매, 끌어 올림; fragments/board row): the letter of its state in a small square before
    its title and the whole row faint. The square tells it from a post that was read (user decision 2026-12-30). */
 .article-row.is-past > a > span, .article-row.is-past > a > span * { color: var(--jb-faint); }
 .article-row.is-past > a .past-box {

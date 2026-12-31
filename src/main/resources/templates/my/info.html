@@ -11,11 +11,12 @@
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/my-info.js}"></script>
-        <script th:if="${@memberIconSettings.enabled()}" defer th:src="@{/site-ui/my-icon.js}"></script>
+        <script th:if="${@memberIconSettings.enabled() and !profile.iconBanned}" defer th:src="@{/site-ui/my-icon.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* 내 정보 (MyInfoPage): the member's profile, then the account and what they did, in boxes (user decision 2026-12-26), and AI under them, a row for each thing. A row with 변경 opens its form in its place and saves it alone
+<!--/* 내 정보 (MyInfoPage): 프로필, who the member is here, and 계정, what they sign in with and since when (user decision 2026-12-31), beside
+       each other and AI under them, a row for each thing and nothing twice. A row with 변경 opens its form in its place and saves it alone
        (fragments/my :: row); a line with 보기 leads to a page of its own (MyInfoLine). A form's boxes stand like the rows: the name, the
        box, the hint (my-page.css). The password is asked with the first change only, and next to it. */-->
 <main id="content" class="my-page">
@@ -27,55 +28,34 @@
                 : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
-    <!--/* Who the member is, and beside it their picture in a box of its own (user decision 2026-12-31). The picture (MyIconController,
-           MemberIconService) is large here and on the sidebar's card, and small instead of the nickname next to posts and
-           comments; for a member administrators took icons away from a note says so, and while icons are off there is one box
-           with the first letter. Its form has every button beside the picture (user decision 2026-12-26; on phones under both,
-           which stand in one row there), and what was chosen shows at once (site-ui/my-icon.js). */-->
-    <div class="my-who-boxes" th:with="icons=${@memberIconSettings.enabled()}">
-    <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
-        <div class="my-who"><th:block th:replace="${icons} ? ~{fragments/my :: whoText} : ~{fragments/my :: who}"></th:block></div>
-    </section>
-    <section th:if="${icons}" id="my-picture" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="아이콘">
-    <div th:if="${profile.iconBanned}" class="my-who"><span th:replace="~{fragments/my :: face}"></span><span id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
-    <details th:unless="${profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
-        <summary class="my-who"><span th:replace="~{fragments/my :: face}"></span><span class="my-fact-word">아이콘 변경</span></summary>
-        <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
-              th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, shape=${@memberIconSettings.wideShape()}">
-            <span th:replace="~{fragments/my :: face}"></span>
-            <div class="my-icon-buttons">
-            <div class="my-icon-choose">
-                <input id="icon-file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
-                       th:data-max-bytes="${maxBytes}"
-                       th:attr="aria-describedby=${iconError != null} ? (${shape != null} ? 'icon-hint icon-error' : 'icon-error') : (${shape != null} ? 'icon-hint' : null)">
-                <label for="icon-file" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">사진</label>
-            </div>
-            <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
-            <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
-                    th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지우기</button></div>
-            </div>
-            <p th:if="${shape != null}" id="icon-hint" class="my-icon-hint" th:text="|옆으로 긴 그림(${shape})이 잘 어울립니다.|">옆으로 긴 그림(4:1)이 잘 어울립니다.</p>
-            <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
-        </form>
-    </details>
-    </section>
-    </div>
-
     <div class="my-info-boxes">
-    <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
-    <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
-    <!--/* A username made at SNS sign-up may be changed once; the others are at the foot. */-->
-    <th:block th:if="${profile.usernameChangeable}"><th:block th:replace="~{fragments/my :: row('username', '아이디', ~{::usernameNow}, ~{::usernameBoxes}, true)}">
-        <th:block th:fragment="usernameNow" th:text="${profile.username}">naver-1a2b</th:block>
-        <form th:fragment="usernameBoxes" th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="my-row-form"
-              th:with="hint=${@accountBoxRules.hint('username')}">
-            <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
-            <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, ${'한 번만 바꿀 수 있습니다. ' + hint})}"></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('username')}"></th:block>
-            <div th:replace="~{fragments/my :: rowButtons('username')}"></div>
-        </form>
-    </th:block></th:block>
+    <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-profile-title">
+    <h2 id="my-profile-title" class="box-title border-b border-slate-100">프로필</h2>
+    <!--/* The picture (MyIconController, MemberIconService) is larger on the sidebar's card, and small instead of the nickname next to
+           posts and comments; for a member administrators took icons away from a note says so. 변경 opens the browser's own window
+           for a file. Only then 저장, 취소 and the note on the shape take the place of 지우기 and 변경 (my-page.css), and what was
+           chosen shows at once (site-ui/my-icon.js). User decision 2026-12-31. */-->
+    <th:block th:if="${@memberIconSettings.enabled()}">
+    <th:block th:if="${profile.iconBanned}"><p th:replace="~{fragments/my :: plain('icon-banned', '아이콘', '관리자가 아이콘 사용을 막았습니다.')}"></p></th:block>
+    <div th:unless="${profile.iconBanned}" id="row-icon" class="my-fact my-icon-row"
+         th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, shape=${@memberIconSettings.wideShape()}">
+        <span class="my-fact-name">아이콘</span>
+        <span th:replace="~{fragments/my :: face}"></span>
+        <div class="my-icon-words">
+            <form th:if="${profile.iconUrl != null}" th:action="@{/my/icon/delete}" method="post" data-confirm="아이콘을 지울까요?">
+                <button id="remove-icon" type="submit" class="my-row-quiet">지우기</button></form>
+            <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data">
+                <span class="my-icon-choose"><input id="icon-file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                       th:data-max-bytes="${maxBytes}" th:autofocus="${edit == 'icon'}" aria-label="아이콘 변경"
+                       th:attr="aria-describedby=${iconError != null} ? 'icon-error'"><span class="my-fact-word" aria-hidden="true">변경</span></span>
+                <button id="save-icon" type="submit" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        th:attr="aria-describedby=${shape != null} ? 'icon-hint'">저장</button>
+                <button id="cancel-icon" type="reset" class="my-row-quiet">취소</button></form>
+        </div>
+        <p th:if="${shape != null}" id="icon-hint" class="my-icon-note" th:text="|옆으로 긴 그림(${shape})이 잘 어울립니다.|">옆으로 긴 그림(4:1)이 잘 어울립니다.</p>
+        <p th:if="${iconError != null}" id="icon-error" role="alert" class="my-icon-note text-rose-700" th:text="${iconError}">오류</p>
+    </div>
+    </th:block>
 
     <!--/* While the wait after the last change runs (NicknameChangeLimit), the hint says from when. */-->
     <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, true)}">
@@ -130,6 +110,29 @@
             </div>
         </div>
     </th:block>
+
+    <!--/* What administrators and the site's own rules say of the member: nothing to change here. */-->
+    <th:block th:with="mark=${@memberLevels.mark(siteMember?.level)}"><th:block th:if="${mark != null}"><p th:replace="~{fragments/my :: plain('my-level', '레벨', ${mark.shortName()})}"></p></th:block></th:block>
+    <p th:unless="${#lists.isEmpty(siteMember?.groups)}" id="my-groups" class="my-fact my-plain"><span class="my-fact-name">회원그룹</span>
+        <span class="my-fact-now"><span th:each="group : ${siteMember.groups}" class="my-who-group"><th:block th:replace="~{fragments/my :: groupName(${group})}"></th:block></span></span></p>
+    <th:block th:each="line : ${profileLines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
+    </section>
+
+    <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
+    <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
+    <!--/* A username made at SNS sign-up may be changed once; the others stay as they are. */-->
+    <th:block th:unless="${profile.usernameChangeable}"><p th:replace="~{fragments/my :: plain('my-username', '아이디', ${profile.username})}"></p></th:block>
+    <th:block th:if="${profile.usernameChangeable}"><th:block th:replace="~{fragments/my :: row('username', '아이디', ~{::usernameNow}, ~{::usernameBoxes}, true)}">
+        <th:block th:fragment="usernameNow" th:text="${profile.username}">naver-1a2b</th:block>
+        <form th:fragment="usernameBoxes" th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="my-row-form"
+              th:with="hint=${@accountBoxRules.hint('username')}">
+            <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, ${'한 번만 바꿀 수 있습니다. ' + hint})}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('username')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('username')}"></div>
+        </form>
+    </th:block></th:block>
 
     <th:block th:replace="~{fragments/my :: row('email', '이메일', ~{::emailNow}, ~{::emailBoxes}, true)}">
         <th:block th:fragment="emailNow" th:text="${profile.email} ?: '없음'">member@example.com</th:block>
@@ -231,11 +234,8 @@
                class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> 한 화면에 하나만 보기</label>
         <noscript><button type="submit" id="one-unit-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
     </form>
-    </section>
-
-    <section id="my-activity" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-activity-title">
-    <h2 id="my-activity-title" class="box-title border-b border-slate-100">활동</h2>
-    <th:block th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
+    <p th:replace="~{fragments/my :: plain('my-joined', '가입일', ${#strings.substring(profile.joinedAt, 0, 10)})}"></p>
+    <th:block th:each="line : ${accountLines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
     <p class="my-foot"><a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a></p>
     </section>
     </div>

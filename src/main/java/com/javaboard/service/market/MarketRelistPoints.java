@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.OptionalInt;
 
-/** What putting a closed 중고장터 post up again costs: the board's share of a new post's points (재등록 포인트). */
+/** What putting a closed 중고장터 post up again costs: the board's share of a new post's points (끌어 올리기 포인트). */
 @Component
 public class MarketRelistPoints implements WritePointRule {
 

@@ -11,6 +11,7 @@ import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.board.ArticleSavedEvent;
+import com.javaboard.service.member.MemberGroupPage;
 import com.javaboard.service.member.MyPageMenu;
 import com.javaboard.service.point.WritePayment;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,7 +30,7 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A site adds another payment for writing (WritePayment) and a word in the menu of 마이페이지 (MyPageMenu) with beans
+ * A site adds another payment for writing (WritePayment) a word in the menu of 마이페이지 (MyPageMenu) and a page about a group (MemberGroupPage) with beans
  * only: who has coupons pays with one and keeps their points, the others pay points as before, and the form says which.
  * Usernames start with "wpay-".
  */
@@ -61,6 +62,11 @@ class WritePaymentTest extends BoardWebTest {
         MyPageMenu couponMenu() {
             return member -> COUPONS.containsKey(member) ? List.of(new MyPageMenu.Item("coupons", "/my/coupons", "쿠폰")) : List.of();
         }
+
+        @Bean
+        MemberGroupPage sellerPage() {
+            return group -> Optional.of("/coupon-sellers").filter(path -> group.code().equals("WPAY_SELLERS"));
+        }
     }
 
     @Autowired
@@ -80,6 +86,7 @@ class WritePaymentTest extends BoardWebTest {
         COUPONS.put(holder, 5);
         var group = userGroups.save(new UserGroup("WPAY_SELLERS", "쿠폰 판매자", null));
         memberships.save(new UserGroupMember(userRepository.findById(holder).orElseThrow(), group));
+        memberships.save(new UserGroupMember(userRepository.findById(holder).orElseThrow(), userGroups.save(new UserGroup("WPAY_PLAIN", "쿠폰 이웃", null))));
         market = board(openGroup("wpay_group", "쿠폰 그룹"), "wpay_market", "쿠폰장터", true);
         jdbcTemplate.update("UPDATE boards SET skin = 'market', skin_options = ? WHERE id = ?",
                 "relistPercent=50\nrelistGroup=" + group.getId(), market.getId());
@@ -114,7 +121,7 @@ class WritePaymentTest extends BoardWebTest {
                 .doesNotContain("점을 씁니다");
         assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/wpay_market/articles/" + post + "/relist",
                 appToken("wpay-holder", PASSWORD), null).body(), "$.note")).endsWith(" 쿠폰 한 장(50점)을 씁니다.");
-        assertThat(postId(submitForm(with, relist, relist, fields("다시 올린 글", "내용", false)))).isGreaterThan(post);
+        assertThat(postId(submitForm(with, relist, relist, fields("끌어 올린 글", "내용", false)))).isGreaterThan(post);
         assertThat(COUPONS.get(holder)).isEqualTo(3);
         assertThat(balance("wpay-holder")).isEqualTo(points);
         assertThat(page(with, "/boards/wpay_market/" + post + "/edit")).as("an edit takes nothing").doesNotContain("post-cost");
@@ -137,5 +144,15 @@ class WritePaymentTest extends BoardWebTest {
         assertThat(page(member("wpay-holder"), "/my")).satisfies(inOrder("id=\"my-points-link\"", "id=\"my-coupons-link\"",
                 "data-word=\"쿠폰\"", "id=\"my-info-link\""));
         assertThat(page(member("wpay-other"), "/my")).contains("my-info-link").doesNotContain("my-coupons-link");
+    }
+
+    /** The group's name in the profile card and on 내 정보 leads to its page; on 마이페이지 the whole box is one link already. */
+    @Test
+    void aGroupWithAPageLinksToIt() throws Exception {
+        var client = member("wpay-holder");
+        var link = "<a href=\"/coupon-sellers\" class=\"hover:text-indigo-700\">쿠폰 판매자</a>";
+        assertThat(get(client, "/my").body()).contains("<li>" + link + "</li>", "<li>쿠폰 이웃</li>", "class=\"my-who-group\">쿠폰 판매자<");
+        assertThat(get(client, "/my/profile").body()).contains("<li>" + link + "</li>", "class=\"my-who-group\">" + link,
+                "class=\"my-who-group\">쿠폰 이웃<");
     }
 }

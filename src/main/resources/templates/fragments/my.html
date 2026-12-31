@@ -39,17 +39,20 @@
 <h2 th:fragment="boxName(kind, name, path)" th:id="|my-${kind}-title|" class="box-title border-b border-slate-100 pb-3"><a
         th:href="@{${path}}" class="hover:text-indigo-700" th:text="${name}">내 글</a></h2>
 
-<!--/* Who the member is, on 마이페이지 and over 내 정보: the name with the level and the member's groups small beside it, the username and
-       since when, a line each; the picture (or the first letter) comes after them (user decision 2026-12-31). */-->
+<!--/* Who the member is, on 마이페이지: the name with the level and the member's groups small beside it, the username and since when, a
+       line each; the picture (or the first letter) comes after them (user decision 2026-12-31). */-->
 <th:block th:fragment="who">
-    <span th:replace="~{fragments/my :: whoText}"></span>
-    <span th:replace="~{fragments/my :: face}"></span>
-</th:block>
-<span th:fragment="whoText" class="my-who-text"><span class="my-who-line"><span class="my-who-name" th:text="${profile.nickname}">닉네임</span>
+    <span class="my-who-text"><span class="my-who-line"><span class="my-who-name" th:text="${profile.nickname}">닉네임</span>
         <span class="my-who-marks" th:with="mark=${@memberLevels.mark(siteMember?.level)}"><span th:if="${mark != null}" th:text="${mark.shortName()}">Lv 2</span>
             <span th:each="group : ${siteMember?.groups}" class="my-who-group" th:text="${group.name}">회원그룹</span></span></span>
     <span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span>
     <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span></span>
+    <span th:replace="~{fragments/my :: face}"></span>
+</th:block>
+<!--/* A group's name, a link in the same look when a site has a page about the group (MemberGroupPage). */-->
+<th:block th:fragment="groupName(group)" th:with="path=${@memberGroupPages.path(group)}"><!--/*
+    */--><a th:if="${path != null}" th:href="@{${path}}" class="hover:text-indigo-700" th:text="${group.name}">회원그룹</a><!--/*
+    */--><th:block th:unless="${path != null}" th:text="${group.name}">회원그룹</th:block></th:block>
 <span th:fragment="face" class="my-face" aria-hidden="true"><img th:if="${siteMember?.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt=""><span
         th:unless="${siteMember?.iconUrl != null}" class="my-face-letter bg-indigo-100 font-bold text-indigo-700" th:text="${siteMember?.initial()}">자</span></span>
 
@@ -61,6 +64,9 @@
             th:if="${detail != null}" class="my-fact-detail" th:text="| ${detail}|"> Chrome, Windows</span></span>
     <span class="my-fact-word" th:text="${word}">보기</span>
 </a>
+<!--/* A line of 내 정보 that only says how it is: nothing is pressed. */-->
+<p th:fragment="plain(id, name, now)" th:id="${id}" class="my-fact my-plain"><span class="my-fact-name" th:text="${name}">가입일</span>
+    <span class="my-fact-now" th:text="${now}">2026-01-01</span></p>
 <!--/* row changes something in place (my/info.html): pressing it puts its form there, one at a time; site-ui/my-info.js moves the
        cursor in and closes it. now and boxes are fragments. asks: only a confirmed member changes it, so for an account without a
        password it is a link until it confirmed on a page of its own (MyReauthPage). */-->
@@ -90,13 +96,11 @@
         <p th:if="${refused != null}" id="currentPassword-error" role="alert" class="text-sm text-rose-700" th:text="${refused}">비밀번호가 올바르지 않습니다.</p>
     </div>
 </th:block>
-<!--/* The end of a row's form, with one more button (a fragment) or none; edit brings a refused one back to its row (ReauthTarget.ROW). */-->
-<div th:fragment="rowButtons(row)" th:replace="~{fragments/my :: rowEnd(${row}, ~{})}"></div>
-<div th:fragment="rowEnd(row, more)" class="my-row-end">
+<!--/* The end of a row's form; edit brings a refused one back to its row (ReauthTarget.ROW). */-->
+<div th:fragment="rowButtons(row)" class="my-row-end">
     <button type="submit" th:id="|save-${row}|" class="my-button min-w-20 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button>
     <a th:href="@{/my/profile}" class="my-row-close">취소</a>
     <input type="hidden" name="edit" th:value="${row}">
-    <th:block th:replace="${more}"></th:block>
 </div>
 
 <!--/* On 마이페이지 (home) and 내 정보 while the member's email is not verified (MyInfoPage.summary), and what became of asking for the

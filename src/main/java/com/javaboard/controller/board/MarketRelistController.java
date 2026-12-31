@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
 /**
- * 다시 올리기 on a 중고장터 post ({@code /boards/<code>/<id>/relist}): its author writes a new post on the post form,
+ * 끌어 올리기 on a 중고장터 post ({@code /boards/<code>/<id>/relist}): its author writes a new post on the post form,
  * filled in with the old one ({@link MarketRelisting}).
  */
 @SitePage

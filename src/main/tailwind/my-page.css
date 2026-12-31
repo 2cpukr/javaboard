@@ -16,10 +16,9 @@
    changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
 .my-info { overflow: hidden; padding-bottom: 0.5rem; }
 .my-info > .box-title { margin: 0 1.25rem 0.5rem; padding: 1rem 0 0.625rem; }
-:is(#my-profile, #my-picture) { padding-bottom: 0; }
 /* Two boxes beside each other, as high as each other; its rows are as on a phone. */
-:is(.my-info-boxes, .my-who-boxes) { display: grid; gap: 1rem; }
-:is(.my-info-boxes, .my-who-boxes) > * { min-width: 0; }
+.my-info-boxes { display: grid; gap: 1rem; }
+.my-info-boxes > * { min-width: 0; }
 .my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
 .my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
@@ -27,6 +26,9 @@
 .my-fact-detail { color: var(--jb-slate-500); }
 .my-fact-word { color: var(--brand-700); }
 .my-fact:hover > .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
+.my-plain { cursor: default; }
+.my-plain > .my-fact-now { padding: 0.5rem 0; white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+.my-plain .my-who-group { margin-right: 0.5rem; }
 .my-boxes .my-fact { grid-template-columns: 5.25rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 0; padding: 0.375rem 0; }
 .my-boxes .my-fact-now { color: var(--jb-slate-700); }
 
@@ -36,11 +38,8 @@
 .my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: var(--jb-text-size, 0.875rem); }
 
 /* The member's name and how long they are here, then the picture. A picture keeps its shape: a wide logo is as wide as fits. */
-.my-who { display: flex; align-items: center; gap: 1rem; padding: 1.125rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.5rem; list-style: none; color: var(--jb-slate-500); }
-summary.my-who { cursor: pointer; }
-.my-who::-webkit-details-marker { display: none; }
+.my-who { display: flex; align-items: center; gap: 1rem; padding: 1.125rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.5rem; color: var(--jb-slate-500); }
 .my-who:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: 0.25rem; }
-.my-who:hover > .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
 .my-face { flex: none; }
 .my-face > * { display: flex; height: 60px; border-radius: 0.5rem; }
 .my-face > img { width: auto; max-width: 120px; object-fit: contain; }
@@ -51,30 +50,27 @@ summary.my-who { cursor: pointer; }
 .my-who-name { font-weight: 600; color: var(--jb-slate-900); }
 .my-who-marks { margin-left: 0.25rem; font-size: var(--jb-mark-size, 0.75rem); }
 .my-who-marks > * { margin-right: 0.25rem; }
-.my-who > .my-fact-word { flex: none; margin-left: auto; }
-/* Why the member has no icon to change (an administrator took it away). */
-.my-who-note { word-break: keep-all; }
 .my-boxes .my-who { padding: 0.875rem 0 0.5rem; }
-/* Its form takes the row's place: the picture stays, every button is beside it and the card keeps its height. */
-/* In a narrow box the picture gives way, so that the buttons stay in one line. */
-.my-icon-form { grid-template-columns: minmax(0, auto) max-content; justify-content: start; align-content: center; align-items: center; gap: 0.25rem 0.75rem; min-height: 6.75rem; margin: 0; border: 0; padding: 1.125rem 1.25rem; background: none; }
-.my-icon-form > .my-face { grid-row: 1 / span 2; }
-.my-icon-form > .my-face { max-width: 120px; }
-.my-icon-form > .my-face > img { max-width: 100%; }
-.my-icon-form > p { grid-column: 2; width: 0; min-width: 100%; }
-.my-icon-buttons { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
-.my-icon-buttons .my-button { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
+/* The icon's row: 지우기 and 변경 after the picture, and once a file is chosen 저장, 취소 and which picture fits instead (user
+   decision 2026-12-31). The row looks then like the others while they are changed. */
+.my-icon-row { row-gap: 0.25rem; min-height: 3.5rem; cursor: default; }
+.my-icon-row > .my-face { min-width: 0; }
+.my-icon-row > .my-face > * { height: 40px; }
+.my-icon-row > .my-face > img { max-width: min(120px, 100%); }
+.my-icon-row > .my-face > .my-face-letter { width: 40px; font-size: 1rem; }
+.my-icon-words, .my-icon-words > form { display: flex; align-items: center; gap: 0.875rem; white-space: nowrap; }
+.my-icon-words .my-row-quiet { color: var(--jb-slate-500); }
+.my-icon-words .my-row-quiet:hover { color: var(--jb-slate-800); text-decoration: underline; text-underline-offset: 4px; }
+/* The box for the file lies over its word, there for the keyboard, screen readers and the browser's own messages. */
 .my-icon-choose { position: relative; }
-/* The label is its button; the box itself stays there for the keyboard, screen readers and the browser's own messages. */
-.my-icon-choose > input { position: absolute; inset: 0; width: 100%; height: 100% !important; opacity: 0; cursor: pointer; font-size: 0; }
-.my-icon-choose > label { pointer-events: none; }
-.my-icon-choose > input:hover + label { background: var(--jb-slate-50); }
-.my-icon-choose > input:focus-visible + label { outline: 2px solid var(--brand-500); outline-offset: 2px; }
-.my-icon-form .my-row-end { display: contents; }
-.my-icon-form .my-row-end > .my-row-quiet { margin-left: 0; }
-.my-icon-form .my-row-end > :is(a, .my-row-quiet) { padding: 0 0.375rem; }
-/* Which picture fits, a small note under the buttons (user decision 2026-12-27). */
-.my-icon-hint { margin-top: 0.125rem; font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; color: var(--jb-slate-500); }
+.my-icon-choose > input { position: absolute; top: calc(50% - 1.375rem); left: -0.25rem; width: calc(100% + 0.5rem); height: 2.75rem; opacity: 0; cursor: pointer; font-size: 0; }
+.my-icon-choose > input:hover + .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
+.my-icon-choose > input:focus-visible + .my-fact-word { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: 0.125rem; }
+.my-icon-note { grid-column: 2 / -1; font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; }
+#icon-hint { color: var(--jb-slate-500); }
+.my-icon-row:not(:has(#icon-file:valid)) :is(#save-icon, #cancel-icon, #icon-hint),
+.my-icon-row:has(#icon-file:valid) :is(.my-icon-choose, #icon-error, form:has(#remove-icon)) { display: none; }
+.my-icon-row:has(#icon-file:valid) { margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding-top: 0.625rem; padding-bottom: 0.625rem; background: var(--jb-slate-50); }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
 .my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .my-row-form .form-field > label, .my-row-name { font-weight: 400; color: var(--jb-slate-500); word-break: keep-all; }
@@ -89,10 +85,9 @@ summary.my-who { cursor: pointer; }
 .my-row-tick { display: flex; width: fit-content; align-items: center; gap: 0.5rem; min-height: var(--my-box); color: var(--jb-slate-700); cursor: pointer; }
 .my-row-under { padding-left: calc(var(--my-name) + var(--my-gap)); }
 .my-row-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding-left: calc(var(--my-name) + var(--my-gap)); }
-.my-row-end > :is(a, .my-row-quiet) { padding: 0 0.5rem; line-height: var(--my-box); color: var(--jb-slate-500); }
-.my-row-end > :is(a, .my-row-quiet):hover { color: var(--jb-slate-800); text-decoration: underline; }
+.my-row-end > a { padding: 0 0.5rem; line-height: var(--my-box); color: var(--jb-slate-500); }
+.my-row-end > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
 .my-row-end > a:first-child { margin-left: -0.5rem; }
-.my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
 /* 내 게시판: each board on a line with its arrows and the cross; the arrow that leads nowhere stays, faint. */
 .my-order > li { display: flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); }
@@ -244,7 +239,7 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: var(--jb-text-size, 0.875rem); }
 }
 @media (min-width: 768px) {
-    .my-info-boxes, .my-who-boxes:has(> #my-picture) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .my-info-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .my-ai-parts:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .my-ai-part + .my-ai-part { border-top: 0; border-left: 1px solid var(--jb-slate-100); }
 }
@@ -257,10 +252,6 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-button, .my-button.device-end { min-height: 2.75rem; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
     .my-row-form { --my-box: 2.75rem; }
-}
-@media (max-width: 359px) {
-    .my-icon-buttons { gap: 0.25rem; }
-    .my-icon-form .my-row-end > :is(a, .my-row-quiet) { padding: 0 0.25rem; }
 }
 /* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
    above its content. */
@@ -275,21 +266,10 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
     .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
     .my-ai-part { padding: 0.75rem 1rem; }
-    /* Name and picture in one row, what changes it under the picture; what is too long goes on to a second line and is never cut. */
+    /* What is too long goes on to a second line and is never cut. */
     .my-who { padding: 1rem; }
     .my-who-text > * { white-space: normal; overflow-wrap: anywhere; }
-    .my-who-boxes { position: relative; gap: 0; }
-    .my-who-boxes:has(#row-icon:not([open])) { grid-template-columns: minmax(0, 1fr) auto; }
-    .my-who-boxes:has(#row-icon:not([open])) > #my-profile { margin-right: 0; }
-    #row-icon:not([open]) > .my-icon-form { display: none; } /* Its line is wider than the column of the picture. */
-    #row-icon > .my-who { flex-direction: column; align-items: flex-end; gap: 0.125rem; padding-left: 0; }
-    #row-icon > .my-who > .my-fact-word { font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; }
-    /* While it is changed the picture stays there and the buttons are under both in one line. */
-    .my-who-boxes:has(#row-icon[open]) > #my-profile { min-height: 5.75rem; margin-bottom: -0.375rem; padding-right: calc(max(24vw, 60px) + 1rem); }
-    .my-icon-form { display: block; min-height: 0; padding: 0.375rem 1rem 0.875rem; }
-    .my-icon-form > .my-face { position: absolute; top: 1rem; right: 0; }
-    .my-icon-form > .my-face > img { max-width: 24vw; }
-    .my-icon-form > p { width: auto; margin-top: 0.5rem; }
+    .my-icon-words :is(.my-row-quiet, .my-fact-word) { line-height: 2.75rem; }
     .my-points-head { padding-left: 1rem; padding-right: 1rem; }
     /* What it was for has the whole line but for the points; the day alone is small under it. No names over them, and what
        was left each time is left out. */

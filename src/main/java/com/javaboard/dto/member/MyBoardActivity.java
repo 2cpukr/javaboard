@@ -52,7 +52,7 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<St
     public record Row(String boardCode, String boardName, Long articleId, Long commentId, String title, String text,
                       String date, int comments, int views, Long scrapId, @JsonIgnore boolean secret,
                       @Schema(description = "거래 상태(중고장터의 내 글): 말과 색(OPEN, PAUSED, OVER), 없으면 null") PostStateBadge state,
-                      @Schema(description = "지금 다시 올릴 수 있는 끝난 글") boolean relist) {
+                      @Schema(description = "지금 끌어 올릴 수 있는 끝난 글") boolean relist) {
 
         public Row(String boardCode, String boardName, Long articleId, Long commentId, String title, String text,
                    String date, int comments, int views, Long scrapId, boolean secret) {

@@ -118,7 +118,7 @@ public class ArticleForm implements HoldsLinks {
         this.notice = noticeUnsaid ? postNotice : notice;
         this.secret = secretUnsaid ? postSecret : secret;
     }
-    /** This new post was made from another post of the same board (다시 올리기); no setter, so a sender cannot say it. */
+    /** This new post was made from another post of the same board (끌어 올리기); no setter, so a sender cannot say it. */
     public void startFrom(Long articleId) { this.startedFrom = articleId; }
     public Long getStartedFrom() { return startedFrom; }
     /** The new files actually chosen. */

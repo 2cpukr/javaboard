@@ -152,6 +152,11 @@ public class MyCollectionController {
         }
 
         @Override
+        public boolean profile() {
+            return true;
+        }
+
+        @Override
         public Optional<MyInfoLine.Line> of(Long userId) {
             if (!collectionSwitch.enabled()) {
                 return Optional.empty();

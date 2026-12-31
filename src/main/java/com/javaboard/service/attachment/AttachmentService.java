@@ -48,7 +48,7 @@ public class AttachmentService {
     @Order(ArticleSavedEvent.FILES_ORDER)
     public void onArticleSaved(ArticleSavedEvent event) {
         var rules = event.board().getAttachments();
-        // A post made from another one (다시 올리기) starts with that one's files, as copies.
+        // A post made from another one (끌어 올리기) starts with that one's files, as copies.
         var source = event.created() ? event.form().getStartedFrom() : event.articleId();
         boolean copies = event.created() && source != null;
         var current = source == null ? List.<ArticleAttachment>of()

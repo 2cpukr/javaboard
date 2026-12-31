@@ -40,7 +40,7 @@
             <div th:replace="~{fragments/profile-name :: name}"></div>
             <!--/* The member's groups under the nickname: plain small names in the level's faint tone, no box (user decision 2026-12-31). */-->
             <ul th:if="${!siteMember.groups.isEmpty()}" class="profile-groups flex flex-wrap gap-x-2 text-mark text-faint" aria-label="소속 회원그룹">
-                <li th:each="group : ${siteMember.groups}" th:text="${group.name}">회원그룹</li>
+                <li th:each="group : ${siteMember.groups}"><th:block th:replace="~{fragments/my :: groupName(${group})}"></th:block></li>
             </ul>
         </div>
     </div>
