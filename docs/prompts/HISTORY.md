@@ -1144,4 +1144,5 @@
 - [x] 내 정보를 프로필과 계정 상자 둘로 정리하고 아이콘은 그 줄에서 바로 고르기 (2026-12-31-my-info-two-boxes.txt)
 - [x] 장터의 "다시 올리기"를 "끌어 올리기"로 바꾸고, 거래 상태 아래 선과 글쓰기 화면의 안내 상자 정리 (2026-12-31-market-lift-name.txt)
 - [x] 내 정보에서 닉네임은 비밀번호를 묻지 않고 바로 저장 (2026-12-31-nickname-without-password.txt)
+- [x] 끌어 올리는 글쓰기 화면의 안내를 게시판 안내문과 같은 바탕과 노란 경고 표시로 (2026-12-31-market-lift-notice.txt)
 - [x] 지금 켜져 있는 javaboard 버전과 PostgreSQL 버전을 관리자 시스템 상태에 보이기 (2026-12-31-admin-version.txt)

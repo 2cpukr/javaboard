@@ -9,7 +9,11 @@
 /* The card is the only box (user decision 2026-12-27): the title, a skin's fields, the text and the last line lie in it from
    edge to edge without an edge of their own, parted by lines. The line under what is being written in takes the site's colour. */
 .post-form { --inset: 1rem; --line: 1px solid var(--jb-slate-200); }
-.post-form > .form-note { padding: 12px var(--inset) 0; word-break: keep-all; }
+/* What to know before a post goes up: a band like the board's notice (post-notice-form), told from it by its yellow mark. */
+.post-form > .form-note { display: flex; gap: 6px; padding: 9px var(--inset); border-bottom: var(--line); word-break: keep-all;
+    border-top-left-radius: inherit; border-top-right-radius: inherit; }
+h1 + .post-form { border-radius: inherit; }
+.form-note > svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: #ca8a04; }
 .post-form > [role="alert"] { margin: 1rem var(--inset); }
 .post-form .form-field > :not([hidden]) ~ :not([hidden]), .post-form .skin-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .post-form .title-row input:not([type="checkbox"]), .post-form .text-box > textarea { border: 0; border-radius: 0; background: none; box-shadow: none; }
