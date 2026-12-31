@@ -64,13 +64,13 @@
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
                             <div class="flex justify-end gap-1">
                                 <a th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
-                                   class="preview-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">미리보기</a>
+                                   class="preview-popup admin-row-button">미리보기</a>
                                 <a th:href="@{/admin/popup-stats(popup=${popup.id})}"
-                                   class="inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">통계</a>
+                                   class="admin-row-button">통계</a>
                                 <a th:href="@{/admin/popups/{id}/edit(id=${popup.id})}"
-                                   class="edit-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">수정</a>
+                                   class="edit-popup admin-row-button">수정</a>
                                 <button data-manage type="button"
-                                        class="delete-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        class="delete-popup admin-row-button"
                                         th:attr="data-id=${popup.id},data-name=${popup.name}">삭제</button>
                             </div>
                         </td>

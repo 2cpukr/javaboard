@@ -9,19 +9,24 @@
        (not while hidden by "다시 보지 않기"); impressions, clicks and hides count once a day per browser. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">팝업 통계</h1>
-            <p class="mt-1 text-sm text-slate-500">한 사람이 하루에 여러 번 봐도 한 번만 셉니다. 자세한 셈법은 매뉴얼에 있습니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('팝업 통계')}"></button>
+            <p class="admin-head-note">한 사람이 하루에 여러 번 봐도 한 번만 셉니다.</p>
         </header>
 
         <!--/* One popup (item), or all of them (stats). */-->
         <th:block th:if="${item != null}">
-            <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${item.id}, ${item.from}, ${item.to}, null, null, '팝업 이름', null)}"></form>
+            <div class="admin-card admin-find">
+                <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${item.id}, ${item.from}, ${item.to}, null, null, '팝업 이름', null)}"></form>
+            </div>
             <th:block th:replace="~{admin/stats :: item(${item}, '/admin/popup-stats', '전체 팝업 보기', '팝업이 뜬 기간 전체', true)}"></th:block>
             <th:block th:replace="~{admin/stats :: itemDays(${item}, '날짜별', true, null)}"></th:block>
         </th:block>
         <th:block th:if="${item == null}">
-            <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', null, null, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>
+            <div class="admin-card admin-find">
+                <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', null, null, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>
+            </div>
         </th:block>
         <section th:if="${item == null}" class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">

@@ -15,16 +15,13 @@
             <h1 class="admin-title">설정 파일</h1>
         </header>
 
-        <nav id="settings-file-tabs" hidden aria-label="설정 파일" class="mb-6">
-            <div class="flex flex-wrap gap-2">
-                <button th:replace="~{admin/tabs :: tab('download', '내려받기', ~{})}"></button>
-                <button th:replace="~{admin/tabs :: tab('upload', '올리기', ~{})}"></button>
-            </div>
+        <div class="admin-card">
+        <nav id="settings-file-tabs" hidden aria-label="설정 파일" class="opt-tabs">
+            <button th:replace="~{admin/tabs :: word('download', '내려받기')}"></button>
+            <button th:replace="~{admin/tabs :: word('upload', '올리기')}"></button>
         </nav>
-
-        <div class="space-y-6">
             <!--/* What goes into the file (SettingsFileChoices): a plain form the browser downloads from. */-->
-            <section class="settings-file-tab admin-card p-6" data-tab-id="download" aria-labelledby="download-title">
+            <section class="settings-file-tab p-6" data-tab-id="download" aria-labelledby="download-title">
                 <h2 id="download-title" class="text-base font-semibold text-slate-900">내려받기</h2>
                 <p class="mt-1 text-sm text-slate-500">파일에 담을 것을 고르세요. 비밀 키와 약관·방침 본문은 담기지 않습니다.</p>
                 <form id="settings-download" method="get" th:action="@{/api/admin/settings-file}" autocomplete="off">
@@ -59,7 +56,7 @@
             </section>
 
             <!--/* A chosen file is compared on the server; settings-file.js shows what differs and applies all of it. */-->
-            <section class="settings-file-tab admin-card p-6" data-tab-id="upload" aria-labelledby="upload-title">
+            <section class="settings-file-tab p-6" data-tab-id="upload" aria-labelledby="upload-title">
                 <h2 id="upload-title" class="text-base font-semibold text-slate-900">올리기</h2>
                 <div id="upload-choose">
                     <p class="mt-1 text-sm text-slate-500">파일을 고르면 지금과 다른 것만 찾아 보여 줍니다. 확인하고 적용하기 전에는 아무것도 바뀌지 않습니다.</p>

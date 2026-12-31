@@ -417,7 +417,7 @@ class BannerAdminTest extends BannerTestSupport {
 
     /** The buttons over the list: each state with how many banners stand so. */
     private List<String> counted() throws Exception {
-        return java.util.regex.Pattern.compile("data-show=\"([A-Z]+)\".*?tabular-nums\">(\\d+)<", java.util.regex.Pattern.DOTALL)
+        return java.util.regex.Pattern.compile("data-show=\"([A-Z]+)\".*?<small>(\\d+)<", java.util.regex.Pattern.DOTALL)
                 .matcher(list()).results().map(found -> found.group(1) + " " + found.group(2)).toList();
     }
 

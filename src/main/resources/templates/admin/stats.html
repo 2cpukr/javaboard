@@ -1,52 +1,37 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The start and end date inputs (from, to) of a statistics screen's period form. */-->
-<th:block th:fragment="period(from, to)">
-    <label class="block">
-        <span class="text-sm font-medium text-slate-700">시작일</span>
-        <input name="from" type="date" th:value="${from}"
-               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-    </label>
-    <label class="block">
-        <span class="text-sm font-medium text-slate-700">종료일</span>
-        <input name="to" type="date" th:value="${to}"
-               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-    </label>
-</th:block>
+<!--/* The first and the last day looked for (from, to), in the search row (.admin-filter) of a list or of statistics. */-->
+<span th:fragment="period(from, to)" class="admin-period">
+    <input name="from" type="date" aria-label="시작일" th:value="${from}"
+           class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+    <span aria-hidden="true">~</span>
+    <input name="to" type="date" aria-label="종료일" th:value="${to}"
+           class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+</span>
 
-<!--/* A statistics screen's period form. */-->
+<!--/* A search row (inside an .admin-find) of only a period. */-->
 <form th:fragment="periodForm(action, from, to)" th:replace="~{admin/stats :: listPeriodForm(${action}, ${from}, ${to}, null, null)}"></form>
 
 <!--/* The same for a screen of several lists: the one shown (keyName=keyValue, e.g. view=not-found; null: none) is kept. */-->
-<form th:fragment="listPeriodForm(action, from, to, keyName, keyValue)" method="get" th:action="@{${action}}"
-      class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <th:block th:replace="~{admin/stats :: period(${from}, ${to})}"></th:block>
+<form th:fragment="listPeriodForm(action, from, to, keyName, keyValue)" method="get" th:action="@{${action}}" class="admin-filter" title="한 번에 최대 366일">
+    <span th:replace="~{admin/stats :: period(${from}, ${to})}"></span>
     <input th:if="${keyValue}" type="hidden" th:name="${keyName}" th:value="${keyValue}">
-    <button type="submit"
-            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-    <span class="admin-filter-text text-xs text-slate-500">한 번에 최대 366일</span>
+    <button type="submit">찾기</button>
 </form>
 
 <!--/* The conditions of a statistics screen about named items (banners, popups): the groups to choose from (null: none),
-       the period, part of a name. The chosen item (keyName=keyValue, e.g. banner=3) is kept. */-->
+       the period, part of a name (nameLabel says whose). The chosen item (keyName=keyValue, e.g. banner=3) is kept. */-->
 <form th:fragment="itemForm(action, keyName, keyValue, from, to, groups, group, nameLabel, q)" method="get" th:action="@{${action}}" role="search"
-      class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <select th:if="${groups != null}" name="group" aria-label="그룹"
-            class="block max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-        <option value="">전체 그룹</option>
+      class="admin-filter" title="한 번에 최대 366일">
+    <select th:if="${groups != null}" name="group" aria-label="그룹">
+        <option value="">모든 그룹</option>
         <option th:each="name : ${groups}" th:value="${name}" th:text="${name}" th:selected="${name == group}">그룹</option>
     </select>
-    <th:block th:replace="~{admin/stats :: period(${from}, ${to})}"></th:block>
-    <label class="block">
-        <span class="text-sm font-medium text-slate-700" th:text="${nameLabel}">이름</span>
-        <input name="q" type="search" maxlength="100" th:value="${q}"
-               class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-    </label>
+    <span th:replace="~{admin/stats :: period(${from}, ${to})}"></span>
+    <input name="q" type="search" maxlength="100" class="w-48" th:value="${q}" th:placeholder="${nameLabel}" th:aria-label="${nameLabel}">
     <input th:if="${keyValue}" type="hidden" th:name="${keyName}" th:value="${keyValue}">
-    <button type="submit"
-            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-    <span class="admin-filter-text text-xs text-slate-500">한 번에 최대 366일</span>
+    <button type="submit">찾기</button>
 </form>
 
 <!--/* The day a deleted item was deleted, beside its name; nothing for one that is still there (null). */-->
@@ -123,20 +108,20 @@
     <dd class="mt-1 text-2xl font-bold tabular-nums text-slate-900" th:text="${value}">0</dd>
 </div>
 
-<!--/* "전체 게시판" or one board, sent as "board"; its choices say what it is, so there is no label above it. */-->
+<!--/* "모든 게시판" or one board, sent as "board"; its choices say what it is, so there is no label above it. */-->
 <select th:fragment="boardSelect(selectId, boards, boardId)" name="board" th:id="${selectId}" aria-label="게시판"
         class="block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-    <option value="">전체 게시판</option>
+    <option value="">모든 게시판</option>
     <option th:each="board : ${boards}" th:value="${board.id()}" th:text="|${board.groupName()} › ${board.name()}|"
             th:selected="${board.id() == boardId}">게시판</option>
 </select>
 
-<!--/* A list's board filter: "전체 게시판" or one board (BoardAdminView: group › name), sent as "board", keeping one other
+<!--/* A list's board filter: "모든 게시판" or one board (BoardAdminView: group › name), sent as "board", keeping one other
      parameter of the list (keepName=keepValue, none when keepName is null). */-->
 <form th:fragment="boardFilterKeeping(action, selectId, boards, boardId, keepName, keepValue)" method="get" th:action="@{${action}}" class="admin-filter">
     <input th:if="${keepName}" type="hidden" th:name="${keepName}" th:value="${keepValue}">
     <select th:replace="~{admin/stats :: boardSelect(${selectId}, ${boards}, ${boardId})}"></select>
-    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
+    <button type="submit">찾기</button>
 </form>
 
 <!--/* A StackedChart drawn without a script: height: a class of both drawings; upper, foot: the fill classes of the two

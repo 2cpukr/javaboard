@@ -11,18 +11,19 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">회원 레벨</h1>
-                <p class="mt-1 break-keep text-sm text-slate-500">레벨의 이름과 아이콘, 가장 높은 레벨을 정합니다. 회원 한 명의 레벨은 회원 관리의 "정보 수정"에서 바꿉니다.</p>
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">회원 레벨</h1>
+            <button th:replace="~{admin/setting-rows :: ask('회원 레벨')}"></button>
+            <div class="admin-head-tools">
+                <form id="highest-form" novalidate class="admin-filter">
+                    <label for="highest-level" class="admin-filter-text text-sm font-medium text-slate-700">최고 레벨</label>
+                    <input id="highest-level" name="highest" type="number" min="2" max="100" th:value="${levels.size()}"
+                           class="w-20 rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <button type="submit" id="highest-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                </form>
             </div>
-            <form id="highest-form" novalidate class="admin-filter">
-                <label for="highest-level" class="admin-filter-text text-sm font-medium text-slate-700">최고 레벨</label>
-                <input id="highest-level" name="highest" type="number" min="2" max="100" th:value="${levels.size()}"
-                       class="w-20 rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                <button type="submit" id="highest-submit"
-                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
-            </form>
+            <p class="admin-head-note">레벨의 이름과 아이콘, 가장 높은 레벨을 정합니다. 회원 한 명의 레벨은 회원 관리의 "정보 수정"에서 바꿉니다.</p>
         </header>
         <div th:replace="~{admin/dialogs :: errors('highest-errors')}"></div>
         <div th:if="${lastChange}" class="mt-4">
@@ -52,7 +53,7 @@
                         <td class="level-members whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600" th:text="${item.members()}">0</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage type="button"
-                                    class="edit-level inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-level admin-row-button"
                                     th:attr="data-id=${item.level()},data-name=${item.name()},data-icon-file=${item.iconFile()},data-icon-url=${item.iconUrl()}">수정</button>
                         </td>
                     </tr>
@@ -117,7 +118,7 @@
                     <div class="mt-2 flex items-center gap-3">
                         <img id="icon-preview" hidden alt="아이콘 미리보기" class="h-6 w-auto max-w-[4rem] object-contain">
                         <button type="button" id="icon-remove" hidden
-                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">아이콘 지우기</button>
+                                class="admin-row-button">아이콘 지우기</button>
                     </div>
                 </div>
             </div>

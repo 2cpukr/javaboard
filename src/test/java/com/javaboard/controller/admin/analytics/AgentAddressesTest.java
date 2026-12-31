@@ -98,7 +98,7 @@ class AgentAddressesTest extends WebIntegrationTest {
     @Test
     void aRobotsAddressesAreGroupedByRangeMostRequestsFirst() throws Exception {
         var page = html(page(GPT_BOT), ADMIN);
-        assertThat(page).satisfies(inOrder("← User-Agent 통계", "봇 차단 →", "IP 차단 →", "GPTBot/1.4", "로봇 (챗GPT봇)", "거짓일 수도",
+        assertThat(page).satisfies(inOrder("admin-head-back\">User-Agent 통계", "봇 차단 →", "IP 차단 →", "GPTBot/1.4", "로봇 (챗GPT봇)", "거짓일 수도",
                 "11번, 차단한 것 0번", "3개, 대역 2곳", "요청의 81%가 한 대역(198.19.31.*)에서 왔습니다", "봇 차단 안 함", "IP 1개 스로틀링으로 막는 중",
                 "봇 차단에 이름(GPTBot)을 넣는 편이", "198.19.31.*", "접기", ">2개<", "81%", ">9<", ">1번<", "개인정보 보기", ">5<", ">4<",
                 "198.19.32.*", "IP 펼치기", ">1개<", "18%", ">2<"));
@@ -129,7 +129,7 @@ class AgentAddressesTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'LOG_ADDRESS_VIEW' "
                 + "AND target_id = 'agent-ips:" + row + "'", Integer.class)).isEqualTo(1);
         assertThat(html(page(GPT_BOT), ADMIN)).contains("198.19.31.7<").doesNotContain("198.19.31.8<");
-        assertThat(html("/admin/ip-activity/agent-ips/" + row, ADMIN)).contains("← User-Agent 통계", "사이트 접속",
+        assertThat(html("/admin/ip-activity/agent-ips/" + row, ADMIN)).contains("admin-head-back\">User-Agent 통계", "사이트 접속",
                 "요청 5, 봇 차단으로 막은 것 0", "사이트 접속 5번", "로봇 (챗GPT봇)");
     }
 
@@ -143,7 +143,7 @@ class AgentAddressesTest extends WebIntegrationTest {
     @Test
     void aRareUserAgentIsFoundByAPartOfItOrAsAnOldBrowser() throws Exception {
         var found = html("/admin/agent-stats?q=windows+95%3B+AGENTIP", ADMIN);
-        assertThat(found).contains("찾은 User-Agent 1개", WINDOWS_95, "old-badge", "모두 보기").doesNotContain(PROGRAM);
+        assertThat(found).contains("찾은 User-Agent 1개", WINDOWS_95, "old-badge").doesNotContain(PROGRAM);
         assertThat(html("/admin/agent-stats?q=agentip%25", ADMIN)).as("% is no wildcard").contains("찾은 User-Agent가 없습니다.");
         assertThat(html("/admin/agent-stats?old=true", ADMIN)).contains("오래된 브라우저 ", WINDOWS_95, "aria-pressed=\"true\"")
                 .doesNotContain(PROGRAM, "Chrome/998");

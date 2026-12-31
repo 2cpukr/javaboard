@@ -11,16 +11,17 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">게시판 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">게시판을 묶는 그룹과 그 권한, 게시판 순서를 관리합니다. 권한을 따로 정하지 않은 게시판은 그룹과 같습니다.</p>
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">게시판 그룹</h1>
+            <button th:replace="~{admin/setting-rows :: ask('게시판 그룹')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    그룹 등록
+                </button>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                그룹 등록
-            </button>
+            <p class="admin-head-note">게시판을 묶는 그룹과 그 권한, 게시판 순서를 정합니다. 권한을 따로 정하지 않은 게시판은 그룹과 같습니다.</p>
         </header>
 
         <p class="mb-4 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
@@ -41,13 +42,13 @@
                         <button data-manage type="button" class="move-group mr-1 rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 disabled:opacity-30" data-direction="DOWN"
                                 th:disabled="${stat.last}" th:aria-label="|${group.name} 그룹 아래로|">▼</button>
                         <button type="button"
-                                class="edit-acl mr-1 inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                class="edit-acl admin-row-button mr-1"
                                 th:attr="data-type='BOARD_GROUP',data-key=${group.id},data-name=${group.name}">권한</button>
                         <button data-manage type="button"
-                                class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                class="edit-group admin-row-button mr-1"
                                 th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-active=${group.active}">수정</button>
                         <button data-manage type="button"
-                                class="delete-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                class="delete-group admin-row-button"
                                 th:attr="data-id=${group.id},data-name=${group.name}"
                                 th:disabled="${group.boardCount > 0}"
                                 th:title="${group.boardCount > 0} ? '게시판이 있어 삭제할 수 없습니다.' : null">삭제</button>

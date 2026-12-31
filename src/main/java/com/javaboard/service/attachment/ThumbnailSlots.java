@@ -61,7 +61,7 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
         int inUse = current.limit() - current.semaphore().availablePermits();
         int waiting = current.semaphore().getQueueLength();
         return List.of(new Reading("썸네일 만들기", Math.max(inUse, 0) + " / " + limit + " 작업 중, 대기 " + waiting,
-                "한도는 " + KEY + " 설정", waiting > 0));
+                "한도는 사이트 설정의 \"작은 사본을 동시에 만들기\"", waiting > 0));
     }
 
     /** The current limit: the setting, or the number of CPUs when it is 0. */

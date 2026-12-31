@@ -10,13 +10,10 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">IP 차단</h1>
-                <p class="mt-1 text-sm text-slate-500">등록한 IP 주소·대역에서 오는 요청을 공개 화면 전체에서 막습니다(403). 관리자 화면은 막지 않습니다.
-                    지금 접속한 IP: <strong id="my-address" class="font-mono text-slate-700" th:text="${myAddress}">127.0.0.1</strong></p>
-            </div>
-            <div class="flex flex-wrap gap-2">
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">IP 차단</h1>
+            <button th:replace="~{admin/setting-rows :: ask('IP 차단')}"></button>
+            <div class="admin-head-tools">
                 <button data-manage type="button" id="open-protected"
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                         data-id="protected" th:attr="data-addresses=${#strings.listJoin(protectedAddresses, '&#10;')}"
@@ -27,6 +24,8 @@
                     IP 등록
                 </button>
             </div>
+            <p class="admin-head-note">등록한 IP에서 오는 요청을 공개 화면 전체에서 막습니다. 관리자 화면은 막지 않습니다.
+                지금 접속한 IP: <strong id="my-address" class="font-mono text-slate-700" th:text="${myAddress}">127.0.0.1</strong></p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -68,10 +67,10 @@
                         <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-500" th:text="${block.createdAt()}">2026-12-05 10:00:00</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
-                                    class="edit-block mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-block admin-row-button mr-1"
                                     th:attr="data-id=${block.id()},data-address=${block.address()},data-reason=${block.reason()},data-expires-on=${block.expiresOn()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-block inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="delete-block admin-row-button"
                                     th:attr="data-id=${block.id()},data-name=${block.address()}">삭제</button>
                         </td>
                     </tr>

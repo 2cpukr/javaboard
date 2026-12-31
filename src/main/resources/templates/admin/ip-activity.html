@@ -12,17 +12,16 @@
        of them: that row's menu is the open one. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6" data-personal-row>
-        <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <p class="text-sm"><a id="ip-back" th:href="@{${overview.back()}}" class="font-medium text-indigo-700 hover:underline" th:text="|← ${overview.menuLabel()}|">← 스로틀링</a></p>
-                <h1 class="admin-title mt-1"><span id="ip-shown" data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> 모아 보기</h1>
-                <th:block th:if="${overview.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${overview.from().replace(':', '/')} + '/personal'})}"></button></th:block>
-                <p class="mt-1 text-sm text-slate-500">이 IP가 남긴 기록을 최근 30일에서 모았습니다.</p>
+        <header class="admin-head">
+            <a id="ip-back" th:href="@{${overview.back()}}" class="admin-head-back" th:text="${overview.menuLabel()}">스로틀링</a>
+            <h1 class="admin-title"><span id="ip-shown" data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> 모아 보기</h1>
+            <th:block th:if="${overview.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${overview.from().replace(':', '/')} + '/personal'})}"></button></th:block>
+            <button th:replace="~{admin/setting-rows :: ask('모아 보기')}"></button>
+            <div class="admin-head-tools gap-x-4">
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="admin-link">봇 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="admin-link">IP 차단 →</a>
             </div>
-            <div class="flex gap-4">
-                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="text-sm font-medium text-indigo-700 hover:underline">봇 차단 →</a>
-                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
-            </div>
+            <p class="admin-head-note">이 IP가 남긴 기록을 최근 30일에서 모았습니다. 볼 수 있는 메뉴의 기록만 보입니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="glance-title">

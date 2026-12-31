@@ -6,7 +6,6 @@
     <th:block th:fragment="assets">
         <th:block th:replace="~{admin/acl :: scripts}"></th:block>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
-        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-categories.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-change.js}"></script>
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
@@ -18,16 +17,17 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">게시판 관리</h1>
-                <p class="mt-1 text-sm text-slate-500">게시판을 만들고 설정과 권한을 관리합니다. 새 게시판의 권한은 그룹과 같습니다.</p>
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">게시판 관리</h1>
+            <button th:replace="~{admin/setting-rows :: ask('게시판 관리')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-create" th:disabled="${#lists.isEmpty(groups)}"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    게시판 만들기
+                </button>
             </div>
-            <button data-manage type="button" id="open-create" th:disabled="${#lists.isEmpty(groups)}"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                게시판 만들기
-            </button>
+            <p class="admin-head-note">게시판을 만들고 설정과 권한을 정합니다. 새 게시판의 권한은 그룹과 같습니다.</p>
         </header>
 
         <p th:if="${#lists.isEmpty(groups)}" class="no-groups mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -68,25 +68,25 @@
                             th:text="${board.deletedCommentDisplay.name() == 'HIDE'} ? '숨김' : '문구 표시'">문구 표시</td>
                         <!--/* Only the features the board uses; one it does not use is not listed. */-->
                         <td class="vote-settings px-3 py-3 text-xs">
-                            <div class="flex min-w-[8rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
-                                <span th:if="${board.useRecommend or board.useDisrecommend}" class="text-slate-700"
+                            <div class="flex min-w-[8rem] flex-wrap gap-x-2.5 gap-y-1 font-medium text-slate-700">
+                                <span th:if="${board.useRecommend or board.useDisrecommend}"
                                       th:text="${board.useRecommend and board.useDisrecommend ? '추천·비추천' : (board.useRecommend ? '추천' : '비추천')} + ${board.showVotesInList ? '(목록에 표시)' : ''}">추천</span>
-                                <span th:if="${board.categoryMode.name() != 'OFF'}" class="category-setting text-slate-800"
+                                <span th:if="${board.categoryMode.name() != 'OFF'}" class="category-setting"
                                       th:text="|카테고리 ${#lists.size(board.categories)}개(${board.categoryMode.label()})|">카테고리</span>
-                                <span th:if="${board.useReport}" class="report-setting text-rose-700">신고</span>
-                                <span th:if="${board.findAds}" class="find-ads-setting text-rose-700">AI 광고 찾기</span>
-                                <span th:if="${board.usePoll}" class="poll-setting text-emerald-700">투표</span>
-                                <span th:if="${board.useGiveaway}" class="giveaway-setting text-emerald-700">추첨</span>
-                                <span th:if="${board.useScrap}" class="scrap-setting text-amber-700">스크랩</span>
-                                <span th:if="${board.useCollection}" class="collection-setting text-sky-700">글 모음</span>
-                                <span th:if="${board.secretMode.name() != 'OFF'}" class="secret-setting text-slate-800"
+                                <span th:if="${board.useReport}" class="report-setting">신고</span>
+                                <span th:if="${board.findAds}" class="find-ads-setting">AI 광고 찾기</span>
+                                <span th:if="${board.usePoll}" class="poll-setting">투표</span>
+                                <span th:if="${board.useGiveaway}" class="giveaway-setting">추첨</span>
+                                <span th:if="${board.useScrap}" class="scrap-setting">스크랩</span>
+                                <span th:if="${board.useCollection}" class="collection-setting">글 모음</span>
+                                <span th:if="${board.secretMode.name() != 'OFF'}" class="secret-setting"
                                       th:text="|비밀글 ${board.secretMode.label()}|">비밀글</span>
-                                <span th:if="${board.listScope.name() == 'OWN'}" class="list-scope-setting text-slate-800">목록 본인 글만</span>
-                                <span th:if="${board.popular.enabled()}" class="popular-setting text-orange-700"
+                                <span th:if="${board.listScope.name() == 'OWN'}" class="list-scope-setting">목록 본인 글만</span>
+                                <span th:if="${board.popular.enabled()}" class="popular-setting"
                                       th:text="|인기글${board.popular.minRecommends() > 0 ? ' · 추천 ' + board.popular.minRecommends() : ''}${board.popular.minViews() > 0 ? ' · 조회 ' + board.popular.minViews() : ''}|">인기글</span>
-                                <span th:if="${board.attachments.enabled()}" class="attachment-setting text-sky-700"
+                                <span th:if="${board.attachments.enabled()}" class="attachment-setting"
                                       th:text="|첨부 ${board.attachments.maxCount()}개 · ${board.attachmentMaxMb()}MB${board.attachments.imagesOnly() ? ' · 이미지만' : ''}|">첨부</span>
-                                <span class="editor-setting" th:classappend="${board.editor.isRich()} ? 'text-violet-700' : 'text-slate-500'"
+                                <span class="editor-setting"
                                       th:text="${board.editor.isRich()} ? |웹편집기 · 이미지 ${board.editorImageMaxMb()}MB| : '텍스트만'">텍스트만</span>
                             </div>
                         </td>
@@ -101,27 +101,27 @@
                         <td class="admin-table-actions">
                             <div class="flex justify-end gap-1">
                             <button type="button"
-                                    class="edit-acl inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-acl admin-row-button"
                                     th:attr="data-type='BOARD',data-key=${board.id},data-name=${board.name},data-parent-type='BOARD_GROUP',data-parent-key=${board.groupId},data-parent-name=${board.groupName}">권한</button>
                             <a th:href="@{/admin/boards/{id}/notices(id=${board.id})}"
-                               class="board-notices inline-flex items-center rounded-md border border-amber-200 bg-white px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                               class="board-notices admin-row-button"
                                th:aria-label="|${board.name} 공지|">공지</a>
                             <button data-manage type="button"
-                                    class="edit-points inline-flex items-center rounded-md border border-amber-200 bg-white px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                                    class="edit-points admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 포인트|">포인트</button>
                             <button data-manage type="button"
-                                    class="edit-write-texts inline-flex items-center rounded-md border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                                    class="edit-write-texts admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 양식·안내문|">양식</button>
                             </div>
                             <div class="mt-1 flex justify-end gap-1">
                             <button data-manage th:if="${skinsWithOptions.contains(board.skin)}" type="button"
-                                    class="edit-skin-options inline-flex items-center rounded-md border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                                    class="edit-skin-options admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
-                                    class="edit-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-board admin-row-button"
                                     th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-find-ads=${board.findAds},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-edit-lock-comments=${board.editLockComments},data-delete-lock-comments=${board.deleteLockComments},data-author-closes-comments=${board.authorClosesComments},data-close-comments-from=${board.closeCommentsFrom},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                    class="delete-board admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}"
                                     th:disabled="${boardsWithPosts.contains(board.id)}"
                                     th:title="${boardsWithPosts.contains(board.id)} ? '글이 있어 삭제할 수 없습니다. 수정에서 닫을 수 있습니다.' : null">삭제</button>
@@ -148,7 +148,7 @@
                     <h2 id="board-title" class="shrink-0 text-xs text-slate-500 peer-empty:text-sm peer-empty:font-semibold peer-empty:text-slate-900">게시판 만들기</h2>
                 </div>
                 <button type="button" id="open-copy"
-                        class="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">다른 게시판 설정 복사</button>
+                        class="admin-row-button shrink-0">다른 게시판 설정 복사</button>
             </div>
             <div class="opt-dialog-says">
                 <p id="copy-summary" class="text-xs font-medium text-amber-700" role="status" hidden></p>
@@ -272,10 +272,10 @@
                                 <span data-name class="min-w-0 flex-1 truncate text-slate-900"></span>
                                 <input data-rename type="text" maxlength="30" autocomplete="off" aria-label="카테고리 이름" hidden
                                        class="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                                <button type="button" data-action="up" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">▲</button>
-                                <button type="button" data-action="down" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">▼</button>
-                                <button type="button" data-action="rename" class="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">이름 변경</button>
-                                <button type="button" data-action="delete" class="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">삭제</button>
+                                <button type="button" data-action="up" class="admin-row-button">▲</button>
+                                <button type="button" data-action="down" class="admin-row-button">▼</button>
+                                <button type="button" data-action="rename" class="admin-row-button shrink-0">이름 변경</button>
+                                <button type="button" data-action="delete" class="admin-row-button shrink-0">삭제</button>
                             </li>
                         </template>
                     </div>

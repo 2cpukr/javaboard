@@ -7,23 +7,19 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">업로드 사용량</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 올린 파일 수와 용량입니다(첨부 파일, 글·댓글·쪽지 사진, 내 글 모음 그림, 웹과 앱 합계, 글에서 지운 파일도 셈).
-                하루 한도는 파일 <span class="usage-count-limit" th:text="${countLimit == 0 ? '제한 없음' : countLimit + '개'}">100개</span>,
-                용량 <span class="usage-size-limit" th:text="${megabytesLimit == 0 ? '제한 없음' : megabytesLimit + 'MB'}">200MB</span>입니다
-                (사이트 설정 <code>attachment.daily_upload_count</code>, <code>attachment.daily_upload_mb</code>). 기록은
-                <span th:text="${retentionMonths}">12</span>개월 동안 남습니다(사이트 설정 <code>log.upload_usage_retention_months</code>).</p>
+            <button th:replace="~{admin/setting-rows :: ask('업로드 사용량')}"></button>
+            <p class="admin-head-note">회원이 올린 파일 수와 용량입니다. 글에서 지운 파일도 셉니다. 하루 한도는 파일 <span class="usage-count-limit" th:text="${countLimit == 0 ? '제한 없음' : countLimit + '개'}">100개</span>,
+                용량 <span class="usage-size-limit" th:text="${megabytesLimit == 0 ? '제한 없음' : megabytesLimit + 'MB'}">200MB</span>입니다. <a th:replace="~{admin/setting-rows :: change('attachment.daily_upload_count', '한도 바꾸기')}"></a><br>
+                <span th:text="${retentionMonths}">12</span>개월 동안 보관합니다. <a th:replace="~{admin/setting-rows :: change('log.upload_usage_retention_months', '보관 기간 바꾸기')}"></a></p>
         </header>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/upload-usage', ${period.from()}, ${period.to()})}"></form>
-
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900"><span th:text="${period.from().equals(period.to())} ? ${period.from()} : |${period.from()} ~ ${period.to()}|">2026-01-01</span> 사용량</h2>
-                <p class="mt-0.5 text-sm text-slate-500">
-                    업로드한 회원 <span class="usage-total" th:text="${usage.totalElements}">0</span>명, 용량 많은 순
-                </p>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only"><span th:text="${period.from().equals(period.to())} ? ${period.from()} : |${period.from()} ~ ${period.to()}|">2026-01-01</span> 사용량</h2>
+                <form th:replace="~{admin/stats :: periodForm('/admin/upload-usage', ${period.from()}, ${period.to()})}"></form>
+                <p class="admin-count"><span class="usage-total" th:text="${usage.totalElements}">0</span>명, 용량 많은 순</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="업로드 사용량 표">
                 <table class="admin-table">

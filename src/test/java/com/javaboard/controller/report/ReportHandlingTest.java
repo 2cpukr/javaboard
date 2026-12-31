@@ -188,7 +188,7 @@ class ReportHandlingTest extends BoardWebTest {
         assertThat(table).containsOnlyOnce(">여럿이 신고한 글</a>").contains("신고 2건",
                 "data-id=\"" + reportId("rph-one", article) + "\"", "data-id=\"" + reportId("rph-two", article) + "\"");
         assertThat(table.substring(table.indexOf("id=\"report-status-tabs\""))).as("the tab counts posts, not reports")
-                .containsPattern("미처리</span>\\s*<span class=\"tabular-nums\">" + openTargets(mine) + "</span>");
+                .containsPattern("미처리</span>\\s*<small>" + openTargets(mine) + "</small>");
     }
 
     private long openTargets(Board board) {

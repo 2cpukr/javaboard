@@ -10,16 +10,17 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">이메일 도메인 차단</h1>
-                <p class="mt-1 text-sm text-slate-500">회원이 가입·SNS 가입·내 정보에서 쓸 수 없는 이메일 도메인입니다. 하위 도메인까지 막습니다.</p>
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">이메일 도메인 차단</h1>
+            <button th:replace="~{admin/setting-rows :: ask('이메일 도메인 차단')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    도메인 등록
+                </button>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                도메인 등록
-            </button>
+            <p class="admin-head-note">회원이 쓸 수 없는 이메일 도메인입니다. 가입, SNS 가입, 이메일 바꾸기에서 막고, 하위 도메인까지 막습니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -54,10 +55,10 @@
                         <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-500" th:text="${block.createdAt()}">2026-12-08 10:00:00</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
-                                    class="edit-block mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-block admin-row-button mr-1"
                                     th:attr="data-id=${block.id()},data-domain=${block.domain()},data-reason=${block.reason()},data-expires-on=${block.expiresOn()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-block inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="delete-block admin-row-button"
                                     th:attr="data-id=${block.id()},data-name=${block.domain()}">삭제</button>
                         </td>
                     </tr>

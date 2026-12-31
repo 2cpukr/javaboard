@@ -13,57 +13,41 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6">
+        <header class="admin-head mb-6">
             <h1 class="admin-title" th:text="${screen.title()}">관리자 감사 로그</h1>
-            <p id="log-time-zone" class="mt-1 text-sm text-slate-500"
-               th:text="|${screen.description()}을 최신순으로 보여줍니다. 시간은 서비스 시간대(${serviceTimeZone}) 기준입니다.|">기록을 최신순으로 보여줍니다. 시간은 서비스 시간대 기준입니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask(${screen.title()})}"></button>
+            <p class="admin-head-note" id="log-time-zone"
+               th:text="|${screen.description()}입니다. 시간은 서비스 시간대(${serviceTimeZone}) 기준입니다.|">기록 안내</p>
         </header>
 
-        <form id="log-filter" method="get" th:action="@{'/admin/' + ${screen.menu()}}"
-              class="mb-4 admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <input th:if="${filter.member() != null}" type="hidden" name="member" th:value="${filter.member()}">
-            <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
-            <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">작업 구분</span>
-                <select name="action" id="log-action"
-                        class="mt-1 block max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">전체</option>
-                    <option th:each="name : ${@auditActions.names(screen.kind())}" th:value="${name}" th:text="${name}"
-                            th:selected="${filter.action() == name}">LOGIN_FAILURE</option>
-                </select>
-            </label>
-            <label th:if="${screen.outcomes()}" class="block">
-                <span class="text-sm font-medium text-slate-700">결과</span>
-                <select name="outcome"
-                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">전체</option>
-                    <option value="success" th:selected="${filter.outcome() == 'success'}">성공만</option>
-                    <option value="failure" th:selected="${filter.outcome() == 'failure'}">실패만</option>
-                </select>
-            </label>
-            <th:block th:if="${filter.hours() != null}">
-                <input type="hidden" name="hours" th:value="${filter.hours()}">
-                <span id="log-hours" class="admin-filter-text text-sm font-medium text-indigo-700"
-                      th:text="|최근 ${filter.hours()}시간|">최근 24시간</span>
-            </th:block>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">닉네임·아이디·IP·작업</span>
-                <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
-                       th:placeholder="${memberName ?: sameIp}"
-                       class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <button type="submit"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-            <a th:unless="${filter.isEmpty()}" th:href="@{'/admin/' + ${screen.menu()}}" id="log-filter-clear"
-               class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
-        </form>
-
         <section class="min-w-0 admin-card" aria-labelledby="log-title">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="log-title" class="text-base font-semibold text-slate-900">기록</h2>
-                <p id="log-summary" class="text-sm text-slate-500"
-                   th:text="|${filter.isEmpty() ? '전체' : '찾은 기록'} ${logs.totalElements}건 · ${nav.current} / ${nav.total} 페이지|">전체 0건 · 1 / 1 페이지</p>
+            <div class="admin-find">
+                <h2 id="log-title" class="sr-only">기록</h2>
+                <form id="log-filter" method="get" th:action="@{'/admin/' + ${screen.menu()}}" role="search" class="admin-filter">
+                    <input th:if="${filter.member() != null}" type="hidden" name="member" th:value="${filter.member()}">
+                    <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
+                    <span th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></span>
+                    <select name="action" id="log-action" aria-label="작업 구분">
+                        <option value="">모든 작업</option>
+                        <option th:each="name : ${@auditActions.names(screen.kind())}" th:value="${name}" th:text="${name}"
+                                th:selected="${filter.action() == name}">LOGIN_FAILURE</option>
+                    </select>
+                    <select th:if="${screen.outcomes()}" name="outcome" aria-label="결과">
+                        <option value="">모든 결과</option>
+                        <option value="success" th:selected="${filter.outcome() == 'success'}">성공</option>
+                        <option value="failure" th:selected="${filter.outcome() == 'failure'}">실패</option>
+                    </select>
+                    <th:block th:if="${filter.hours() != null}">
+                        <input type="hidden" name="hours" th:value="${filter.hours()}">
+                        <span id="log-hours" class="admin-filter-text text-sm font-medium text-indigo-700"
+                              th:text="|최근 ${filter.hours()}시간|">최근 24시간</span>
+                    </th:block>
+                    <input name="q" type="search" maxlength="50" class="w-56" aria-label="닉네임·아이디·IP·작업"
+                           th:value="${filter.query()}" th:placeholder="${memberName ?: (sameIp ?: '닉네임·아이디·IP·작업')}">
+                    <button type="submit">찾기</button>
+                    <a th:unless="${filter.isEmpty()}" th:href="@{'/admin/' + ${screen.menu()}}" id="log-filter-clear" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+                </form>
+                <p id="log-summary" class="admin-count" th:text="|${logs.totalElements}건|">0건</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="감사 로그 표">
                 <table id="audit-log-table" class="admin-table"

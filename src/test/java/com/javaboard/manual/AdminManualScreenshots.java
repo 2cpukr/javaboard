@@ -103,6 +103,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"security-logs", "/admin/security-logs"},
             new String[]{"error-logs", "/admin/error-logs"},
             new String[]{"error-logs-not-found", "/admin/error-logs?view=not-found"},
+            new String[]{"mail-requests", "/admin/mail-requests"},
             new String[]{"slow-queries", "/admin/slow-queries"},
             new String[]{"users", "/admin/users"},
             new String[]{"menus", "/admin/menus"},
@@ -271,6 +272,16 @@ class AdminManualScreenshots extends BrowserTestSupport {
         for (var query : slowQueries) {
             jdbc.update("INSERT INTO slow_query_logs (kind, duration_ms, origin, user_id, statement, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                     query[0], query[1], query[2], query[3], query[4], now.minusMinutes((Integer) query[5]));
+        }
+
+        // Mail request records: an address that keeps asking for a password, and members who asked once.
+        Object[][] mails = {{"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 14}, {"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 16},
+                {"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 21}, {"FIND_USERNAME", "SENT", tester, "198.51.100.23", 95},
+                {"VERIFY_EMAIL", "SENT", tester, "198.51.100.23", 180}, {"PASSWORD_RESET", "SENT", tester, "198.51.100.23", 1700}};
+        for (var mail : mails) {
+            jdbc.update("INSERT INTO mail_request_logs (kind, result, attempts, user_id, email_hash, ip_address, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)",
+                    mail[0], mail[1], mail[2], com.javaboard.service.mailrequest.MailRequests.emailHash("sample@example.com"), mail[3],
+                    now.minusMinutes((Integer) mail[4]));
         }
 
         // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.

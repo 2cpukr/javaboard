@@ -171,7 +171,7 @@ class MailRequestLogTest extends BoardWebTest {
         var page = get(admin, "/admin/mail-requests");
         assertThat(page.statusCode()).isEqualTo(200);
         assertThat(page.body()).contains("메일 요청 기록", "일별 통계", "비밀번호 재설정", "많이 요청한 IP", "127.0.0.*",
-                "mr********", "맞는 회원 없음", "보냄", "이 기간 요청 3회", "24개월")
+                "mr********", "맞는 회원 없음", "보냄", "이 기간 요청 3회", ">24</span>개월 동안 보관합니다")
                 .doesNotContain("stranger@example.test", "mrl-member", "127.0.0.1");
 
         var byAddress = submitForm(admin, "/admin/mail-requests", "/admin/mail-requests",

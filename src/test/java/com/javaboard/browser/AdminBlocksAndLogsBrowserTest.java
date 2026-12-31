@@ -65,6 +65,40 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(lines).isHidden();
     }
 
+    /** What a screen is for stands behind the question mark by its title, below the title on a line of its own. */
+    @Test
+    void theQuestionMarkByTheTitleShowsAndHidesWhatTheScreenIsFor() {
+        for (var width : new int[]{1440, 390}) {
+            page.setViewportSize(width, 900);
+            page.navigate("/admin/mail-requests");
+            var head = page.locator(".admin-head");
+            var note = head.locator(".admin-head-note");
+            assertThat(note).isHidden();
+            head.locator(".opt-ask").click();
+            assertThat(note).isVisible();
+            assertThat(note.boundingBox().y).as("below the title at " + width)
+                    .isGreaterThan(head.locator("h1").boundingBox().y + head.locator("h1").boundingBox().height);
+            assertThat(note.locator("a")).hasAttribute("href", "/admin/settings#setting-log.mail_request_retention_months");
+            expectNoSidewaysScroll("admin-head-note-" + width);
+            head.locator(".opt-ask").click();
+            assertThat(note).isHidden();
+        }
+    }
+
+    /** On a computer the search stands in one line on top of the list, with the count at its right end. */
+    @Test
+    void aListIsSearchedInOneLineOnTopOfIt() {
+        page.setViewportSize(1440, 900);
+        page.navigate("/admin/security-logs");
+        var line = page.locator(".admin-find");
+        var button = line.locator("button[type=submit]");
+        var count = line.locator(".admin-count").boundingBox();
+        assertThat(button).hasText("찾기");
+        assertThat(Math.abs(line.locator("input[name=from]").boundingBox().y - button.boundingBox().y)).as("one line").isLessThan(4);
+        assertThat(count.y).isBetween(button.boundingBox().y, button.boundingBox().y + button.boundingBox().height);
+        assertThat(line.boundingBox().x + line.boundingBox().width - count.x - count.width).as("the count at the right end").isBetween(0.0, 32.0);
+    }
+
     @Test
     void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
         page.navigate("/admin/security-logs");
@@ -103,7 +137,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             expectNotice("203.0.113.*을 차단했습니다.");
             assertThat(row.locator(".address-blocked")).hasText("차단됨");
             row.locator(".reveal-personal").click();
-            assertThat(page.locator(".address-ip")).containsText("203.0.113.99");
+            assertThat(page.locator(".address-ip:has-text('203.0.113.99')")).hasCount(1);
         } finally {
             jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
@@ -226,7 +260,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/dashboard");
         openFromMenu("search-stats");
         page.waitForURL("**/admin/search-stats");
-        assertThat(page.locator("#search-stats-note")).containsText("쪽지함 검색은 기록하지 않음");
+        assertThat(page.locator("#search-stats-note")).containsText("쪽지함에서 찾은 것은 남기지 않습니다");
         page.locator("input[name=from]").fill("2020-01-01");
         page.locator("input[name=to]").fill("2020-01-31");
         page.locator("main form button[type=submit]").click();

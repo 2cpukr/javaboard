@@ -12,15 +12,15 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <h1 class="admin-title">AI 연결 (MCP)</h1>
-                <a id="mcp-written" th:href="@{/admin/mcp/written}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">AI로 쓴 글·댓글 →</a>
+        <header class="admin-head">
+            <h1 class="admin-title">AI 연결 (MCP)</h1>
+            <button th:replace="~{admin/setting-rows :: ask('AI 연결 (MCP)')}"></button>
+            <div class="admin-head-tools">
+                <a id="mcp-written" th:href="@{/admin/mcp/written}" class="admin-link">AI로 쓴 글·댓글 →</a>
             </div>
-            <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트를 이용하게 합니다(사진·파일 없음).
-                비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다. 쓰기는 회원 주소에서만, 회원이 쓰기도 허락한 앱만 할 수 있습니다.
-                <th:block th:if="${settingTab != null}">켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings} + ${settingTab}" class="font-medium text-indigo-600 hover:text-indigo-500">사이트 설정의
-                <span th:text="${settingGroup}">MCP</span> 그룹</a>, 호출 한도는 <span th:text="${rateLimitGroup}">스로틀링</span> 그룹에서 정합니다.</th:block>
+            <p class="admin-head-note">Claude, ChatGPT 같은 AI 앱이 이 사이트를 읽고 쓰게 합니다. 비회원 주소로는 누구나 볼 수 있는 글만 읽고, 회원 주소로는 그 회원이 볼 수 있는 글을 읽습니다. 쓰기는 회원이 쓰기도 허락한 앱만 합니다.
+                <th:block th:if="${settingTab != null}">켜고 끄기와 한 번에 주는 양은 <a th:href="@{/admin/settings} + ${settingTab}">사이트 설정의 <span th:text="${settingGroup}">MCP</span></a>에서,
+                호출 한도는 <span th:text="${rateLimitGroup}">스로틀링</span>에서 정합니다.</th:block>
                 <th:block th:if="${settingTab == null}">켜고 끄기와 호출 한도는 최고 관리자가 정합니다.</th:block></p>
         </header>
 
@@ -131,7 +131,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage type="button" th:attr="data-id=${connection.id()},data-name=|${connection.member()} · ${connection.app()}|"
-                                    class="mcp-connection-end rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">끊기</button>
+                                    class="mcp-connection-end admin-row-button">끊기</button>
                         </td>
                     </tr>
                     <tr th:if="${connections.isEmpty()}">
@@ -142,24 +142,17 @@
             </div>
         </section>
 
-        <form method="get" th:action="@{/admin/mcp}"
-              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">호출 통계 월</span>
-                <select id="mcp-month" name="month"
-                        class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <div class="admin-card admin-find">
+            <form method="get" th:action="@{/admin/mcp}" class="admin-filter">
+                <select id="mcp-month" name="month" aria-label="호출 통계 월">
                     <option th:each="m : ${calls.months()}" th:value="${m}" th:text="${m}" th:selected="${m == calls.month()}">2026-12</option>
                 </select>
-            </label>
-            <button type="submit"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-            <p class="pb-2.5 text-sm text-slate-500">
-                <span th:text="${calls.month()}">2026-12</span> 호출: 회원
-                <span id="mcp-member-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.memberCalls(), 1, 'COMMA')}">0</span>번, 비회원
-                <span id="mcp-guest-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.guestCalls(), 1, 'COMMA')}">0</span>번
-                (도구 호출만 셈, 최근 10초는 아직 안 보일 수 있음)
-            </p>
-        </form>
+                <button type="submit">찾기</button>
+            </form>
+            <p class="admin-count" title="도구 호출만 셈, 최근 10초는 아직 안 보일 수 있음"><span th:text="${calls.month()}">2026-12</span> 호출: 회원
+                <span id="mcp-member-calls" class="font-semibold text-slate-900" th:text="${#numbers.formatInteger(calls.memberCalls(), 1, 'COMMA')}">0</span>번, 비회원
+                <span id="mcp-guest-calls" class="font-semibold text-slate-900" th:text="${#numbers.formatInteger(calls.guestCalls(), 1, 'COMMA')}">0</span>번</p>
+        </div>
 
         <div class="grid gap-6 xl:grid-cols-2">
             <section class="admin-card" aria-labelledby="mcp-members-title">
@@ -214,7 +207,7 @@
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                 <button data-manage type="button" th:attr="data-id=${row.id()},data-name=${row.ipAddress()},data-menu='mcp'"
-                                        class="mcp-block-ip block-address rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">차단</button>
+                                        class="mcp-block-ip block-address admin-row-button">차단</button>
                             </td>
                         </tr>
                         <tr th:if="${calls.addresses().isEmpty()}">

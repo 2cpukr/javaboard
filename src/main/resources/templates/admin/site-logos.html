@@ -49,11 +49,11 @@
                         </td>
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
                             <div class="flex justify-end gap-1">
-                                <button data-manage type="button" class="edit-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                <button data-manage type="button" class="edit-logo admin-row-button"
                                         th:attr="data-id=${logo.id},data-name=${logo.name},data-image-file=${logo.imageFile},data-image-url=${logo.imageUrl},
                                                  data-starts-at=${logo.startsAtInput},data-ends-at=${logo.endsAtInput},data-active=${logo.active}">수정</button>
-                                <button data-manage type="button" title="이름과 그림이 같은 새 로고를 만듭니다. 날짜는 새로 정합니다." class="copy-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">복사</button>
-                                <button data-manage type="button" class="delete-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                <button data-manage type="button" title="이름과 그림이 같은 새 로고를 만듭니다. 날짜는 새로 정합니다." class="copy-logo admin-row-button">복사</button>
+                                <button data-manage type="button" class="delete-logo admin-row-button"
                                         th:attr="data-id=${logo.id},data-name=${logo.name}">삭제</button>
                             </div>
                         </td>

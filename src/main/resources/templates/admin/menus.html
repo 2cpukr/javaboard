@@ -14,10 +14,11 @@
     <!--/* data-mode: locked (as it opens; the arrangement stays as it is), arrange (unlocked), permissions (of the chosen
            administrator). admin.css shows the parts of each: arrange-only, unless-arrange, permission-only. */-->
     <div class="admin-page" id="menu-screen" data-mode="locked" th:attr="data-deputy=${deputy ? 'true' : null}">
-        <header class="mb-4">
+        <header class="admin-head mb-4">
             <h1 class="admin-title">메뉴 관리</h1>
-            <p th:if="${deputy}" class="mt-1 text-sm text-slate-500">내가 가진 권한까지만 다른 관리자에게 줄 수 있습니다.</p>
-            <p th:unless="${deputy}" class="mt-1 text-sm text-slate-500">관리자를 고르면 메뉴마다 권한을 줄 수 있습니다.
+            <button th:replace="~{admin/setting-rows :: ask('메뉴 관리')}"></button>
+            <p th:if="${deputy}" class="admin-head-note">내가 가진 권한까지만 다른 관리자에게 줄 수 있습니다.</p>
+            <p th:unless="${deputy}" class="admin-head-note">관리자를 고르면 메뉴마다 권한을 줄 수 있습니다.
                 <span class="ml-1 whitespace-nowrap"><span th:replace="~{:: superOnly}"></span> 최고 관리자만 쓰는 메뉴</span></p>
         </header>
 

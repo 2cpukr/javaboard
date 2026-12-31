@@ -13,16 +13,17 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">배너 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">배너 묶음을 만들고, 그 묶음이 나올 위치를 하나 이상 고릅니다. 위치를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
+        <header class="admin-head mb-6">
+            <h1 class="admin-title">배너 그룹</h1>
+            <button th:replace="~{admin/setting-rows :: ask('배너 그룹')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    그룹 등록
+                </button>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                그룹 등록
-            </button>
+            <p class="admin-head-note">배너를 묶고, 그 묶음이 나올 위치를 고릅니다. 위치를 통째로 켜고 끄는 것은 <a th:href="@{/admin/banner-slots}">배너 위치 관리</a>에서 합니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -63,10 +64,10 @@
                         <td class="px-4 py-3"><th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block></td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
-                                    class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-group admin-row-button mr-1"
                                     th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                    class="delete-group admin-row-button"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
                                     th:disabled="${group.bannerCount > 0}"
                                     th:title="${group.bannerCount > 0} ? '배너가 있어 삭제할 수 없습니다.' : null">삭제</button>

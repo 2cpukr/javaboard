@@ -10,45 +10,33 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">메일 요청 기록</h1>
-            <p id="mail-requests-note" class="mt-1 text-sm text-slate-500"
-               th:text="|이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정 메일을 요청한 기록입니다(시각, 종류, 결과, 회원, IP). 재설정 링크·확인 코드·메일 본문과 메일 서버의 응답 문구는 남기지 않고, 이메일 주소는 되돌릴 수 없는 값으로만 저장해 찾을 때 같은 방법으로 비교합니다. 실패 이유는 우리 메일 서버가 바로 돌려준 것만 보이고, 받는 쪽이 나중에 반송한 메일은 보이지 않습니다. 날짜는 저장 시간대 기준이며, 기록은 ${view.retentionMonths()}개월 동안 보관하고 매월 15일에 지난 달을 지웁니다(사이트 설정 log.mail_request_retention_months).|">메일을 요청한 기록입니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('메일 요청 기록')}"></button>
+            <p class="admin-head-note" id="mail-requests-note">이메일 인증, 아이디·비밀번호 찾기 메일을 요청한 기록입니다. 메일 주소는 되돌릴 수 없는 값으로만 남기고, 내용은 남기지 않습니다. 받는 쪽이 나중에 돌려보낸 메일은 보이지 않습니다.
+                <span th:text="${view.retentionMonths()}">24</span>개월 동안 보관합니다. <a th:replace="~{admin/setting-rows :: change('log.mail_request_retention_months', '보관 기간 바꾸기')}"></a></p>
         </header>
 
-        <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search"
-              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <th:block th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></th:block>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">종류</span>
-                <select name="kind" id="mail-request-kind"
-                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">전체</option>
+        <div class="admin-card admin-find">
+            <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search" class="admin-filter">
+                <span th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></span>
+                <select name="kind" id="mail-request-kind" aria-label="종류">
+                    <option value="">모든 종류</option>
                     <option th:each="choice : ${view.kinds()}" th:value="${choice.value()}" th:text="${choice.label()}"
                             th:selected="${choice.value() == view.kind()}">종류</option>
                 </select>
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">찾을 것</span>
-                <select name="field" id="mail-request-field"
-                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <select name="field" id="mail-request-field" aria-label="찾을 것">
                     <option value="ip" th:selected="${view.field() == 'ip'}">IP</option>
                     <option value="username" th:selected="${view.field() == 'username'}">닉네임·아이디</option>
                     <option value="email" th:selected="${view.field() == 'email'}">이메일</option>
                 </select>
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">찾는 값</span>
-                <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off"
-                       th:value="${view.value()}" th:placeholder="${view.same() != null ? view.shown() : '비우면 전체'}"
-                       class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <input th:if="${view.same() != null}" type="hidden" name="same" th:value="${view.same()}">
-            <button type="submit"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-            <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}"
-               class="admin-filter-text text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
-        </form>
+                <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off" class="w-56" aria-label="찾는 값"
+                       th:value="${view.value()}" th:placeholder="${view.same() != null ? view.shown() : '찾는 값'}">
+                <input th:if="${view.same() != null}" type="hidden" name="same" th:value="${view.same()}">
+                <button type="submit">찾기</button>
+                <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+            </form>
+        </div>
 
         <p th:if="${view.notice() != null}" id="mail-requests-notice" class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700" th:text="${view.notice()}">안내</p>
 
