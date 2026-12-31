@@ -1,13 +1,9 @@
 package com.javaboard.security.menu;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.settings.ScreenSettings;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.support.WebIntegrationTest;
@@ -16,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -36,20 +30,16 @@ class ScreenSettingsSecurityTest extends WebIntegrationTest {
     private static final String SUPER_ADMIN = "ownscreen-super";
     private static final String PASSWORD = "OwnScreen!pass1";
 
-    @Autowired private UserRepository users;
-    @Autowired private AdminUserRepository admins;
-    @Autowired private PasswordEncoder encoder;
-
     @BeforeAll
     void seed() {
-        var admin = admin(MENU_ADMIN, AdminRole.ADMIN);
+        var admin = members().admin(MENU_ADMIN, PASSWORD, AdminRole.ADMIN);
         for (var menu : List.of("attendance", "mcp", "ai-answers", "emergency-alerts")) {
             for (var permission : List.of(AclPermission.READ, AclPermission.MANAGE)) {
                 aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, menu, permission, AclSubjectType.ADMIN,
                         String.valueOf(admin.getId())));
             }
         }
-        admin(SUPER_ADMIN, AdminRole.SUPER_ADMIN);
+        members().admin(SUPER_ADMIN, PASSWORD, AdminRole.SUPER_ADMIN);
     }
 
     @ParameterizedTest
@@ -64,10 +54,9 @@ class ScreenSettingsSecurityTest extends WebIntegrationTest {
         }
         assertThat(saved(key)).as("nothing of a refused request is saved").isNotEqualTo(List.of(value));
 
-        var before = saved(key);
+        siteSettings().keep(key);
         assertThat(save(SUPER_ADMIN, path, "{\"" + key + "\":\"" + value + "\"}").statusCode()).isEqualTo(204);
         assertThat(saved(key)).containsExactly(value);
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", before.getFirst(), key);
     }
 
     @Test
@@ -101,9 +90,5 @@ class ScreenSettingsSecurityTest extends WebIntegrationTest {
 
     private List<String> saved(String key) {
         return jdbcTemplate.queryForList("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, key);
-    }
-
-    private AdminUser admin(String username, AdminRole role) {
-        return admins.save(new AdminUser(users.save(new User(username, encoder.encode(PASSWORD))), role));
     }
 }
