@@ -81,7 +81,7 @@ class BoardVoteTest extends BoardWebTest {
 
         var response = vote(fan, both, article, "UP");
         assertThat(location(response)).endsWith(post(both, article) + "#votes");
-        assertThat(page(fan, location(response))).contains("추천했습니다.", "aria-pressed=\"true\"");
+        assertThat(page(fan, location(response))).contains("추천했습니다.", ">추천 취소</span>");
         assertThat(counts(article)).containsEntry("UP", 1).containsEntry("DOWN", 0);
         assertThat(jdbcTemplate.queryForMap("SELECT user_id, vote_type FROM article_votes WHERE article_id = ?", article))
                 .containsEntry("USER_ID", Long.valueOf(userId("vote-fan"))).containsEntry("VOTE_TYPE", "UP");

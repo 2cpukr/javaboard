@@ -181,14 +181,13 @@ function postPlainly(form, button) {
     form.submit();
 }
 
-/** Shows the button pressed or not: its look (data-on / data-off classes) and aria-pressed. */
-function showPressed(button, pressed) {
-    button.classList.remove(...button.dataset.on.split(" "), ...button.dataset.off.split(" "));
-    button.classList.add(...(pressed ? button.dataset.on : button.dataset.off).split(" "));
-    button.setAttribute("aria-pressed", String(pressed));
+/** A button's word says what pressing it does now, 추천 or 추천 취소 (data-on / data-off). */
+function showWord(button, on) {
+    const word = button.querySelector("[data-on]");
+    word.textContent = on ? word.dataset.on : word.dataset.off;
 }
 
-// A post's 추천/비추천 buttons (board/view.html #votes): each button's pressed look and count are set from the answer,
+// A post's 추천/비추천 buttons (board/view.html #votes): each button's word (추천 or 추천 취소) and count are set from the answer,
 // the outcome shows as a toast and a refusal above the buttons. The counts are under the title.
 (() => {
     const form = document.querySelector("#votes form[data-in-place]");
@@ -203,7 +202,7 @@ function showPressed(button, pressed) {
     function show(votes) {
         for (const type of ["UP", "DOWN"]) {
             if (buttons[type]) {
-                showPressed(buttons[type], votes.mine === type);
+                showWord(buttons[type], votes.mine === type);
                 counts[type].textContent = String(type === "UP" ? votes.recommends : votes.disrecommends);
             }
         }
@@ -263,9 +262,8 @@ function showPressed(button, pressed) {
         error.textContent = result.error || "";
         if (result.message) {
             for (const button of buttons) {
-                const word = button.querySelector("[data-on]");
                 button.dataset.scrapped = String(result.scrapped);
-                word.textContent = result.scrapped ? word.dataset.on : word.dataset.off;
+                showWord(button, result.scrapped);
             }
             form.action = result.scrapped ? form.dataset.remove : form.dataset.add;
             window.javaboardToast?.(result.message, pressed);

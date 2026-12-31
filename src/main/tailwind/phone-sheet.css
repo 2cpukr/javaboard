@@ -164,9 +164,6 @@
         background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
     #content .post-end > .post-actions :is(a, button) { justify-content: center; margin: 0; padding: 0 0.125rem; }
-    /* The word in its square is enough; a pressed one has the brand color. */
-    #votes button > svg { display: none; }
-    #votes button[aria-pressed="true"] > .word-box { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
     .post-end #votes form { gap: 0; }
     /* A button's word in a small square, two letters to a line ("댓글 닫기" in two lines). */
     .word-box:not(.is-low) {
