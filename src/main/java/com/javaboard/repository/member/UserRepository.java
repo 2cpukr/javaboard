@@ -109,6 +109,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u.createdAt, u.memberLevel, u.points from User u where u.id = :id")
     List<Object[]> findStandingById(@Param("id") Long id);
 
+    /** {@code [id, when the account was made]}. */
+    @Query("select u.id, u.createdAt from User u where u.id in :ids")
+    List<Object[]> findCreatedAtOf(@Param("ids") Collection<Long> ids);
+
     /** Only when the account was made (how long a member has been one, e.g. before reporting). */
     @Query("select u.createdAt from User u where u.id = :id")
     Optional<Instant> findCreatedAtById(@Param("id") Long id);

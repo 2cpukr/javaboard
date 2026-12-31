@@ -9,6 +9,7 @@ import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.ai.AiTryOut;
 import com.javaboard.service.board.BoardDirectory;
+import com.javaboard.service.report.AdPauseSettings;
 import com.javaboard.service.settings.SettingChanges;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,9 +40,11 @@ public class AdCheckAdminService {
     private final AiChat ai;
     private final AiTryOut tryOut;
     private final SettingChanges changes;
+    private final AdPauseSettings pause;
 
     AdCheckAdminService(AdCheckSettings settings, AdCheckPrompts prompts, AdCheckBudget budget, AdCheckBacklog backlog,
-                        BoardDirectory boards, AiChat ai, AiTryOut tryOut, SettingChanges changes) {
+                        BoardDirectory boards, AiChat ai, AiTryOut tryOut, SettingChanges changes, AdPauseSettings pause) {
+        this.pause = pause;
         this.backlog = backlog;
         this.settings = settings;
         this.prompts = prompts;
@@ -57,7 +60,7 @@ public class AdCheckAdminService {
         return new AdCheckAdminView(boards.all().stream().filter(BoardEntry::findsAds)
                 .map(board -> new AdCheckAdminView.Place(board.id(), board.name())).toList(),
                 settings.model().get(), settings.model().choices(), settings.comments(), settings.photos(), settings.dailyLimit(),
-                settings.reportScore(), settings.secretScore(), budget.usedToday(), backlog.count(),
+                settings.reportScore(), settings.secretScore(), pause.view(), budget.usedToday(), backlog.count(),
                 ai.configured(settings.model()), prompts.views(ai, settings.model()));
     }
 
@@ -76,6 +79,18 @@ public class AdCheckAdminService {
         if (secret > 0 && secret < Integer.parseInt(request.reportScore().strip())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "secretScore", SECRET_TOO_LOW);
         }
+        if (request.pause() != null) {
+            update(request.pause());
+        }
+    }
+
+    private void update(AdCheckSettingsRequest.Pause request) {
+        var now = pause.view();
+        save(AdPauseSettings.ON_KEY, now.on(), request.on());
+        save(AdPauseSettings.FIRST_KEY, now.first(), request.first());
+        save(AdPauseSettings.SECOND_KEY, now.second(), request.second());
+        save(AdPauseSettings.THIRD_KEY, now.third(), request.third());
+        save(AdPauseSettings.DAYS_KEY, now.days(), request.days());
     }
 
     private void save(String key, int now, String sent) {

@@ -8,7 +8,9 @@
     window.adminSettingForms.add(settings, {
         send: () => request("settings", { method: "PUT", json: {
             photos: settings.elements.photos.checked, comments: settings.elements.comments.checked,
-            ...Object.fromEntries(["model", "dailyLimit", "reportScore", "secretScore"].map(name => [name, settings.elements[name].value]))
+            ...Object.fromEntries(["model", "dailyLimit", "reportScore", "secretScore"].map(name => [name, settings.elements[name].value])),
+            pause: { on: settings.elements.pause.checked, first: settings.elements.pauseFirst.value, second: settings.elements.pauseSecond.value,
+                third: settings.elements.pauseThird.value, days: settings.elements.pauseDays.value }
         } }),
         done: "AI 광고 글 찾기 설정을 저장했습니다."
     });

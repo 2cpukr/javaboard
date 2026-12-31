@@ -49,6 +49,7 @@
                 <span th:unless="${report.link()}" class="report-summary block break-words text-slate-500" th:text="${report.summary()}">신고된 글</span>
                 <p class="text-xs text-slate-500">글쓴이 <span class="report-author" th:text="${report.author()}">회원</span>
                     <span class="ml-1.5">신고자 <span class="report-reporters" th:text="${report.reporterNames(5)}">회원</span></span></p>
+                <th:block th:replace="~{fragments/reported-author :: said(${report.member()})}"></th:block>
                 <div class="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
                     <div th:each="said : ${report.reasons()}">
                         <span class="report-reason font-medium text-slate-800" th:text="${said.reason()}">스팸·광고</span>
