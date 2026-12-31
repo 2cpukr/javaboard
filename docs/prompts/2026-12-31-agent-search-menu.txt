@@ -1,0 +1,17 @@
+이 부분을 탭으로 만들던지 별도의 메뉴로 만들던지 해줘
+(관리자 User-Agent 통계 화면 아래쪽 "요청이 많은 User-Agent" 목록과 찾기 줄에 표시한 사진)
+
+검색을 하는건데, 검색 결과 보려고 스크롤링 해야 하거든
+
+사용자 결정:
+- 시안 둘(A 탭으로 나누기, B 별도 메뉴로 나누기) 중 B.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 새 메뉴 "User-Agent 찾기"(`agent-search`, `/admin/agent-search`): 찾기 줄(달, 날짜, 글자, 오래된 브라우저만)이 맨 위에 있어 결과가 바로 보임. 달은 최근 13달에서 고름.
+- "User-Agent 통계"에는 날짜별·월별 표만 남고, 날짜를 누르면 그날의 목록이 새 메뉴에서 열림.
+- User-Agent로 IP 보기는 새 메뉴에 속함(`/admin/agent-search/{id}`). 목록에서 여는 화면이라 권한도 목록과 같게 함.
+- 화면마다 자기 쿼리만 돌도록 `UserAgentListService`를 `UserAgentStatsQueryService`에서 나눔.
+- 이미 쓰는 사이트에서는 새 메뉴가 왼쪽 메뉴 맨 위 "미분류"에 생김. 통계 메뉴만 허락받은 관리자는 메뉴 권한에서 새 메뉴도 허락해야 목록을 봄.
+
+테스트: AgentAddressesTest, BotBlockTest, AdminBlocksAndLogsBrowserTest, 메뉴·템플릿 규칙 테스트 PASS. 전체는 PR의 CI.

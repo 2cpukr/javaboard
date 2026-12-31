@@ -24,7 +24,7 @@ public class UserAgentTrail implements AddressTrail {
 
     /** The rows in links and in the audit log of looked-up addresses. */
     public static final String LOG = "agent-ips";
-    public static final String MENU = "agent-stats";
+    public static final String MENU = "agent-search";
     private static final String PLACE = "사이트 접속";
     private static final int MAX_AGENTS = 10;
 
@@ -74,6 +74,6 @@ public class UserAgentTrail implements AddressTrail {
                 sent.stream().map(UserAgentIpStatRepository.Agent::first).min(Comparator.naturalOrder()).orElseThrow(),
                 sent.stream().map(UserAgentIpStatRepository.Agent::last).max(Comparator.naturalOrder()).orElseThrow(),
                 String.format("요청 %,d, 봇 차단으로 막은 것 %,d", requests, blocked),
-                newest == null ? null : "/admin/agent-stats/" + newest, seen, List.of(), Set.of()));
+                newest == null ? null : "/admin/agent-search/" + newest, seen, List.of(), Set.of()));
     }
 }
