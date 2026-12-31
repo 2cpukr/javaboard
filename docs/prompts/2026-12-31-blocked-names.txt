@@ -1,0 +1,12 @@
+(관리자 "광고 글 찾기"의 "보는 게시판"이 빈칸으로 나온 사진)
+ㅇㅇ. 수정해줘 게시판 나오지 않는거는
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 게시판 이름의 class "ad-place"가 광고 차단 목록(EasyList)의 숨김 규칙과 같아 차단기가 감춤. 켠 게시판이 없으면 "없음"이 나옴.
+- 광고 글 찾기의 "보는 게시판"과 신고 관리의 "AI 광고"에서 그 이름을 뺌. 화면 모양은 그대로.
+- EasyList(광고·쿠키·소셜·성가신 것), AdGuard 기본, uBlock 기본 목록과 모든 화면의 id·class를 견줌. 함께 바꾼 것: 메뉴 권한의 저장 막대 permission-bar → permission-foot(쿠키 목록), 투표와 A vs B의 비율 막대 share-bar → ratio-bar와 구글 애널리틱스의 share-row → ratio-row(소셜 목록).
+- 글의 공유 단추(post-share)는 소셜 목록이 숨기려는 바로 그것이라 그대로 둠. 배너 자리는 바꾸지 않음.
+- custom/에 fragments/poll이나 games/vote를 복사해 고친 사이트는 class를 ratio-bar로 바꿔야 함.
+
+새 테스트: TemplateBlockedNamesTest. 전체는 PR의 검사에서.

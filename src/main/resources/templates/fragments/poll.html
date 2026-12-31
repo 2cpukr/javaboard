@@ -34,7 +34,7 @@
     <ul th:unless="${poll.canVote}" class="poll-results poll-rows">
         <li th:each="option : ${poll.options}" class="poll-option poll-row" th:classappend="${option.mine} ? 'is-mine' : ''">
             <progress th:if="${poll.resultsShown}" max="100" th:value="${option.percent}"
-                      th:attr="aria-label=|${option.label} ${option.percent}%|" class="share-bar">0%</progress>
+                      th:attr="aria-label=|${option.label} ${option.percent}%|" class="ratio-bar">0%</progress>
             <span class="poll-name"><span th:text="${option.label}">항목</span><span th:if="${option.mine}" class="poll-mine">나의 선택</span></span>
             <span th:if="${poll.resultsShown}" class="poll-count"><span th:text="|${option.votes}표|">0표</span><b th:text="|${option.percent}%|">0%</b></span>
         </li>
