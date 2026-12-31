@@ -7,7 +7,7 @@
 // A dialog that a script of its own fills and saves is one of them too: adminDialogs.open(dialog) opens it once its form is
 // filled (never showModal(), which would lose what is typed at the next Esc: AdminDialogRulesTest), watch(dialog, state)
 // starts over from what one already open holds now (state() as one text, when it is not its form), outdated(dialog) has the
-// page loaded again when it is closed (part of it was saved), and finish(dialog, message, url) loads it again (or goes to
+// page loaded again when it is closed (part of it was saved; reloads(dialog) tells whether it will be), and finish(dialog, message, url) loads it again (or goes to
 // url) once it is saved.
 // adminDialogs.readFor(button, read) reads for a pressed button what its dialog is to show: undefined when another one was
 // pressed, or a dialog opened or closed, before the answer came.
@@ -44,7 +44,10 @@
 // dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
 // data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields), unless
-// load(id) now answers something else; doneMessage(name) is shown without reloading the page.
+// load(id) now answers something else; the dialog stays open, filled with what load(id) answers then, and doneMessage(name)
+// is shown once it is left, without reloading the page.
+// adminDialogs.goOn(dialog, { submit, failed, save, after, message }) saves a dialog filled by a script of its own that way:
+// it goes on with what was saved (save resolves to { id } of the row the list is to show).
 // Of rows pressed one after the other while the server has not answered, only the last one's dialog opens.
 // adminDialogs.fromAddress(prefix, open) runs open(rest) when another screen linked here with #<prefix><rest> to open a
 // dialog at once. The mark is taken off the address first, so the reload after saving does not open it again; an
@@ -61,6 +64,10 @@
         && (field.type !== "file" || field.value)).map(field => ["checkbox", "radio"].includes(field.type) ? field.checked : field.value));
 
     function watch(box, state) {
+        const leave = box.querySelector("[data-close]");
+        if (leave?.dataset.cancels) {
+            leave.textContent = leave.dataset.cancels; // 닫기 once the one before was saved.
+        }
         watched.set(box, { state, kept: state(), done: null });
         tell(box);
     }
@@ -81,6 +88,8 @@
             watched.get(dialog).outdated = true;
         }
     }
+
+    const reloads = dialog => Boolean(watched.get(dialog)?.done?.reload || watched.get(dialog)?.outdated);
 
     function finish(dialog, message, url = null) {
         watched.delete(dialog); // What it holds is stored: nothing to ask about.
@@ -230,7 +239,7 @@
         const form = watched.get(target);
         watched.delete(target);
         if (form?.done) {
-            window.adminNotice.reloadWith(form.done.message, form.done.row); // The list still shows it as it was.
+            tellList(form.done);
         } else if (form?.outdated) {
             window.adminNotice.reloadWith();
         }
@@ -257,23 +266,35 @@
         });
     }
 
+    /** The list still shows it as it was, unless what was saved is not in it (reload: false). */
+    function tellList({ message, row, reload }) {
+        if (reload) {
+            window.adminNotice.reloadWith(message, row);
+        } else {
+            window.adminNotice.show(message);
+        }
+    }
+
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
      * what the list tells once the form is left. Resolves to that. What the form holds once after() is done counts as saved:
-     * while it waits for something, nobody may write in the form (hold).
+     * while it waits for something, nobody may write in the form (hold). With held nobody could since save() began either:
+     * what the form's own scripts put in order meanwhile (a name typed but not added yet) was sent too.
      */
-    async function stay(box, { save, after, message }) {
+    async function stay(box, { save, after, message, held = false, reload = true }) {
         const form = watched.get(box);
         const sent = form.state();
         const stored = await save();
-        const done = { message: message(stored), row: stored.id };
+        const done = { message: message(stored), row: stored?.id, reload };
         if (watched.get(box) !== form) {
-            window.adminNotice.reloadWith(done.message, done.row); // Closed while it was on its way.
+            tellList(done); // Closed while it was on its way.
             return done.message;
         }
-        const untouched = form.state() === sent; // Not written in meanwhile.
+        const untouched = held || form.state() === sent; // Not written in meanwhile.
         Object.assign(form, { kept: sent, done });
-        box.querySelector("[data-close]").textContent = "닫기";
+        const leave = box.querySelector("[data-close]");
+        leave.dataset.cancels ??= leave.textContent;
+        leave.textContent = "닫기";
         await after(stored);
         if (untouched) {
             form.kept = form.state(); // after() may have set fields.
@@ -308,6 +329,28 @@
                 focused.focus();
             }
         };
+    }
+
+    /** The focus goes back to the button, which lost it while it was off. */
+    function backTo(submit, dialog) {
+        if (dialog.open && !dialog.contains(document.activeElement)) {
+            submit.focus();
+        }
+    }
+
+    /** stay() for a dialog, held meanwhile with its button off; failed(error) tells why it was not saved. */
+    async function goOn(dialog, { submit, failed, ...steps }) {
+        submit.disabled = true;
+        const release = hold(dialog);
+        try {
+            await stay(dialog, { held: true, ...steps });
+        } catch (error) {
+            failed(error);
+        } finally {
+            submit.disabled = false;
+            release();
+            backTo(submit, dialog);
+        }
     }
 
     function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null }) {
@@ -359,8 +402,6 @@
     function editor({ dialog, title, titles, createButton, editButtons, errors, submit, labels = {}, readonlyWhenEditing = [],
                       fill, save, doneMessage, stays = null, fresh = false }) {
         const form = dialog.querySelector("form");
-        const leave = dialog.querySelector("[data-close]");
-        const cancels = leave?.textContent;
         let targetId = null;
         let adding = true;
         let stored = null; // The data-* the form goes by: those of the row in it.
@@ -381,9 +422,6 @@
             adding = !targetId;
             fill(form.elements, data, page);
             errors.hidden = true;
-            if (leave) {
-                leave.textContent = cancels; // 닫기 once the one before was saved.
-            }
             open(dialog);
             if (older || another) {
                 outdated(dialog);
@@ -445,12 +483,13 @@
                 return save(targetId, form.elements);
             };
             const message = saved => doneMessage(form.elements, adding, saved);
-            let release = null;
+            const failed = error => window.adminApi.showErrors(errors, error, labels);
             try {
                 await window.adminApi.uploaded(form);
                 if (stays) {
-                    release = hold(dialog);
-                    await stay(dialog, {
+                    await goOn(dialog, {
+                        submit,
+                        failed,
                         save: send,
                         message,
                         async after(saved) {
@@ -465,13 +504,10 @@
                     finish(dialog, message(await send()));
                 }
             } catch (error) {
-                window.adminApi.showErrors(errors, error, labels);
+                failed(error);
             } finally {
                 submit.disabled = false;
-                release?.();
-                if (dialog.open && !dialog.contains(document.activeElement)) {
-                    submit.focus(); // The button lost it while it was off.
-                }
+                backTo(submit, dialog);
             }
         });
         return openFor;
@@ -499,18 +535,26 @@
         }
         form.addEventListener("submit", async event => {
             event.preventDefault();
-            submit.disabled = true;
-            const { id, name, stored } = shown;
-            try {
-                window.adminApi.requireSame(stored, JSON.stringify(await load(id)), { dialog });
-                await save(id, form.elements);
-                dialog.close();
-                window.adminNotice.show(doneMessage(name));
-            } catch (error) {
-                window.adminApi.showErrors(errors, error, labels);
-            } finally {
-                submit.disabled = false;
-            }
+            const row = shown;
+            const { id, name } = row;
+            await goOn(dialog, {
+                submit,
+                reload: false,
+                failed: error => window.adminApi.showErrors(errors, error, labels),
+                async save() {
+                    window.adminApi.requireSame(row.stored, JSON.stringify(await load(id)), { dialog });
+                    await save(id, form.elements);
+                },
+                message: () => doneMessage(name),
+                async after() {
+                    errors.hidden = true;
+                    const data = await load(id).catch(() => null);
+                    if (data) { // Without it the next save is refused, as if it had been changed elsewhere.
+                        row.stored = JSON.stringify(data);
+                        fill(form.elements, data, name);
+                    }
+                }
+            });
         });
     }
 
@@ -538,6 +582,6 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, finish, readFor, close, page,
-        leaving, stay, saved, unsaved, tell, fromAddress };
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, reloads, finish, readFor, close, page,
+        leaving, stay, goOn, saved, unsaved, tell, fromAddress };
 })();
