@@ -65,12 +65,12 @@ public class MarketBoardSkin implements BoardSkin {
 
     /**
      * A trade on its page: its status, whether the viewer wrote it, whether
-     * its seller is of the board's seller group ({@code dealer}) or has counts to ask for ({@code counted},
-     * {@link MarketSales}; neither once the seller is gone) and what the seller may do to put it
+     * its seller has counts to ask for ({@code counted}, {@link MarketSales}; not one of the board's seller group, nor
+     * once the seller is gone) and what the seller may do to put it
      * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules})
      * and what ending the trade asks first, with the points it gives the seller back.
      */
-    public record Trade(MarketStatus status, boolean seller, boolean dealer, boolean counted, MarketRelists.Relist relist,
+    public record Trade(MarketStatus status, boolean seller, boolean counted, MarketRelists.Relist relist,
                         List<String> rules, String closingQuestion) {
 
         /** The states an open trade may be switched between, in the order they are shown. */
@@ -124,11 +124,10 @@ public class MarketBoardSkin implements BoardSkin {
     @Transactional(readOnly = true)
     public Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         boolean seller = article.isWrittenBy(viewerId);
-        boolean dealer = article.getAuthorId() != null && isDealer(board, article.getAuthorId());
         var status = status(article);
         var relist = seller ? relist(board, article) : relists.again(article);
-        return Map.of("trade", new Trade(status, seller, dealer,
-                article.getAuthorId() != null && !dealer, relist,
+        return Map.of("trade", new Trade(status, seller,
+                article.getAuthorId() != null && !isDealer(board, article.getAuthorId()), relist,
                 rules.of(board, seller, seller ? refundPercent(board, viewerId) : 0, viewerId != null),
                 closingQuestion(seller && !status.closed() ? refunds.of(article, refundPercent(board, viewerId)) : 0)));
     }

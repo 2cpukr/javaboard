@@ -6,4 +6,4 @@
 - 사이트의 손은 지금처럼 출석을 누른 뒤에 서버가 따로 뽑음.
 - 앱(javaboard-flutter)도 같게 바꿈.
 - 테스트: AttendanceRpsTest, AttendanceRpsRulesTest, SiteFeaturesBrowserTest에 골라 둔 손 확인을 더함.
-- 버전 0.7.73-beta.
+- 버전 0.7.74-beta.
