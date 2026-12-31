@@ -21,7 +21,7 @@ import { documentOf, WriteAbove, writeAbove } from './above.js';
 import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
 import { joinLines } from './code-lines.js';
 import { icon, logo } from './icons.js';
-import { linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
+import { addressOf, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
 import { copied, readable } from './office.js';
 import { phoneTools } from './phone-tools.js';
 import { Arriving, putIn, putInPictures, putInPlaceOf } from './pictures.js';
@@ -342,12 +342,17 @@ function start(box, host = null) {
 
     /** What is being pasted (office.js), while it is. */
     let pasting = null;
+    let copiedAddress = null;
     function startPaste(clipboard) {
         // The app sends its pictures itself.
         pasting = clipboard ? copied(clipboard.getData('text/html'), clipboard.getData('text/rtf'), has('image') && !host) : null;
         // One picture alone is there as it is.
         if (pasting && !pasting.words && clipboard.files.length && pasting.files.size < 2) pasting = { ...pasting, page: null, files: new Map() };
-        setTimeout(() => { pasting = null; });
+        copiedAddress = clipboard && addressOf(clipboard);
+        setTimeout(() => {
+            pasting = null;
+            copiedAddress = null;
+        });
     }
 
     const imageNode = ({ id, width, height }, fileName) => editor.schema.nodes.image.create({
@@ -484,7 +489,7 @@ function start(box, host = null) {
             attributes: { class: 'rich-content rich-input', 'aria-label': '본문', role: 'textbox', 'aria-multiline': 'true' },
             clipboardTextParser: linesOf,
             transformPastedHTML: (html) => readable(html, pasting?.page, { h1: has('heading'), ol: has('orderedList'), ul: has('bulletList') }),
-            transformPasted: plainTables,
+            transformPasted: (slice, view) => (copiedAddress ? linesOf(copiedAddress, view.state.selection.$from) : plainTables(slice)),
             handleDOMEvents: {
                 paste: (view, event) => {
                     startPaste(event.clipboardData);
