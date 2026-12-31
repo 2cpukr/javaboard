@@ -39,4 +39,12 @@ class PostToCheckTest {
         assertThat(question("여기", "https://ad.example.com/")).endsWith("링크:\nhttps://ad.example.com/");
         assertThat(question("여기")).endsWith("본문:\n여기");
     }
+
+    @Test
+    void aCommentIsAskedAboutUnderItsPostsTitle() {
+        var comment = new PostToCheck("자유", "하드 추천", "여기 싸요 010-1234-5678", List.of(), true);
+        assertThat(comment.question()).contains("댓글이 달린 글의 제목: 하드 추천").endsWith("댓글:\n여기 싸요 (전화번호)");
+        assertThat(comment.sameWords(new PostToCheck("자유", "고친 제목", "여기 싸요 010-1234-5678", List.of(), true)))
+                .as("its post's title is not the comment's").isTrue();
+    }
 }

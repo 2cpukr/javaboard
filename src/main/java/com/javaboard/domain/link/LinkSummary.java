@@ -75,6 +75,15 @@ public class LinkSummary {
         this.summary = summary;
     }
 
+    /**
+     * Takes what the AI told of the page away; where it is from and its title stay. The link counts as {@link #written}, so
+     * no AI is asked about it again.
+     */
+    public void removeSummary() {
+        this.summary = null;
+        this.foreignPage = false;
+    }
+
     /** Whether there is something to show. */
     public boolean written() {
         return title != null || source != null;

@@ -25,7 +25,7 @@
             const detail = document.createElement("span");
             detail.className = "link-box-detail";
             detail.setAttribute("aria-live", "polite");
-            summary.append(detail);
+            summary.insertBefore(detail, summary.querySelector(".link-box-off"));
             // One already made comes at once: the words would only flash.
             const slow = setTimeout(() => { detail.textContent = "원문을 읽고 정리하는 중..."; }, 300);
             const lines = await linesFor(button.dataset.moreOf);

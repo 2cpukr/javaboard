@@ -5,6 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.repository.link.LinkSummaryRemovalRepository;
 import com.javaboard.repository.outbox.OutboxJobRepository;
 import com.javaboard.service.linksummary.LinkSummarySettings;
@@ -56,6 +57,7 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
 
     private static final Optional<String> ENGLISH = Optional.of(
             "<title>News</title><article>" + "The new card draws less power. ".repeat(800) + "</article>");
+    private static final String ADMIN = "linksum-admin";
     private static final String MORE = "data-more-of=\"";
     private static final String BOX = "class=\"link-box-about\"";
 
@@ -78,6 +80,7 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("linksum-writer", "링크올림", "linksum-reader", "링크봄", "linksum-manager", "링크지기"));
+        members().admin(ADMIN, PASSWORD, AdminRole.ADMIN);
         var group = openGroup("linksum_group", "링크 그룹");
         open = board(group, "linksum_open", "링크 공개", true);
         target = board(group, "linksum_target", "링크 옮길 곳", true);
@@ -406,5 +409,44 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
 
         submitForm(writer, post, post + "/delete", Map.of());
         assertThat(removals.findByArticleId(id)).isEmpty();
+    }
+
+    @Test
+    void anyAdministratorTakesAWrongSummaryOffEveryPostForGood() throws Exception {
+        foreignPages();
+        var writer = member("linksum-writer");
+        var address = link("wrong?a=1&b=2");
+        var post = post(writer, open, "틀린 요약", address);
+        var other = post(member("linksum-reader"), target, "같은 링크의 다른 글", address);
+        assertThat(detail(writer, post, address).body()).contains("3월에 나온다.");
+        int before = details();
+        var remove = post + "/link-summary/remove-everywhere";
+        var admin = browser();
+        login(admin, ADMIN, PASSWORD);
+        assertThat(page(admin, post)).satisfies(inOrder("전력 줄어듦", "form=\"link-summary-off\"", "요약 지우기", "id=\"link-summary-off\"", remove));
+        for (var reader : new HttpClient[]{writer, member("linksum-manager"), browser()}) {
+            assertThat(page(reader, post)).contains("전력 줄어듦").doesNotContain("link-summary-off");
+        }
+        assertThat(submitForm(writer, post, remove, Map.of("address", address)).statusCode()).isEqualTo(403);
+        assertThat(submitForm(admin, post, remove, Map.of("address", link("other"))).statusCode()).isEqualTo(404);
+        assertThat(page(writer, post)).contains("전력 줄어듦");
+        assertThat(page(browser(), "/links")).as("오늘의 링크").contains("wrong?a=1");
+
+        clearInvocations(pages, ai);
+        for (int press = 0; press < 2; press++) {
+            assertThat(location(submitForm(admin, post, remove, Map.of("address", address)))).isEqualTo(post);
+        }
+        assertThat(lastAudit("LINK_SUMMARY_REMOVE")).containsEntry("TARGET_ID", post.substring(post.lastIndexOf('/') + 1))
+                .containsEntry("DETAIL", "username=linksum-admin, site=news.linksum.example.com");
+        assertThat(details()).isEqualTo(before - 1);
+        var again = post(writer, open, "또 올린 링크", address);
+        for (var shown : new String[]{post, other, again}) {
+            assertThat(page(writer, shown)).as(shown).satisfies(inOrder(BOX, "News", "새 카드"))
+                    .doesNotContain("전력 줄어듦", "link-box-ai", "link-box-text", MORE);
+        }
+        assertThat(page(browser(), "/links")).as("오늘의 링크").doesNotContain("wrong?a=1");
+        assertThat(detail(writer, post, address).statusCode()).isEqualTo(404);
+        verify(pages, never()).read(any(), any());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 }

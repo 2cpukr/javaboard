@@ -43,6 +43,11 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
         int status() {
             return status;
         }
+
+        /** What was sent may be the reason (400, 413, 415, 422), rather than the key or the balance. */
+        boolean aboutTheQuestion() {
+            return status == 400 || status == 413 || status == 415 || status == 422;
+        }
     }
 
     public static final String FIRST_KEY = "ai.first";
@@ -105,11 +110,16 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
      * @param maxTokens the longest answer paid for
      */
     public JsonNode ask(AiModelChoice use, UnaryOperator<String> rules, String question, int maxTokens) {
+        return ask(use, rules, question, List.of(), maxTokens);
+    }
+
+    /** {@link #ask(AiModelChoice, UnaryOperator, String, int)} with pictures; a model that does not take them is asked without. */
+    public JsonNode ask(AiModelChoice use, UnaryOperator<String> rules, String question, List<AiImage> images, int maxTokens) {
         RuntimeException failure = new Unavailable("no AI is set");
         boolean busy = false;
         for (var model : chosen(use)) {
             try {
-                return askOne(model, rules.apply(model.ai()), question, maxTokens).json();
+                return withOrWithout(model, rules.apply(model.ai()), question, images, maxTokens).json();
             } catch (Unavailable e) {
                 busy = true;
                 failure = e;
@@ -129,9 +139,24 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
      * @throws Unavailable also when it has no key
      */
     public AiAnswer askOne(AiModels.Model model, String rules, String question, int maxTokens) {
+        return askOne(model, rules, question, List.of(), maxTokens);
+    }
+
+    private AiAnswer withOrWithout(AiModels.Model model, String rules, String question, List<AiImage> images, int maxTokens) {
+        try {
+            return askOne(model, rules, question, images, maxTokens);
+        } catch (Refused e) {
+            if (images.isEmpty() || !e.aboutTheQuestion()) {
+                throw e;
+            }
+            return askOne(model, rules, question, List.of(), maxTokens);
+        }
+    }
+
+    private AiAnswer askOne(AiModels.Model model, String rules, String question, List<AiImage> images, int maxTokens) {
         var service = services.of(model.ai()).filter(AiService::configured).orElseThrow(() -> new Unavailable("no key"));
         try {
-            var answer = service.ask(model.name(), rules, question, maxTokens);
+            var answer = service.ask(model.name(), rules, question, images, maxTokens);
             usage.answered(model, answer);
             return answer;
         } catch (Unavailable | Refused e) {

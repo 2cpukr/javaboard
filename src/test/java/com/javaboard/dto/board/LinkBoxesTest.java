@@ -13,10 +13,12 @@ class LinkBoxesTest {
 
     private static final String A = "https://news.example.com/a?x=1&y=2";
     private static final String B = "https://blog.example.com/b";
+    private static final LinkBox.Removal NONE = new LinkBox.Removal(false, false);
+    private static final LinkBox.Removal OWN = new LinkBox.Removal(true, false);
     private static final LinkBox BOX = new LinkBox(A, "신문", "제목", "요약", false, null);
 
     private static List<LinkedText.Part> parts(String text, LinkBox... boxes) {
-        return LinkBoxes.in(TextBlocks.of(text), List.of(boxes), false).getFirst().parts();
+        return LinkBoxes.in(TextBlocks.of(text), List.of(boxes), NONE).getFirst().parts();
     }
 
     @Test
@@ -29,9 +31,9 @@ class LinkBoxesTest {
     @Test
     void aSummaryGoesUnderItsAddress() {
         assertThat(parts("앞\n" + A + "\n뒤\n", BOX)).containsExactly(new LinkedText.Part("앞\n", null),
-                new LinkedText.Part(A, A, BOX.html(false)), new LinkedText.Part("뒤\n", null));
-        assertThat(parts(A, BOX)).containsExactly(new LinkedText.Part(A, A, BOX.html(false)));
-        assertThat(parts(A + "\n" + A, BOX)).extracting(LinkedText.Part::box).containsExactly(BOX.html(false), BOX.html(false));
+                new LinkedText.Part(A, A, BOX.html(NONE)), new LinkedText.Part("뒤\n", null));
+        assertThat(parts(A, BOX)).containsExactly(new LinkedText.Part(A, A, BOX.html(NONE)));
+        assertThat(parts(A + "\n" + A, BOX)).extracting(LinkedText.Part::box).containsExactly(BOX.html(NONE), BOX.html(NONE));
     }
 
     @Test
@@ -44,28 +46,28 @@ class LinkBoxesTest {
     @Test
     void anEditorPostGetsTheSameBox() {
         var link = "<a href=\"" + A.replace("&", "&amp;") + "\" rel=\"nofollow\" target=\"_blank\">" + A.replace("&", "&amp;") + "</a>";
-        assertThat(LinkBoxes.in("<p>" + link + "</p><p>앞 " + link + "</p>", List.of(BOX), false))
-                .isEqualTo("<p>" + BOX.html(false) + "</p><p>앞 " + link + "</p>");
-        assertThat(LinkBoxes.in("<p class=\"text-align-center\">앞<br>" + link + "<br>뒤</p>", List.of(BOX), false))
-                .isEqualTo("<p class=\"text-align-center\">앞<br>" + BOX.html(false) + "뒤</p>");
+        assertThat(LinkBoxes.in("<p>" + link + "</p><p>앞 " + link + "</p>", List.of(BOX), NONE))
+                .isEqualTo("<p>" + BOX.html(NONE) + "</p><p>앞 " + link + "</p>");
+        assertThat(LinkBoxes.in("<p class=\"text-align-center\">앞<br>" + link + "<br>뒤</p>", List.of(BOX), NONE))
+                .isEqualTo("<p class=\"text-align-center\">앞<br>" + BOX.html(NONE) + "뒤</p>");
         var named = "<p><a href=\"" + B + "\">이름을 붙인 링크</a></p>";
-        assertThat(LinkBoxes.in(named, List.of(new LinkBox(B, null, "제목", "요약", false, null)), false)).isEqualTo(named);
+        assertThat(LinkBoxes.in(named, List.of(new LinkBox(B, null, "제목", "요약", false, null)), NONE)).isEqualTo(named);
     }
 
     @Test
     void nothingInABoxIsMarkup() {
         var box = new LinkBox("https://a.example.com/\"><script>", "<b>신문</b>", "<img src=x onerror=1>", "$1 \\ \"&", true, null);
-        assertThat(box.html(false)).doesNotContain("<script", "<b>", "<img").contains("&lt;b&gt;신문", "$1 \\ &quot;&amp;");
+        assertThat(box.html(NONE)).doesNotContain("<script", "<b>", "<img").contains("&lt;b&gt;신문", "$1 \\ &quot;&amp;");
         var html = "<p><a href=\"" + A + "\">" + A + "</a></p>";
-        assertThat(LinkBoxes.in(html, List.of(new LinkBox(A, null, "$1 \\", "요약", false, null)), false)).contains("$1 \\");
+        assertThat(LinkBoxes.in(html, List.of(new LinkBox(A, null, "$1 \\", "요약", false, null)), NONE)).contains("$1 \\");
     }
 
     @Test
     void theAuthorsOwnBoxCanBeTakenOff() {
-        assertThat(BOX.html(false)).doesNotContain("submit").contains("aria-label=\"AI 요약: 제목\"", "<span class=\"link-box-text\" hidden>요약</span>");
-        assertThat(BOX.html(true)).startsWith("<span class=\"link-box is-own\"><a ").contains("</span></span><button type=\"submit\" form=\"link-remove\"",
+        assertThat(BOX.html(NONE)).doesNotContain("submit").contains("aria-label=\"AI 요약: 제목\"", "<span class=\"link-box-text\" hidden>요약</span>");
+        assertThat(BOX.html(OWN)).startsWith("<span class=\"link-box is-own\"><a ").contains("</span></span><button type=\"submit\" form=\"link-remove\"",
                 "value=\"https://news.example.com/a?x=1&amp;y=2\"", "aria-label=\"요약 지우기: 제목\"");
-        assertThat(LinkBoxes.in(TextBlocks.of(A), List.of(BOX), true).getFirst().parts().getFirst().box()).isEqualTo(BOX.html(true));
+        assertThat(LinkBoxes.in(TextBlocks.of(A), List.of(BOX), OWN).getFirst().parts().getFirst().box()).isEqualTo(BOX.html(OWN));
     }
 
     @Test

@@ -46,11 +46,11 @@ public class ReportHandlingService {
     private final BoardManagers managers;
     private final BoardTodos todos;
     private final List<ReportedKind> kinds;
-    private final AiHeldPosts held;
+    private final List<AiHold> held;
 
     public ReportHandlingService(BoardReportRepository reports, MemberRecords users, CurrentAdmin currentAdmin,
                                  AuditRecorder auditRecorder, BoardManagers managers, BoardTodos todos,
-                                 List<ReportedKind> kinds, AiHeldPosts held) {
+                                 List<ReportedKind> kinds, List<AiHold> held) {
         this.held = held;
         this.reports = reports;
         this.users = users;
@@ -165,7 +165,8 @@ public class ReportHandlingService {
             handled(reports.findIdsOf(report.getTargetType(), report.getTargetId()));
         }
         if (status == ReportStatus.NO_ACTION) {
-            held.cleared(report.getTargetType(), report.getTargetId(), handlerId);
+            held.stream().filter(hold -> hold.target() == report.getTargetType()).toList()
+                    .forEach(hold -> hold.cleared(report.getTargetId(), handlerId));
         }
         return changed;
     }

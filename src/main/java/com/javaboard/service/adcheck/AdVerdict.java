@@ -6,12 +6,13 @@ import tools.jackson.databind.JsonNode;
 import java.util.Optional;
 
 /**
- * What an AI thinks of a post.
+ * What an AI thinks of a post or comment.
  *
  * @param score  how much it looks like an advertisement, 0 to 100
  * @param reason why, plain text cut to its room
+ * @param inPhoto what makes it one is mainly in its photo
  */
-record AdVerdict(int score, String reason) {
+record AdVerdict(int score, String reason, boolean inPhoto) {
 
     /** The longest answer paid for. */
     static final int MAX_ANSWER_TOKENS = 400;
@@ -25,6 +26,6 @@ record AdVerdict(int score, String reason) {
             return Optional.empty();
         }
         var reason = HiddenCharacters.shown(answer.path("reason").asString("").replaceAll("\\s+", " "), MAX_REASON);
-        return Optional.of(new AdVerdict(score.intValue(), reason.isEmpty() ? NO_REASON : reason));
+        return Optional.of(new AdVerdict(score.intValue(), reason.isEmpty() ? NO_REASON : reason, answer.path("photo").asBoolean(false)));
     }
 }
