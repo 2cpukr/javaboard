@@ -141,16 +141,16 @@
     #content article > header .post-share { display: none; }
     #content article .article-content { padding-top: 1rem; line-height: 1.7; }
 
-    /* 추천 with its count at the start of one line, and at its end what can be done with the post, 목록 last, each its word in a
+    /* 추천 at the start of one line, and at its end what can be done with the post, 목록 last, each its word in a
        square (.word-box). Nothing is behind "…" (user decision 2026-12-30); where they do not fit, they go under 추천. */
     .post-end { display: flex; flex-wrap: wrap; align-items: center; padding: 0.75rem 1rem; }
     .post-end > p, .post-end > div:not(.post-actions) { flex: 1 0 100%; order: 1; margin-inline: -1rem; }
-    #content .post-end > #votes { padding: 0; }
     /* The last one's square ends where the text does. It grows, so the managers' line stays off this one also where a board
        has no votes. */
-    #content .post-end > .post-actions { flex: 1 1 auto; min-width: 0; margin-right: -0.125rem; padding: 0; }
+    #content .post-end > .post-actions { flex: 1 0 100%; flex-wrap: wrap; gap: 0; min-width: 0; margin-inline: -0.125rem; padding: 0; }
     .post-end .post-actions > div:first-of-type { display: none; }
-    .post-end .post-actions > div:last-of-type { flex: 1; gap: 0; min-width: 0; }
+    .post-end .post-actions > div:last-of-type { flex: 1 1 auto; gap: 0; min-width: 0; }
+    #content .post-end #votes { margin: 0; }
     /* What stands over the post on a phone (fragments/phone-top). */
     #content .post-end #scrap { display: none; }
     .post-end .reply-link { order: 1; }
@@ -164,13 +164,11 @@
         display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0 1.25rem 0 0; padding: 0; border: 0; border-radius: 0;
         background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
-    #content .post-end #votes button { gap: 0.375rem; min-width: 2.75rem; margin-right: 0.25rem; }
     #content .post-end > .post-actions :is(a, button) { justify-content: center; margin: 0; padding: 0 0.125rem; }
-    #content .post-end #votes button > svg { flex: none; width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
-    #content .post-end #votes button[aria-pressed="true"] { font-weight: 700; color: var(--brand-800); }
-    #votes button[aria-pressed="true"] > svg { fill: currentColor; }
+    /* The word in its square is enough; a pressed one has the brand color. */
+    #votes button > svg { display: none; }
+    #votes button[aria-pressed="true"] > .word-box { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
     .post-end #votes form { gap: 0; }
-    .post-end .own-votes { min-height: 2.75rem; margin-right: 0.25rem; }
     /* A button's word in a small square, two letters to a line ("댓글 닫기" in two lines). is-low: one line high, in a comment. */
     .word-box {
         display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 2rem; height: 2rem; border: 1px solid var(--jb-slate-300);

@@ -288,8 +288,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         // The author cannot vote on their own post; another member recommends it, then turns it into a not-recommend.
         page.locator(".article-row a").click();
-        assertThat(page.locator("#votes .vote-up-count")).hasText("0");
-        assertThat(page.locator("#votes button")).hasCount(0);
+        assertThat(page.locator("article > header .vote-up-count")).hasText("0");
+        assertThat(page.locator("#votes")).hasCount(0);
         screenshot(screen + "-board-own-post");
         expectNoSidewaysScroll(screen + "-board-own-post");
         signIn(screen, "browser-voter-" + screen);
@@ -299,14 +299,24 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         // Without loading the page again: the outcome is a toast by the button.
         assertThat(page.locator(".site-toast")).hasText("추천했습니다.");
         assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "true");
-        assertThat(page.locator("#votes .vote-up-count")).hasText("1");
-        assertThat(page.locator("#votes .vote-up")).hasAccessibleName("추천 1");
+        // The count is under the title, the button only the word (user decision 2026-12-31).
+        assertThat(page.locator("article > header .vote-up-count")).hasText("1");
+        assertThat(page.locator("#votes .vote-up")).hasText("추천");
         assertThat(page.locator("#votes .vote-up").boundingBox().height).as("as high as 비추천")
                 .isCloseTo(page.locator("#votes .vote-down").boundingBox().height, within(0.5));
-        if (screen.equals("mobile")) { // An icon with its count, without a frame (user decision 2026-12-29); a pressed one is filled.
-            assertThat(page.locator("#votes .vote-up")).hasCSS("border-top-width", "0px");
-            assertThat(page.locator("#votes .vote-up > svg")).not().hasCSS("fill", "none");
-            assertThat(page.locator("#votes .vote-down > svg")).hasCSS("fill", "none");
+        var others = page.locator(".post-actions > div:last-of-type :is(a, button):visible");
+        var up = page.locator("#votes .vote-up").boundingBox();
+        var next = others.first().boundingBox();
+        assertThat(up.y + up.height / 2).as("on the line of the other buttons").isCloseTo(next.y + next.height / 2, within(1.0));
+        assertThat(up.height).as("as high as the others").isCloseTo(next.height, within(0.5));
+        assertThat(up.x).isLessThan(next.x);
+        if (screen.equals("mobile")) { // Its word in a square like the others; a pressed one is bold.
+            assertThat(page.locator("#votes svg:visible")).hasCount(0);
+            assertThat(page.locator("#votes .vote-up .word-box")).hasCSS("font-weight", "700");
+            assertThat(page.locator("#votes .vote-down .word-box")).hasCSS("font-weight", "400");
+        } else { // Right before the others at the right end.
+            var down = page.locator("#votes .vote-down").boundingBox();
+            assertThat(next.x - down.x - down.width).as("the gap after 비추천").isCloseTo(down.x - up.x - up.width, within(1.0));
         }
         screenshot(screen + "-board-votes");
         expectNoSidewaysScroll(screen + "-board-votes");
@@ -314,8 +324,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).hasText("추천을 비추천으로 바꿨습니다.");
         assertThat(page.locator("#votes .vote-down")).hasAttribute("aria-pressed", "true");
         assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "false");
-        assertThat(page.locator("#votes .vote-up-count")).hasText("0");
-        assertThat(page.locator("#votes .vote-down-count")).hasText("1");
+        assertThat(page.locator("article > header .vote-up-count")).hasText("0");
+        assertThat(page.locator("article > header .vote-down-count")).hasText("1");
         // The same member reports the post with a reason and a note, and cannot report it twice.
         openMore();
         page.locator("main a.report-link").click();

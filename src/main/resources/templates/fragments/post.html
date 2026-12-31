@@ -29,6 +29,9 @@
             th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone}, ${article.authorLevel})}"></th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt class="sr-only">작성일</dt><dd><th:block th:replace="~{fragments/post :: when(${article.writtenAt})}">2026-01-01 00:00</th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
+        <!--/* What readers thought of it, where the board has votes; the buttons are under the post (board/view.html, board.js). */-->
+        <div th:if="${votes != null and votes.recommend()}" class="flex gap-1 text-mark"><dt>추천</dt><dd class="vote-up-count tabular-nums" th:text="${votes.recommends()}">0</dd></div>
+        <div th:if="${votes != null and votes.disrecommend()}" class="flex gap-1 text-mark"><dt>비추천</dt><dd class="vote-down-count tabular-nums" th:text="${votes.disrecommends()}">0</dd></div>
         <div th:if="${article.editedAt}" class="flex gap-1 text-mark" th:classappend="${article.editedAtOnce} ? 'max-sm:hidden'"><dt>수정<span class="sm:hidden">됨</span></dt><dd class="max-sm:hidden" th:text="${article.editedAt}">2026-01-01 00:00</dd></div>
         <!--/* The comments written since this browser's reader last opened the post, a link to the first of them
                (site-ui/read-posts.js); nothing for a post they have not read. A phone has it in fragments/comments. */-->

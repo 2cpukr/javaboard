@@ -1114,3 +1114,4 @@
 - [x] 팝업 등록, 배너 등록, 마케팅 새 발송을 설정 화면과 같은 모양으로 정리하기 (2026-12-31-three-registration-forms-rows.txt)
 - [x] cron으로 새 코드를 스스로 받아 빌드까지 해 두는 auto-build.sh와 설치 문서 (2026-12-31-auto-build.txt)
 - [x] 댓글의 닉네임과 내용 사이를 휴대폰과 PC 모두 6px로 넓히기 (2026-12-31-comment-name-gap.txt)
+- [x] 글 보기의 추천 버튼을 아래 버튼 줄로, 추천 수를 제목 아래로 옮기기 (2026-12-31-vote-button-place.txt)
