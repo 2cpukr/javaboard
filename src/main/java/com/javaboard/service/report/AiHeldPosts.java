@@ -32,16 +32,21 @@ import java.util.Optional;
  * before.
  */
 @Component
-public class AiHeldPosts implements SecretHold {
+public class AiHeldPosts implements SecretHold, AiHold {
 
-    /** What the author reads over a closed post. */
+    /** What the author reads over a closed post or comment. */
     public enum Note {
         /** Nobody has decided yet: they may answer. */
         CLOSED,
         /** They have answered. */
         OBJECTED,
         /** An administrator or manager looked at it and left it closed. */
-        CONFIRMED
+        CONFIRMED;
+
+        /** @param report the AI's report that keeps it closed */
+        static Note of(BoardReport report) {
+            return report.getStatus() == ReportStatus.DONE ? CONFIRMED : report.getObjectedAt() != null ? OBJECTED : CLOSED;
+        }
     }
 
     private final BoardReportRepository reports;
@@ -73,8 +78,7 @@ public class AiHeldPosts implements SecretHold {
     /** For the author's own secret post; {@code null} when the AI does not keep it closed. */
     @Transactional(readOnly = true)
     public Note note(Long articleId) {
-        return holding(articleId).map(report -> report.getStatus() == ReportStatus.DONE ? Note.CONFIRMED
-                : report.getObjectedAt() != null ? Note.OBJECTED : Note.CLOSED).orElse(null);
+        return holding(articleId).map(Note::of).orElse(null);
     }
 
     /** The author says it is no advertisement: the board's managers are told again, and the report says so. */
@@ -91,9 +95,14 @@ public class AiHeldPosts implements SecretHold {
         }
     }
 
-    /** {@code memberId} decided that nothing is wrong with what was reported: a post closed for it is open again. */
-    void cleared(ReportTarget target, Long id, Long memberId) {
-        if (target == ReportTarget.ARTICLE && holds(id)) {
+    @Override
+    public ReportTarget target() {
+        return ReportTarget.ARTICLE;
+    }
+
+    @Override
+    public void cleared(Long id, Long memberId) {
+        if (holds(id)) {
             // Opening it lets it go (onFlagsChanged).
             articles.findById(id).filter(Article::isSecret).ifPresent(article ->
                     service.markSecretBySite(boardOf(article), id, memberId, false, "report=cleared"));
@@ -114,7 +123,7 @@ public class AiHeldPosts implements SecretHold {
         if (holds(event.articleId())) {
             articles.findById(event.articleId()).filter(article -> !article.isSecret()).ifPresent(article -> {
                 var board = boardOf(article);
-                reports.release(article.getId());
+                reports.release(ReportTarget.ARTICLE, article.getId());
                 tell(NotificationType.POST_REOPENED, board, article);
             });
         }
