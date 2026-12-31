@@ -268,6 +268,9 @@ public enum AuditAction implements AuditActionType {
     /** Every post vector thrown away, to be made again; no target. */
     AI_ANSWER_REBUILD("POST", "/api/admin/ai-answers/rebuild", null),
 
+    /** What an AI told of a link taken off every post that has it (target: the post it was done in; detail {@code site=host}). */
+    LINK_SUMMARY_REMOVE("POST", "/boards/{code}/{id}/link-summary/remove-everywhere", "ARTICLE"),
+
     SITE_LOGO_CREATE("POST", "/api/admin/site-logos", "SITE_LOGO"),
     SITE_LOGO_UPDATE("PUT", "/api/admin/site-logos/{id}", "SITE_LOGO"),
     SITE_LOGO_DELETE("DELETE", "/api/admin/site-logos/{id}", "SITE_LOGO"),

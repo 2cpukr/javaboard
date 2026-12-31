@@ -3,11 +3,7 @@ package com.javaboard.controller.admin.attacklog;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.attacklog.AttackKind;
 import com.javaboard.domain.attacklog.AttackLog;
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.attacklog.AttackLogRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attacklog.AttackCounter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +31,6 @@ import static org.assertj.core.api.Assertions.tuple;
 @TestPropertySource(properties = {"javaboard.not-found.scheduled-flush=false", "javaboard.attack-log.scheduled-flush=false"})
 class AttackLogTest extends BoardWebTest {
 
-    @Autowired private AdminUserRepository adminUserRepository;
     @Autowired private AttackLogRepository attacks;
     @Autowired private AttackCounter counter;
 
@@ -43,8 +38,7 @@ class AttackLogTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("atk-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        menuAdmin("atk-admin", PASSWORD);
         admin = browser();
         login(admin, "atk-admin", PASSWORD);
     }
