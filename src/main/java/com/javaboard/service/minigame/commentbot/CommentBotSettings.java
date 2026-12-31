@@ -163,7 +163,7 @@ public class CommentBotSettings implements MiniGameSettings {
         if (!boards.get().isBlank()) {
             rules.add("정해진 게시판에만 옵니다.");
         }
-        rules.add("봇 댓글이 달린 글은 지울 수 없습니다.");
+        rules.add("자기 글을 지우면 봇이 준 포인트를 회수하고, 그날은 봇이 더 오지 않습니다.");
         return List.copyOf(rules);
     }
 

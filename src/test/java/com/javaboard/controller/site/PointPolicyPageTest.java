@@ -117,7 +117,7 @@ class PointPolicyPageTest extends BoardWebTest {
         set("minigame.sutda.enabled", "true");
         set("minigame.comment_bot.enabled", "true");
         assertThat(page(visitor, "/legal/points")).contains("point-policy-minigame-snail", "1등이면 입력한 포인트의",
-                "달팽이 경주 하기", "point-policy-minigame-sutda", "이기면 건 포인트를 모두 더한 것의 1.8배를 받고", "point-policy-minigame-comment-bot", "봇 댓글이 달린 글은 지울 수 없습니다.");
+                "달팽이 경주 하기", "point-policy-minigame-sutda", "이기면 건 포인트를 모두 더한 것의 1.8배를 받고", "point-policy-minigame-comment-bot", "자기 글을 지우면 봇이 준 포인트를 회수하고, 그날은 봇이 더 오지 않습니다.");
     }
 
     @Test

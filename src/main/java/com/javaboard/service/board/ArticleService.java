@@ -143,8 +143,8 @@ public class ArticleService {
 
     /**
      * The author or a board manager deletes a post that has no replies, with its comments. The author cannot take
-     * as many comments of other members as the board says ({@link Board#getDeleteLockComments()}), or the site's own, with
-     * it; a board manager can.
+     * as many comments of other members as the board says ({@link Board#getDeleteLockComments()}) with it (the site's own
+     * do not count); a board manager can.
      */
     @Transactional
     public void delete(Board board, Long id, Long memberId, BoardPermissions permissions) {
@@ -155,10 +155,6 @@ public class ArticleService {
         int from = board.getDeleteLockComments();
         if (!permissions.manage() && from > 0 && comments.countLiveByOthers(board.getId(), id, memberId) >= from) {
             throw new BusinessException(HttpStatus.CONFLICT, tooMany(from, "삭제"));
-        }
-        // The comment bot gave points for the post: deleted and written again it would give them again.
-        if (!permissions.manage() && comments.hasSiteComment(board.getId(), id)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "봇 댓글이 달린 글은 삭제할 수 없습니다.");
         }
         remove(board, article, memberId, own);
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_DELETE, member(memberId), board.getId(), id,

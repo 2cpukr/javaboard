@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The comment bot (minigame.comment_bot.*): off by default, then at 100% it congratulates a new post under its own
  * name, without a member account, and gives the author points within the range, once a day per member, only on the named
- * boards; its comment keeps the author from deleting the post, and counts nowhere as another member's. It never comments on Q&A and
+ * boards; the author deletes the post with its comment and gives the points back; its comment counts nowhere as another member's. It never comments on Q&A and
  * 한줄 boards, where that would lock the member's post. Usernames start with "cbot-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -42,7 +42,8 @@ class CommentBotTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("cbot-keeper", "봇지기", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루",
-                "cbot-asker", "봇질문자", "cbot-editor", "봇고침이", "cbot-counted", "봇댓글수"));
+                "cbot-asker", "봇질문자", "cbot-editor", "봇고침이", "cbot-counted", "봇댓글수",
+                "cbot-hidden", "봇댓글없음", "cbot-moderated", "봇관리삭제", "cbot-retry", "봇다시쓰기"));
         set("point.enabled", "true");
         set("point.login", "0");
         var group = openGroup("cbot_group", "봇 그룹");
@@ -99,14 +100,75 @@ class CommentBotTest extends BoardWebTest {
         long again = write(writer, lucky, "또 쓴 글", "본문");
         assertThat(botComments(again)).as("once a day").isZero();
 
-        // With the bot's comment the post cannot be deleted to write it again.
+        // The author deletes the post with the bot's comment on it: the points go back.
         var path = "/boards/cbot_lucky/" + article;
-        assertThat(submitForm(writer, path, path + "/delete", Map.of()).statusCode()).isEqualTo(409);
-        assertThat(botPoints("cbot-writer")).isEqualTo(given);
-        long comment = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, article);
-        submitForm(member("cbot-keeper"), path, path + "/comments/" + comment + "/delete", Map.of());
+        long balance = points("cbot-writer");
         assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).contains("deleted");
-        assertThat(botPoints("cbot-writer")).as("stays with the author").isEqualTo(given);
+        assertThat(botComments(article)).isZero();
+        assertThat(botPoints("cbot-writer")).as("taken back").isZero();
+        assertThat(points("cbot-writer")).isEqualTo(balance - given);
+        assertThat(botComments(write(writer, lucky, "지우고 다시 쓴 글", "본문"))).as("still once a day").isZero();
+    }
+
+    /** With the bot off again and its comment deleted by a manager the author still gives the points back; a manager's deletion takes none. */
+    @Test
+    void takesBackWhoeverRemovedItsCommentButNotOnAManagersDeletion() throws Exception {
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        long hidden;
+        long moderated;
+        try {
+            hidden = write(member("cbot-hidden"), lucky, "봇 댓글만 지워진 글", "본문");
+            moderated = write(member("cbot-moderated"), lucky, "관리자가 지울 글", "본문");
+        } finally {
+            set(CommentBotSettings.ENABLED_KEY, "false");
+        }
+        long given = botPoints("cbot-moderated");
+        assertThat(given).isPositive();
+        assertThat(botPoints("cbot-hidden")).isPositive();
+
+        var keeper = member("cbot-keeper");
+        var path = "/boards/cbot_lucky/" + hidden;
+        long comment = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, hidden);
+        submitForm(keeper, path, path + "/comments/" + comment + "/delete", Map.of());
+        assertThat(botPoints("cbot-hidden")).as("the comment alone takes nothing").isPositive();
+        assertThat(location(submitForm(member("cbot-hidden"), path, path + "/delete", Map.of()))).contains("deleted");
+        assertThat(botPoints("cbot-hidden")).isZero();
+
+        path = "/boards/cbot_lucky/" + moderated;
+        assertThat(location(submitForm(keeper, path, path + "/delete", Map.of()))).contains("deleted");
+        assertThat(botPoints("cbot-moderated")).isEqualTo(given);
+    }
+
+    /** Whoever deletes a post of their own, even one the bot did not visit, sees no more of it that day. */
+    @Test
+    void staysAwayForTheDayAfterADeletion() throws Exception {
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        set(CommentBotSettings.DAILY_KEY, "5");
+        try {
+            var writer = member("cbot-retry");
+            assertThat(botComments(write(writer, lucky, "당첨된 글", "본문"))).isEqualTo(1);
+            set(CommentBotSettings.PERCENT_KEY, "0");
+            long missed = write(writer, lucky, "당첨 안 된 글", "본문");
+            assertThat(botComments(missed)).isZero();
+            set(CommentBotSettings.PERCENT_KEY, "100");
+            long given = botPoints("cbot-retry");
+            var path = "/boards/cbot_lucky/" + missed;
+            assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).contains("deleted");
+            long again = write(writer, lucky, "지우고 다시 쓴 글", "본문");
+            assertThat(botComments(again)).isZero();
+            assertThat(botPoints("cbot-retry")).as("the other post keeps its points").isEqualTo(given).isPositive();
+
+            path = "/boards/cbot_lucky/" + again;
+            assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).as("a second one the same day").contains("deleted");
+        } finally {
+            set(CommentBotSettings.PERCENT_KEY, "100");
+            set(CommentBotSettings.DAILY_KEY, "1");
+            set(CommentBotSettings.ENABLED_KEY, "false");
+        }
+    }
+
+    private long points(String username) {
+        return jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = ?", Long.class, username);
     }
 
     @Test
