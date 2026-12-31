@@ -10,6 +10,8 @@ import com.javaboard.service.board.MyBoards;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,14 +20,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * The star beside a board's name (board/list-box, and fragments/phone-top on a phone): the board goes into 내 게시판 or out
- * of it ({@link MyBoards}), and back to the same page of the list, whose menu then shows it. Their order and how a
- * wide screen shows them are a row of 내 정보 (my/info).
+ * of it ({@link MyBoards}), and back to the same page of the list, whose menu then shows it. A page of 마이페이지 (my/boards)
+ * has a switch for everything in the menu, their order and how a wide screen shows them.
  */
 @SitePage
 public class MyBoardController {
 
-    /** 내 정보 with the row left open, for the next press. */
-    private static final String ROW = "redirect:/my/profile?edit=my-boards#row-my-boards";
+    private static final String BOARDS = "/my/boards";
 
     private final BoardAccess access;
     private final MyBoards myBoards;
@@ -35,23 +36,31 @@ public class MyBoardController {
         this.myBoards = myBoards;
     }
 
+    @GetMapping(BOARDS)
+    public String boards(Authentication authentication, Model model) {
+        model.addAttribute("groups", myBoards.groups(access.menu(authentication)));
+        // Sent without loading the page anew, a change shows in the menu too (site-ui/swap-parts.js).
+        model.addAttribute("menuMayChange", true);
+        return "my/boards";
+    }
+
     @PostMapping("/my/boards-shape")
     public String shape(@RequestParam MyBoardsShape shape, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         myBoards.shape(principal.getUserId(), shape);
-        return ROW;
+        return "redirect:" + BOARDS;
     }
 
-    @PostMapping("/my/boards/{code}/{change}")
-    public String change(@PathVariable String code, @PathVariable String change,
-                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        var boardId = access.open(code).getId();
+    @PostMapping(BOARDS + "/{key}/{change}")
+    public String change(@PathVariable String key, @PathVariable String change,
+                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
+                         RedirectAttributes flash) {
         var seen = access.menu(authentication);
         switch (change) {
-            case "up", "down" -> myBoards.move(principal.getUserId(), boardId, change.equals("up"), seen);
-            case "drop" -> myBoards.keep(principal.getUserId(), boardId, false, seen);
+            case "up", "down" -> myBoards.move(principal.getUserId(), key, change.equals("up"), seen);
+            case "on", "off" -> orSay(flash, () -> myBoards.turn(principal.getUserId(), key, change.equals("on"), seen));
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return ROW;
+        return "redirect:" + BOARDS;
     }
 
     @PostMapping("/boards/{code}/my-board")
@@ -63,15 +72,20 @@ public class MyBoardController {
                        RedirectAttributes flash) {
         var board = access.open(code);
         BoardAccess.require(access.permissions(authentication, board).list(), "이 게시판의 목록을 볼 권한이 없습니다.");
+        orSay(flash, () -> myBoards.keep(principal.getUserId(), board.getId().toString(), mine, access.menu(authentication)));
+        return "redirect:/boards/" + board.getCode()
+                + new ArticleSearch(field, q).in(category).photosOnly(photos).link(Math.max(page, 1));
+    }
+
+    /** The next page says why there is no room for one more. */
+    private static void orSay(RedirectAttributes flash, Runnable change) {
         try {
-            myBoards.keep(principal.getUserId(), board.getId(), mine, access.menu(authentication));
+            change.run();
         } catch (BusinessException e) {
             if (e.getStatus() != HttpStatus.CONFLICT) {
                 throw e;
             }
             flash.addFlashAttribute("myBoardRefusal", e.getMessage());
         }
-        return "redirect:/boards/" + board.getCode()
-                + new ArticleSearch(field, q).in(category).photosOnly(photos).link(Math.max(page, 1));
     }
 }

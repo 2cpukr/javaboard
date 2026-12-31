@@ -4,7 +4,6 @@ import com.javaboard.dto.common.NicknameLook;
 import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 
 /** A member's name, nickname and email. Saved with only the changed columns ({@link DynamicUpdate}), like {@link User}. */
@@ -73,7 +72,7 @@ public class UserProfile {
     @Column(name = "one_adsense", nullable = false)
     private boolean oneAdsense = false;
 
-    /** The boards the member picked as 내 게시판 (V199), ids in order with commas, {@code null} for none; only {@code MyBoards}. */
+    /** What the member picked for 내 게시판 (V199), keys in order with commas (a board's id, or a shortcut's word), {@code null} for none; only {@code MyBoards}. */
     @Column(name = "my_boards")
     private String myBoards;
 
@@ -145,8 +144,8 @@ public class UserProfile {
     public void setEmailVerifiedAt(Instant emailVerifiedAt) { this.emailVerifiedAt = emailVerifiedAt; }
     public void setPhone(String phone) { this.phone = phone; }
 
-    /** {@link #myBoards} as ids; none for {@code null}. */
-    public static List<Long> boardIds(String kept) {
-        return kept == null || kept.isEmpty() ? List.of() : Arrays.stream(kept.split(",")).map(Long::valueOf).toList();
+    /** The keys in {@link #myBoards}; none for {@code null}. */
+    public static List<String> pickedKeys(String kept) {
+        return kept == null || kept.isEmpty() ? List.of() : List.of(kept.split(","));
     }
 }

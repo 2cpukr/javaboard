@@ -92,13 +92,35 @@ summary.my-who { cursor: pointer; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
 /* 내 게시판: each board on a line with its arrows and the cross; the arrow that leads nowhere stays, faint. */
-.my-order > li { display: flex; align-items: center; min-height: 2.25rem; }
+.my-order > li { display: flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); }
 .my-order-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-900); }
+.my-order-name:hover { color: var(--brand-700); }
+.my-order-none { padding: 0.5rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 .my-order button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; color: var(--jb-slate-500); }
 .my-order button:not(:disabled):hover { color: var(--jb-slate-900); background: var(--jb-slate-100); }
 .my-order button:disabled { opacity: 0.35; }
 .my-order svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 1023px) { .my-shape { display: none; } .my-order > li { min-height: 2.75rem; } .my-order button { width: 2.75rem; height: 2.75rem; } }
+form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; padding: 0 1.25rem; }
+.my-shape-words > .my-row-tick { min-height: 2.25rem; font-size: var(--jb-text-size, 0.875rem); }
+/* The switches of the menu, two on a line (user decision 2026-12-31); the whole line of a name is its button. */
+.my-picks { display: grid; min-width: 0; align-content: start; gap: 1rem; }
+.my-switches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; padding: 0 1.25rem 0.375rem; }
+.my-switches-name { grid-column: 1 / -1; padding-top: 0.375rem; font-size: var(--jb-mark-size, 0.75rem); color: var(--jb-slate-500); }
+.my-switch { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.25rem; text-align: left; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-900); }
+.my-switch > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-switch::after { content: ""; flex: none; width: 2rem; height: 1.125rem; border-radius: 0.5625rem; background: radial-gradient(circle at 0.5625rem 50%, #fff 0.4375rem, transparent 0.46875rem) #c3cad6; }
+.my-switch[aria-checked="true"]::after { background: radial-gradient(circle at calc(100% - 0.5625rem) 50%, #fff 0.4375rem, transparent 0.46875rem) var(--brand-700); }
+@media (max-width: 1023px) {
+    /* The word chosen in the menu over it says the name already. */
+    .my-shape, #my-order-title { display: none; }
+    .my-picks, .my-picked { grid-column: 1 / -1; }
+    .my-picked { order: -1; }
+    .my-order > li { min-height: 2.75rem; padding: 0 0 0 1rem; }
+    .my-order-none { padding: 0.5rem 1rem; }
+    .my-order button { width: 2.75rem; height: 2.75rem; }
+    .my-switches { padding: 0 1rem 0.375rem; }
+    .my-switch { min-height: 2.75rem; }
+}
 /* A row that is a tick itself, saved when pressed: only its words are pressed. */
 .my-tick-row { cursor: default; }
 .my-tick-row > .my-row-tick { min-height: 2.75rem; color: var(--jb-slate-900); }

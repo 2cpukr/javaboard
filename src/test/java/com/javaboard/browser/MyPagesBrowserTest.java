@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.within;
 class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!pages";
-    private static final List<String> PATHS = List.of("/my", "/my/articles", "/my/comments", "/my/scraps", "/my/profile",
+    private static final List<String> PATHS = List.of("/my", "/my/boards", "/my/articles", "/my/comments", "/my/scraps", "/my/profile",
             "/my/profile?edit=nickname", "/my/collection", "/my/collection/add", "/my/collection/look", "/my/site-collections", "/my/points", "/my/points/gift",
             "/my/blocks", "/my/reports", "/my/sign-ins", "/my/withdraw");
 
@@ -111,7 +111,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             var place = new Place(tabs.x, tabs.y, tabs.height, (List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs > a')].filter(word => word.getClientRects().length)
                         .map(word => Math.round(word.getBoundingClientRect().x))"""), page.locator(".my-tabs ~ *:not(.page-side):visible").first().boundingBox().y);
-            assertThat(place.words()).as(path + ": every word").hasSize(6);
+            assertThat(place.words()).as(path + ": every word").hasSize(7);
             first = first == null ? place : first;
             assertThat(place.x()).as(path + ": left").isCloseTo(first.x(), within(0.5));
             assertThat(place.y()).as(path + ": top").isCloseTo(first.y(), within(0.5));

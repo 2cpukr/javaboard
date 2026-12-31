@@ -19,8 +19,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
-/** 내 게시판 in the member app: the same boards as on the website ({@link MyBoards}). Each answer is the list as it is then. */
+/**
+ * 내 게시판 in the member app: the same boards as on the website ({@link MyBoards}). Each answer is the list as it is then. Only
+ * its boards, as the apps before 2026-12-31 know them; {@link AppMyMenuController} has everything.
+ */
 @RestController
 @RequestMapping(value = "/api/v1/me/boards", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "App - Boards", description = "회원 앱: 게시판, 글 목록·읽기·쓰기·수정·삭제")
@@ -37,7 +42,9 @@ public class AppMyBoardController {
     @GetMapping
     @Operation(summary = "내 게시판", description = "별로 고른 게시판을 넣은 순서대로(웹과 함께 씀). 지금 볼 수 없는 게시판은 빠짐")
     public List<BoardMenu.Item> mine(@AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return myBoards.of(principal.getUserId(), access.menu(authentication));
+        var menu = access.menu(authentication);
+        var boards = menu.stream().flatMap(group -> group.boards().stream()).collect(Collectors.toMap(BoardMenu.Item::code, board -> board));
+        return myBoards.of(principal.getUserId(), menu).stream().map(pick -> boards.get(pick.board())).filter(Objects::nonNull).toList();
     }
 
     @PutMapping
@@ -45,13 +52,13 @@ public class AppMyBoardController {
     public List<BoardMenu.Item> arrange(@RequestBody List<String> codes, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                         Authentication authentication) {
         var ids = mine(principal, authentication).stream().filter(board -> codes.contains(board.code()))
-                .sorted(Comparator.comparingInt(board -> codes.indexOf(board.code()))).map(BoardMenu.Item::id).toList();
+                .sorted(Comparator.comparingInt(board -> codes.indexOf(board.code()))).map(board -> board.id().toString()).toList();
         myBoards.arrange(principal.getUserId(), ids);
         return mine(principal, authentication);
     }
 
     @PutMapping("/{code}")
-    @Operation(summary = "내 게시판에 넣기", description = "이미 있으면 그대로. 10개까지, 넘으면 409(detail 문구를 그대로 보여 줌)")
+    @Operation(summary = "내 게시판에 넣기", description = "이미 있으면 그대로. " + MyBoards.MAX + "개까지, 넘으면 409(detail 문구를 그대로 보여 줌)")
     public List<BoardMenu.Item> add(@PathVariable String code, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                     Authentication authentication) {
         return keep(code, true, principal, authentication);
@@ -67,7 +74,7 @@ public class AppMyBoardController {
     private List<BoardMenu.Item> keep(String code, boolean mine, DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.open(code);
         BoardAccess.require(access.permissions(authentication, board).list(), "이 게시판의 목록을 볼 권한이 없습니다.");
-        myBoards.keep(principal.getUserId(), board.getId(), mine, access.menu(authentication));
+        myBoards.keep(principal.getUserId(), board.getId().toString(), mine, access.menu(authentication));
         return mine(principal, authentication);
     }
 }

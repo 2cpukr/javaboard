@@ -67,7 +67,7 @@
     - 되살린 뒤라 "저장된 값"이 필요한 스크립트는 `value`가 아니라 `defaultValue`를 읽음. 브라우저 테스트는 `BrowserTestSupport.showAgain(탭)`·`comeBack(탭)`,
   - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`),
   - 고르면 바로 보내는 폼은 `static/site-ui/send-when-picked.js`(폼에 `data-send-when-picked`, 스크립트가 없을 때의 버튼은 `<noscript>`에; 모음 꾸미기·AI 앱에 보이지 않기·구글 광고 하나만 보기),
-  - 누른 폼만 보내고 화면의 그 부분만 바꾸기는 `static/site-ui/swap-parts.js`(폼에 `data-in-parts`, 바뀔 부분마다 `data-part`와 `id`, `data-confirm` 폼도 됨; 서버는 스크립트가 없을 때처럼 저장하고 화면으로 보내면 됨, `data-toast` 문구는 토스트로; 다른 곳에 쓰던 글과 스크롤이 남음; 바뀌는 부분 안의 쓰던 폼은 `data-keep`과 `id`로 남김),
+  - 누른 폼만 보내고 화면의 그 부분만 바꾸기는 `static/site-ui/swap-parts.js`(폼에 `data-in-parts`, 바뀔 부분마다 `data-part`와 `id`(다른 스크립트가 잡고 있는 것은 `data-part="inside"`로 속만), 버튼의 `formaction`도 따름, `data-confirm` 폼도 됨; 서버는 스크립트가 없을 때처럼 저장하고 화면으로 보내면 됨, `data-toast` 문구는 토스트로; 다른 곳에 쓰던 글과 스크롤이 남음; 바뀌는 부분 안의 쓰던 폼은 `data-keep`과 `id`로 남김),
   - 보내기 전에 고른 A·B 사진을 줄이고 미리 보이며 바꾸고 빼기는 `static/site-ui/chosen-photo.js`의 `window.javaboardChosenPhoto`(`byte-size.js`·`photo-turn.js` 뒤에; A vs B 화면과 관리자 "미니 게임"의 질문),
   - 끌어서 순서 바꾸기는 `static/site-ui/sort-rows.js`(`ol[data-sort]`의 `data-id` 줄, 손잡이 `.pc-grip`, 폼 `.pc-order`가 `to=BEFORE`·`before`를 204로 받음; 화살표 키·"맨 위로"도, 아직 안 보이는 `hidden` 줄은 제자리, 관리자 "미니 게임"의 질문도 씀),
   - 비밀번호 칸 눈 버튼은 `static/site-ui/password-reveal.js`(사이트·관리자 공통, 설정 `@passwordReveal.enabled()`일 때만 불러옴; 새 비밀번호 칸은 `type="password"`면 자동), 글자 복사(클립보드, 안 되면 선택 후 복사)는 `static/site-ui/copy-text.js`(`window.javaboardCopy(글자)`, 버튼에 `data-copy`·`data-copy-status`; 글 공유 `share.js`·마이페이지 AI 연결 주소),

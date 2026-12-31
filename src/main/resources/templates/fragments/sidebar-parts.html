@@ -61,7 +61,7 @@
        <button id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden> on the page opens and
        closes it (site-ui/common.js). */-->
 <th:block th:fragment="menuNav" th:with="arranged=${@siteMenu.groups(siteBoards)}">
-<nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+<nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" th:attr="data-part=${menuMayChange} ? 'inside' : null" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
     <th:block th:if="${over}"><th:block th:replace="~{fragments/sidebar-parts :: mine}"></th:block></th:block>
     <div th:each="group, state : ${arranged}" th:classappend="${!state.first or over} ? 'mt-4'">
@@ -73,7 +73,7 @@
         </ul>
     </div>
 </nav>
-<nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" aria-label="게시판"
+<nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" th:attr="data-part=${menuMayChange} ? 'inside' : null" aria-label="게시판"
      class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
     <th:block th:if="${over}"><th:block th:replace="~{fragments/sidebar-parts :: mine}"></th:block></th:block>
@@ -96,7 +96,7 @@
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">내 게시판</p>
         <ul class="mt-1.5 space-y-0.5">
             <li th:each="item : ${own}">
-                <a th:replace="~{fragments/sidebar-parts :: entry(${item.name}, ${'/boards/' + item.code}, ${item.code})}"></a>
+                <a th:replace="~{fragments/sidebar-parts :: entry(${item.name()}, ${item.href()}, ${item.board()})}"></a>
             </li>
         </ul>
     </div>
@@ -106,13 +106,13 @@
     </details>
 </th:block>
 
-<!--/* 내 게시판 as one row of names over a wide page (위쪽 한 줄). */-->
-<th:block th:fragment="myRow" th:with="own=${@myBoards.among(siteMember, siteBoards)}">
+<!--/* 내 게시판 as one bar of names over a wide page (위쪽 한 줄, user decision 2026-12-31), a shortcut with its picture. */-->
+<div th:fragment="myRow" th:remove="${menuMayChange} ? none : tag" id="my-boards-bar" data-part th:with="own=${@myBoards.among(siteMember, siteBoards)}">
 <nav th:if="${!own.isEmpty() and siteMember.myBoardsShape.name() == 'ROW'}" id="my-boards-row" class="max-lg:hidden" aria-label="내 게시판">
-    <a th:each="item : ${own}" th:href="@{/boards/{code}(code=${item.code})}" th:aria-current="${board != null and board.code == item.code} ? 'page'"
-       th:text="${item.name}">게시판</a>
+    <a th:each="item : ${own}" th:with="here=${item.board() == null ? @myBoards.here(item) : (board != null and board.code == item.board())}" th:href="@{${item.href()}}" th:aria-current="${here} ? 'page'"><th:block
+            th:if="${item.icon() != null}"><th:block th:replace="~{__${item.icon()}__}"></th:block></th:block><span th:text="${item.name()}">게시판</span></a>
 </nav>
-</th:block>
+</div>
 
 <!--/* One entry of the menu; code is null for a link that is no board. The page's own board is marked. */-->
 <a th:fragment="entry(name, href, code)" th:href="@{${href}}" th:attr="data-board=${code}"

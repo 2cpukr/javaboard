@@ -45,7 +45,7 @@ public class MemberCardService {
         return account.map(found -> new MemberCardView(found.username(),
                 found.nickname() == null ? found.username() : found.nickname(), activeGroups.of(userId), admin,
                 admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found)), oneAdsense(found),
-                found.nickname() == null ? null : UserProfile.boardIds(myBoards(found)), myBoardsShape(found)));
+                found.nickname() == null ? null : UserProfile.pickedKeys(myBoards(found)), myBoardsShape(found)));
     }
 
     private String iconFile(CheckedAccount account) {
