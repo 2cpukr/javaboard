@@ -1,0 +1,11 @@
+ai 요약 플립하는 위치를 바꿔줘. 지금 위치는 아님.
+(화면 사진: 줄 오른쪽 끝의 "AI 요약"에서 왼쪽 출처 옆으로 화살표)
+(시안 카드) 2안. 출처 옆에 모두 모으기
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- "AI 요약"과 글쓴이의 ×를 줄 오른쪽 끝에서 출처 바로 옆으로 옮김.
+- 관리자의 "요약 지우기"는 요약 맨 아래 대신 같은 줄에, 펼쳤을 때만 보임.
+- 앱도 같은 자리로(javaboard-flutter).
+
+테스트: LinkBoxesTest, LinkSummaryWebTest, PostReadingBrowserTest.

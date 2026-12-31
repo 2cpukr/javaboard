@@ -1172,3 +1172,4 @@
 - [x] AI 모델과 단가를 관리자 화면에서 바꾸고 기능마다 모델 고르기 (2027-01-01-ai-models.txt)
 - [x] 틀린 링크 요약을 관리자가 모든 글에서 지우기 (2027-01-01-link-summary-remove.txt)
 - [x] AI 광고 글 찾기: 못 본 글을 나중에 보기, 댓글과 사진도 보기 (2027-01-01-ad-comments-photos.txt)
+- [x] "AI 요약"과 지우는 단추를 출처 바로 옆으로 모으기 (2027-01-01-link-summary-place.txt)

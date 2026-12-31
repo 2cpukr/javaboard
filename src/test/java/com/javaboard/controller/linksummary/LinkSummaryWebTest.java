@@ -462,7 +462,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         var remove = post + "/link-summary/remove-everywhere";
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
-        assertThat(page(admin, post)).satisfies(inOrder("전력 줄어듦", "form=\"link-summary-off\"", "요약 지우기", "id=\"link-summary-off\"", remove));
+        assertThat(page(admin, post)).satisfies(inOrder("form=\"link-summary-off\"", "요약 지우기", "전력 줄어듦", "id=\"link-summary-off\"", remove));
         for (var reader : new HttpClient[]{writer, member("linksum-manager"), browser()}) {
             assertThat(page(reader, post)).contains("전력 줄어듦").doesNotContain("link-summary-off");
         }
