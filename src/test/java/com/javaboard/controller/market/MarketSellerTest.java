@@ -132,7 +132,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(get(member("mks-manager"), relist(old)).statusCode()).isEqualTo(403);
         assertThat(get(browser(), relist(old)).statusCode()).isEqualTo(302);
 
-        assertThat(page(seller, relist(old))).contains("class=\"form-note text-sm text-slate-500\">올리면 100점을 씁니다.</p>",
+        assertThat(page(seller, relist(old))).contains("class=\"form-note bg-slate-50 ", "<span>올리면 100점을 씁니다.</span>",
                 ">끌어 올리기</button>", "서버 여러 대 팝니다", "&quot;id&quot;:" + image, "사양.txt");
         var refused = submitForm(seller, relist(old), relist(old), pictureFields("", image));
         assertThat(refused.statusCode()).isEqualTo(200);
@@ -215,7 +215,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(get(buyer, post(first) + "/seller-counts").statusCode()).as("of the seller group").isEqualTo(404);
         assertThat(page(buyer, post(write(other, market, "보통 회원의 새 글", "내용")))).contains("/seller-counts");
         assertThat(page(dealer, "/my/articles?board=" + market.getId())).contains(relist(first));
-        assertThat(page(dealer, relist(first))).contains(">올리면 지난 글은 닫히고 되돌릴 수 없습니다. 올리면 100점을 씁니다.</p>");
+        assertThat(page(dealer, relist(first))).contains(">올리면 지난 글은 닫히고 되돌릴 수 없습니다. 올리면 100점을 씁니다.</span>");
         long before = balance("mks-dealer");
         long second = postId(submitForm(dealer, relist(first), relist(first), fields("판매중인 공유기", "네 대", false)));
         assertThat(balance("mks-dealer")).as("paid, nothing back").isEqualTo(before - 100);

@@ -47,8 +47,11 @@
         <th:block th:if="${postNotice != null}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'form')}"></div></th:block>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
               th:data-signed-in-url="@{/signed-in}" class="post-form">
-            <!--/* One faint line, the same on a phone (user decision 2026-12-31). */-->
-            <p th:unless="${#strings.isEmpty(formNote)}" class="form-note text-sm text-slate-500" th:text="${formNote}">올리면 지난 글은 닫히고 되돌릴 수 없습니다.</p>
+            <!--/* On the ground of the board's notice above it, with a yellow warning mark, the same on a phone, or it reads as the post's own words (user decision 2026-12-31). Heroicons (MIT) exclamation-triangle. */-->
+            <p th:unless="${#strings.isEmpty(formNote)}" class="form-note bg-slate-50 text-sm leading-relaxed text-slate-700">
+                <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+                <span th:text="${formNote}">올리면 지난 글은 닫히고 되돌릴 수 없습니다.</span>
+            </p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
             <!--/* What kind of post it is stands at the right end of the title's line, so it takes no line of its own. It comes
