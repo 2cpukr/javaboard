@@ -3,6 +3,7 @@ package com.javaboard.controller.adcheck;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.adcheck.AdCheckSettings;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.report.AdPauseSettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,6 +40,8 @@ public abstract class AdCheckTestSupport extends BoardWebTest {
         siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
         siteSettings().put(AdCheckSettings.COMMENTS_KEY, false);
         siteSettings().put(AdCheckSettings.PHOTOS_KEY, false);
+        // A writer who was caught writes on in the next test (AdPauseTest turns it on).
+        siteSettings().put(AdPauseSettings.ON_KEY, false);
         jdbcTemplate.update("DELETE FROM ad_check_days");
         jdbcTemplate.update("DELETE FROM ad_check_waiting");
         jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK'");
