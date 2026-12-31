@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** How each AI is told to write a summary; changed and tried on the screen 링크 요약. */
+/** How each AI is told to write a summary; changed and tried on the screen AI 링크 요약. */
 @Component
 class LinkSummaryPrompts extends AiPrompts {
 
@@ -25,7 +25,7 @@ class LinkSummaryPrompts extends AiPrompts {
 
     LinkSummaryPrompts(SettingCache settings) {
         super(settings, "link_summary.prompt.", LinkSummarySettings.PAGE,
-                "링크 AI 요약 프롬프트: %s에게 요약 쓰는 법 (관리자 > 링크 요약에서 시험해 보고 고침)", FIXED, firsts());
+                "링크 AI 요약 프롬프트: %s에게 요약 쓰는 법 (관리자 > AI 링크 요약에서 시험해 보고 고침)", FIXED, firsts());
     }
 
     private static Map<String, String> firsts() {

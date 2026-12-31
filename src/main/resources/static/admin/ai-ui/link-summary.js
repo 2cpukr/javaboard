@@ -1,6 +1,6 @@
 "use strict";
 
-// 링크 요약: the settings (PUT settings), each AI's prompt and trying a link (ai-prompts.js).
+// AI 링크 요약: the settings (PUT settings), each AI's prompt and trying a link (ai-prompts.js).
 (() => {
     const request = window.adminApi.client("../api/admin/link-summary");
 
@@ -14,7 +14,7 @@
                 excluded: settings.elements.excluded.value, retryTimes: settings.elements.retryTimes.value
             }
         }),
-        done: "링크 요약 설정을 저장했습니다."
+        done: "AI 링크 요약 설정을 저장했습니다."
     });
 
     window.aiPrompts.attach({

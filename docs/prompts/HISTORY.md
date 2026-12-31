@@ -1157,3 +1157,4 @@
 - [x] GitHub 연결 안내에 Redirect URI와 Authorization callback URL을 같이 적기 (2026-12-31-github-redirect-uri.txt)
 - [x] 광고 차단기가 숨기던 관리자 화면의 게시판 이름과 막대 고치기 (2026-12-31-blocked-names.txt)
 - [x] 게시판·게시판 그룹·회원 창을 저장해도 닫히지 않게, 닫으면 목록이 저장한 줄로 가게 (2026-12-31-board-dialog-stays-open.txt)
+- [x] 신고 관리에서 글쓴이의 "광고 아님" 말을 노란 상자로 구분하고, 메뉴 이름을 "AI 광고 글 찾기"·"AI 링크 요약"으로 (2026-12-31-ad-objection-box.txt)

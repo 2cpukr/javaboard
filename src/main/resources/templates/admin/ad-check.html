@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'ad-check')}">
 <head>
-    <title th:text="'광고 글 찾기 | ' + ${@generalSiteSettings.title()}">광고 글 찾기 | Javaboard</title>
+    <title th:text="'AI 광고 글 찾기 | ' + ${@generalSiteSettings.title()}">AI 광고 글 찾기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
@@ -13,7 +13,7 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header><h1 class="admin-title">광고 글 찾기</h1></header>
+        <header><h1 class="admin-title">AI 광고 글 찾기</h1></header>
 
         <div class="admin-card opt-page mt-6">
             <nav hidden aria-label="설정 묶음" class="opt-tabs">
