@@ -1,0 +1,11 @@
+추천 버튼도 파란색에 굵은 글씨 하지 말고, 옆의 목록버튼처럼 해줘
+
+사용자 결정:
+- 누른 뒤에는 글자로만 "추천 취소". 고르지 않은 것: 옅은 회색 바탕.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글 보기(PC, 휴대폰 웹)의 추천과 비추천이 "목록"과 같은 테두리와 보통 글씨. 엄지 그림과 파란색, 빨간색을 뺌.
+- 누른 것은 스크랩처럼 글자로만 구별(추천 취소, 비추천 취소). 이름이 바뀌므로 aria-pressed는 뺌. board.js의 showWord를 스크랩과 함께 씀.
+
+테스트: BoardVoteTest, BoardScreensBrowserTest, TemplateContentSecurityPolicyTest. 전체는 PR의 검사에서.

@@ -298,10 +298,19 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator("#votes .vote-up").click();
         // Without loading the page again: the outcome is a toast by the button.
         assertThat(page.locator(".site-toast")).hasText("추천했습니다.");
-        assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "true");
         // The count is under the title, the button only the word (user decision 2026-12-31).
         assertThat(page.locator("article > header .vote-up-count")).hasText("1");
-        assertThat(page.locator("#votes .vote-up")).hasText("추천");
+        assertThat(page.locator("#votes .vote-up")).hasText("추천 취소");
+        // A given vote too looks like 목록: no picture, color or bold of its own (user decision 2026-12-31).
+        assertThat(page.locator("#votes svg")).hasCount(0);
+        page.mouse().move(0, 0);
+        var word = screen.equals("mobile") ? " .word-box" : "";
+        var listButton = page.locator(".post-actions > div:last-of-type .list-button" + word);
+        for (var vote : List.of(".vote-up", ".vote-down")) {
+            for (var look : List.of("color", "font-weight", "font-size", "background-color", "border-top-color", "border-top-width", "border-top-left-radius")) {
+                assertThat(page.locator("#votes " + vote + word)).hasCSS(look, (String) listButton.evaluate("(at, look) => getComputedStyle(at)[look]", look));
+            }
+        }
         assertThat(page.locator("#votes .vote-up").boundingBox().height).as("as high as 비추천")
                 .isCloseTo(page.locator("#votes .vote-down").boundingBox().height, within(0.5));
         var others = page.locator(".post-actions > div:last-of-type :is(a, button):visible");
@@ -310,11 +319,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(up.y + up.height / 2).as("on the line of the other buttons").isCloseTo(next.y + next.height / 2, within(1.0));
         assertThat(up.height).as("as high as the others").isCloseTo(next.height, within(0.5));
         assertThat(up.x).isLessThan(next.x);
-        if (screen.equals("mobile")) { // Its word in a square like the others; a pressed one is bold.
-            assertThat(page.locator("#votes svg:visible")).hasCount(0);
-            assertThat(page.locator("#votes .vote-up .word-box")).hasCSS("font-weight", "700");
-            assertThat(page.locator("#votes .vote-down .word-box")).hasCSS("font-weight", "400");
-        } else { // Right before the others at the right end.
+        if (!screen.equals("mobile")) { // Right before the others at the right end.
             var down = page.locator("#votes .vote-down").boundingBox();
             assertThat(next.x - down.x - down.width).as("the gap after 비추천").isCloseTo(down.x - up.x - up.width, within(1.0));
         }
@@ -322,8 +327,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(screen + "-board-votes");
         page.locator("#votes .vote-down").click();
         assertThat(page.locator(".site-toast")).hasText("추천을 비추천으로 바꿨습니다.");
-        assertThat(page.locator("#votes .vote-down")).hasAttribute("aria-pressed", "true");
-        assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "false");
+        assertThat(page.locator("#votes .vote-down")).hasText("비추천 취소");
+        assertThat(page.locator("#votes .vote-up")).hasText("추천");
         assertThat(page.locator("article > header .vote-up-count")).hasText("0");
         assertThat(page.locator("article > header .vote-down-count")).hasText("1");
         // The same member reports the post with a reason and a note, and cannot report it twice.
