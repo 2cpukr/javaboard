@@ -9,6 +9,7 @@
 /* The card is the only box (user decision 2026-12-27): the title, a skin's fields, the text and the last line lie in it from
    edge to edge without an edge of their own, parted by lines. The line under what is being written in takes the site's colour. */
 .post-form { --inset: 1rem; --line: 1px solid var(--jb-slate-200); }
+.post-form > .form-note { padding: 12px var(--inset) 0; word-break: keep-all; }
 .post-form > [role="alert"] { margin: 1rem var(--inset); }
 .post-form .form-field > :not([hidden]) ~ :not([hidden]), .post-form .skin-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .post-form .title-row input:not([type="checkbox"]), .post-form .text-box > textarea { border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -26,8 +27,6 @@
 .post-form #title { height: 46px; padding: 0 var(--inset); font-weight: 600; }
 .title-marks { display: flex; flex: none; gap: 14px; padding: 3px var(--inset) 0 0; }
 .title-marks > .faint-choice { height: 2.5rem; }
-.title-marks:not(:has(.faint-choice)) { padding-left: 0; }
-@media (min-width: 640px) { .title-marks:not(:has(.faint-choice)) { display: none; } }
 /* On a phone the title keeps its room when there are two of them. */
 @media (max-width: 639px) {
     .title-row:has(.notice-choice ~ .faint-choice, .secret-always ~ .faint-choice) { flex-direction: column; align-items: stretch; }

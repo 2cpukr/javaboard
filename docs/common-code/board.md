@@ -22,7 +22,7 @@
   - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
 - 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`). 목록 줄 말고 DB에서 더 읽는 것은 `BoardSkin.forVisitors`로 비회원용 목록에 함께 담음(기억한 목록이 DB를 쓰지 않게)
 - 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·한 줄 설명 `description`·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 `badges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
-  - 글에 상태가 있는 스킨(중고장터의 판매중·보류·끝남)은 `BoardSkin.states()`에 `PostState`(값을 둔 칸 `ExtraColumn`)를 선언하면 목록의 "<첫 상태>만" 체크 버튼(회원별로 기억, `ListChoices`), 내 글의 상태별 개수와 거르기, 앱 API(`openState`·`states`)가 따라옴. 내 글의 상태 표시는 `stateBadge`, 다시 올리기는 `relistable`, 끝나서 비밀이 된 글의 안내는 `endedNotice`, 이름 메뉴 쪽지에 글 제목을 넣으려면 `messagesNamePost`
+  - 글에 상태가 있는 스킨(중고장터의 판매중·보류·끝남)은 `BoardSkin.states()`에 `PostState`(값을 둔 칸 `ExtraColumn`)를 선언하면 목록의 "<첫 상태>만" 체크 버튼(회원별로 기억, `ListChoices`), 내 글의 상태별 개수와 거르기, 앱 API(`openState`·`states`)가 따라옴. 내 글의 상태 표시는 `stateBadge`, 끌어 올리기는 `relistable`, 끝나서 비밀이 된 글의 안내는 `endedNotice`, 이름 메뉴 쪽지에 글 제목을 넣으려면 `messagesNamePost`
   - 게시판 글쓰기 포인트와 다르게 셀 글은 `service/point/WritePointRule` 빈, 포인트가 아닌 것으로 내는 글은 `service/point/WritePayment` 빈(글쓰기 버튼 옆 안내도 함께). 글 하나의 값은 `WritePoints`. 지난 글로 채운 새 글은 `ArticleForm.startFrom(글)`(사진·첨부가 사본으로 옮겨짐)
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
   - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).

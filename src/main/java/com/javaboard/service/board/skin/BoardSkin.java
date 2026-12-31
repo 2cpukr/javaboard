@@ -301,7 +301,7 @@ public interface BoardSkin extends Skin {
     }
 
     /**
-     * Which of these posts of the board their author may put up again as a new post now (다시 올리기, the page
+     * Which of these posts of the board their author may put up again as a new post now (끌어 올리기, the page
      * {@code /boards/<code>/<id>/relist}); none for a skin without it.
      */
     default Set<Long> relistable(Board board, List<? extends ArticleHead> posts) {

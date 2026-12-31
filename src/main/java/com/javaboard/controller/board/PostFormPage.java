@@ -53,7 +53,7 @@ class PostFormPage {
     enum Mode {
         WRITE("글쓰기"), REPLY("답글 쓰기"), EDIT("글 수정"),
         /** A new post filled in with a closed trade's ({@link MarketRelistController}). */
-        RELIST("다시 올리기");
+        RELIST("끌어 올리기");
 
         private final String title;
 

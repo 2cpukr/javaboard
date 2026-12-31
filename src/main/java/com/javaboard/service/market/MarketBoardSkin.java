@@ -102,10 +102,10 @@ public class MarketBoardSkin implements BoardSkin {
     @Override
     public List<SkinOption> options() {
         return List.of(SkinOption.number(REFUND_PERCENT, "끝낼 때 돌려줄 포인트(낸 포인트의 %)", 0, 100, 20),
-                SkinOption.number(RELIST_PERCENT, "재등록 포인트(새 글의 %)", 0, 1000, 100),
-                SkinOption.number(RELIST_DAYS, "재등록 간격(일)", 0, 365, 0),
-                SkinOption.group(RELIST_GROUP, "다시 올릴 수 있는 회원그룹", "없음",
-                        "고른 그룹의 회원만 다시 올릴 수 있고, 올리면 지난 글은 비밀글로 닫힙니다. 이 회원은 끝낼 때 포인트를 돌려받지 않습니다."));
+                SkinOption.number(RELIST_PERCENT, "끌어 올리기 포인트(새 글의 %)", 0, 1000, 100),
+                SkinOption.number(RELIST_DAYS, "끌어 올리기 간격(일)", 0, 365, 0),
+                SkinOption.group(RELIST_GROUP, "끌어 올릴 수 있는 회원그룹", "없음",
+                        "고른 그룹의 회원만 끌어 올릴 수 있고, 올리면 지난 글은 비밀글로 닫힙니다. 이 회원은 끝낼 때 포인트를 돌려받지 않습니다."));
     }
 
     @Override
@@ -206,7 +206,7 @@ public class MarketBoardSkin implements BoardSkin {
     public String endedNotice(ArticleHead article) {
         var status = status(article);
         if (status == MarketStatus.RELISTED) {
-            return "다시 올려서 닫힌 글입니다.";
+            return "끌어 올려서 닫힌 글입니다.";
         }
         return status.closed() ? "거래가 끝난 글입니다. (" + status.label() + ")" : null;
     }

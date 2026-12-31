@@ -34,7 +34,7 @@ public class MarketSales {
         this.skin = skin;
     }
 
-    @Schema(description = "판매자가 이 게시판에 올린 판매 글(다시 올린 글은 한 번만, 스스로 지운 글도 셈)과 그중 완료·보류·미판매 수")
+    @Schema(description = "판매자가 이 게시판에 올린 판매 글(끌어 올린 글은 한 번만, 스스로 지운 글도 셈)과 그중 완료·보류·미판매 수")
     public record Counts(long posted, long sold, long held, long unsold) {
     }
 
