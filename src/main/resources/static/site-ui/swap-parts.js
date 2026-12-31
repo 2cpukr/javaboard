@@ -4,6 +4,7 @@
 // marked data-part (each with an id) take the place of those here, and its data-toast is shown. What is typed elsewhere
 // on the page and how far it is scrolled stay. The server does the same as without this script: it saves and leads to a page.
 // A part marked data-keep, or something in a part that is so marked and has an id, stays as it is here: a form being filled in.
+// A part marked data-part="inside" stays itself and takes only what is in it, for one that other scripts hold on to.
 // An answer that is no such page (signed out, refused) loads this page again.
 (() => {
     /** The last form sent, so that several picked quickly are saved in that order and only the last one's page is shown. */
@@ -40,8 +41,12 @@
             for (const kept of part.querySelectorAll("[data-keep][id]")) {
                 next.querySelector(`#${CSS.escape(kept.id)}`)?.replaceWith(kept);
             }
-            part.replaceWith(next);
-            window.javaboardAskFirst?.(next);
+            if (part.dataset.part === "inside") {
+                part.replaceChildren(...next.childNodes);
+            } else {
+                part.replaceWith(next);
+            }
+            window.javaboardAskFirst?.(part.isConnected ? part : next);
         });
         if (!focused.isConnected) {
             again(focused)?.focus({ preventScroll: true });
@@ -51,9 +56,9 @@
         return true;
     }
 
-    async function send(form, body, number) {
+    async function send(address, body, number) {
         try {
-            const response = await fetch(form.action, { method: "POST", body, credentials: "same-origin" });
+            const response = await fetch(address, { method: "POST", body, credentials: "same-origin" });
             const page = new DOMParser().parseFromString(await response.text(), "text/html");
             if (number === sent && !(response.ok && show(page))) {
                 location.reload();
@@ -70,7 +75,9 @@
         }
         event.preventDefault();
         const body = new FormData(form);
+        // A button may lead elsewhere than its form.
+        const address = event.submitter?.hasAttribute("formaction") ? event.submitter.formAction : form.action;
         const number = ++sent;
-        sending = sending.then(() => send(form, body, number));
+        sending = sending.then(() => send(address, body, number));
     });
 })();

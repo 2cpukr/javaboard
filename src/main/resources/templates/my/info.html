@@ -7,7 +7,7 @@
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
-        <script th:if="${ai != null or adsense or !#lists.isEmpty(siteMember?.myBoards)}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
+        <script th:if="${ai != null or adsense}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/my-info.js}"></script>
@@ -227,39 +227,6 @@
                class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> 한 화면에 하나만 보기</label>
         <noscript><button type="submit" id="one-unit-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
     </form>
-
-    <!--/* 내 게시판 (MyBoardController), once a board has its star: their order and taking one out, each press saved at once, and how a
-           wide screen shows them (MyBoardsShape); a phone has one shape. */-->
-    <th:block th:with="own=${@myBoards.among(siteMember, siteBoards)}"><th:block th:if="${!own.isEmpty()}"><th:block
-            th:replace="~{fragments/my :: row('my-boards', '내 게시판', ~{::myBoardsNow}, ~{::myBoardsBoxes}, false)}">
-        <th:block th:fragment="myBoardsNow" th:text="${#strings.listJoin(own.![name], ', ')}">자유게시판, QnA</th:block>
-        <div th:fragment="myBoardsBoxes" class="my-row-form">
-            <form th:action="@{/my/profile}" method="post"><div class="form-field">
-                <span class="my-row-name">내 게시판</span>
-                <div class="my-row-list"><ul class="my-order">
-                    <li th:each="item, at : ${own}">
-                        <span class="my-order-name" th:text="${item.name}">자유게시판</span>
-                        <!--/* Heroicons (MIT) chevron-up, chevron-down and x-mark, outline. */-->
-                        <button type="submit" th:formaction="@{/my/boards/{code}/up(code=${item.code})}" th:disabled="${at.first}" title="위로" th:attr="aria-label=|${item.name} 위로|"><svg
-                                aria-hidden="true" viewBox="0 0 24 24"><path d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg></button>
-                        <button type="submit" th:formaction="@{/my/boards/{code}/down(code=${item.code})}" th:disabled="${at.last}" title="아래로" th:attr="aria-label=|${item.name} 아래로|"><svg
-                                aria-hidden="true" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg></button>
-                        <button type="submit" th:formaction="@{/my/boards/{code}/drop(code=${item.code})}" title="빼기" th:attr="aria-label=|${item.name} 빼기|"><svg
-                                aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
-                    </li>
-                </ul></div>
-            </div></form>
-            <form th:action="@{/my/boards-shape}" method="post" data-send-when-picked class="my-shape"><div class="form-field">
-                <span id="my-shape-name" class="my-row-name">메뉴 모양</span>
-                <div class="my-row-wide flex flex-wrap gap-x-4" role="radiogroup" aria-labelledby="my-shape-name">
-                    <label th:each="shape : ${T(com.javaboard.domain.member.MyBoardsShape).values()}" class="my-row-tick whitespace-nowrap"><input type="radio" name="shape" th:id="|my-shape-${#strings.toLowerCase(shape.name())}|"
-                           th:value="${shape.name()}" th:checked="${shape == siteMember.myBoardsShape}" class="h-4 w-4 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500"> <th:block th:text="${shape.label()}">맨 위에</th:block></label>
-                    <noscript><button type="submit" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
-                </div>
-            </div></form>
-            <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a></div>
-        </div>
-    </th:block></th:block></th:block>
     </section>
 
     <section id="my-activity" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-activity-title">

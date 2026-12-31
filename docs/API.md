@@ -36,6 +36,10 @@
 | `PUT /api/v1/me/boards` | 내 게시판 순서 바꾸기 | 로그인 |
 | `PUT /api/v1/me/boards/{code}` | 내 게시판에 넣기 | 로그인 |
 | `DELETE /api/v1/me/boards/{code}` | 내 게시판에서 빼기 | 로그인 |
+| `GET /api/v1/me/menu` | 내 게시판과 고를 수 있는 것 | 로그인 |
+| `PUT /api/v1/me/menu` | 내 게시판 순서 바꾸기 | 로그인 |
+| `PUT /api/v1/me/menu/{key}` | 내 게시판에 넣기 | 로그인 |
+| `DELETE /api/v1/me/menu/{key}` | 내 게시판에서 빼기 | 로그인 |
 | `GET /api/v1/me/comments` | 내 댓글 | 로그인 |
 | `PUT /api/v1/me/consents` | 선택 동의 바꾸기 | 로그인 |
 | `GET /api/v1/me/devices` | 로그인한 기기 | 로그인 |

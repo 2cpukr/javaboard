@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'내 게시판 | ' + ${@generalSiteSettings.title()}">내 게시판 | Javaboard</title>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/send-when-picked.js}"></script><script defer th:src="@{/site-ui/swap-parts.js}"></script></th:block>
+</head>
+<body>
+<!--/* 내 게시판 (MyBoardController, user decision 2026-12-31): a switch for everything in the menu and the icon shortcuts over it, which
+       itself stays as it is; what is on, each name leading there, with its order; and how a wide screen shows it (MyBoardsShape),
+       while a phone has one shape. The list stands on the right, beside the site's menu that it changes, and first on a phone.
+       Every button saves at once and the reader stays where they are (site-ui/swap-parts.js). */-->
+<main id="content" class="my-page" th:with="own=${@myBoards.among(siteMember, siteBoards)}">
+    <nav th:replace="~{fragments/my :: tabs('boards')}"></nav>
+    <div id="my-boards-boxes" data-part class="my-info-boxes">
+    <h1 class="sr-only">내 게시판</h1>
+    <p th:if="${myBoardRefusal}" hidden role="status" data-toast th:text="${myBoardRefusal}">내 게시판은 20개까지 넣을 수 있습니다.</p>
+    <div class="my-picks">
+        <section class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-menu-title">
+            <h2 id="my-menu-title" class="box-title border-b border-slate-100">메뉴</h2>
+            <form th:action="@{/my/boards}" method="post" data-in-parts>
+                <div th:each="group : ${groups}" class="my-switches" role="group" th:aria-label="${group.name()}">
+                    <p th:if="${group.name() != null}" class="my-switches-name" th:text="${group.name()}">그룹</p>
+                    <button th:each="pick : ${group.picks()}" type="submit" class="my-switch" role="switch"
+                            th:with="on=${siteMember.myBoards != null and siteMember.myBoards.contains(pick.key())}" th:aria-checked="${on}" th:aria-label="${pick.name()}"
+                            th:formaction="@{/my/boards/{key}/{change}(key=${pick.key()},change=${on ? 'off' : 'on'})}"><span th:text="${pick.name()}">자유게시판</span></button>
+                </div>
+            </form>
+        </section>
+        <section class="my-shape my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-shape-title">
+            <h2 id="my-shape-title" class="box-title border-b border-slate-100">메뉴 모양</h2>
+            <form th:action="@{/my/boards-shape}" method="post" data-send-when-picked data-in-parts class="my-shape-words" role="radiogroup" aria-labelledby="my-shape-title">
+                <label th:each="shape : ${T(com.javaboard.domain.member.MyBoardsShape).values()}" class="my-row-tick"><input type="radio" name="shape" th:id="|my-shape-${#strings.toLowerCase(shape.name())}|"
+                       th:value="${shape.name()}" th:checked="${shape == siteMember.myBoardsShape}" class="h-4 w-4 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500"> <span th:text="${shape.label()}">맨 위에</span></label>
+                <noscript><button type="submit" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
+            </form>
+        </section>
+    </div>
+    <section class="my-picked my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-order-title">
+        <h2 id="my-order-title" class="box-title border-b border-slate-100">내 게시판</h2>
+        <p th:if="${own.isEmpty()}" class="my-order-none">메뉴에서 켜거나 게시판의 별을 누르면 모입니다.</p>
+        <form th:unless="${own.isEmpty()}" th:action="@{/my/boards}" method="post" data-in-parts><ul class="my-order">
+            <li th:each="item, at : ${own}">
+                <a class="my-order-name" th:href="@{${item.href()}}" th:text="${item.name()}">자유게시판</a>
+                <!--/* Heroicons (MIT) chevron-up, chevron-down and x-mark, outline. */-->
+                <button type="submit" th:formaction="@{/my/boards/{key}/up(key=${item.key()})}" th:disabled="${at.first}" title="위로" th:attr="aria-label=|${item.name()} 위로|"><svg
+                        aria-hidden="true" viewBox="0 0 24 24"><path d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg></button>
+                <button type="submit" th:formaction="@{/my/boards/{key}/down(key=${item.key()})}" th:disabled="${at.last}" title="아래로" th:attr="aria-label=|${item.name()} 아래로|"><svg
+                        aria-hidden="true" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg></button>
+                <button type="submit" th:formaction="@{/my/boards/{key}/off(key=${item.key()})}" title="빼기" th:attr="aria-label=|${item.name()} 빼기|"><svg
+                        aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
+            </li>
+        </ul></form>
+    </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package com.javaboard.controller.site;
 
 import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.dto.board.MenuPick;
 import com.javaboard.dto.member.MemberCardView;
 import com.javaboard.service.board.MyBoards;
 import com.javaboard.service.board.home.HomeLayout;
@@ -54,7 +55,7 @@ public class BoardStrip {
         return places(boards, mine.among(member, boards), request.getRequestURI().substring(request.getContextPath().length()));
     }
 
-    private List<Place> places(List<BoardMenu> boards, List<BoardMenu.Item> own, String path) {
+    private List<Place> places(List<BoardMenu> boards, List<MenuPick> own, String path) {
         boolean recentHere = path.isEmpty() || path.equals("/") || path.equals("/recent");
         boolean popularHere = path.equals("/popular");
         if (boards.isEmpty() || !recentHere && !popularHere && !LIST.matcher(path).matches()) {
@@ -68,8 +69,8 @@ public class BoardStrip {
         if (popularHere || !popular.on(ids, 1).isEmpty()) {
             places.add(new Place("인기", "/popular", popularHere));
         }
-        var names = own.isEmpty() ? names(boards) : Stream.concat(own.stream().map(BoardStrip::link), names(boards)
-                .filter(board -> path.equals(board.href()) && own.stream().noneMatch(mine -> mine.code().equals(board.board()))));
+        var names = own.isEmpty() ? names(boards) : Stream.concat(own.stream().map(pick -> new SiteMenu.Link(pick.name(), pick.href(), pick.board())), names(boards)
+                .filter(board -> path.equals(board.href()) && own.stream().noneMatch(mine -> board.board().equals(mine.board()))));
         names.forEach(board -> places.add(new Place(board.name(), board.href(), path.equals(board.href()))));
         return places;
     }

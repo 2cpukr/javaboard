@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MyBoardsBrowserTest extends BrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!mine";
-    private static final String ROW = "/my/profile?edit=my-boards";
+    private static final String TAB = "/my/boards";
 
     @Autowired
     private TransactionTemplate transactionTemplate;
@@ -85,10 +85,10 @@ class MyBoardsBrowserTest extends BrowserTestSupport {
     }
 
     private void choose(String shape) {
-        page.navigate(ROW);
+        page.navigate(TAB);
         page.locator("#my-shape-" + shape).check();
-        page.waitForLoadState();
-        assertThat(page.locator("#my-shape-" + shape)).isChecked();
+        // The menu or the bar changes at once, without loading the page.
+        assertThat(page.locator(shape.equals("row") ? "#my-boards-row" : "#all-boards")).isVisible();
         page.navigate("/boards/" + code("하드웨어"));
     }
 
@@ -102,12 +102,23 @@ class MyBoardsBrowserTest extends BrowserTestSupport {
         assertThat(below("네트워크")).isVisible();
         screenshot("my-boards-top");
 
-        page.navigate(ROW);
+        page.navigate(TAB);
         page.locator("button[aria-label='가상화 위로']").click();
         assertThat(mine.locator("a")).hasText(new String[]{"가상화", "하드웨어"});
         assertThat(page.locator("button[aria-label='가상화 위로']")).isDisabled();
-        assertThat(page.locator("#row-my-boards")).hasAttribute("open", "open");
-        screenshot("my-boards-row-of-my-page");
+        assertThat(page.locator(".my-tabs > a[aria-current=page]")).hasText("내 게시판");
+        assertThat(page.locator(".my-order").boundingBox().x).as("beside the menu it changes")
+                .isGreaterThan(page.locator(".my-picks").boundingBox().x + page.locator(".my-picks").boundingBox().width);
+        screenshot("my-boards-tab");
+
+        page.evaluate("window.here = true");
+        page.locator("button[role=switch][aria-label='네트워크']").click();
+        assertThat(mine.locator("a")).hasText(new String[]{"가상화", "하드웨어", "네트워크"});
+        assertThat(page.locator("button[role=switch][aria-label='네트워크']")).hasAttribute("aria-checked", "true");
+        assertThat(page.locator("button[role=switch][aria-label='네트워크']")).isFocused();
+        page.locator("button[role=switch][aria-label='네트워크']").click();
+        assertThat(mine.locator("a")).hasCount(2);
+        assertThat((Boolean) page.evaluate("window.here")).as("the page is not loaded anew").isTrue();
 
         choose("fold");
         assertThat(mine).isVisible();
@@ -137,14 +148,17 @@ class MyBoardsBrowserTest extends BrowserTestSupport {
         assertThat(below("하드웨어")).isVisible();
         assertThat(page.locator("#my-boards, #all-boards").filter(new Locator.FilterOptions().setVisible(true))).hasCount(0);
 
-        page.navigate(ROW);
+        page.navigate(TAB);
         assertThat(page.locator("button[aria-label='가상화 빼기']")).isVisible();
         assertThat(page.locator("#my-shape-top")).isHidden();
         assertThat(page.locator("button[aria-label='가상화 빼기']").boundingBox().height).as("a finger's size").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll("my boards on my page");
-        screenshot("my-boards-phone-my-page");
+        screenshot("my-boards-phone-tab");
+        page.locator(".my-order-name").click();
+        page.waitForURL("**/boards/" + code("가상화"));
+        page.navigate(TAB);
         page.locator("button[aria-label='가상화 빼기']").click();
-        page.waitForLoadState();
-        assertThat(page.locator("#row-my-boards")).hasCount(0);
+        assertThat(page.locator(".my-order-name")).hasCount(0);
+        assertThat(page.locator(".my-order-none")).isVisible();
     }
 }
