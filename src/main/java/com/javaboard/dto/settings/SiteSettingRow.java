@@ -9,12 +9,13 @@ import java.util.stream.Stream;
  * A setting as the settings screen shows it: its name on the left, and on the right what its value is changed with.
  *
  * @param unit  what its number counts, or empty
+ * @param fewestLines how many lines its box shows at least, when it is one of several lines
  * @param under the settings that count only while this switch is on
  * @param place its place in the group as administrators arranged it
  * @param upTo  the setting that is the other end of its range, in the same row, or {@code null}
  * @param when  when it does something, or {@code null}: always
  */
-public record SiteSettingRow(SiteSettingResponse setting, String name, String unit, Kind kind, int place,
+public record SiteSettingRow(SiteSettingResponse setting, String name, String unit, Kind kind, int fewestLines, int place,
                              List<SiteSettingRow> under, SiteSettingRow upTo, When when) {
 
     /**
@@ -106,6 +107,6 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
 
     /** How many lines the box of a {@link Kind#LINES} setting starts with. */
     public int lines() {
-        return (int) Math.clamp(value().lines().count() + 1, 2, 10);
+        return (int) Math.clamp(value().lines().count() + 1, fewestLines, Math.max(fewestLines, 10));
     }
 }

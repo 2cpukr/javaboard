@@ -68,7 +68,8 @@ public class SettingRows {
         var here = name.filter(known -> setting.page() == null || setting.page().startsWith("/admin/settings#"));
         var upTo = here.map(SettingNames.Name::upTo).map(all::get).map(end -> row(end, place, all)).orElse(null);
         return new SiteSettingRow(setting, here.map(SettingNames.Name::name).orElseGet(() -> firstWords(setting)), unit,
-                SiteSettingRow.kindOf(setting, name.map(SettingNames.Name::lines).orElse(true)), place, new ArrayList<>(),
+                SiteSettingRow.kindOf(setting, name.map(SettingNames.Name::lines).orElse(true)),
+                name.map(SettingNames.Name::fewestLines).orElse(2), place, new ArrayList<>(),
                 upTo, when(here.map(SettingNames.Name::when).orElse(null), all));
     }
 

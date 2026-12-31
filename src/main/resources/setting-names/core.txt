@@ -2,6 +2,7 @@
 # screen are in screens.txt and minigames.txt.
 #   [title]            the small title the settings below it stand under, in their group
 #   key = name | unit  what the row is called, and what its number counts; "lines" for a box of several lines
+#                      ("lines 12": at least 12 lines high, for a code or a file that is pasted whole)
 #   > key = ...        shows only while the switch above it is on
 #   key ~ other = ...  the two ends of a range, on one row
 #   ... ? key = value  after a title or a name: shows only while that setting holds that value (a feature's own screen)
@@ -21,7 +22,7 @@ seo.google_verification = 구글 서치 콘솔
 seo.naver_verification = 네이버 서치어드바이저
 
 []
-analytics.script = 구글 애널리틱스 코드 | lines
+analytics.script = 구글 애널리틱스 코드 | lines 12
 analytics.app_enabled = 앱에서도 쓰기
 [글 제목 보내기]
 analytics.public_titles = 공개 게시판
@@ -41,8 +42,8 @@ presence.window_minutes = 현재 접속자로 셀 시간 | 분
 site.prefetch_posts = 글 미리 받기
 
 [광고 계정]
-banner.ads_txt = /ads.txt 내용 | lines
-banner.app_ads_txt = /app-ads.txt 내용 | lines
+banner.ads_txt = /ads.txt 내용 | lines 12
+banner.app_ads_txt = /app-ads.txt 내용 | lines 12
 
 [모음]
 member.collection_enabled = 내 글 모음
@@ -218,7 +219,7 @@ mail.reauth_minutes = 본인 확인 코드 | 분
 mail.password_reset_hours = 비밀번호 재설정 링크 | 시간
 
 [AI에게 소개]
-seo.llms_txt = /llms.txt 내용 | lines
+seo.llms_txt = /llms.txt 내용 | lines 12
 
 [웹]
 web.rate_limits = 모든 요청

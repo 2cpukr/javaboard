@@ -559,6 +559,25 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("[name='comment.order']:checked")).isFocused();
     }
 
+    /** Google's code is pasted to be compared with what Google shows, so all of it is in sight. */
+    @Test
+    void aPastedCodeIsSeenWhole() {
+        page.navigate("/admin/settings#setting-analytics.script");
+        var code = page.locator("[name='analytics.script']");
+        code.fill("""
+                <!-- Google tag (gtag.js) -->
+                <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>
+                <script>
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+
+                  gtag('config', 'G-TEST123456');
+                </script>
+                """);
+        assertThat((Boolean) code.evaluate("box => box.scrollHeight <= box.clientHeight")).as("no line out of sight").isTrue();
+    }
+
     /** What was changed in any group is saved at once, or nothing: the ones refused say why and the others wait. */
     @Test
     void changesInSeveralGroupsAreSavedTogetherOrNotAtAll() {

@@ -208,8 +208,9 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         signInAs("brm-member", PASSWORD);
         page.navigate("/my/profile");
         assertThat(page.locator("#my-profile .my-who-name")).hasText("한줄메뉴");
-        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2 아이디 brm-member");
-        assertThat(page.locator("#my-profile #row-bio")).isVisible();
+        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2");
+        assertThat(page.locator("#my-username")).hasText("아이디 brm-member");
+        assertThat(page.locator("#my-account #row-bio")).isVisible();
         assertThat(page.locator("#my-account #row-email")).isVisible();
         assertThat(page.locator("#my-activity .my-fact").first()).isVisible();
         var profile = page.locator("#my-profile").boundingBox();
@@ -217,6 +218,15 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         var activity = page.locator("#my-activity").boundingBox();
         assertThat(account.y).isGreaterThanOrEqualTo(profile.y + profile.height);
         assertThat(activity.x > account.x + account.width ? 2 : 1).as("columns").isEqualTo(columns);
+        // The picture comes after who the member is, over the activity where that has a column of its own.
+        var level = page.locator("#my-profile .my-who-marks").boundingBox();
+        assertThat(page.locator("#my-username").boundingBox().y).as("a line of its own").isGreaterThanOrEqualTo(level.y + level.height);
+        var picture = page.locator("#my-picture").boundingBox();
+        assertThat(picture.x).isGreaterThan(level.x + level.width);
+        assertThat(picture.y).isCloseTo(profile.y, within(0.5));
+        if (columns == 2) {
+            assertThat(picture.x).isCloseTo(activity.x, within(0.5));
+        }
     }
 
     /** A press puts the row's form in its place, one at a time, and 취소 puts back what is stored and the row. */
