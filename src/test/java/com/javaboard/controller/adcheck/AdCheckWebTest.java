@@ -273,7 +273,14 @@ class AdCheckWebTest extends BoardWebTest {
         submitForm(writer, post, post + "/not-ad", Map.of());
         assertThat(page(writer, post)).contains("관리자에게 알렸습니다").doesNotContain("광고가 아닙니다</button>");
         var manager = member("adchk-manager");
-        assertThat(page(manager, "/boards/adchk_on/reports")).contains("글쓴이가 광고가 아니라고 알려 왔습니다.");
+        // Apart from the AI's reason, in a box of its own, on both lists; not under a report nobody answered.
+        post(writer, on, "대답하지 않은 광고", "본문");
+        var admin = browser();
+        login(admin, "adchk-admin", PASSWORD);
+        for (var list : List.of(page(manager, "/boards/adchk_on/reports"), page(admin, "/admin/reports?board=" + on.getId()))) {
+            assertThat(list).contains("대답하지 않은 광고").containsOnlyOnce("report-objected")
+                    .containsPattern("report-objected[^>]*>글쓴이가 광고가 아니라고 알려 왔습니다\\.</p>");
+        }
         assertThat(told("REPORT", "adchk-manager", (Long) reports(article).getFirst().get("ID"))).isEqualTo(2);
     }
 

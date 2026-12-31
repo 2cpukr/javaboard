@@ -27,7 +27,7 @@ class LinkDetailPrompts extends AiPrompts {
 
     LinkDetailPrompts(SettingCache settings) {
         super(settings, "link_summary.detail_prompt.", LinkSummarySettings.PAGE,
-                "링크 \"한국어로 자세히 보기\" 프롬프트: %s에게 쓰는 법과 줄 수 (관리자 > 링크 요약에서 시험해 보고 고침)", FIXED, firsts());
+                "링크 \"한국어로 자세히 보기\" 프롬프트: %s에게 쓰는 법과 줄 수 (관리자 > AI 링크 요약에서 시험해 보고 고침)", FIXED, firsts());
     }
 
     private static Map<String, String> firsts() {

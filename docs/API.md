@@ -350,7 +350,7 @@
 | `PUT /api/admin/ai/choice` | 먼저 쓸 AI와 대신 쓸 AI 저장 |
 | `PUT /api/admin/ai/prices` | AI별 단가 저장 |
 
-### 링크 요약 (`link-summary`, 최고 관리자만)
+### AI 링크 요약 (`link-summary`, 최고 관리자만)
 
 | 주소 | 하는 일 |
 |---|---|
@@ -358,7 +358,7 @@
 | `PUT /api/admin/link-summary/prompts/{ai}` | 그 AI의 프롬프트(요약, 자세히 보기) 저장 |
 | `POST /api/admin/link-summary/try` | 링크 하나를 키가 있는 AI마다 요약해 보기(해외 링크면 자세히 보기도) |
 
-### 광고 글 찾기 (`ad-check`, 최고 관리자만)
+### AI 광고 글 찾기 (`ad-check`, 최고 관리자만)
 
 | 주소 | 하는 일 |
 |---|---|

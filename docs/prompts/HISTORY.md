@@ -1154,3 +1154,4 @@
 - [x] 관리자 2단계 인증의 GitHub 버튼을 눌러도 넘어가지 않던 것 고치기 (2026-12-31-admin-github-button.txt)
 - [x] 글쓴이 줄의 아이콘·닉네임·날짜를 같은 높이, 같은 모양으로 맞추기 (2026-12-31-author-line-align.txt)
 - [x] GitHub 연결 안내에 Redirect URI와 Authorization callback URL을 같이 적기 (2026-12-31-github-redirect-uri.txt)
+- [x] 신고 관리에서 글쓴이의 "광고 아님" 말을 노란 상자로 구분하고, 메뉴 이름을 "AI 광고 글 찾기"·"AI 링크 요약"으로 (2026-12-31-ad-objection-box.txt)

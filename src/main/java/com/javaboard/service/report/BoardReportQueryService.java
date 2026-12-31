@@ -44,9 +44,6 @@ import java.util.stream.Stream;
 @Service
 public class BoardReportQueryService {
 
-    /** Under the AI's reason once the author has answered ({@link AiHeldPosts#object}). */
-    static final String OBJECTED = "글쓴이가 광고가 아니라고 알려 왔습니다.";
-
     public static final String MENU = "reports";
     private static final String DELETED_BOARD = "(삭제된 게시판)";
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
@@ -163,8 +160,7 @@ public class BoardReportQueryService {
         var reasons = new LinkedHashMap<List<String>, ReportedTargetView.Reason>();
         reports.stream().limit(MOST_REPORTERS).forEach(report -> reasons.computeIfAbsent(
                 Arrays.asList(report.getReason(), report.getDetail()), said -> new ReportedTargetView.Reason(
-                        reason(report), report.getObjectedAt() == null ? report.getDetail() : report.getDetail() + "\n" + OBJECTED,
-                        new ArrayList<>())).reporters().add(new ReportedTargetView.Reporter(report.getId(),
+                        reason(report), report.getDetail(), report.getObjectedAt() != null, new ArrayList<>())).reporters().add(new ReportedTargetView.Reporter(report.getId(),
                                 report.isByAi() ? "AI" : MemberDisplayNames.nameOf(people, report.getReporterId()),
                                 report.isFalseReport(), report.isByAi())));
         return List.copyOf(reasons.values());

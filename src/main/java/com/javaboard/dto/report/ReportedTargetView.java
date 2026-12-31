@@ -30,8 +30,12 @@ public record ReportedTargetView(Long id, String reportedAt, String board, Strin
                                  String author, Long authorId, long count, List<Reason> reasons, ReportStatus status,
                                  boolean takesDown, Boolean closed, boolean ofBoard, String handler, String handledAt) {
 
-    /** One reason (or "기타") with what was typed ({@code null} for nothing), and the members who reported it so. */
-    public record Reason(String reason, String detail, List<Reporter> reporters) {
+    /**
+     * One reason (or "기타") with what was typed ({@code null} for nothing), and the members who reported it so.
+     *
+     * @param objected the author answered the AI's reason with "광고가 아닙니다", which the lists show in a box of its own
+     */
+    public record Reason(String reason, String detail, boolean objected, List<Reporter> reporters) {
     }
 
     /**

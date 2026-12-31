@@ -1,0 +1,21 @@
+말한 것이 붙어 있어서 알수가 없었어. 구분해야 할 것 같아
+(신고 관리에서 AI의 까닭 바로 밑에 붙은 "글쓴이가 광고가 아니라고 알려 왔습니다."에 표시한 사진. 시안 세 가지를 보여 줌: 1안 글 옆 표시와 줄 긋기, 2안 노란 상자, 3안 글쓴이 이름 밑)
+이름을 ai 광고 글 찾기로 바꿔줘
+ai 쓴다는거 명확하게
+위에 링크 요약도, ai 링크 요약으로
+(관리자 메뉴의 AI 묶음 이야기)
+
+사용자 결정:
+- 2안 노란 상자.
+- 메뉴와 화면 이름은 "AI 광고 글 찾기", "AI 링크 요약". 게시판 설정의 "AI로 광고 글 찾기"는 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글쓴이의 말을 AI의 까닭에 이어 붙이지 않고, 그 밑에 노란 상자(.report-objected)로 따로 보임. 관리자 신고 관리와 게시판 관리자의 신고 관리 둘 다.
+- ReportedTargetView.Reason에 objected를 더함. 까닭(detail)에는 이제 AI의 말만 있음.
+- 새 CSS 없음(이미 쓰는 클래스).
+- 메뉴 이름은 코드(@AdminMenu)에만 있고 DB에 저장하지 않아, 업데이트하면 모든 사이트에서 바뀜. 마이그레이션 없음.
+- 매뉴얼 제목이 바뀌어 주소도 site.html#ai-링크-요약, #ai-광고-글-찾기로 바뀜. AI 묶음과 메뉴 관리 사진을 다시 찍음.
+- 변경 파일: BoardReportQueryService, ReportedTargetView, templates/admin/reports.html, templates/board/reports.html, docs/features/05-ad-check.md, manual, 두 메뉴의 컨트롤러·설정 설명·화면·스크립트.
+
+테스트: AdCheckWebTest(두 목록에서 상자가 대답한 신고에만 하나 보임), AdCheckAdminTest, LinkSummaryAdminTest, 관리자 메뉴·신고 테스트, TemplateContentSecurityPolicyTest PASS. 전체는 PR의 CI.
