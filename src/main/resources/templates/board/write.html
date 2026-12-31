@@ -19,6 +19,8 @@
             <script defer th:src="@{/site-ui/form-window.js}"></script>
             <script defer th:src="@{/site-ui/post-part.js}"></script>
         </th:block>
+        <!--/* Says when a link gets its summary, as nothing shows under it while writing (user decision 2027-01-01). */-->
+        <script th:if="${noSummarySites != null}" defer th:src="@{/site-ui/link-note.js}" th:attr="data-link-note-for='article-body',data-no-summary=${#strings.listJoin(noSummarySites, ' ')}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/enter-next.js}"></script>

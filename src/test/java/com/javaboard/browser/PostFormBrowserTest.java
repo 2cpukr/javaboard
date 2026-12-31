@@ -2,6 +2,11 @@ package com.javaboard.browser;
 
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.service.qna.QnaBoardSkin;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.TestPictures;
@@ -13,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 import java.util.Map;
@@ -21,6 +27,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.Mockito.when;
 
 /**
  * The form a post is written in: one line under the text with the files' button and the form's own, the board's notice
@@ -29,6 +36,9 @@ import static org.assertj.core.api.Assertions.within;
  */
 @BrowserTest
 class PostFormBrowserTest extends EditorBrowserTestSupport {
+
+    @MockitoBean
+    private AiChat ai;
 
     private static final String NOTICE = "거래 전 판매자 정보를 확인하세요. 안내: https://example.com/guide";
 
@@ -41,6 +51,10 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         board("brf_files_rich", 300, files, NOTICE);
         board("brf_files_text", null, files, NOTICE);
         board("brf_qna", 300, files, null);
+        for (var open : List.of("brf_files_rich", "brf_files_text")) {
+            aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(boardRepository.findByCode(open).orElseThrow().getId()),
+                    AclPermission.READ, AclSubjectType.LEVEL, "1"));
+        }
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brf_qna'", QnaBoardSkin.ID);
     }
 
@@ -99,6 +113,43 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
                 .isGreaterThanOrEqualTo(text.y + text.height);
         assertThat(page.locator(".attachment-new")).hasCount(3);
         screenshot("post-form-" + board + "-" + width + "-refused");
+    }
+
+    /** What a link is summarised as is not there while writing: the form says once when it comes, and goes on. */
+    @ParameterizedTest
+    @CsvSource({"brf_files_rich, 1215", "brf_files_rich, 360", "brf_files_text, 360"})
+    void aLinkAloneOnALineSaysWhenItsSummaryComes(String board, int width) {
+        when(ai.configured()).thenReturn(true);
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        try {
+            open(width < 640 ? "mobile" : "desktop", width < 640 ? "browser-form-mobile" : "browser-form-desktop");
+            page.navigate("/boards/" + board + "/write");
+            var rich = board.equals("brf_files_rich");
+            var text = page.locator(rich ? ".rich-ready .rich-input" : "#article-body");
+            var note = page.locator(".site-toast");
+            text.click();
+            page.mouse().move(0, 0);
+            page.keyboard().insertText("보세요 https://news.example.com/a");
+            page.keyboard().press("Enter");
+            page.keyboard().insertText("https://x.com/hong/status/20");
+            page.waitForTimeout(900);
+            assertThat(note).hasCount(0);
+            page.keyboard().press("Enter");
+            page.keyboard().insertText("https://news.example.com/economy/202612/server");
+            assertThat(note).containsText("10초쯤");
+            assertThat(note).containsText("없을 수도 있습니다");
+            var box = text.boundingBox();
+            org.assertj.core.api.Assertions.assertThat(note.boundingBox().y).as("under the link's line").isBetween(box.y + 60, box.y + 160);
+            expectNoSidewaysScroll("a link's note, " + width);
+            screenshot("link-note-" + board + "-" + width);
+            assertThat(note).isHidden(new com.microsoft.playwright.assertions.LocatorAssertions.IsHiddenOptions().setTimeout(10_000));
+            page.keyboard().press("Enter");
+            page.keyboard().insertText("https://news.example.com/b");
+            page.waitForTimeout(900);
+            assertThat(note).isHidden();
+        } finally {
+            siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        }
     }
 
     /**

@@ -96,6 +96,12 @@ public class LinkSummaries implements PostLinks {
         }).toList();
     }
 
+    @Override
+    public Optional<List<String>> withoutSummary(Board board) {
+        return settings.enabled() && ai.configured() && access.permissions(null, board).read()
+                ? Optional.of(settings.withoutSummary()) : Optional.empty();
+    }
+
     /** The page behind a link that its post tells more of in Korean ({@link LinkBox#more}); any other is not found. */
     URI detailed(Board board, Long articleId, String written) {
         return articles.findById(articleId).filter(article -> article.getBoard().getId().equals(board.getId()))

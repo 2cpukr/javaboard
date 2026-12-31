@@ -5,7 +5,8 @@
 // The app calls window.javaboardApp (open, insertImage, insertVideo, showImage, replaceImage, send); the page answers through the
 // JavaboardApp channel with JSON: ready, opened {doc}, pickImages, needImage {id},
 // turnImage {id, quarters} (clockwise, answered with replaceImage), readVideo {address} (TikTok's short address, answered
-// with insertVideo), length {length} (of the text, as it is written), value {doc, text, html}.
+// with insertVideo), length {length, links} (of the text, as it is written, and the
+// addresses that stand alone on a line), value {doc, text, html}.
 (() => {
     const box = document.querySelector('[data-app-editor]');
     const tell = (type, more = {}) => {
@@ -23,7 +24,9 @@
     text.addEventListener('input', () => {
         if (text.value.length === length) return;
         length = text.value.length;
-        tell('length', { length });
+        // The addresses alone on a line are the ones that get a summary: the app says when it comes.
+        const links = text.value.split('\n').map((line) => line.trim()).filter((line) => /^https?:\/\/\S+$/i.test(line));
+        tell('length', { length, links });
     });
 
     function imageAddress(id) {
