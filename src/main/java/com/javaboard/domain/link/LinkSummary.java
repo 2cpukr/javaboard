@@ -12,8 +12,8 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 /**
- * What an AI wrote about the page behind a link members posted (V188 {@code link_summaries}); without a title the page
- * could not be read. The address itself is not kept, only its SHA-256.
+ * What an AI wrote about the page behind a link members posted (V188 {@code link_summaries}); with a source alone it is
+ * somebody's post elsewhere, and with neither the page could not be read. The address itself is not kept, only its SHA-256.
  */
 @Entity
 @Table(name = "link_summaries", indexes = @Index(name = "idx_link_summaries_asked", columnList = "asked_at"),
@@ -57,7 +57,8 @@ public class LinkSummary {
         this.addressKey = addressKey;
     }
 
-    /** Notes a try; {@code askedAt} is {@code null} when the AI was not asked, {@code title} when nothing can be shown. */
+    /** Notes a try; {@code askedAt} is {@code null} when the AI was not asked, {@code source} and
+     * {@code title} when nothing can be shown. */
     public void tried(Instant at, Instant askedAt, boolean foreignPage, String source, String title, String summary) {
         this.triedAt = at;
         this.askedAt = askedAt;
@@ -69,7 +70,7 @@ public class LinkSummary {
 
     /** Whether there is something to show. */
     public boolean written() {
-        return title != null;
+        return title != null || source != null;
     }
 
     public String getAddressKey() { return addressKey; }

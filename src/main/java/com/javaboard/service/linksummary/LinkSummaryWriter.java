@@ -73,11 +73,18 @@ class LinkSummaryWriter implements OutboxHandler {
         int putOff = space < 0 ? 0 : Integer.parseInt(payload.substring(0, space));
         var address = URI.create(payload.substring(space + 1));
         var key = LinkSummaries.key(address);
-        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || budget.usedUp()) {
+        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0)) {
             return;
         }
         Optional<LinkPage> page;
         try {
+            if (pages.posts(address)) {
+                save(key, null, false, pages.author(address, settings::excludes).map(WrittenSummary::author));
+                return;
+            }
+            if (budget.usedUp()) {
+                return;
+            }
             page = pages.read(address, settings::excludes);
         } catch (PageReader.NoAnswer e) {
             save(key, null, false, Optional.empty());

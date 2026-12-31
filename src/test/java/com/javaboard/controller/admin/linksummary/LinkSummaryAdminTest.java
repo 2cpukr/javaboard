@@ -116,6 +116,16 @@ class LinkSummaryAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aTryOfSomebodysPostSaysWhoseAndAsksNoAi() throws Exception {
+        var answer = send("POST", "try", """
+                {"address":"https://www.threads.com/@lsadm/post/DAbc","prompts":{"openai":"- 짧게","deepseek":"- 짧게","claude":"- 짧게"}}""");
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).hasSize(3).allMatch(why -> why.endsWith("보여 줍니다: 스레드, @lsadm"));
+        assertThat(send("POST", "try", "{\"address\":\"https://www.threads.com/@lsadm\"}").statusCode()).as("not a post").isEqualTo(400);
+        verify(pages, never()).read(any(), any());
+        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+    }
+
+    @Test
     void aTryShowsEveryAiSideBySideAndKeepsNothing() throws Exception {
         when(ai.askOne(eq("deepseek"), anyString(), anyString(), anyInt())).thenThrow(new BusyInTest());
         int before = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_summaries", Integer.class);

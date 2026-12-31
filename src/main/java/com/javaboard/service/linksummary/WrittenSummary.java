@@ -16,6 +16,11 @@ record WrittenSummary(String source, String title, String summary) {
     /** The longest answer paid for. */
     static final int MAX_ANSWER_TOKENS = 800;
 
+    /** Somebody's post ({@link PostSite}): whose it is and nothing else. */
+    static WrittenSummary author(String author) {
+        return new WrittenSummary(shown(author, LinkSummary.MAX_SOURCE).orElse(null), null, null);
+    }
+
     /** What an AI is asked about a page: its own words only, no address, nothing of the post. */
     static String question(PageText page) {
         return "제목: " + page.title() + "\n\n본문:\n" + page.text();

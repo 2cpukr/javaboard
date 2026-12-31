@@ -2,18 +2,20 @@ package com.javaboard.service.linksummary;
 
 import java.net.URI;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
- * A site whose pages are written by scripts, so a post there is asked for at the address the site offers for showing its
- * posts elsewhere (oEmbed). Another site: one more bean of this. Its links are never opened as web pages.
+ * A place for short posts: a link there says only whose post it is, nothing of what it says, and no AI is asked (user
+ * decision 2027-01-01). Another place: one more bean of this. Its links are never opened as web pages.
  */
 interface PostSite {
 
     boolean has(String host);
 
-    /** Where to ask for the post; empty for a link that is not to a post. */
-    Optional<URI> question(URI address);
-
-    /** The post in the site's answer; empty when it has no words to summarise. */
-    Optional<LinkPage> page(String json);
+    /**
+     * Whose post it is, "X, 홍길동"; empty for a link that is not to a post or does not say.
+     *
+     * @param json asks an address that answers with JSON; empty when there is no such answer
+     */
+    Optional<String> author(URI address, Function<URI, Optional<String>> json);
 }
