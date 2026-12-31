@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The AI 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
- * A try reads the page as a posted link's is read ({@link PageReader}), asks every AI that has a key at the same time and
+ * A try reads the page as a posted link's is read ({@link LinkPages}), asks every AI that has a key at the same time and
  * keeps nothing but the count of the calls; the day's limit does not matter to it, and a site left out is not asked about,
  * as in a post (user decision 2026-12-31). One try at a time.
  */
@@ -47,13 +47,13 @@ public class LinkSummaryAdminService {
     private final LinkSummarySettings settings;
     private final LinkSummaryPrompts prompts;
     private final LinkDetailPrompts detailPrompts;
-    private final PageReader pages;
+    private final LinkPages pages;
     private final AiChat ai;
     private final AiTryOut tryOut;
     private final SettingChanges changes;
 
     LinkSummaryAdminService(LinkSummarySettings settings, LinkSummaryPrompts prompts, LinkDetailPrompts detailPrompts,
-                            PageReader pages, AiChat ai, AiTryOut tryOut, SettingChanges changes) {
+                            LinkPages pages, AiChat ai, AiTryOut tryOut, SettingChanges changes) {
         this.settings = settings;
         this.prompts = prompts;
         this.detailPrompts = detailPrompts;
@@ -102,23 +102,22 @@ public class LinkSummaryAdminService {
     }
 
     private List<LinkSummaryTry> tryOut(URI address, LinkSummaryTryRequest request) {
-        var html = new AtomicReference<String>();
+        var opened = new AtomicReference<LinkPage>();
         var summaries = tryOut.ask(prompts, request.prompts(), () -> {
-            html.set(read(address));
-            return WrittenSummary.question(PageText.of(html.get()));
+            opened.set(read(address));
+            return WrittenSummary.question(opened.get().text());
         }, WrittenSummary.MAX_ANSWER_TOKENS);
-        var page = PageText.of(html.get(), PageText.MAX_DETAIL_TEXT);
-        var details = page.foreign() ? tryOut.ask(detailPrompts, request.details(), () -> WrittenSummary.question(page),
-                WrittenDetail.MAX_ANSWER_TOKENS) : List.<AiTryOut.Tried>of();
-        var source = PageSource.of(address.getHost(), html.get());
-        return summaries.stream().map(summary -> shown(summary, source, details.stream()
+        var page = opened.get();
+        var details = page.more().map(more -> tryOut.ask(detailPrompts, request.details(), () -> WrittenSummary.question(more),
+                WrittenDetail.MAX_ANSWER_TOKENS)).orElse(List.of());
+        return summaries.stream().map(summary -> shown(summary, page.source(), details.stream()
                 .filter(detail -> detail.ai().equals(summary.ai())).findFirst().orElse(null))).toList();
     }
 
     /** The page, when there is something in it to summarise. */
-    private String read(URI address) {
+    private LinkPage read(URI address) {
         try {
-            return pages.read(address, this::refused).filter(html -> PageText.of(html).readable())
+            return pages.read(address, this::refused)
                     .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", UNREADABLE));
         } catch (PageReader.NoAnswer e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "address", NO_ANSWER);

@@ -34,6 +34,11 @@ record PageText(String title, String text) {
         return new PageText(title, article.length() >= MIN_TEXT ? article : clean(words(html, max), max));
     }
 
+    /** The words of the first {@code <p>}: where a site's embed code has the post. */
+    static String firstParagraph(String html) {
+        return clean(words(between(html, lower(html), "p"), MAX_TEXT), MAX_TEXT);
+    }
+
     /** Not in Korean: fewer than one letter in ten is Hangul (a Korean page may quote a lot of code or English). */
     boolean foreign() {
         long letters = text.codePoints().filter(Character::isLetter).count();
