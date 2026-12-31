@@ -5,7 +5,7 @@
 - 켠 게시판(`Board.isReportable`)은 로그인한 회원에게 남의 글·댓글의 "신고"를 보입니다(비회원에게는 버튼이 없고 신고 주소는 로그인으로, 사용자 결정 2026-12-29; 신고 화면은 로그인 회원만, 관리자 계정 제외). READ가 있는 회원이 대상마다 한 번(UNIQUE `target_type`+`target_id`+`reporter_id`; 다시 열면 "이미 신고한 게시글입니다."), 자기 것은 403.
 - 사유: 설정 `report.reasons`(한 줄 하나, 최대 20개·50자, 기본 스팸·광고, 욕설·비방, 음란·선정적인 내용, 개인정보 노출, 불법 정보, 도배; `ReportReasons`, `ReportReasonAdminService`가 `PUT /api/admin/reports/reasons`로 저장, `SITE_SETTING_UPDATE`) 중 하나 또는 "기타"(NULL로 저장, 내용 필수), 내용 선택(500자).
 - 신고는 그때의 사유 문구, 대상 작성자, 제목이나 본문 앞부분(`target_summary`)을 복사하고 글·댓글에 FK가 없어 지워져도 남습니다. 완전 삭제된 회원은 `reporter_id`/`target_author_id`를 NULL로(`BoardReportMemberCleaner`).
-- AI가 광고로 의심한 글(`by_ai`, V190)도 신고로 함께 나옵니다([AI로 광고 글 찾기](05-ad-check.md)). 화면 위에는 그것을 켠 게시판이 있을 때만 "AI 광고" 줄이 보입니다.
+- AI가 광고로 의심한 글과 댓글(`by_ai`, V190)도 신고로 함께 나옵니다([AI로 광고 글 찾기](05-ad-check.md)). 화면 위에는 그것을 켠 게시판이 있을 때만 "AI 광고" 줄이 보입니다.
 - 회원의 신고만으로 글을 숨기지 않습니다(AI가 광고 점수를 높게 준 글만 비밀글로 바뀜). 신고 접수는 감사 없음(테이블이 기록).
 - 목록(`BoardReportQueryService`, 관리자와 게시판 관리자 화면이 함께 씀)은 신고된 글·댓글·쪽지를 **하나에 한 줄**로 보입니다(`ReportedTargetView`, 가장 새 신고가 대표 — `BoardReportRepository.NEWEST`; 사용자 결정 2026-12-25). 신고한 사람과 사유는 그 줄에 모으고(같은 사유는 한 번만, 신고자 50명까지, 그 뒤는 "외 N명"), 두 건부터 "신고 N건"이 붙습니다. 최신순, 있으면 링크·없으면 "(삭제됨)". 탭과 "할 일", 게시판의 "신고 관리 n"이 세는 것도 신고 수가 아니라 신고된 글·댓글의 수입니다.
 - 처리 상태(V55 `board_reports.status`·`handled_by`·`handled_at`, `domain/report/ReportStatus`): OPEN 미처리(기본), DONE 처리 완료, NO_ACTION 조치 불필요, ON_HOLD 보류. 상태를 바꾸면 **같은 글·댓글(`target_type`+`target_id`)의 신고가 모두** 함께 바뀌고 처리자·시각이 남습니다(`ReportHandlingService`, `BoardReportRepository.setStatus`). 그 뒤 새로 들어온 신고는 미처리로 시작해 다시 보게 합니다.

@@ -38,13 +38,15 @@ import java.util.List;
  * @param byWriter  written by the post's own author: a dot after the name (never for one the viewer blocked)
  * @param siteRules what the site's own writer of it (the comment bot, {@code SiteCommentWriter}) tells about itself when
  *                  its name is pressed; {@code null} for a member's comment
+ * @param heldAd    for its author: the site's AI took it for an advertisement and closed it ({@code CLOSED}; {@code OBJECTED}
+ *                  once they said it is none, {@code CONFIRMED} once a manager left it so); {@code null} otherwise
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public record CommentView(Long id, boolean reply, boolean deleted, String author, @JsonIgnore Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
                           String authorKey, boolean authorProfile, String authorIcon, @JsonIgnore boolean authorGone,
                           @JsonIgnore boolean repliesFull, @JsonIgnore String mention, Long imageId, @JsonIgnore CommentPhoto photo, VideoLink video, boolean note,
-                          boolean byWriter, List<String> siteRules) {
+                          boolean byWriter, List<String> siteRules, String heldAd) {
 
     /**
      * This comment for a viewer who blocked the author: named "차단한 회원", its text replaced and its photo or video
@@ -53,7 +55,7 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
                 mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
-                null, null, null, note, false, siteRules);
+                null, null, null, note, false, siteRules, heldAd);
     }
 
     /** Written by the site itself, not a member: no member menu, and nothing to report. */

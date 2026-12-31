@@ -10,9 +10,9 @@ import java.util.Set;
  * keeps every one of them whatever is chosen. Each {@link NotificationType} is in exactly one group.
  */
 public enum NotificationGroup {
-    COMMENTS("글과 댓글", "내 글의 댓글과 답글, 답변 채택, 비밀글로 바뀜", Announced.BY_CHOICE,
+    COMMENTS("글과 댓글", "내 글의 댓글과 답글, 답변 채택, 비밀글이나 비밀 댓글로 바뀜", Announced.BY_CHOICE,
             NotificationType.COMMENT, NotificationType.COMMENT_REPLY, NotificationType.ARTICLE_REPLY, NotificationType.ANSWER_CHOSEN,
-            NotificationType.POST_CLOSED, NotificationType.POST_REOPENED),
+            NotificationType.POST_CLOSED, NotificationType.POST_REOPENED, NotificationType.COMMENT_CLOSED, NotificationType.COMMENT_REOPENED),
     MESSAGES("쪽지", "회원이나 사이트가 보낸 쪽지", Announced.BY_CHOICE, NotificationType.MESSAGE, NotificationType.SITE_MESSAGE),
     JOINED("참여한 일", "추첨 결과와 취소, 투표 마감, 거래 종료", Announced.BY_CHOICE,
             NotificationType.GIVEAWAY, NotificationType.LADDER, NotificationType.GIVEAWAY_CANCELED,

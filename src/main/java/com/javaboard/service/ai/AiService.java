@@ -3,8 +3,11 @@ package com.javaboard.service.ai;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.http.HttpResponse;
+import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,24 +68,24 @@ class AiService {
      * @param model     what the company calls it
      * @param maxTokens the longest answer paid for, thoughts not counted
      */
-    AiAnswer ask(String model, String rules, String question, int maxTokens) {
+    AiAnswer ask(String model, String rules, String question, List<AiImage> images, int maxTokens) {
         if (thinking.contains(model)) {
-            return ask(model, rules, question, maxTokens, true);
+            return ask(model, rules, question, images, maxTokens, true);
         }
         try {
-            return ask(model, rules, question, maxTokens, false);
+            return ask(model, rules, question, images, maxTokens, false);
         } catch (AiChat.Refused e) {
             if (e.status() != 400 || !toldNotToThink()) {
                 throw e;
             }
-            var answer = ask(model, rules, question, maxTokens, true);
+            var answer = ask(model, rules, question, images, maxTokens, true);
             thinking.add(model);
             return answer;
         }
     }
 
-    private AiAnswer ask(String model, String rules, String question, int maxTokens, boolean thinks) {
-        var body = parsed(send(body(model, rules, question, maxTokens, thinks)).body());
+    private AiAnswer ask(String model, String rules, String question, List<AiImage> images, int maxTokens, boolean thinks) {
+        var body = parsed(send(body(model, rules, question, images, maxTokens, thinks)).body());
         var used = body.path("usage");
         return new AiAnswer(parsed(object(written(body))), used.path(claude() ? "input_tokens" : "prompt_tokens").asLong(0),
                 used.path(claude() ? "output_tokens" : "completion_tokens").asLong(0), stopped(body));
@@ -132,7 +135,7 @@ class AiService {
         return start < 0 || end < start ? "null" : text.substring(start, end + 1);
     }
 
-    private String body(String model, String rules, String question, int maxTokens, boolean thinks) {
+    private String body(String model, String rules, String question, List<AiImage> images, int maxTokens, boolean thinks) {
         var body = json.createObjectNode();
         body.put("model", model);
         var messages = body.putArray("messages");
@@ -142,7 +145,14 @@ class AiService {
             messages.addObject().put("role", "system").put("content", rules);
             body.putObject("response_format").put("type", "json_object");
         }
-        messages.addObject().put("role", "user").put("content", question);
+        var asked = messages.addObject().put("role", "user");
+        if (images.isEmpty()) {
+            asked.put("content", question);
+        } else {
+            var parts = asked.putArray("content");
+            images.forEach(image -> put(image, parts.addObject()));
+            parts.addObject().put("type", "text").put("text", question);
+        }
         body.put(id.equals("openai") ? "max_completion_tokens" : "max_tokens", maxTokens + (thinks ? THOUGHTS : 0));
         // They think unless told not to, each in its own words; DeepSeek has none for "a little".
         if (id.equals("openai")) {
@@ -155,6 +165,15 @@ class AiService {
             body.putObject("output_config").put("effort", "low");
         }
         return json.writeValueAsString(body);
+    }
+
+    private void put(AiImage image, ObjectNode part) {
+        var data = Base64.getEncoder().encodeToString(image.bytes());
+        if (claude()) {
+            part.put("type", "image").putObject("source").put("type", "base64").put("media_type", image.mediaType()).put("data", data);
+        } else {
+            part.put("type", "image_url").putObject("image_url").put("url", "data:" + image.mediaType() + ";base64," + data);
+        }
     }
 
     private HttpResponse<String> send(String body) {

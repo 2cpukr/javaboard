@@ -120,7 +120,7 @@ public record BoardRequest(
         Boolean listUnderPost,
         /** The list offers "사진 글만". */
         Boolean photoFilter,
-        @Schema(description = "새 글과 고친 글을 AI가 보고 광고로 의심되면 신고 관리에 올림(글이 바깥 AI로 감). 없으면 false.", example = "false")
+        @Schema(description = "새 글과 고친 글을 AI가 보고 광고로 의심되면 신고 관리에 올림(글이 바깥 AI로 감, 댓글과 사진은 ad_check 설정). 없으면 false.", example = "false")
         Boolean findAds,
         @Schema(description = "회원이 댓글에 사진 1장을 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentPhotos,

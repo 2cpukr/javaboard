@@ -10,12 +10,16 @@ import java.util.List;
  *
  * @param boards    the boards that are looked at, in display order
  * @param model     which of {@code models} looks at them
+ * @param comments  whether comments on them are looked at too
+ * @param photos    whether an AI is shown the photos too
  * @param reportScore from which score on a post is reported
  * @param secretScore from which score on it is closed as secret too; 0 for never
- * @param usedToday how many posts an AI was asked about today
+ * @param usedToday how many posts and comments an AI was asked about today
+ * @param waiting   how many it has not looked at yet and will later
  * @param hasKey    whether an AI that was chosen has its key; without one no post is looked at
  */
-public record AdCheckAdminView(List<Place> boards, String model, List<Choice> models, int dailyLimit, int reportScore, int secretScore, int usedToday, boolean hasKey, List<AiPromptView> prompts) {
+public record AdCheckAdminView(List<Place> boards, String model, List<Choice> models, boolean comments, boolean photos, int dailyLimit, int reportScore,
+                               int secretScore, int usedToday, long waiting, boolean hasKey, List<AiPromptView> prompts) {
 
     public record Place(Long id, String name) {
     }
