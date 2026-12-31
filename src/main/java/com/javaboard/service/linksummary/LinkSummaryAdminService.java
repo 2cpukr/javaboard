@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * The 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
  * A try reads the page as a posted link's is read ({@link PageReader}), asks every AI that has a key at the same time and
- * keeps nothing but the count of the calls; sites left out and the day's limit do not matter to it. One try at a time.
+ * keeps nothing but the count of the calls; the day's limit does not matter to it, and a site left out is not asked about,
+ * as in a post (user decision 2026-12-31). One try at a time.
  */
 @Service
 public class LinkSummaryAdminService {
@@ -31,6 +32,15 @@ public class LinkSummaryAdminService {
     static final String INVALID_ADDRESS = "http:// 또는 https://로 시작하는 주소를 입력하세요.";
     static final String UNREADABLE = "페이지를 읽지 못했습니다(로그인이 필요하거나, 봇을 막거나, 글이 거의 없는 페이지).";
     static final String NO_ANSWER = "사이트가 답하지 않습니다. 잠시 뒤에 다시 해 보세요.";
+
+    static final String LEFT_OUT = "요약하지 않을 사이트(%s)라서 묻지 않았습니다. 글에는 링크만 나옵니다.";
+
+    /** The link is to a site left out, or leads to one. */
+    private static class LeftOut extends RuntimeException {
+        LeftOut(String host) {
+            super(LEFT_OUT.formatted(host), null, false, false);
+        }
+    }
 
     private static final String NOT_AS_TOLD = "읽을 글이 없다고 하거나 정해진 형식으로 답하지 않았습니다.";
 
@@ -84,6 +94,14 @@ public class LinkSummaryAdminService {
     public List<LinkSummaryTry> tryOut(LinkSummaryTryRequest request) {
         var address = PageReader.checked(request.address() == null ? null : request.address().strip())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", INVALID_ADDRESS));
+        try {
+            return tryOut(address, request);
+        } catch (LeftOut e) {
+            return ai.known().stream().map(known -> new LinkSummaryTry(known.id(), null, null, null, null, List.of(), e.getMessage())).toList();
+        }
+    }
+
+    private List<LinkSummaryTry> tryOut(URI address, LinkSummaryTryRequest request) {
         var html = new AtomicReference<String>();
         var summaries = tryOut.ask(prompts, request.prompts(), () -> {
             html.set(read(address));
@@ -92,23 +110,34 @@ public class LinkSummaryAdminService {
         var page = PageText.of(html.get(), PageText.MAX_DETAIL_TEXT);
         var details = page.foreign() ? tryOut.ask(detailPrompts, request.details(), () -> WrittenSummary.question(page),
                 WrittenDetail.MAX_ANSWER_TOKENS) : List.<AiTryOut.Tried>of();
-        return summaries.stream().map(summary -> shown(summary, details.stream()
+        var source = PageSource.of(address.getHost(), html.get());
+        return summaries.stream().map(summary -> shown(summary, source, details.stream()
                 .filter(detail -> detail.ai().equals(summary.ai())).findFirst().orElse(null))).toList();
     }
 
     /** The page, when there is something in it to summarise. */
     private String read(URI address) {
         try {
-            return pages.read(address, host -> false).filter(html -> PageText.of(html).readable())
+            return pages.read(address, this::refused).filter(html -> PageText.of(html).readable())
                     .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", UNREADABLE));
         } catch (PageReader.NoAnswer e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "address", NO_ANSWER);
         }
     }
 
-    /** @param detail what the AI said to "자세히 보기"; {@code null} when it was not asked */
-    private static LinkSummaryTry shown(AiTryOut.Tried tried, AiTryOut.Tried detail) {
-        var summary = tried.failure() == null ? WrittenSummary.of(tried.answer()) : Optional.<WrittenSummary>empty();
+    private boolean refused(String host) {
+        if (settings.excludes(host)) {
+            throw new LeftOut(host);
+        }
+        return false;
+    }
+
+    /**
+     * @param source what the page says it is from
+     * @param detail what the AI said to "자세히 보기"; {@code null} when it was not asked
+     */
+    private static LinkSummaryTry shown(AiTryOut.Tried tried, String source, AiTryOut.Tried detail) {
+        var summary = tried.failure() == null ? WrittenSummary.of(tried.answer(), source) : Optional.<WrittenSummary>empty();
         var lines = detail == null || detail.failure() != null ? List.<String>of() : WrittenDetail.of(detail.answer());
         var failure = tried.failure() != null ? tried.failure() : summary.isEmpty() ? NOT_AS_TOLD
                 : detail != null && lines.isEmpty() ? "자세히 보기: " + Objects.requireNonNullElse(detail.failure(), NOT_AS_TOLD) : null;

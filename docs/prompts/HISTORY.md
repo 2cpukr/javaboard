@@ -1156,3 +1156,4 @@
 - [x] 글쓴이 줄의 아이콘·닉네임·날짜를 같은 높이, 같은 모양으로 맞추기 (2026-12-31-author-line-align.txt)
 - [x] GitHub 연결 안내에 Redirect URI와 Authorization callback URL을 같이 적기 (2026-12-31-github-redirect-uri.txt)
 - [x] 광고 차단기가 숨기던 관리자 화면의 게시판 이름과 막대 고치기 (2026-12-31-blocked-names.txt)
+- [x] 링크 요약의 출처를 페이지가 적은 사이트와 언론사로 보이기 (2026-12-31-link-source.txt)

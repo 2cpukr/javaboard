@@ -23,7 +23,7 @@ window.aiPrompts = {
             prompts.forEach(form => { form.hidden = form.dataset.ai !== ai; });
         }
         choices.forEach(choice => choice.addEventListener("change", () => choose(choice.value)));
-        choose(prompts[0].dataset.ai);
+        choose((choices.find(choice => choice.checked) ?? choices[0]).value);
 
         for (const form of prompts) {
             const boxes = boxesOf(form);

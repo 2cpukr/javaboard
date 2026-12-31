@@ -127,4 +127,14 @@ class AiChatTest {
         assertThat(ai.warning(AiChat.SECOND_KEY, "none")).isEmpty();
         assertThat(ai.warning("link_summary.enabled", "true")).isEmpty();
     }
+
+    @Test
+    void theOneInUseIsTheFirstWithAKey() {
+        choose("openai", "deepseek");
+        assertThat(ai.usedFirst()).contains("openai");
+        when(openAi.configured()).thenReturn(false);
+        assertThat(ai.usedFirst()).contains("deepseek");
+        when(deepSeek.configured()).thenReturn(false);
+        assertThat(ai.usedFirst()).isEmpty();
+    }
 }

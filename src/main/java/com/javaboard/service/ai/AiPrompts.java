@@ -79,9 +79,10 @@ public abstract class AiPrompts implements SiteSettingDefinitions {
         return fixed + prompt;
     }
 
-    /** Each AI with its prompt, for the job's screen. */
+    /** Each AI with its prompt, for the job's screen; the one the site asks now is open, or else one that has a key. */
     public List<AiPromptView> views(AiChat ai) {
-        return ai.known().stream().map(known -> new AiPromptView(known.id(), known.name(), known.hasKey(),
+        var open = ai.usedFirst().or(() -> ai.known().stream().filter(AiChat.Known::hasKey).map(AiChat.Known::id).findFirst()).orElse(null);
+        return ai.known().stream().map(known -> new AiPromptView(known.id(), known.name(), known.hasKey(), known.id().equals(open),
                 prompts.get(known.id()).get(), definitions.get(known.id()).defaultValue())).toList();
     }
 
