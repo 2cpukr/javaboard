@@ -1137,3 +1137,4 @@
 - [x] 관리자 "출석체크"에서 출석한 회원 목록을 없애고, 덕담 삭제는 회원이 보는 출석체크 화면으로 옮기기 (2026-12-31-attendance-admin-list-removed.txt)
 - [x] 휴대폰 웹 글 보기에서 제목과 글쓴이 줄 사이를 넓히고, 글과 댓글의 닉네임·아이콘을 모든 화면에서 날짜처럼 작고 흐리게 (2026-12-31-phone-post-title-apart.txt)
 - [x] User-Agent 통계의 목록과 찾기를 "User-Agent 찾기" 메뉴로 나눠 결과를 스크롤 없이 보기 (2026-12-31-agent-search-menu.txt)
+- [x] 휴대폰 웹과 앱의 달팽이 경주를 더 천천히, 고른 걸음으로 (2026-12-31-snail-slower-phone.txt)
