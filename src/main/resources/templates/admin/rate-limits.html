@@ -139,7 +139,7 @@
         </thead>
         <tbody class="divide-y divide-slate-100">
         <th:block th:each="place : ${places}">
-            <tr th:each="row, at : ${place.rows()}" class="limit-row">
+            <tr th:each="row, at : ${place.rows()}">
                 <th th:if="${at.first}" scope="rowgroup" th:rowspan="${at.size}"
                     class="whitespace-nowrap px-4 py-3 text-left align-top font-medium text-slate-900" th:text="${place.name()}">사이트 화면</th>
                 <td class="min-w-44 px-4 py-3 text-slate-800" th:text="${row.limit().counted()}">모든 요청</td>
