@@ -102,6 +102,37 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
+    /**
+     * The profile card is one line: the nickname, messages and notifications, which open from there. Pressed, it unfolds over
+     * the menu, which keeps its place; pressed again, by a press elsewhere, with Escape or on another page it is folded.
+     */
+    private void expectAFoldedCardThatMovesNothing() {
+        var card = page.locator("#profile-card");
+        var toggle = card.locator(".profile-toggle");
+        var signOut = card.locator("form[action='/logout']");
+        var below = page.locator("#quick-icons");
+        var place = below.boundingBox().y;
+        for (var shown : List.of(toggle, card.locator(".message-link"), card.locator(".notification-link"))) {
+            assertThat(shown).isVisible();
+        }
+        for (var folded : List.of(signOut, card.locator(".level-mark"), card.locator("a[href='/my']"))) {
+            assertThat(folded).isHidden();
+        }
+        org.assertj.core.api.Assertions.assertThat(card.boundingBox().height).as("one line").isEqualTo(42);
+        openProfileCard(page);
+        assertThat(toggle).hasAttribute("aria-expanded", "true");
+        org.assertj.core.api.Assertions.assertThat(below.boundingBox().y).as("the menu's place").isEqualTo(place);
+        card.click(new Locator.ClickOptions().setPosition(5, 5));
+        assertThat(signOut).isHidden();
+        openProfileCard(page);
+        page.mouse().click(5, 700);
+        assertThat(signOut).isHidden();
+        toggle.press("Enter");
+        assertThat(signOut).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(signOut).isHidden();
+    }
+
     /** The member's group right under the name lines and in line with them: a small name as faint as the level, without a box around it. */
     private void expectThePlainGroupName(String faint) {
         var group = page.locator("#profile-card .profile-groups li");
@@ -122,6 +153,8 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     private void expectAnEvenAndFaintRowOfProfileButtons() {
         var buttons = page.locator("#profile-card :is(.message-link, .notification-link, .member-actions a, .member-actions button)");
         assertThat(buttons).hasCount(5);
+        expectAFoldedCardThatMovesNothing();
+        openProfileCard(page);
         var first = buttons.first().boundingBox();
         var faint = style(page.locator("#profile-card .level-mark"), "color");
         expectThePlainGroupName(faint);
@@ -137,7 +170,10 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         for (var count : page.locator("#profile-card :is(.message-badge, .notification-badge)").all()) {
             org.assertj.core.api.Assertions.assertThat(List.of(style(count, "color"), style(count, "backgroundColor"))).doesNotContain(faint);
         }
+        buttons.first().hover();
+        org.assertj.core.api.Assertions.assertThat(style(buttons.first(), "color")).isNotEqualTo(faint);
 
+        page.keyboard().press("Escape"); // The unfolded card lies over the shortcuts.
         var shortcut = page.locator("#ranking-link");
         var picture = shortcut.locator("svg");
         var name = shortcut.locator("span");
@@ -145,8 +181,6 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat(style(name, "fontSize")).as("small text of the sidebar").isEqualTo("12px");
         shortcut.hover();
         org.assertj.core.api.Assertions.assertThat(style(picture, "color")).isEqualTo(style(name, "color")).isNotEqualTo(faint);
-        buttons.first().hover();
-        org.assertj.core.api.Assertions.assertThat(style(buttons.first(), "color")).isNotEqualTo(faint);
     }
 
     /** Clicks the ✉ link (the sidebar card's, on a phone the header's) and returns the message window it opens. */
