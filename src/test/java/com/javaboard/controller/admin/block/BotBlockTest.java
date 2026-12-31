@@ -3,10 +3,12 @@ package com.javaboard.controller.admin.block;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.dto.analytics.AgentFilter;
 import com.javaboard.dto.analytics.AgentStatsView;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.UserAgentCounter;
+import com.javaboard.service.analytics.UserAgentListService;
 import com.javaboard.service.analytics.UserAgentStatsQueryService;
 import com.javaboard.service.block.RecommendedBotRules;
 import com.javaboard.service.block.RobotsTxt;
@@ -37,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * User-Agent blocks: administrators with the menu list User-Agent parts and switch on blocking requests without one;
  * the public site answers those with 403 and an empty body, while the admin area and /robots.txt stay open. Requests
- * are counted per User-Agent and day for /admin/agent-stats. Rules are removed after each test (the context is shared).
+ * are counted per User-Agent and day for /admin/agent-stats and /admin/agent-search. Rules are removed after each test (the context is shared).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BotBlockTest extends WebIntegrationTest {
@@ -59,6 +61,9 @@ class BotBlockTest extends WebIntegrationTest {
 
     @Autowired
     private UserAgentStatsQueryService agentStats;
+
+    @Autowired
+    private UserAgentListService agentList;
 
     @BeforeAll
     void seed() {
@@ -186,10 +191,14 @@ class BotBlockTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT request_count FROM user_agent_daily_stats WHERE user_agent = ?",
                 Long.class, browserAgent)).isEqualTo(3L);
 
-        var page = get(adminBrowser(), "/admin/agent-stats").body();
-        assertThat(page).contains(browserAgent, bot, "robot-badge", "StatsBot", "요청이 많은 User-Agent");
-        var past = get(adminBrowser(), "/admin/agent-stats?month=2020-01&day=2020-01-05").body();
-        assertThat(past).contains("2020-01 일별", "기록된 요청이 없습니다.");
+        var page = get(adminBrowser(), "/admin/agent-search").body();
+        assertThat(page).contains(browserAgent, bot, "robot-badge", "StatsBot");
+        var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        assertThat(get(adminBrowser(), "/admin/agent-stats").body()).as("a day opens its list")
+                .contains("/admin/agent-search?month=" + YearMonth.from(today) + "&amp;day=" + today).doesNotContain(browserAgent);
+        assertThat(get(adminBrowser(), "/admin/agent-stats?month=2020-01").body()).contains("2020-01 일별");
+        var past = get(adminBrowser(), "/admin/agent-search?month=2020-01&day=2020-01-05").body();
+        assertThat(past).contains("기록된 요청이 없습니다.", "<option value=\"2020-01\" selected=\"selected\">", "<option value=\"5\" selected=\"selected\">");
     }
 
     @Test
@@ -199,15 +208,18 @@ class BotBlockTest extends WebIntegrationTest {
         agentDay("2019-03-02", "b", 1);
         agentDay("2019-04-30", "a", 4);
 
-        var march = agentStats.stats("2019-03", null);
+        var march = agentStats.stats("2019-03");
         assertThat(march.days()).hasSize(31);
         assertThat(march.days().get(1)).isEqualTo(new AgentStatsView.Row("2019-03-02", 4, 0, 2));
         assertThat(march.monthTotal()).isEqualTo(new AgentStatsView.Row("2019-03", 6, 0, 2));
         assertThat(march.months()).hasSize(12).contains(new AgentStatsView.Row("2019-04", 4, 0, 1),
                 new AgentStatsView.Row("2019-05", 0, 0, 0));
         assertThat(march.yearTotal()).isEqualTo(new AgentStatsView.Row("2019", 10, 0, 2));
-        assertThat(march.agentCount()).isEqualTo(2);
-        assertThat(agentStats.stats("2019-03", "2019-03-01").agentCount()).isEqualTo(1);
+        assertThat(agentList.list("2019-03", null, AgentFilter.ALL).count()).isEqualTo(2);
+        for (var day : new String[]{"2019-03-01", "1"}) {
+            assertThat(agentList.list("2019-03", day, AgentFilter.ALL).count()).as(day).isEqualTo(1);
+        }
+        assertThat(agentList.list("2019-02", "30", AgentFilter.ALL).day()).as("no such day: the whole month").isNull();
     }
 
     private void agentDay(String day, String agent, int requests) {
