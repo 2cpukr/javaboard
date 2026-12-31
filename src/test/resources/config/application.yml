@@ -112,6 +112,12 @@ javaboard:
     boards-kept: 0s
     new-posts-kept: 0s
     old-posts-kept: 0s
+  # Tests of 오늘의 링크 see new boards and counts at once and write the opens themselves (LinkOpens.flush).
+  today-links:
+    kept: 0s
+    boards-kept: 0s
+  link-opens:
+    scheduled-flush: false
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s

@@ -59,6 +59,7 @@ public class Sitemap {
     private final List<OpeningCharge> charges;
     private final ArticleSummaryRepository summaries;
     private final SitemapPostRepository posts;
+    private final List<SitemapPages> pages;
     private final Duration newPostsKept;
     private final Duration oldPostsKept;
     private final KeptValue<List<Long>> boards;
@@ -67,7 +68,7 @@ public class Sitemap {
     private final SharedReads<Key> reads = new SharedReads<>(WAIT);
 
     public Sitemap(BoardAccess access, BoardDirectory directory, BoardSkins skins, List<OpeningCharge> charges,
-                   ArticleSummaryRepository summaries, SitemapPostRepository posts,
+                   ArticleSummaryRepository summaries, SitemapPostRepository posts, List<SitemapPages> pages,
                    @Value("${javaboard.sitemap.boards-kept:1m}") Duration boardsKept,
                    @Value("${javaboard.sitemap.new-posts-kept:1h}") Duration newPostsKept,
                    @Value("${javaboard.sitemap.old-posts-kept:1d}") Duration oldPostsKept) {
@@ -77,6 +78,7 @@ public class Sitemap {
         this.charges = charges;
         this.summaries = summaries;
         this.posts = posts;
+        this.pages = pages;
         this.newPostsKept = newPostsKept;
         this.oldPostsKept = oldPostsKept;
         this.boards = new KeptValue<>(boardsKept);
@@ -102,12 +104,13 @@ public class Sitemap {
         return xml.toString();
     }
 
-    /** The home page and the boards whose list a visitor may see. */
+    /** The home page, the boards whose list a visitor may see and the features' own pages. */
     @Transactional(readOnly = true)
     public String boards(String siteAddress) {
         var xml = SitemapXml.addresses(siteAddress, 50).add("/", "", null);
         access.menu(null).stream().flatMap(group -> group.boards().stream()).filter(BoardMenu.Item::everyPost)
                 .forEach(board -> xml.add("/boards/", board.code(), null));
+        pages.stream().flatMap(some -> some.paths().stream()).forEach(path -> xml.add(path, "", null));
         return xml.toString();
     }
 

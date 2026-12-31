@@ -24,7 +24,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
     /** Open to visitors: what stands before the first path variable, or the whole path; the method when only that one is open. */
     private static final List<String> OPEN = List.of(
             // Pages everyone reads; what a board shows is decided by its permissions (SecretArticleTest, MemberLevelBoardTest).
-            "GET /", "GET /recent", "GET /popular", "GET /search", "GET /attendance", "GET /games", "GET /games/snail", "GET /games/sutda", "GET /games/vote", "GET /games/vote/photos/{id}", "GET /legal/", "GET /legal/points",
+            "GET /", "GET /recent", "GET /popular", "GET /search", "GET /links", "GET /links/{day:\\d{4}-\\d{2}-\\d{2}}", "GET /attendance", "GET /games", "GET /games/snail", "GET /games/sutda", "GET /games/vote", "GET /games/vote/photos/{id}", "GET /legal/", "GET /legal/points",
             "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /ads.txt", "GET /app-ads.txt", "GET /llms.txt", "GET /healthz",
             // What visitors may open, for search engines (SitemapTest).
             "GET /sitemap.xml", "GET /sitemap-boards.xml", "GET /sitemap-posts-{file:\\d{1,9}}.xml",
@@ -47,7 +47,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "POST /boards/{code}/contact/mine/{id}/edit", "POST /boards/{code}/contact/mine/{id}/delete",
             // Pictures, banners and popup notices.
             "GET /site-images/", "GET /site-icons/", "GET /level-icons/", "GET /popup-images/",
-            "GET /site-ui/admin-theme.css", "GET /go/", "POST /go/seen", "GET /popups/", "POST /popups/",
+            "GET /site-ui/admin-theme.css", "GET /go/", "POST /go/seen", "POST /go/link", "GET /popups/", "POST /popups/",
             // Signing in and up, and finding an account.
             "GET /login", "GET /admin/login", "GET /login/social/link", "POST /login/social/link", "POST /login/social/cancel",
             "GET /register", "POST /register", "GET /register/social", "POST /register/social", "GET /verify-email",

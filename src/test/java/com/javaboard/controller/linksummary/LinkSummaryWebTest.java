@@ -1,25 +1,21 @@
 package com.javaboard.controller.linksummary;
 
 import com.jayway.jsonpath.JsonPath;
-import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.link.LinkSummaryRemovalRepository;
 import com.javaboard.repository.outbox.OutboxJobRepository;
-import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.service.linksummary.PageReader;
 import com.javaboard.service.outbox.OutboxQueue;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Limit;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -56,18 +52,12 @@ import static org.mockito.Mockito.when;
  * Usernames start with "linksum-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class LinkSummaryWebTest extends BoardWebTest {
+class LinkSummaryWebTest extends LinkPostsWebTest {
 
     private static final Optional<String> ENGLISH = Optional.of(
             "<title>News</title><article>" + "The new card draws less power. ".repeat(800) + "</article>");
     private static final String MORE = "data-more-of=\"";
     private static final String BOX = "class=\"link-box-about\"";
-
-    @MockitoBean
-    private PageReader pages;
-
-    @MockitoBean
-    private AiChat ai;
 
     @Autowired
     private OutboxQueue queue;
@@ -99,37 +89,8 @@ class LinkSummaryWebTest extends BoardWebTest {
         }
     }
 
-    @BeforeEach
-    void turnOn() {
-        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
-        siteSettings().put(LinkSummarySettings.DETAIL_KEY, true);
-        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
-        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
-        siteSettings().put(LinkSummarySettings.RETRY_KEY, "10분, 30분, 1시간, 6시간, 24시간");
-        when(ai.configured(any())).thenReturn(true);
-        when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
-        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
-                "{\"readable\":true,\"source\":\"가나신문\",\"title\":\"메모리 <값> 오름\",\"summary\":\"서버용 메모리 가격 15% 오름\"}"));
-        clearInvocations(pages, ai);
-    }
-
     private static String link(String page) {
         return "https://news.linksum.example.com/" + page;
-    }
-
-    private String post(HttpClient client, Board board, String title, String content) throws Exception {
-        var post = "/boards/" + board.getCode() + "/" + write(client, board, title, content);
-        summarised();
-        return post;
-    }
-
-    /** Waits for the links queued so far: they are read in the background. */
-    private void summarised() throws InterruptedException {
-        var giveUp = Instant.now().plusSeconds(10);
-        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs WHERE kind = 'LINK_SUMMARY'", Integer.class) > 0) {
-            assertThat(Instant.now()).as("a link still waits").isBefore(giveUp);
-            Thread.sleep(20);
-        }
     }
 
     /** The writing form says when a summary comes, only on a board whose links get one. */

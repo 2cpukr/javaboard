@@ -7,7 +7,9 @@ import com.javaboard.repository.link.LinkSummaryRemovalRepository;
 import com.javaboard.service.board.ArticleCopiedEvent;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,10 +27,12 @@ public class RemovedLinkSummaries {
 
     private final LinkSummaryRemovalRepository removals;
     private final ArticleQueryService posts;
+    private final ApplicationEventPublisher events;
 
-    public RemovedLinkSummaries(LinkSummaryRemovalRepository removals, ArticleQueryService posts) {
+    public RemovedLinkSummaries(LinkSummaryRemovalRepository removals, ArticleQueryService posts, ApplicationEventPublisher events) {
         this.removals = removals;
         this.posts = posts;
+        this.events = events;
     }
 
     /** Shows the link's address in the member's own post from now on; already so, nothing changes. */
@@ -43,6 +47,7 @@ public class RemovedLinkSummaries {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글에 없는 링크입니다."));
         if (!keys(articleId).contains(key)) {
             removals.save(new LinkSummaryRemoval(articleId, key));
+            events.publishEvent(new LinkSummaryRemovedEvent(articleId, key));
         }
     }
 
@@ -50,8 +55,9 @@ public class RemovedLinkSummaries {
         return removals.findByArticleId(articleId).stream().map(LinkSummaryRemoval::getAddressKey).collect(Collectors.toSet());
     }
 
-    /** A copied or moved post is still the author's. */
+    /** A copied or moved post is still the author's. Before the copy's links are read ({@link PostLinkIndex}). */
     @EventListener
+    @Order(0)
     public void onArticleCopied(ArticleCopiedEvent event) {
         keys(event.sourceId()).forEach(key -> removals.save(new LinkSummaryRemoval(event.copyId(), key)));
     }

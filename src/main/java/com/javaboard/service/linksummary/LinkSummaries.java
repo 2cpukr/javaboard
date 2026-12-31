@@ -89,10 +89,10 @@ public class LinkSummaries implements PostLinks {
         return links.stream().filter(link -> written.containsKey(key(link.address()))).map(link -> {
             var summary = written.get(key(link.address()));
             if (pages.posts(link.address())) {
-                return LinkBox.author(link.written(), summary.getSource());
+                return LinkBox.author(link.written(), summary.getSource(), summary.getId());
             }
             return new LinkBox(link.written(), Optional.ofNullable(summary.getSource()).orElseGet(() -> PageSource.named(link.address().getHost())), summary.getTitle(), summary.getSummary(),
-                    settings.detail() && summary.isForeignPage());
+                    settings.detail() && summary.isForeignPage(), summary.getId());
         }).toList();
     }
 
@@ -126,7 +126,7 @@ public class LinkSummaries implements PostLinks {
     }
 
     /** Those to summarise and show: of a post every visitor may read, not of this site or one left out. */
-    private List<Link> shown(Board board, Article article) {
+    List<Link> shown(Board board, Article article) {
         if (article.isSecret()) {
             return List.of();
         }

@@ -32,3 +32,4 @@
 - 글쓴이는 자기 글의 "AI 요약" 옆 ×로 그 요약을 지웁니다(`POST /boards/{code}/{id}/link-summary/remove`, 앱 `DELETE /api/v1/boards/{code}/articles/{id}/link-summary?address=`, `RemovedLinkSummaries`, `link_summary_removals`). 글 수정이 아니고 다른 글의 같은 링크는 그대로입니다. 글을 옮기거나 복사하면 따라가고 지우면 함께 지웁니다.
 - 사용 통계: 메뉴 "AI 사용 통계"(`ai-usage`), 표 `ai_usage_days`(V189). `AiUsage`가 부를 때마다 날짜·AI별 한 줄에 호출·실패·입력/출력 토큰·추정 비용(100만분의 1달러)을 더합니다. 무엇을 물었는지, 어느 글인지는 남기지 않습니다. 비용은 부를 때의 그 모델 단가(`AiModels`, 관리자가 AI 설정에서 바꿈)로 계산한 추정이고 실제 청구와 다를 수 있습니다. 단가를 바꿔도 지난 비용은 그대로입니다.
 - 앱: 글 보기의 `article.links`(`address`, `source`, `title`, `summary`, `more`: 펼칠 때 자세한 줄을 물음). 앱도 요약을 접어 둡니다.
+- 요약이 있는 링크는 [오늘의 링크](05-today-links.md)에 모이고, 연 횟수를 셉니다.

@@ -356,7 +356,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/link-summary/settings` | 켜기, 해외 링크의 자세히 보기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때 저장 |
+| `PUT /api/admin/link-summary/settings` | 켜기, 해외 링크의 자세히 보기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때, 오늘의 링크를 보일 자리 저장 |
 | `PUT /api/admin/link-summary/prompts/{ai}` | 그 AI의 프롬프트(요약, 자세히 보기) 저장 |
 | `POST /api/admin/link-summary/try` | 링크 하나를 키가 있는 AI마다 요약해 보기(해외 링크면 자세히 보기도) |
 

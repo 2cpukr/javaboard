@@ -820,4 +820,29 @@ section:not(:has(.message-check:checked)) .message-selected { visibility: hidden
 .link-box-detail ul { list-style: disc; margin: 0; padding-left: 1rem; color: var(--jb-slate-700, #334155); }
 .link-box-detail li { margin: 0.125rem 0; }
 .link-box-remove { position: absolute; top: 1.125rem; right: 0; width: 2.25rem; height: 2.25rem; padding-left: 1rem; color: var(--jb-faint); line-height: 1; }
+/* 오늘의 링크 (fragments/today-links): a link of a post, what was told of it, and the post under an arrow. */
+.today-links { word-break: keep-all; overflow-wrap: anywhere; }
+.today-links-list > li { padding: 10px 0; border-top: 1px solid var(--jb-slate-200, #e2e8f0); }
+:is(#today-links, #today-links-side) .today-links-list > li:first-child { border-top: 0; }
+.today-links-list > li:last-child { padding-bottom: 2px; }
+.today-link-source, .today-links-day { color: var(--jb-faint); font-size: var(--jb-mark-size); line-height: 18px; }
+.today-link-day { margin-left: 0.5rem; }
+.today-link-title { line-height: 21px; color: var(--jb-slate-800, #1e293b); }
+.today-link-title > a { font-weight: 600; }
+.today-link-title > a:hover { text-decoration: underline; }
+.today-link-title > .comment-mark { margin-left: 0.25rem; }
+.today-link-summary { margin-top: 1px; color: var(--jb-slate-600, #475569); line-height: 21px; }
+.today-link-post { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 4px; color: var(--jb-faint); font-size: var(--jb-mark-size); line-height: 18px; }
+.today-link-post > * { flex: none; }
+.today-link-post > svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.today-link-post > a { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--jb-slate-700, #334155); text-overflow: ellipsis; white-space: nowrap; }
+.today-link-post > a:hover { text-decoration: underline; }
+.today-link-post > .member-nick { max-width: 8rem; }
+.today-links-day { padding: 14px 0 4px; }
+.today-links-day > a:hover { text-decoration: underline; }
+.today-links-search { margin-right: calc(8px - 1.125rem); }
+.today-links-search > #search-fold { width: 100%; max-width: 24rem; }
+.today-links-found, .today-links-pages { padding-top: 12px; }
+.today-links-days { display: flex; justify-content: center; gap: 1.5rem; padding-top: 14px; color: var(--jb-slate-600, #475569); }
+.today-links-days > a:hover { text-decoration: underline; }
 .link-box-remove:hover { color: var(--jb-slate-700, #334155); }

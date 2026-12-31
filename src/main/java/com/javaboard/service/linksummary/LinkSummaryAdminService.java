@@ -52,6 +52,7 @@ public class LinkSummaryAdminService {
     private static final String NOT_AS_TOLD = "읽을 글이 없다고 하거나 정해진 형식으로 답하지 않았습니다.";
 
     private final LinkSummarySettings settings;
+    private final TodayLinkSettings todayLinks;
     private final LinkSummaryPrompts prompts;
     private final LinkDetailPrompts detailPrompts;
     private final LinkPages pages;
@@ -59,9 +60,10 @@ public class LinkSummaryAdminService {
     private final AiTryOut tryOut;
     private final SettingChanges changes;
 
-    LinkSummaryAdminService(LinkSummarySettings settings, LinkSummaryPrompts prompts, LinkDetailPrompts detailPrompts,
+    LinkSummaryAdminService(LinkSummarySettings settings, TodayLinkSettings todayLinks, LinkSummaryPrompts prompts, LinkDetailPrompts detailPrompts,
                             LinkPages pages, AiChat ai, AiTryOut tryOut, SettingChanges changes) {
         this.settings = settings;
+        this.todayLinks = todayLinks;
         this.prompts = prompts;
         this.detailPrompts = detailPrompts;
         this.pages = pages;
@@ -72,8 +74,9 @@ public class LinkSummaryAdminService {
 
     @Transactional(readOnly = true)
     public LinkSummaryAdminView view() {
+        var today = todayLinks.chosen();
         return new LinkSummaryAdminView(settings.enabled(), settings.model().get(), settings.model().choices(), settings.detail(), settings.dailyLimit(), settings.excludedLines(),
-                settings.retryTimes().toString(), prompts.views(ai, settings.model()), detailPrompts.views(ai, settings.model()));
+                settings.retryTimes().toString(), today.get(0), today.get(1), today.get(2), prompts.views(ai, settings.model()), detailPrompts.views(ai, settings.model()));
     }
 
     @Transactional
@@ -87,6 +90,14 @@ public class LinkSummaryAdminService {
                 request.excluded() == null ? "" : request.excluded());
         changes.saveIfChanged(LinkSummarySettings.RETRY_KEY, settings.retryTimes().toString(),
                 request.retryTimes() == null ? "" : request.retryTimes().strip());
+        var today = todayLinks.chosen();
+        saveFlag(TodayLinkSettings.PAGE_KEY, today.get(0), request.todayPage());
+        saveFlag(TodayLinkSettings.HOME_KEY, today.get(1), request.todayHome());
+        saveFlag(TodayLinkSettings.SIDEBAR_KEY, today.get(2), request.todaySidebar());
+    }
+
+    private void saveFlag(String key, boolean now, Boolean asked) {
+        changes.saveIfChanged(key, String.valueOf(now), String.valueOf(Objects.requireNonNullElse(asked, now)));
     }
 
     @Transactional
