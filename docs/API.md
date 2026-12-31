@@ -417,6 +417,12 @@
 |---|---|
 | `PUT /api/admin/visit-stats/sidebar` | 사이드바 방문자 수 표시 저장 |
 
+### 구글 애널리틱스 (`google-analytics`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/google-analytics/property` | 속성 ID를 구글에 확인하고 저장 |
+
 ### 배너 관리 (`banners`)
 
 | 주소 | 하는 일 |
