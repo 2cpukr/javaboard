@@ -319,6 +319,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.keyboard().press("Escape");
             assertThat(how).isHidden();
             assertThat(page.locator("#snail-title").boundingBox().x).isCloseTo(page.locator(".snail-form").boundingBox().x, within(1.0));
+            assertThat(page.locator(".snail-pick input:checked")).hasCount(1); // Picked when the page opened.
             page.locator(".snail-pick").nth(2).click();
             assertThat(style(page.locator(".snail-pick").nth(2), "backgroundColor")).as("the picked number is tinted")
                     .isNotEqualTo(style(page.locator(".snail-pick").first(), "backgroundColor"));
@@ -340,9 +341,12 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(result).isHidden();
             page.waitForTimeout(1500);
             screenshot("snail-running");
+            assertThat(page.locator(".snail-pick input:checked")).hasValue("3");
+            page.evaluate("() => { Math.random = () => 0.99; }"); // The next race's snail: the last one.
             assertThat(result).isVisible(new com.microsoft.playwright.assertions.LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
             assertThat(result).containsText("3번 달팽이가");
             assertThat(page.locator(".snail-place").first()).isVisible();
+            assertThat(page.locator(".snail-pick input:checked")).hasValue("5");
             // 게임 순위: today first, last week by its button.
             var ranking = page.locator(".game-ranking");
             assertThat(ranking.locator("[data-list=today]")).isVisible();

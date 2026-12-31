@@ -2,7 +2,8 @@
 
 // The snail race page (templates/games/snail.html). After a bet the track carries the finishing order the server drew
 // (data-order, winner first): each snail crawls to the finish line at an uneven pace, the winner first, then every
-// lane shows its place and the result appears. With reduced motion the snails jump straight to the line.
+// lane shows its place and the result appears. With reduced motion the snails jump straight to the line. Then a snail
+// is picked at random for the next race, unless the member picked one while they ran.
 // A points button fills the box, and the button of the points in the box is the pressed one.
 (() => {
     const box = document.getElementById("bet");
@@ -29,6 +30,12 @@
     const result = document.getElementById("snail-result");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const picks = document.querySelectorAll(".snail-pick input");
+    let picked = false;
+    picks.forEach(pick => pick.addEventListener("change", () => {
+        picked = true;
+    }));
+
     // Progress points (0..1) that only go forward, at uneven steps, ending at the line.
     function pace(steps) {
         const points = [0];
@@ -48,6 +55,9 @@
         }
         if (result) {
             result.hidden = false;
+        }
+        if (!picked && picks.length > 0) {
+            picks[Math.floor(Math.random() * picks.length)].checked = true;
         }
     }
 

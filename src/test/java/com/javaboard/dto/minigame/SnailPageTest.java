@@ -4,14 +4,25 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The points offered as buttons on the snail race: the least, 1.5 times and twice it, within the most. */
+/** The snail picked at the start, and the points offered as buttons: the least, 1.5 times and twice it, within the most. */
 class SnailPageTest {
 
+    private static SnailPage page(int min, int max) {
+        return new SnailPage(5, min, max, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, 20, true, 20);
+    }
+
     private static List<Long> bets(int min, int max) {
-        return new SnailPage(5, min, max, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, 20, true, 20).bets();
+        return page(min, max).bets();
+    }
+
+    @Test
+    void anyOfTheSnailsMayBePickedAtTheStart() {
+        assertThat(Stream.generate(page(200, 1000)::startingSnail).limit(500).distinct())
+                .containsExactlyInAnyOrder(1, 2, 3, 4, 5);
     }
 
     @Test

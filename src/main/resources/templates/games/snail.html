@@ -61,14 +61,15 @@
 
         <!--/* The snails, then the points: a button for the least, 1.5 times and twice it (SnailPage.bets) fills the box
                beside them (snail.js), which takes any other points allowed (user decision 2026-12-29). The numbers carry a
-               snail, so they are not taken for points; the names of the boxes are for screen readers. */-->
+               snail, so they are not taken for points; the names of the boxes are for screen readers. A snail is already
+               picked at random when the page opens, and again after each race (snail.js), so 출발 is enough. */-->
         <form th:if="${snail.canPlay()}" th:action="@{/games/snail}" th:object="${form}" method="post" novalidate class="snail-form mt-3">
-            <fieldset class="min-w-0">
+            <fieldset class="min-w-0" th:with="chosen=${form.snail ?: snail.startingSnail()}">
                 <legend class="sr-only">달팽이 고르기</legend>
                 <div class="flex flex-wrap gap-1.5">
                     <label th:each="number : ${snail.numbers()}"
                            class="snail-pick relative flex h-11 flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-300 px-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 sm:flex-none sm:px-3.5">
-                        <input type="radio" name="snail" th:value="${number}" th:checked="${form.snail == number}" class="sr-only" required>
+                        <input type="radio" name="snail" th:value="${number}" th:checked="${chosen == number}" class="sr-only" required>
                         <span class="inline-block -scale-x-100" aria-hidden="true">🐌</span>
                         <span th:text="|${number}번|">1번</span>
                     </label>
