@@ -59,7 +59,7 @@ class LinkSummaryWebTest extends BoardWebTest {
 
     private static final Optional<String> ENGLISH = Optional.of(
             "<title>News</title><article>" + "The new card draws less power. ".repeat(800) + "</article>");
-    private static final String MORE = "class=\"link-box-more\"";
+    private static final String MORE = "data-more-of=\"";
     private static final String BOX = "class=\"link-box-about\"";
 
     @MockitoBean
@@ -136,7 +136,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         var writer = member("linksum-writer");
         var post = post(writer, open, "링크 하나", "이거 보세요\n" + link("one?utm_source=kakao") + "\n문장 속 " + link("two") + " 링크");
         assertThat(page(browser(), post)).satisfies(inOrder("이거 보세요", ">" + link("one") + "</a>", BOX, "가나신문",
-                "AI 요약", "메모리 &lt;값&gt; 오름", "서버용 메모리 가격 15% 오름", "문장 속", link("two")))
+                "AI 요약", "메모리 &lt;값&gt; 오름", "hidden>서버용 메모리 가격 15% 오름", "문장 속", link("two")))
                 .doesNotContain("link-box-remove", "id=\"link-remove\"");
         verify(pages, times(1)).read(any(), any());
         verify(pages).read(eq(URI.create(link("one"))), any());
@@ -279,13 +279,13 @@ class LinkSummaryWebTest extends BoardWebTest {
     void aForeignLinkOpensForMoreInKoreanMadeOnce() throws Exception {
         var writer = member("linksum-writer");
         var korean = post(writer, open, "우리말 링크", link("korean"));
-        assertThat(page(browser(), korean)).contains(BOX).doesNotContain(MORE, "link-detail.js");
+        assertThat(page(browser(), korean)).contains(BOX).contains("site-ui/link-box").doesNotContain(MORE);
         assertThat(detail(browser(), korean, link("korean")).statusCode()).isEqualTo(404);
 
         foreignPages();
         var post = post(writer, open, "해외 링크", link("foreign?a=1&b=2"));
-        assertThat(page(browser(), post)).satisfies(inOrder("전력 줄어듦", MORE, "data-address=\"" + link("foreign?a=1&amp;b=2") + "\"",
-                "한국어로 자세히 보기", "link-detail", "data-from=\"" + post + "/link-detail\""));
+        assertThat(page(browser(), post)).satisfies(inOrder(MORE + link("foreign?a=1&amp;b=2") + "\"",
+                "전력 줄어듦", "site-ui/link-box", "data-from=\"" + post + "/link-detail\""));
         verify(ai, times(1)).ask(any(), anyString(), anyInt());
 
         // Nobody has opened it until a visitor does; from then on it is there for all.

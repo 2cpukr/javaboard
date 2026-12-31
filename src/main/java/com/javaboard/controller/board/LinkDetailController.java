@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * What "한국어로 자세히 보기" under a link opens, on the web (site-ui/link-detail.js) and in the app: for everyone who may read
+ * What follows the summary of a link to a page in another language when it is opened, on the web (site-ui/link-box.js) and in the app: for everyone who may read
  * the post, visitors too.
  */
 @RestController

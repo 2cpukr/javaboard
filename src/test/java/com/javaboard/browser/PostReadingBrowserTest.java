@@ -264,7 +264,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                 .as("one place sets the buttons' size").isEqualTo("17px");
     }
 
-    /** "한국어로 자세히 보기" under a link to a page in English: asked for once, then only folded and unfolded. */
+    /** "AI 요약" of a link opens its summary; for a page in English more follows, asked for until it comes and then only folded. */
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void aForeignLinkOpensForMoreInKorean(int width) {
@@ -275,28 +275,32 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             var held = new ArrayList<Route>();
             page.route("**/link-detail?*", held::add);
             page.navigate(BOARD + "/" + linkPost);
-            var button = page.locator(".link-box-more");
-            assertThat(button).hasText("한국어로 자세히 보기");
-            assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(28);
-            assertThat(style(button, "fontSize")).isEqualTo("14px");
-            button.click();
+            var button = page.locator(".link-box-ai");
+            var summary = page.locator(".link-box-text");
             var detail = page.locator(".link-box-detail");
+            assertThat(button).hasText("AI 요약");
+            assertThat(summary).isHidden();
+            var box = page.locator(".link-box").boundingBox();
+            assertThat(button.boundingBox().x + button.boundingBox().width).as("at the right end").isCloseTo(box.x + box.width, within(1.5));
+            assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(28);
+            button.click();
+            assertThat(summary).isVisible();
             assertThat(detail).hasText("원문을 읽고 정리하는 중...");
             button.click();
+            assertThat(summary).isHidden();
             expectBrokenRequest();
             held.getFirst().abort();
-            assertThat(detail).hasText("지금은 정리하지 못했습니다. 나중에 다시 눌러 주세요.");
+            assertThat(detail).hasCount(0);
             button.click();
             page.waitForCondition(() -> held.size() == 2);
             held.getLast().resume();
-            assertThat(button).hasText("접기");
             assertThat(detail.locator("li")).hasCount(2);
             assertThat(detail).containsText("<b>줄었다</b>");
+            assertThat(button).hasAttribute("aria-expanded", "true");
             expectNoSidewaysScroll("a link's detail, " + width);
             screenshot("link-detail-" + width);
             button.click();
             assertThat(detail).isHidden();
-            assertThat(button).hasText("한국어로 자세히 보기");
             button.click();
             assertThat(detail).isVisible();
             assertThat(held).as("asked once").hasSize(2);

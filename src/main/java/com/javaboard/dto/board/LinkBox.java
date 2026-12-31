@@ -3,11 +3,12 @@ package com.javaboard.dto.board;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * What a link in a post leads to, shown under its address: where it is from, its title and an AI's short summary.
+ * What a link in a post leads to, shown under its address: where it is from and its title. An AI's short summary opens under
+ * them (site-ui/link-box.js): it may be wrong or unwelcome, so nobody sees it unasked (user decision 2026-12-31).
  *
  * @param address the link as the member wrote it; it stays above, so what the page calls itself can be checked against it
  * @param source  the newspaper, the blog...; {@code null} when the page does not say
- * @param more    the page is in another language: "한국어로 자세히 보기" under the summary (site-ui/link-detail.js)
+ * @param more    the page is in another language: more in Korean follows the summary when it is opened
  */
 public record LinkBox(String address, String source, String title, String summary, boolean more) {
 
@@ -17,18 +18,18 @@ public record LinkBox(String address, String source, String title, String summar
 
     /**
      * The address and the summary under it as HTML, the same in text posts and web editor posts; every value is escaped.
-     * The address is pressed, the summary only read (user decision 2026-12-29). In the reader's own post a × beside "AI 요약" takes the summary off.
+     * The address leads there, "AI 요약" opens the summary, the rest is only read. In the reader's own post a × beside "AI 요약" takes the summary off.
      */
     public String html(boolean own) {
         return "<span class=\"link-box" + (own ? " is-own" : "") + "\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
                 + escape(address) + "\" href=\"" + escape(address) + NEW_TAB + ">" + escape(address) + "</a><span class=\"link-box-about\"><span class=\"link-box-head\"><span>"
-                + (source == null ? "" : escape(source)) + "</span><span class=\"link-box-ai\">AI 요약</span></span><span class=\"link-box-title\">"
-                + escape(title) + "</span><span class=\"link-box-text\">" + escape(summary) + "</span>" + (more ? open() : "") + "</span>" + (own ? remove() : "") + "</span>";
+                + (source == null ? "" : escape(source)) + "</span>" + open() + "</span><span class=\"link-box-title\">"
+                + escape(title) + "</span><span class=\"link-box-text\" hidden>" + escape(summary) + "</span></span>" + (own ? remove() : "") + "</span>";
     }
 
     private String open() {
-        return "<button type=\"button\" class=\"link-box-more\" aria-expanded=\"false\" data-address=\"" + escape(address)
-                + "\">한국어로 자세히 보기</button>";
+        return "<button type=\"button\" class=\"link-box-ai\" aria-expanded=\"false\" aria-label=\"AI 요약: " + escape(title) + "\""
+                + (more ? " data-more-of=\"" + escape(address) + "\"" : "") + ">AI 요약</button>";
     }
 
     private String remove() {

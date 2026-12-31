@@ -1157,3 +1157,4 @@
 - [x] GitHub 연결 안내에 Redirect URI와 Authorization callback URL을 같이 적기 (2026-12-31-github-redirect-uri.txt)
 - [x] 광고 차단기가 숨기던 관리자 화면의 게시판 이름과 막대 고치기 (2026-12-31-blocked-names.txt)
 - [x] 링크 요약의 출처를 페이지가 적은 사이트와 언론사로 보이기 (2026-12-31-link-source.txt)
+- [x] 글 속 링크는 출처와 제목만 보이고 AI 요약은 펼쳐서 보기 (2026-12-31-link-summary-folded.txt)

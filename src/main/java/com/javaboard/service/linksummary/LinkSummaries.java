@@ -91,7 +91,7 @@ public class LinkSummaries implements PostLinks {
         }).toList();
     }
 
-    /** The page behind a link that its post shows with "한국어로 자세히 보기" ({@link LinkBox#more}); any other is not found. */
+    /** The page behind a link that its post tells more of in Korean ({@link LinkBox#more}); any other is not found. */
     URI detailed(Board board, Long articleId, String written) {
         return articles.findById(articleId).filter(article -> article.getBoard().getId().equals(board.getId()))
                 .filter(article -> of(board, article).stream().anyMatch(box -> box.more() && box.address().equals(written)))
