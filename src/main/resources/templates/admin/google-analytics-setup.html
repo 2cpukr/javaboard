@@ -46,7 +46,7 @@
                         <p class="mt-0.5 text-sm text-slate-600">숫자로만 된 값입니다. 구글 애널리틱스의 관리 → 속성 세부정보에 있습니다.</p>
                         <!--/* google-analytics.js saves it through PUT /api/admin/google-analytics/property, which asks Google first. */-->
                         <form id="property-form" data-manage autocomplete="off" class="mt-2 space-y-2">
-                            <div class="flex max-w-sm items-center gap-2">
+                            <div class="flex max-w-sm gap-2">
                                 <input id="property-id" name="propertyId" inputmode="numeric" maxlength="100" placeholder="예: 123456789" class="admin-input !mt-0"
                                        th:value="${setup.propertyId()}" th:disabled="${setup.keyEmail() == null}">
                                 <button type="submit" class="admin-button shrink-0" th:disabled="${setup.keyEmail() == null}">저장하고 확인</button>
