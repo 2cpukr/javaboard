@@ -1,0 +1,256 @@
+plugins {
+    id 'java'
+    // The fake SNS server (FakeSocialServer) is shared by the tests and the dev-only bootRunFakeSns task; it is never
+    // packaged into the application jar.
+    id 'java-test-fixtures'
+    id 'org.springframework.boot' version '4.2.0'
+    // Works out the beans while building, so the jar starts faster (processAot below, com.javaboard.config.PreparedStart).
+    id 'org.springframework.boot.aot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    // Licenses of the libraries in the built jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
+    id 'com.github.jk1.dependency-license-report' version '3.1.6'
+}
+
+group = 'com.javaboard'
+// 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
+version = '0.8.23-beta'
+
+// .env 파일 자동 로드 헬퍼 함수
+def parseEnv = { File envFile ->
+    def envMap = [:]
+    if (envFile.exists()) {
+        envFile.eachLine { line ->
+            line = line.trim()
+            if (line && !line.startsWith('#') && line.contains('=')) {
+                def (key, value) = line.split('=', 2)
+                envMap[key.trim()] = value.trim()
+            }
+        }
+    }
+    return envMap
+}
+
+// Gradle 실행 시 시스템프로퍼티 주입
+parseEnv(file('.env')).each { key, value ->
+    System.setProperty(key, value)
+}
+
+// bootRun에는 실행할 때 읽어 넘깁니다(값이 Gradle configuration cache에 남지 않고, .env를 고치면 바로 반영).
+def envFile = file('.env')
+def applyEnv = { task ->
+    task.doFirst {
+        parseEnv(envFile).each { key, value ->
+            task.environment key, value
+        }
+    }
+}
+
+tasks.named('bootRun') {
+    applyEnv(it)
+    // ./gradlew bootRun --args=--create-admin asks for the first super administrator (FirstAdminCommand);
+    // create-admin.sh does it without Gradle's progress lines in between.
+    standardInput = System.in
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // Annotations only (descriptions on the admin API classes); no API document or Swagger UI is served.
+    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.56'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    // Sign-up and sign-in with Naver, Kakao, Google and Apple (OAuth 2.0 / OpenID Connect).
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // Account recovery mail (username reminder, password reset link) over SMTP; off until JAVABOARD_MAIL_HOST is set.
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    // The SMTP exceptions (reply codes, refused sender or recipient) read for the mail request records; the starter
+    // already brings it at run time.
+    implementation 'org.eclipse.angus:angus-mail'
+    // Sessions live in the SPRING_SESSION tables (created by the V1 migration), so they survive restarts.
+    implementation 'org.springframework.boot:spring-boot-starter-session-jdbc'
+    // Current visitors may be kept in Redis instead of the database (javaboard.presence.store=redis); unused otherwise.
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    // Administrator OTP (security/otp/TotpCodes): TOTP codes and the setup address, and the setup QR code (ZXing core
+    // only; the picture is drawn with the JDK). Design review 05, R04·R05.
+    implementation 'com.github.bastiaanjansen:otp-java:3.0.0'
+    implementation 'com.google.zxing:core:3.6.0'
+    // Reads WebP pictures (Java's image readers do not), so they get smaller copies like PNG and JPEG.
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
+    // Writes the shown copies of pictures as WebP (libwebp bundled for Linux, macOS and Windows; JPEG if it cannot load).
+    implementation 'com.github.usefulness:webp-imageio:0.11.0'
+    runtimeOnly 'org.postgresql:postgresql'
+    // Only for starting a new jar on an empty in-memory database ahead of an update (deploy/javaboard-start.sh --prepare)
+    // and for scripts/check-jar.sh. A site never starts on it by itself (config/DatabaseSettings).
+    runtimeOnly 'com.h2database:h2'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    testFixturesImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
+    testFixturesImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testFixturesImplementation 'org.springframework:spring-test'
+    testFixturesImplementation 'tools.jackson.core:jackson-databind'
+    // WebIntegrationTest and TestDatabaseGuard are shared with site repositories (testFixtures('com.javaboard:javaboard')).
+    // The test libraries are compile-only here, so bootRunFakeSns (which runs on this classpath) does not get them;
+    // every test that uses the fixtures has spring-boot-starter-test itself.
+    testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-test'
+    testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // BrowserTestSupport is shared too; a site repository that has browser tests adds Playwright itself.
+    testFixturesCompileOnly 'com.microsoft.playwright:playwright:1.66.0'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    // Browser tests of the admin page scripts (opt-in, see AdminBrowserTestSupport).
+    testImplementation 'com.microsoft.playwright:playwright:1.66.0'
+    testRuntimeOnly 'com.h2database:h2'
+    // Runs the tests; TestGroupsTest also asks it which tests there are.
+    testImplementation 'org.junit.platform:junit-platform-launcher'
+}
+
+// Licenses of the libraries in the built jar (runtimeClasspath), written into the jar as THIRD-PARTY-NOTICES.txt
+// with LICENSE and NOTICE (docs/LICENSES.md). Code bundled into the screen files (editor.js, site.css, icons) is not a
+// Gradle library and is listed by hand in src/main/licenses/BUNDLED-NOTICES.txt.
+licenseReport {
+    configurations = ['runtimeClasspath']
+    renderers = [new com.github.jk1.license.render.TextReportRenderer('THIRD-PARTY-NOTICES.txt')]
+}
+
+// Visitors' scripts go into the jar without comments and indentation.
+apply from: 'gradle/slim-assets.gradle'
+tasks.named('processResources') {
+    slimAssets(it, 'static/site-ui/**', 'editor.js', 'code-view.js', 'site.css', 'themes.css')
+}
+
+// The version above goes into the jar, for the system status screen (service/system/JavaboardVersion). A site's jar holds this
+// jar, so it shows javaboard's version too, not the site's.
+tasks.named('processResources') {
+    def values = [version: project.version.toString()]
+    inputs.properties(values)
+    filesMatching('com/javaboard/version.txt') {
+        expand(values)
+    }
+}
+
+// processAot starts the app far enough to know its beans, without a database, and writes them as code into the jar. What a
+// condition (@ConditionalOn..., @Profile) decides is fixed then, so the shell's own settings must not take part;
+// values (@Value, *Properties, .env) are still read at every start.
+tasks.named('processAot') {
+    environment = environment.findAll { !(it.key ==~ /(SPRING|SERVER|JAVABOARD|LOGGING)_.*/) }
+}
+// Spring's generated code makes javac add "uses unchecked or unsafe operations", which nobody here can act on. Only for
+// that code: notes about our own stay, and errors and warnings are printed as ever.
+tasks.named('compileAotJava') {
+    options.compilerArgs << '-XDsuppressNotes'
+}
+// The tests start the app the ordinary way; scripts/check-jar.sh starts the jar as it is delivered.
+['processTestAot', 'compileAotTestJava', 'processAotTestResources'].each { name -> tasks.named(name) { enabled = false } }
+
+// A site repository's bootRun (and create-admin.sh's writeRunCommand) delivers nothing, so it goes without the report: the report's task does not support
+// Gradle's configuration cache and would throw it away on every start (FAQ.md, bootRun).
+def siteRunOnly = gradle.parent != null && gradle.parent.startParameter.taskNames.any { it ==~ /:?(bootRun|writeRunCommand)/ } \
+        && !gradle.parent.startParameter.taskNames.any { it ==~ /(?i):?(.*jar|assemble|build)/ }
+def licenseFiles = { spec ->
+    spec.from('LICENSE', 'NOTICE', 'src/main/licenses/BUNDLED-NOTICES.txt')
+    if (!siteRunOnly) {
+        spec.from(tasks.named('generateLicenseReport')) { include 'THIRD-PARTY-NOTICES.txt' }
+    }
+}
+
+// The jar's name stays the same whatever the version, so the install and update commands do not change.
+tasks.named('bootJar') {
+    archiveFileName = 'javaboard.jar'
+    metaInf { licenseFiles(it) }
+}
+
+// The plain jar is what a site repository builds into its own jar (2cpu-custom), so it carries the same files.
+tasks.named('jar') {
+    metaInf { licenseFiles(it) }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Each cached Spring test context keeps an in-memory database and a web server; Gradle's default 512MB test heap
+    // ran out with the contexts of the whole suite (see also src/test/resources/spring.properties), and so did 1GB
+    // once the feature tests had grown.
+    maxHeapSize = '1536m'
+    // The JDK's shared class archive does not go with Mockito's agent; the JVM said so in every run.
+    jvmArgs '-Xshare:off'
+    // The opt-in tests depend on these variables, so a change must not reuse an earlier, cached result.
+    inputs.property('browserTests', System.getenv('JAVABOARD_BROWSER_TESTS') ?: '')
+    inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
+    inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
+    // Files outside src/ that tests read: without them a change there alone would reuse the earlier result.
+    inputs.files(fileTree('scripts') { exclude '**/__pycache__/**' }, fileTree('deploy'), fileTree('.') { include '*.sh' },
+            'gradle/test-groups.properties', 'gradle/test-old-helpers.txt', '.env.bak').withPropertyName('filesTestsRead').withPathSensitivity(PathSensitivity.RELATIVE)
+    // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
+    // "feature" is every test the other four kinds do not name; a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
+    def groups = findProperty('groups')
+    if (groups) {
+        def kinds = new Properties()
+        file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
+        def patterns = { String kind -> kinds.getProperty(kind).split(',').collect { it.trim() }.findAll { it } }
+        filter {
+            // One kind alone, as in the checks of a pull request: the methods of the data kind run there only. Asked for
+            // together with other groups, they run with their class.
+            if (groups.toString().trim() in ['feature', 'performance', 'screen', 'security']) {
+                excludeTestsMatching('*InParallel*')
+            }
+            groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
+                if (group.contains('.') || group.contains('*')) {
+                    includeTestsMatching(group) // a test class or pattern, e.g. from scripts/test-changed.py
+                } else if (group == 'feature') {
+                    def others = ['performance', 'screen', 'security', 'data'].collectMany { patterns(it) }
+                            .collect { it.split('\\*', -1).collect { part -> java.util.regex.Pattern.quote(part) }.join('.*') }
+                    fileTree('src/test/java').matching { include '**/*Test.java' }.visit { test ->
+                        def name = test.path.replace('/', '.').replaceAll(/\.java$/, '')
+                        if (!test.directory && !others.any { name ==~ it }) {
+                            includeTestsMatching(name)
+                        }
+                    }
+                } else if (kinds.containsKey(group)) {
+                    patterns(group).each { includeTestsMatching(it) }
+                } else if (group ==~ /[a-z0-9]+/ && fileTree('src/test/java').matching { include "**/javaboard/**/${group}/**" }.files) {
+                    includeTestsMatching("com.javaboard.${group}.*")
+                    includeTestsMatching("com.javaboard.*.${group}.*")
+                } else {
+                    throw new GradleException("Unknown test group '${group}': a package name under com.javaboard or one of ${(kinds.keySet() + 'feature').sort()} (gradle/test-groups.properties)")
+                }
+            }
+        }
+    }
+    // Two test JVMs side by side (each with its own contexts and in-memory databases): about 17% faster on four
+    // cores, twice the memory. -PtestForks=1 runs one.
+    maxParallelForks = (findProperty('testForks') ?: '2').toString().toInteger()
+}
+
+// Downloads the headless Chromium the browser tests use into ~/.cache/ms-playwright (once per machine):
+//   ./gradlew playwrightInstall
+// Then run them with: JAVABOARD_BROWSER_TESTS=true ./gradlew test --tests '*BrowserTest'
+tasks.register('playwrightInstall', JavaExec) {
+    group = 'verification'
+    description = 'Downloads the headless Chromium used by the opt-in browser tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.microsoft.playwright.CLI'
+    // -PplaywrightArgs='install-deps chromium' installs the system libraries instead (CI, needs sudo there).
+    args((findProperty('playwrightArgs') ?: 'install --only-shell chromium').toString().split(' ').toList())
+}
+
+// Dev server with a fake Naver/Kakao/Google/Apple (FakeSocialServer, port JAVABOARD_FAKE_SNS_PORT, default 8089)
+// instead of real SNS keys, so the SNS buttons can be seen and tried locally: ./gradlew bootRunFakeSns
+// Same database and .env as bootRun. Never for production: the fake signs anyone in as whoever they type.
+tasks.register('bootRunFakeSns', org.springframework.boot.gradle.tasks.run.BootRun) {
+    group = 'application'
+    description = 'Runs the app like bootRun, with a local fake SNS server in place of the real providers.'
+    classpath = sourceSets.testFixtures.runtimeClasspath
+    mainClass = 'com.javaboard.dev.FakeSnsDevServer'
+    applyEnv(it)
+}
