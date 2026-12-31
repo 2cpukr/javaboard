@@ -216,6 +216,28 @@ class EditorPasteBrowserTest extends EditorBrowserTestSupport {
         assertThat(post.locator(".editor-tiktok iframe")).hasCount(1);
     }
 
+    /** Edge and Whale give the page's title as a link along with the address (user decision 2027-01-01). */
+    @Test
+    void anAddressBarsCopyIsItsAddressAndNotThePagesTitle() {
+        var address = "https://news.example.com/article/421/0009375334?a=1&b=2";
+        var copied = "<html><body><!--StartFragment--><a href=\"https://news.example.com/article/421/0009375334?a=1&amp;b=2\">전월세 대책 가동</a><!--EndFragment--></body></html>";
+        paste(copied, address, false);
+        assertThat(text().locator("a")).hasText(address);
+        assertThat(text().locator("a")).hasAttribute("href", address);
+        page.keyboard().press("Enter");
+        paste("<a href=\"https://news.example.com/b\">기사 제목</a>", "기사 제목", false);
+        page.keyboard().press("Enter");
+        page.keyboard().insertText("여기");
+        page.keyboard().press("Shift+Home");
+        // The editor hears of a selection a moment later than the browser.
+        page.waitForTimeout(200);
+        paste(copied, address, false);
+        expectLines(text(), address, "기사 제목", "여기");
+        assertThat(text().locator("a").last()).hasAttribute("href", address);
+
+        assertThat(sent(BOARD).locator("a").first()).hasText(address);
+    }
+
     @Test
     void undoingAPastedVideoLeavesItsAddress() {
         videos();
