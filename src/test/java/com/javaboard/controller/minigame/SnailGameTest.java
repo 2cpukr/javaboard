@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SnailGameTest extends BoardWebTest {
+
+    private static final Pattern PICKED = Pattern.compile("name=\"snail\"[^>]*checked");
 
     @Autowired
     private MiniGamePlays plays;
@@ -87,6 +90,7 @@ class SnailGameTest extends BoardWebTest {
         assertThat(page(player, "/games/snail")).contains("snail-form", "남은 판 20<")
                 .as("the least bet waits in the box").containsPattern("id=\"bet\"[^>]*value=\"200\"")
                 .containsPattern("aria-pressed=\"true\"[^>]*data-bet=\"200\"").containsPattern("aria-pressed=\"false\"[^>]*data-bet=\"300\"");
+        assertThat(PICKED.matcher(page(player, "/games/snail")).results().count()).as("one snail is already picked").isEqualTo(1);
         var result = bet(player, 2, 300);
         var order = result.replaceAll("(?s).*data-order=\"([0-9,]+)\".*", "$1");
         assertThat(order.split(",")).hasSize(5).containsExactlyInAnyOrder("1", "2", "3", "4", "5");
@@ -132,7 +136,8 @@ class SnailGameTest extends BoardWebTest {
         points("snail-range", 10_000);
         var player = member("snail-range");
         assertThat(bet(player, 1, 100)).contains("포인트는 200~1000점 사이로 거세요.");
-        assertThat(bet(player, 1, 5000)).contains("포인트는 200~1000점 사이로 거세요.");
+        assertThat(bet(player, 4, 5000)).contains("포인트는 200~1000점 사이로 거세요.")
+                .as("the snail sent stays picked").containsPattern("name=\"snail\" value=\"4\"[^>]*checked");
         assertThat(bet(player, 9, 200)).contains("달팽이를 고르세요.");
         assertThat(points("snail-range")).isEqualTo(10_000);
 

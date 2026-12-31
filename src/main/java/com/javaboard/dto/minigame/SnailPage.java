@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.LongStream;
 
 /**
@@ -16,6 +17,11 @@ public record SnailPage(int snails, int minBet, int maxBet, BigDecimal firstTime
     /** The snails' numbers, 1 first. */
     public List<Integer> numbers() {
         return java.util.stream.IntStream.rangeClosed(1, snails).boxed().toList();
+    }
+
+    /** The snail picked when the page opens, another one each time; the member may change it. */
+    public int startingSnail() {
+        return ThreadLocalRandom.current().nextInt(snails) + 1;
     }
 
     /**
