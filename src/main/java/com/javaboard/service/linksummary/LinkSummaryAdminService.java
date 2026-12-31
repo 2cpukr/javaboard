@@ -46,6 +46,9 @@ public class LinkSummaryAdminService {
 
     static final String AUTHOR_ONLY = "이 사이트는 AI에 묻지 않고 누구 글인지만 보여 줍니다: %s";
 
+    /** Stands where the summary would (user's words, 2027-01-01): nothing went wrong. */
+    static final String SKIPPED = "프롬프트에 따라 요약하지 않았습니다.";
+
     private static final String NOT_AS_TOLD = "읽을 글이 없다고 하거나 정해진 형식으로 답하지 않았습니다.";
 
     private final LinkSummarySettings settings;
@@ -146,6 +149,9 @@ public class LinkSummaryAdminService {
      */
     private static LinkSummaryTry shown(AiTryOut.Tried tried, String source, AiTryOut.Tried detail) {
         var summary = tried.failure() == null ? WrittenSummary.of(tried.answer(), source) : Optional.<WrittenSummary>empty();
+        if (summary.isPresent() && summary.get().summary() == null) {
+            return new LinkSummaryTry(tried.with(0), summary.get().source(), summary.get().title(), SKIPPED, List.of(), null);
+        }
         var lines = detail == null || detail.failure() != null ? List.<String>of() : WrittenDetail.of(detail.answer());
         var failure = tried.failure() != null ? tried.failure() : summary.isEmpty() ? NOT_AS_TOLD
                 : detail != null && lines.isEmpty() ? "자세히 보기: " + Objects.requireNonNullElse(detail.failure(), NOT_AS_TOLD) : null;

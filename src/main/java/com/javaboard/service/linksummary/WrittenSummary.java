@@ -9,7 +9,8 @@ import java.util.Optional;
 /**
  * An AI's summary of a page as it is shown: plain text, cut to its room.
  *
- * @param source the paper's or site's name; {@code null} when not known
+ * @param source  the paper's or site's name; {@code null} when not known
+ * @param summary {@code null} for a page the prompt says not to summarise (politics...): its source and title are shown alone
  */
 record WrittenSummary(String source, String title, String summary) {
 
@@ -34,9 +35,10 @@ record WrittenSummary(String source, String title, String summary) {
     static Optional<WrittenSummary> of(JsonNode answer, String source) {
         var title = text(answer, "title", LinkSummary.MAX_TITLE);
         var summary = text(answer, "summary", LinkSummary.MAX_SUMMARY);
-        return answer.path("readable").asBoolean(true) && title.isPresent() && summary.isPresent()
+        boolean skipped = answer.path("skip").asBoolean(false);
+        return title.isPresent() && (skipped || answer.path("readable").asBoolean(true) && summary.isPresent())
                 ? Optional.of(new WrittenSummary(shown(source, LinkSummary.MAX_SOURCE)
-                        .or(() -> text(answer, "source", LinkSummary.MAX_SOURCE)).orElse(null), title.get(), summary.get()))
+                        .or(() -> text(answer, "source", LinkSummary.MAX_SOURCE)).orElse(null), title.get(), skipped ? null : summary.get()))
                 : Optional.empty();
     }
 

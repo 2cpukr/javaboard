@@ -69,6 +69,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     /** Longer than a line: this one is cut, so that it does not widen the page. */
     private static final String ENDLESS = "가나다라마바사".repeat(12);
     private static final String FOREIGN = "https://news.brp.example.com/new-card-draws-less-power-than-anyone-thought";
+    private static final String SKIPPED = "https://news.reading.example.com/politics/1";
     private static final String ON_X = "https://x.com/hong/status/2006412345678901234";
     private static final String ON_THREADS = "https://www.threads.com/@hong.gildong/post/DAbc12xyz_9";
     private static final String OUTPUT = """
@@ -143,9 +144,12 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             detail.tried(Instant.now(), List.of("새 카드는 3월에 나온다.", "전력은 600W로 <b>줄었다</b>. " + "공기로 식히는 서버에도 들어간다. ".repeat(4)));
             entityManager.persist(detail);
 
-            var authors = Article.post(board, writer, "누구 글인지", "관련 글 모았습니다.\n" + ON_X + "\n" + ON_THREADS + "\n다들 어떻게 보시나요?", false);
+            var authors = Article.post(board, writer, "누구 글인지", "관련 글 모았습니다.\n" + ON_X + "\n" + ON_THREADS + "\n" + SKIPPED + "\n다들 어떻게 보시나요?", false);
             authorsPost = save(authors);
             entityManager.persist(ArticleComment.on(authors, writer, "여기도 보세요\n" + ON_THREADS + "?" + "igshid=abcdefghij&".repeat(12)));
+            var skipped = new LinkSummary(Sha256.hex(SKIPPED));
+            skipped.tried(Instant.now(), Instant.now(), false, "가나신문", "국회 본회의, 새해 예산안 처리", null);
+            entityManager.persist(skipped);
             for (var author : List.of(List.of(ON_X, "X, 홍길동"), List.of(ON_THREADS, "스레드, @hong.gildong"))) {
                 var post = new LinkSummary(Sha256.hex(author.getFirst()));
                 post.tried(Instant.now(), null, false, author.getLast(), null, null);
@@ -323,13 +327,14 @@ class PostReadingBrowserTest extends BrowserTestSupport {
 
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
-    void aLinkToSomebodysPostSaysOnlyWhose(int width) {
+    void aLinkWithoutASummaryHasNothingToOpen(int width) {
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
         try {
             open(width, 800);
             page.navigate(BOARD + "/" + authorsPost);
-            assertThat(page.locator(".link-box-about")).hasText(new String[]{"X, 홍길동", "스레드, @hong.gildong"});
-            assertThat(page.locator(".link-box-ai, .link-box-title")).hasCount(0);
+            assertThat(page.locator(".link-box-about")).hasText(new String[]{"X, 홍길동", "스레드, @hong.gildong", "가나신문국회 본회의, 새해 예산안 처리"});
+            assertThat(page.locator(".link-box-title")).hasCount(1);
+            assertThat(page.locator(".link-box-ai, .link-box-text")).hasCount(0);
             var inComment = page.locator(".comment-content a, [id^=comment-] a.short-address").first();
             assertThat(inComment.boundingBox().height).as("a long address in a comment is one line, cut short").isLessThan(30);
             expectNoSidewaysScroll("whose posts, " + width);

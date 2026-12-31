@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -317,6 +318,22 @@ class LinkSummaryWebTest extends BoardWebTest {
                 "{\"readable\":true,\"source\":\"\",\"title\":\"이름 없는 곳\",\"summary\":\"짧은 요약\"}"));
         var post = post(member("linksum-writer"), open, "출처 없음", "https://www.nameless.linksum.example/1");
         assertThat(page(browser(), post)).satisfies(inOrder(BOX, "<span>nameless.linksum.example</span>", "이름 없는 곳"));
+    }
+
+    /** An administrator's prompt may say so of politics, say. What the AI writes in place of a summary is not shown. */
+    @Test
+    void aPageThePromptSaysNotToSummariseShowsItsSourceAndTitle() throws Exception {
+        when(pages.read(any(), any())).thenReturn(ENGLISH);
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+                "{\"readable\":false,\"skip\":true,\"source\":\"가나신문\",\"title\":\"국회 <본회의> 열림\",\"summary\":\"요약하지 않음\"}"));
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "정치 기사", link("politics"));
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "가나신문", "국회 &lt;본회의&gt; 열림"))
+                .doesNotContain("link-box-ai", "link-box-text", "요약하지 않음");
+        assertThat(detail(browser(), post, link("politics")).statusCode()).as("nothing more to open either").isEqualTo(404);
+        verify(ai).ask(any(), argThat(rules -> rules.apply("claude").contains("skip을 true로")), anyString(), anyInt());
+        submitForm(writer, post, post + "/link-summary/remove", Map.of("address", link("politics")));
+        assertThat(page(writer, post)).doesNotContain(BOX);
     }
 
     @Test

@@ -106,7 +106,7 @@
 .opt-tabs-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.875rem; width: 100%; border-top: 1px solid var(--jb-slate-100); color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
 
 @media (max-width: 639px) {
-    .opt-row > :is(.admin-input, .password-reveal, .opt-with-button, .name-box) { flex-basis: 100%; }
+    .opt-row > :is(.admin-input, .password-reveal, .opt-with-button, .name-box, .clear-box) { flex-basis: 100%; }
     .opt-row:has(> :is(.opt-number, .admin-switch, [type="date"], [type="time"])) > .opt-name { display: flex; flex: 1 1 0; align-items: center; gap: 0.25rem; min-width: 0; }
     .opt-number { min-width: 7.25rem; }
     .opt-number > input { width: 4.25rem; padding-inline: 0.25rem; }
@@ -164,6 +164,18 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
 .opt-with-button { display: flex; flex: 0 1 65%; min-width: 0; gap: 0.5rem; }
 .opt-with-button > input { flex: 1; min-width: 0; margin: 0; }
 .opt-with-button > button { flex: none; }
+/* A box with a × in it that empties it (admin/ai-ui/clear-box.js). */
+.clear-box { position: relative; flex: 0 1 60%; min-width: 0; }
+.opt-with-button > .clear-box { flex: 1; }
+.opt-tall > .clear-box { flex-basis: 100%; }
+.clear-box > .admin-input { margin: 0; padding-right: 2.25rem; }
+.clear-box > button { position: absolute; top: 0; right: 0; width: 2.25rem; height: 2.375rem; color: var(--jb-slate-500); }
+.clear-box svg { width: 0.625rem; height: 0.625rem; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+/* Beside the scroll bar of a long text. */
+.clear-box > textarea.admin-input { padding-right: 3rem; }
+.clear-box > textarea + button { right: 0.875rem; }
+.clear-box > button:hover { color: var(--jb-slate-800); }
+.clear-box > button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -4px; border-radius: 0.375rem; }
 .opt-marks { display: grid; flex: 1 0 100%; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem 1rem; padding: 0.25rem 0; color: var(--jb-slate-700); }
 .opt-marks > label { display: flex; align-items: center; gap: 0.5rem; }
 .opt-number:not(:has(span)) { justify-content: flex-end; }
