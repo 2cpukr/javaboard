@@ -107,8 +107,11 @@ class AttendanceRpsTest extends BoardWebTest {
                 "이기면 5점, 비기면 3점, 지면 1점", "rps-hand", "오늘도 힘내서 출석합니다", "명예의 전당")
                 .doesNotContain("attendance-rules ")
                 .as("the game's name on the title's line").containsPattern("attendance-game[^>]*>가위바위보<");
+        var picked = Pattern.compile("name=\"choice\"[^>]*checked");
+        assertThat(picked.matcher(page(first, "/attendance")).results().count()).as("one hand is already picked").isEqualTo(1);
         assertThat(attend(first, null, "오늘도 힘내서 출석합니다")).contains(AttendanceRpsRules.HAND_REQUIRED);
-        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRules.lengthText(5, 20));
+        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRules.lengthText(5, 20))
+                .as("the hand sent stays picked").containsPattern("value=\"ROCK\"[^>]*checked");
         assertThat(attend(first, "ROCK", "오늘도 힘내서 출석합니다")).isEqualTo("/attendance?attended");
         var played = row("rps-first");
         assertThat(played.get("game")).isEqualTo("rps");
