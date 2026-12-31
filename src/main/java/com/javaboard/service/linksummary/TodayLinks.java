@@ -21,14 +21,13 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
  * "오늘의 링크" (docs/features/05-today-links.md): the links members put in posts every visitor may read, with what an AI told of them and the post
- * each is in, by the day they were posted. Everybody sees the same of them, less the boards they may not list, so a page is
+ * each is in, the newest post first. Everybody sees the same of them, less the boards they may not list, so a page is
  * read once for all ({@link TodayLinkPages}) and the boxes on the site's pages cost no query of their own.
  */
 @Service
@@ -110,17 +109,12 @@ public class TodayLinks {
         var navigation = PageNavigation.of(page, (total + ROWS - 1) / ROWS);
         int offset = (navigation.current() - 1) * ROWS;
         var links = total == 0 ? List.<Item>of() : pages.items(wanted, offset, Math.min(ROWS, total - offset));
-        return new TodayLinksView(byDay(links), navigation, search, total, search.active() && counted > most ? most : 0);
-    }
-
-    private List<Day> byDay(List<Item> links) {
-        return links.stream().collect(Collectors.groupingBy(link -> days.of(link.postedAt()), LinkedHashMap::new, Collectors.toList()))
-                .entrySet().stream().map(day -> new Day(day.getKey(), days.name(day.getKey()), day.getValue())).toList();
+        return new TodayLinksView(links, navigation, search, total, search.active() && counted > most ? most : 0);
     }
 
     private Day day(Instant time) {
         var date = days.of(time);
-        return new Day(date, days.name(date), List.of());
+        return new Day(date, days.name(date));
     }
 
     private Wanted wanted(Authentication viewer) {

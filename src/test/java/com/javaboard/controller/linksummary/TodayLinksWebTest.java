@@ -83,8 +83,8 @@ class TodayLinksWebTest extends LinkPostsWebTest {
     @Test
     void aPostedLinkIsListedWithItsSummaryAndItsPost() throws Exception {
         var post = told("서버 <값> 내림", "석 달 만에 4% 내림", "price");
-        assertThat(page(browser(), "/links")).satisfies(inOrder("<title>오늘의 링크 | ", "오늘</a></h2>", "오늘신문", "href=\"" + link("price") + "\"",
-                "서버 &lt;값&gt; 내림</a>", "석 달 만에 4% 내림", "href=\"" + post + "\"", "글: 서버 &lt;값&gt; 내림</a>", "오늘 게시판", "오늘올림"))
+        assertThat(page(browser(), "/links")).satisfies(inOrder("<title>오늘의 링크 | ", "오늘신문", "href=\"" + link("price") + "\"",
+                "서버 &lt;값&gt; 내림</a>", "석 달 만에 4% 내림", "href=\"" + post + "\"", "글: 서버 &lt;값&gt; 내림</a>", "오늘 게시판", "오늘올림", ">" + LocalDate.now(ZoneId.of("Asia/Seoul")).toString().substring(5) + " "))
                 .doesNotContain("comment-mark").contains("rel=\"canonical\"", "og:title");
         assertThat(page(browser(), "/")).satisfies(inOrder(HOME_BOX, "석 달 만에 4% 내림")).doesNotContain(SIDE_BOX);
         assertThat(page(browser(), "/boards/todaylink_open")).satisfies(inOrder(SIDE_BOX, "서버 &lt;값&gt; 내림</a>", "글: 서버"))
@@ -109,7 +109,7 @@ class TodayLinksWebTest extends LinkPostsWebTest {
         daysAgo("yesterday", 1);
         daysAgo("long-ago", 40);
         var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        assertThat(page(browser(), "/links")).satisfies(inOrder("오늘 기사", ">어제</a>", "어제 기사", "옛날 기사"));
+        assertThat(page(browser(), "/links")).satisfies(inOrder("오늘 기사", "어제 기사", today.minusDays(1).toString().substring(5) + " ", "옛날 기사", "href=\"/links/" + today + "\">하루씩 보기"));
         var day = "/links/" + today.minusDays(1);
         assertThat(page(browser(), day)).satisfies(inOrder("<title>" + today.minusDays(1).getYear() + "년 ", "일 링크", "어제 기사",
                 "href=\"/links/" + today.minusDays(40) + "\" rel=\"prev\"", "href=\"/links/" + today + "\" rel=\"next\""))
@@ -126,7 +126,7 @@ class TodayLinksWebTest extends LinkPostsWebTest {
     void theBoxesShowTheLastThreeDays() throws Exception {
         told("그저께 기사", "그저께 것", "two");
         daysAgo("two", 2);
-        assertThat(page(browser(), "/")).satisfies(inOrder(HOME_BOX, "today-link-day", "그저께 기사"));
+        assertThat(page(browser(), "/")).satisfies(inOrder(HOME_BOX, "그저께 기사", LocalDate.now(ZoneId.of("Asia/Seoul")).minusDays(2).toString().substring(5) + " "));
         daysAgo("two", 3);
         assertThat(page(browser(), "/")).doesNotContain(HOME_BOX, SIDE_BOX);
         assertThat(page(browser(), "/links")).contains("그저께 기사");

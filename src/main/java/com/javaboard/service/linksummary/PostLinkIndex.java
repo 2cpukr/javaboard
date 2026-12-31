@@ -14,7 +14,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -45,22 +44,21 @@ class PostLinkIndex {
         this.events = events;
     }
 
-    /** A link belongs to the day it was posted, also one an edit puts in an old post. */
     @EventListener
     @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onSaved(ArticleSavedEvent event) {
-        read(event.articleId(), article -> Instant.now());
+        read(event.articleId());
     }
 
     @EventListener
     public void onFlagsChanged(ArticleFlagsChangedEvent event) {
-        read(event.articleId(), Article::getCreatedAt);
+        read(event.articleId());
     }
 
     /** After {@link RemovedLinkSummaries#onArticleCopied}. */
     @EventListener
     public void onCopied(ArticleCopiedEvent event) {
-        read(event.copyId(), Article::getCreatedAt);
+        read(event.copyId());
     }
 
     @EventListener
@@ -78,16 +76,16 @@ class PostLinkIndex {
         }
     }
 
-    private void read(Long articleId, Function<Article, Instant> posted) {
+    private void read(Long articleId) {
         // Turned off, no new ones come, but what is listed must still go when its post does.
         var before = links.findByArticleId(articleId);
         if (before.isEmpty() && !settings.enabled()) {
             return;
         }
-        articles.findById(articleId).ifPresent(article -> replace(article.getBoard(), article, before, posted));
+        articles.findById(articleId).ifPresent(article -> replace(article.getBoard(), article, before));
     }
 
-    private void replace(Board board, Article article, List<PostLink> before, Function<Article, Instant> posted) {
+    private void replace(Board board, Article article, List<PostLink> before) {
         var now = summaries.shown(board, article).stream()
                 .collect(Collectors.toMap(link -> LinkSummaries.key(link.address()), Function.identity(), (first, same) -> first));
         if (now.isEmpty() && before.isEmpty()) {
@@ -97,7 +95,7 @@ class PostLinkIndex {
         links.deleteAll(before.stream().filter(link -> !now.containsKey(link.getAddressKey())).toList());
         before.forEach(link -> now.remove(link.getAddressKey()));
         now.forEach((key, link) -> links.save(new PostLink(article.getId(), board.getId(), key, link.written(),
-                link.address().getHost().toLowerCase(Locale.ROOT), posted.apply(article))));
+                link.address().getHost().toLowerCase(Locale.ROOT), article.getCreatedAt())));
         // Its title may have changed too.
         changed();
     }

@@ -111,8 +111,7 @@ class TodayLinkPages {
     private Item item(Listed listed, RecentArticle post) {
         var link = listed.link();
         var told = listed.summary();
-        var date = days.of(link.getListedAt());
         return new Item(told.getId(), link.getAddress(), Optional.ofNullable(told.getSource()).orElseGet(() -> PageSource.named(link.getHost())),
-                told.getTitle(), told.getSummary(), told.getOpens(), link.getListedAt(), date.equals(days.today()) ? null : days.name(date), post);
+                told.getTitle(), told.getSummary(), told.getOpens(), days.of(link.getListedAt()), days.written(link.getListedAt()), post);
     }
 }

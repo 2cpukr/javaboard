@@ -1,5 +1,6 @@
 package com.javaboard.service.linksummary;
 
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.stereotype.Component;
 
@@ -11,9 +12,11 @@ import java.time.LocalDate;
 class LinkDays {
 
     private final ServiceTimeZone timeZone;
+    private final DisplayTime displayTime;
 
-    LinkDays(ServiceTimeZone timeZone) {
+    LinkDays(ServiceTimeZone timeZone, DisplayTime displayTime) {
         this.timeZone = timeZone;
+        this.displayTime = displayTime;
     }
 
     LocalDate today() {
@@ -28,14 +31,18 @@ class LinkDays {
         return day.atStartOfDay(timeZone.zone()).toInstant();
     }
 
-    /** "오늘", "어제", "12월 30일", and with the year once that could be another one's. */
+    /** "12월 30일", and with the year once that could be another one's. */
     String name(LocalDate day) {
         return name(day, today());
     }
 
     static String name(LocalDate day, LocalDate today) {
-        return day.equals(today) ? "오늘" : day.equals(today.minusDays(1)) ? "어제"
-                : day.isAfter(today.minusMonths(6)) ? monthAndDay(day) : fullNameOf(day);
+        return day.isAfter(today.minusMonths(6)) ? monthAndDay(day) : fullNameOf(day);
+    }
+
+    /** When a post was written, always with the time (user decision 2027-01-01): "12-30 08:10". */
+    String written(Instant time) {
+        return displayTime.formatDayTime(time);
     }
 
     /** "2026년 12월 30일". */

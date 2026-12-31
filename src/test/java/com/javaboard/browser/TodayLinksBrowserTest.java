@@ -113,7 +113,7 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/links");
         assertThat(page.locator("#board-strip [aria-current]")).hasText("링크");
         var strip = page.locator("#board-strip").boundingBox();
-        assertThat(page.locator(".today-links-day").first().boundingBox().y - strip.y - strip.height).as("no empty line where the name was").isBetween(-1.0, 12.0);
+        assertThat(page.locator(".today-link-source").first().boundingBox().y - strip.y - strip.height).as("no empty line where the name was").isBetween(-1.0, 16.0);
         expectNoSidewaysScroll("links " + width);
         screenshot("today-links-" + width);
         page.locator(".top-search").click();
