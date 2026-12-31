@@ -209,9 +209,9 @@ class MarketSellerTest extends BoardWebTest {
         long first = write(dealer, market, "판매중인 공유기", "다섯 대");
         var buyer = member("mks-buyer");
         comment(buyer, first);
-        assertThat(page(dealer, post(first))).contains(relist(first), "market-sold", ">판매자</span>").doesNotContain("seller-counts");
+        assertThat(page(dealer, post(first))).contains(relist(first), "market-sold").doesNotContain("seller-counts", ">판매자<");
         assertThat(get(buyer, post(first) + "/seller-counts").statusCode()).as("of the seller group").isEqualTo(404);
-        assertThat(page(buyer, post(write(other, market, "보통 회원의 새 글", "내용")))).contains("/seller-counts").doesNotContain(">판매자</span>");
+        assertThat(page(buyer, post(write(other, market, "보통 회원의 새 글", "내용")))).contains("/seller-counts");
         assertThat(page(dealer, "/my/articles?board=" + market.getId())).contains(relist(first));
         assertThat(page(dealer, relist(first))).contains("올리면 지난 글은 비밀글이 되어", "올리면 100점을 씁니다.");
         long before = balance("mks-dealer");
