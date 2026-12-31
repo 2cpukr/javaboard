@@ -599,6 +599,18 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         var save = page.locator("#settings-submit").boundingBox();
         var card = page.locator(".opt-card:has([name='site.title'])").boundingBox();
         assertThat(save.x + save.width).isCloseTo(card.x + card.width, within(1.0)).isLessThan(1200);
+
+        // Boxes over the whole width go on beyond the window: the button stays in it.
+        page.navigate("/admin/dashboard");
+        expectTheBrowserAsked();
+        page.navigate("/admin/word-filter");
+        page.locator("#word-filter-form textarea").first().fill("a");
+        save = page.locator("#settings-submit").boundingBox();
+        assertThat(save.x + save.width).isBetween(1100.0, 1200.0);
+        page.setViewportSize(1440, 800);
+        save = page.locator("#settings-submit").boundingBox();
+        card = page.locator("#word-filter-form .opt-card").first().boundingBox();
+        assertThat(save.x + save.width).isCloseTo(card.x + card.width, within(1.0));
     }
 
     /** What was changed in any group is saved at once, or nothing: the ones refused say why and the others wait. */
