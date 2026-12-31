@@ -23,9 +23,10 @@ public class AgentStatsPageAdminController {
 
     @GetMapping(value = "/admin/agent-stats", produces = MediaType.TEXT_HTML_VALUE)
     public String agentStatsPage(@RequestParam(required = false) String month, @RequestParam(required = false) String day,
-                                 @RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean old,
+                                 @RequestParam(required = false) String q, @RequestParam(defaultValue = "agents") String view, @RequestParam(defaultValue = "false") boolean old,
                                  Model model) {
         model.addAttribute("stats", agents.stats(month, day, new AgentFilter(q, old)));
+        model.addAttribute("view", "days".equals(view) ? "days" : "agents");
         model.addAttribute("topAgents", UserAgentStatsQueryService.TOP_AGENTS);
         return "admin/agent-stats";
     }
