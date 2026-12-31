@@ -427,7 +427,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약, 광고 글 찾기, AI 답 보기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 먼저 쓸 AI와 대신 쓸 AI는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(광고 글 찾기와 AI 답 보기는 게시글)이 그 AI로 갑니다 |
 | `JAVABOARD_OPENAI_MODEL`, `JAVABOARD_OPENAI_URL`, `JAVABOARD_DEEPSEEK_MODEL`, `JAVABOARD_DEEPSEEK_URL`, `JAVABOARD_CLAUDE_MODEL`, `JAVABOARD_CLAUDE_URL` | `gpt-6-luna`, `deepseek-flash`, `claude-haiku-5-5`와 각 회사 주소 | 모델이나 주소를 바꿀 때만 넣습니다. OpenAI 주소에는 같은 방식(chat completions)을 받는 다른 AI도 됩니다 |
-| `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, `JAVABOARD_OPENAI_API_KEY`의 값, `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 E). 다른 것으로 바꿀 때만 넣습니다. OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
+| `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, (설명 참고), `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 E). 다른 것으로 바꿀 때만 넣습니다. 키를 넣지 않으면 이 주소와 `JAVABOARD_OPENAI_URL`이 같을 때만 `JAVABOARD_OPENAI_API_KEY`를 쓰고, 다르면 키 없이 보냅니다(OpenAI 주소인데 키가 없으면 벡터를 만들지 않음). OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 쓸 수 없고, 관리자 화면 위의 **GitHub**를 누르면 최고 관리자에게 설정 순서가 나옵니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 최고 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
@@ -1732,7 +1732,7 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
    ```bash
    sudo cat /home/javaboard/javaboard/src/main/resources/db/vendor/postgresql/V198__Post_vectors.sql | sudo -u postgres psql -d app_db
    ```
-4. `.env`에 `JAVABOARD_OPENAI_API_KEY`를 넣고 사이트를 다시 켭니다. 서버가 `api.openai.com`(443)으로 나갈 수 있어야 합니다.
-5. 관리자 **AI > AI 답 보기**의 "준비 상태"에 pgvector가 "설치됨"으로 나오면 쓸 게시판을 고릅니다. 글은 뒤에서 1분에 2,000개까지 저절로 채워지고, 키를 나중에 넣거나 옛 글을 나중에 옮겨 와도 그때부터 채워집니다. 비용은 작은 모델로 글 10만 개에 약 1달러입니다(2026-12 값, 글 하나 500토큰 어림).
+4. `.env`에 `JAVABOARD_OPENAI_API_KEY`를 넣고 사이트를 다시 켭니다. 서버가 `api.openai.com`(443)으로 나갈 수 있어야 합니다. `JAVABOARD_OPENAI_URL`이나 `JAVABOARD_EMBEDDING_URL` 하나만 다른 곳으로 바꿨다면 벡터를 만드는 쪽의 키는 `JAVABOARD_EMBEDDING_API_KEY`에 따로 넣습니다. 키가 필요 없는 자기 서버라면 넣지 않습니다.
+5. 관리자 **AI > AI 답 보기**의 "준비 상태"에 pgvector가 "설치됨"으로 나오면 쓸 게시판을 고릅니다. 글은 뒤에서 새 글부터 저절로 채워지고(걸리는 시간은 글의 길이와 AI의 속도에 따라 다름), 키를 나중에 넣거나 옛 글을 나중에 옮겨 와도 그때부터 채워집니다. 비용은 작은 모델로 글 10만 개에 약 1달러입니다(2026-12 값, 글 하나 500토큰 어림).
 
-켠 게시판의 글은 비밀글까지 OpenAI로 갑니다(비밀글은 답에 나오지 않음). 전화번호·이메일·주민등록번호·카드·계좌번호·자세한 주소는 지우고 보내지만 글에 적힌 이름은 남을 수 있으므로, 켜기 전에 [개인정보처리방침](docs/policies/privacy.md)에 적습니다.
+켠 게시판의 글은 비밀글까지 OpenAI로 갑니다(비밀글은 답에 나오지 않음). 보이는 글이 "본인 글만"인 게시판의 글은 보내지 않습니다. 전화번호·이메일·주민등록번호·카드·계좌번호·자세한 주소는 지우고 보내지만 글에 적힌 이름은 남을 수 있으므로, 켜기 전에 [개인정보처리방침](docs/policies/privacy.md)에 적습니다.

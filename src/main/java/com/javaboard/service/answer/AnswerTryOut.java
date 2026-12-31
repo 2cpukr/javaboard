@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 public class AnswerTryOut {
 
     static final String NOTHING = "시험할 검색어를 입력하세요.";
+    static final String QUESTIONS = "쓴 사람만 자기 글을 보는 게시판의 글은 AI에게 보내지 않습니다.";
     static final String NOT_FOUND = "찾은 글이 없습니다.";
 
     private final BoardDirectory boards;
@@ -54,6 +55,9 @@ public class AnswerTryOut {
         }
         var entry = boards.all().stream().filter(one -> one.id().equals(request.boardId())).findFirst()
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "boardId", AnswerAdminService.NO_BOARD));
+        if (!AnswerBoards.forAnAi(entry)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "boardId", QUESTIONS);
+        }
         var board = boards.withSettings(entry.code()).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "boardId", AnswerAdminService.NO_BOARD));
         var reader = new BoardPermissions(true, false, false, false, false, false, true, false);
         var read = posts.read(board, reader, lister.list(board, reader, 1, checked, null, false, ListChoice.NONE, null), null);

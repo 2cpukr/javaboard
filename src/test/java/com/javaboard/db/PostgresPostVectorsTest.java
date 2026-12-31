@@ -3,6 +3,7 @@ package com.javaboard.db;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.partition.BoardPartitions;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
@@ -33,7 +34,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Posts found by what they mean ("AI 답 보기"), on a real PostgreSQL that has pgvector: made in the background of a chosen
  * board's posts, secret ones too, found under other words but never
- * while secret, forgotten when its board is turned off. The service that makes the
+ * while secret, forgotten when its board is turned off or made one of questions. The service that makes the
  * numbers is a small server here. Opt-in like {@link PostgresFeaturesTest}; skipped where pgvector is not installed.
  * Usernames start with "pgv-".
  */
@@ -53,6 +54,9 @@ class PostgresPostVectorsTest extends BoardWebTest {
 
     @Autowired
     private BoardPartitions partitions;
+
+    @Autowired
+    private BoardDirectory directory;
 
     private Board market;
     private long disk;
@@ -120,6 +124,11 @@ class PostgresPostVectorsTest extends BoardWebTest {
         }
     }
 
+    private void listScope(String scope) {
+        jdbcTemplate.update("UPDATE boards SET list_scope = ? WHERE id = ?", scope, market.getId());
+        directory.forget();
+    }
+
     private DocumentContext tried(String query) throws Exception {
         var response = sendJson("POST", "/api/admin/ai-answers/try", "pgv-admin", PASSWORD,
                 "{\"boardId\":" + market.getId() + ",\"query\":\"" + query + "\"}");
@@ -155,6 +164,15 @@ class PostgresPostVectorsTest extends BoardWebTest {
         assertThat(page(admin, "/admin/ai-answers")).contains("설치됨", "2개 가운데 2개");
         assertThat(sendJson("POST", "/api/admin/ai-answers/rebuild", "pgv-admin", PASSWORD, "").statusCode()).isEqualTo(204);
         kept(2);
+
+        listScope("OWN");
+        kept(0);
+        sent = SENT.size();
+        write(member("pgv-seller"), market, "문의합니다", "주문이 안 옵니다");
+        Thread.sleep(500);
+        assertThat(SENT).as("a board of questions now").hasSize(sent);
+        listScope("ALL");
+        kept(3);
         offered("OFF");
         kept(0);
     }

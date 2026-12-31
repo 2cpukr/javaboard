@@ -5,6 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.answer.AnswerSettings;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.market.MarketBoardSkin;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
@@ -65,6 +66,9 @@ class ListAnswerWebTest extends BoardWebTest {
 
     @Autowired
     private UserGroupMemberRepository memberships;
+
+    @Autowired
+    private BoardDirectory directory;
 
     private Board market;
     private long open;
@@ -166,6 +170,62 @@ class ListAnswerWebTest extends BoardWebTest {
         assertThat(answer.read("$.sentences[*].text", List.class)).isEqualTo(List.of("삼십만원입니다."));
         assertThat(answer.read("$.sources[*].address", List.class)).isEqualTo(List.of(LIST + "/" + open));
         assertThat(answer.read("$.left", Integer.class)).isEqualTo(4);
+    }
+
+    /** 마이페이지 "내 글을 AI에게 보이지 않기" holds whoever asks. */
+    @Test
+    void aMemberWhoKeepsTheirWritingFromAiIsNotReadEvenForThemselves() throws Exception {
+        var shy = member("lans-shy");
+        assertThat(searched(shy)).contains("그래픽카드 숨은 거래");
+        answer(shy);
+        long id = Long.parseLong(userId("lans-shy"));
+        hiddenMembers.choose(id, false);
+        try {
+            answer(shy);
+        } finally {
+            hiddenMembers.choose(id, true);
+        }
+        var questions = ArgumentCaptor.forClass(String.class);
+        verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+        assertThat(questions.getAllValues().getFirst()).contains("삼십만원").doesNotContain("숨은내용");
+        assertThat(questions.getAllValues().getLast()).contains("삼십만원", "숨은내용");
+    }
+
+    /** A board made one of questions, or closed, after it was chosen stays on the screen to be turned off. */
+    @Test
+    void aBoardThatIsNoLongerOfferedCanStillBeTurnedOff() throws Exception {
+        var admin = browser();
+        login(admin, "lans-admin", PASSWORD);
+        for (var change : List.of("list_scope = 'OWN', secret_mode = 'ALWAYS'", "is_active = FALSE")) {
+            offered("MEMBERS");
+            changed(change);
+            try {
+                assertThat(page(admin, "/admin/ai-answers")).as(change).contains("답 장터");
+                assertThat(chosen("OFF").statusCode()).as(change).isEqualTo(204);
+                assertThat(page(admin, "/admin/ai-answers")).as(change).doesNotContain("답 장터");
+                assertThat(chosen("MEMBERS").statusCode()).as(change).isEqualTo(400);
+            } finally {
+                changed("list_scope = 'ALL', secret_mode = 'OFF', is_active = TRUE");
+            }
+        }
+    }
+
+    @Test
+    void theQuestionsOfMembersAreNotTriedOnAnAi() throws Exception {
+        changed("list_scope = 'OWN', secret_mode = 'ALWAYS'");
+        try {
+            var tried = sendJson("POST", "/api/admin/ai-answers/try", "lans-admin", PASSWORD, "{\"boardId\":" + market.getId() + ",\"query\":\"그래픽카드\"}");
+            assertThat(tried.statusCode()).isEqualTo(400);
+            assertThat(tried.body()).contains("AI에게 보내지 않습니다");
+        } finally {
+            changed("list_scope = 'ALL', secret_mode = 'OFF'");
+        }
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+    }
+
+    private void changed(String columns) {
+        jdbcTemplate.update("UPDATE boards SET " + columns + " WHERE id = ?", market.getId());
+        directory.forget();
     }
 
     @Test

@@ -3,9 +3,12 @@ package com.javaboard.service.answer;
 import com.javaboard.domain.answer.AnswerBoard;
 import com.javaboard.domain.answer.ListAnswers;
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.board.ListScope;
 import com.javaboard.repository.answer.AnswerBoardRepository;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.common.EntityChanges;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.common.KeptValue;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,11 +26,13 @@ import java.util.stream.Collectors;
 public class AnswerBoards {
 
     private final AnswerBoardRepository boards;
+    private final BoardDirectory directory;
     private final AuditRecorder audit;
     private final KeptValue<Map<Long, ListAnswers>> kept = new KeptValue<>(Duration.ofMinutes(1));
 
-    AnswerBoards(AnswerBoardRepository boards, AuditRecorder audit, EntityChanges changes) {
+    AnswerBoards(AnswerBoardRepository boards, BoardDirectory directory, AuditRecorder audit, EntityChanges changes) {
         this.boards = boards;
+        this.directory = directory;
         this.audit = audit;
         changes.onChange(List.of(AnswerBoard.class), kept::clear);
     }
@@ -36,9 +41,15 @@ public class AnswerBoards {
         return chosen().getOrDefault(boardId, ListAnswers.OFF);
     }
 
-    /** The boards that offer it to someone. */
+    /** The boards whose posts are sent out: chosen, and not made a board of questions (1:1 문의) since. */
     Set<Long> ids() {
-        return chosen().keySet();
+        return chosen().keySet().stream().filter(id -> directory.byId(id).filter(AnswerBoards::forAnAi).isPresent())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** Questions only their writer and the managers see are nothing to read to an AI. */
+    static boolean forAnAi(BoardEntry board) {
+        return board.listScope() == ListScope.ALL;
     }
 
     private Map<Long, ListAnswers> chosen() {

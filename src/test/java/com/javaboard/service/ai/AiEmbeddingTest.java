@@ -4,12 +4,19 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.FileSystemResource;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +32,7 @@ class AiEmbeddingTest {
     private volatile String asked;
     private volatile String key;
     private volatile int status = 200;
+    private volatile Duration slow = Duration.ZERO;
 
     @BeforeEach
     void start() throws IOException {
@@ -32,6 +40,7 @@ class AiEmbeddingTest {
         server.createContext("/", exchange -> {
             asked = exchange.getRequestURI().getPath() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             key = exchange.getRequestHeaders().getFirst("Authorization");
+            LockSupport.parkNanos(slow.toNanos());
             var bytes = answer.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
@@ -45,8 +54,18 @@ class AiEmbeddingTest {
         server.stop(0);
     }
 
+    private static final String OPEN_AI = "https://api.openai.com/v1";
+
+    private String here(String path) {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + path;
+    }
+
     private AiEmbedding at(String path, String key) {
-        return new AiEmbedding(usage, "http://127.0.0.1:" + server.getAddress().getPort() + path, "small-model", key, new BigDecimal("0.02"));
+        return at(here(path), key, OPEN_AI, "");
+    }
+
+    private AiEmbedding at(String url, String key, String openAiUrl, String openAiKey) {
+        return new AiEmbedding(usage, url, "small-model", key, new BigDecimal("0.02"), openAiUrl, openAiKey);
     }
 
     private static String numbers(int index, String first, int length) {
@@ -77,6 +96,42 @@ class AiEmbeddingTest {
         assertThat(key).isNull();
         assertThat(at("/v1", "").configured()).isTrue();
         assertThat(at("/api.openai.com/v1", " ").configured()).isFalse();
+    }
+
+    /** Neither the embeddings moved elsewhere nor the answering AI moved elsewhere takes a key to a service it is not for. */
+    @Test
+    void theKeyOfTheAnsweringAiGoesOnlyToItsOwnAddress() {
+        answer = data(numbers(0, "1", 1024));
+        at(here("/v1"), "", OPEN_AI, "answering-key").of(List.of("하나"));
+        assertThat(key).as("only the embeddings are elsewhere").isNull();
+        at(here("/v1"), "", here("/v1/"), "answering-key").of(List.of("하나"));
+        assertThat(key).as("both at the same address").isEqualTo("Bearer answering-key");
+        at(here("/v1"), "own-key", here("/v1"), "answering-key").of(List.of("하나"));
+        assertThat(key).as("a key of its own").isEqualTo("Bearer own-key");
+
+        assertThat(at(OPEN_AI, "", OPEN_AI + "/", "answering-key").configured()).as("both at OpenAI").isTrue();
+        assertThat(at(OPEN_AI, "", here("/v1"), "answering-key").configured()).as("only the answering AI is elsewhere").isFalse();
+    }
+
+    /** The settings file must not hand the key on by itself: it does not know the addresses. */
+    @Test
+    void theSettingsFileLeavesTheKeyToTheAddresses() throws IOException {
+        var settings = new StandardEnvironment();
+        settings.getPropertySources().addFirst(new MapPropertySource("env", Map.of("JAVABOARD_OPENAI_API_KEY", "answering-key")));
+        new YamlPropertySourceLoader().load("application", new FileSystemResource("src/main/resources/application.yml"))
+                .forEach(settings.getPropertySources()::addLast);
+        assertThat(settings.getProperty("javaboard.ai.openai.api-key")).isEqualTo("answering-key");
+        assertThat(settings.getProperty("javaboard.ai.embedding.api-key")).isEmpty();
+    }
+
+    @Test
+    void aSearchDoesNotWaitForASlowService() {
+        answer = data(numbers(0, "1", 1024));
+        assertThat(at("/v1", "").ofSearch("하나")[0]).isEqualTo(1f);
+        slow = AiEmbedding.SEARCH_LIMIT.plusSeconds(3);
+        var began = System.nanoTime();
+        assertThatThrownBy(() -> at("/v1", "").ofSearch("하나")).isInstanceOf(AiChat.Unavailable.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - began)).isBetween(AiEmbedding.SEARCH_LIMIT.minusMillis(100), slow);
     }
 
     @Test

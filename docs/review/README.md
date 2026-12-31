@@ -4,6 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
+| 2026-12-31 | [AI 기능의 비용·개인정보·운영 안정성](2026-12-31-ai-operations.md) | 구현 완료([#942](https://github.com/2cpukr/javaboard/pull/942), A01·A02·A03·A05와 새로 찾은 N01·N02). A04·A06은 현행 유지, 리뷰 PR [#938](https://github.com/2cpukr/javaboard/pull/938) |
 | 2026-12-31 | [외부 서비스 장애와 의존성 격리](2026-12-31-external-service-failures.md) | 구현 완료([#936](https://github.com/2cpukr/javaboard/pull/936), E02·E01·E05와 새로 찾은 N1). E03·E04는 현행 유지, E06은 보류, 리뷰 PR [#928](https://github.com/2cpukr/javaboard/pull/928)은 닫음 |
 | 2026-12-30 | [업데이트 실패와 백업 복구](2026-12-30-update-recovery.md) | 구현 완료([#902](https://github.com/2cpukr/javaboard/pull/902). U05는 현행 유지, 리뷰 PR [#897](https://github.com/2cpukr/javaboard/pull/897)은 닫음) |
 | 2026-12-29 | [불필요한 기능과 과도한 설계](2026-12-29-feature-simplification.md) | 구현 완료([#864](https://github.com/2cpukr/javaboard/pull/864)). R04는 보류, R03·R06은 현행 유지, 리뷰 PR [#856](https://github.com/2cpukr/javaboard/pull/856)은 닫음 |

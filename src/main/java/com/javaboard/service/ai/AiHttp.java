@@ -43,6 +43,11 @@ class AiHttp {
 
     /** The answer, with status 200. */
     HttpResponse<String> send(HttpRequest.Builder request) {
+        return send(request, limit);
+    }
+
+    /** As {@link #send(HttpRequest.Builder)}, but waiting no longer than {@code limit}. */
+    HttpResponse<String> send(HttpRequest.Builder request, Duration limit) {
         try {
             var response = WholeAnswer.of(http, request.build(),
                     HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), maxBytes), limit);
