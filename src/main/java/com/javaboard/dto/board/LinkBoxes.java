@@ -48,18 +48,18 @@ public final class LinkBoxes {
         return boxes.stream().collect(Collectors.toMap(LinkBox::address, Function.identity(), (first, same) -> first));
     }
 
-    /** The blocks with their summaries under the links ({@code own}: with a × to take each off); the line's own break goes with the address. */
-    static List<TextBlocks.Block> in(List<TextBlocks.Block> blocks, List<LinkBox> boxes, boolean own) {
+    /** The blocks with their summaries under the links ({@code removal}: with what takes each off); the line's own break goes with the address. */
+    static List<TextBlocks.Block> in(List<TextBlocks.Block> blocks, List<LinkBox> boxes, LinkBox.Removal removal) {
         if (boxes == null || boxes.isEmpty()) {
             return blocks;
         }
         var known = byAddress(boxes);
         return blocks.stream().map(block -> block.columns() ? block
-                : new TextBlocks.Block(false, place(block.parts(), known, own))).toList();
+                : new TextBlocks.Block(false, place(block.parts(), known, removal))).toList();
     }
 
     private static List<LinkedText.Part> place(List<LinkedText.Part> parts, Map<String, LinkBox> known,
-                                               boolean own) {
+                                               LinkBox.Removal removal) {
         var placed = new ArrayList<LinkedText.Part>();
         boolean afterBox = false;
         for (int i = 0; i < parts.size(); i++) {
@@ -67,7 +67,7 @@ public final class LinkBoxes {
             var box = part.href() == null ? null : known.get(part.href());
             if (box != null && startsLine(i == 0 ? null : parts.get(i - 1), i == 1)
                     && endsLine(i + 1 == parts.size() ? null : parts.get(i + 1), i + 2 == parts.size())) {
-                placed.add(new LinkedText.Part(part.text(), part.href(), box.html(own)));
+                placed.add(new LinkedText.Part(part.text(), part.href(), box.html(removal)));
                 afterBox = true;
                 continue;
             }
@@ -98,7 +98,7 @@ public final class LinkBoxes {
     }
 
     /** The web editor post's HTML with the summaries under its links. */
-    static String in(String html, List<LinkBox> boxes, boolean own) {
+    static String in(String html, List<LinkBox> boxes, LinkBox.Removal removal) {
         if (html == null || boxes == null || boxes.isEmpty()) {
             return html;
         }
@@ -106,7 +106,7 @@ public final class LinkBoxes {
         return ALONE.matcher(html).replaceAll(link -> {
             var address = HtmlUtils.htmlUnescape(link.group(1));
             var box = address.equals(HtmlUtils.htmlUnescape(link.group(2)).strip()) ? known.get(address) : null;
-            return Matcher.quoteReplacement(box == null ? link.group() : box.html(own));
+            return Matcher.quoteReplacement(box == null ? link.group() : box.html(removal));
         });
     }
 

@@ -88,6 +88,7 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments/{commentId}` | 댓글 삭제 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 화면 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/not-ad` | AI가 닫은 내 댓글: 광고가 아닙니다 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/giveaway` | 추첨 수정 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/apply` | 추첨 신청 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/cancel` | 추첨 취소 | 로그인 |
@@ -347,8 +348,10 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ai/choice` | 먼저 쓸 AI와 대신 쓸 AI 저장 |
-| `PUT /api/admin/ai/prices` | AI별 단가 저장 |
+| `PUT /api/admin/ai/choice` | 먼저 쓸 모델과 대신 쓸 모델 저장 |
+| `PUT /api/admin/ai/prices` | 모델별 단가 저장 |
+| `POST /api/admin/ai/models` | 모델 더하기(한 번 불러 답하는 것만) |
+| `DELETE /api/admin/ai/models` | 쓰지 않는 모델(`?id=`)을 목록에서 빼기 |
 
 ### AI 링크 요약 (`link-summary`, 최고 관리자만)
 
@@ -362,7 +365,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ad-check/settings` | 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
+| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 
@@ -540,6 +543,12 @@
 | `POST /api/admin/policies/{id}/typo` | 약관·방침 오타 수정 |
 | `GET /api/admin/policies/{id}/versions/{versionId}` | 약관·방침 버전 본문 조회 |
 | `DELETE /api/admin/policies/{id}/versions/{versionId}` | 약관·방침 이전 버전 삭제 |
+
+### 공격 시도 (`attack-logs`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/attack-logs/{id}/personal` | 공격 시도의 개인정보 보기 |
 
 ### 오류 기록 (`error-logs`)
 

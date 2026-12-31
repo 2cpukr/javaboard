@@ -78,7 +78,8 @@ class CoreTableDescriptions implements TableDescriptions {
             link_summaries=글에 올라온 링크의 AI 요약
             link_details=해외 링크의 "한국어로 자세히 보기"
             link_summary_removals=글쓴이가 자기 글에서 지운 링크 요약
-            ad_check_days=날짜마다 AI에게 광고인지 물은 글 수
+            ad_check_days=날짜마다 AI에게 광고인지 물은 글과 댓글 수
+            ad_check_waiting=AI가 아직 못 봐서 나중에 볼 글과 댓글
             answer_boards=AI 답 보기를 쓰는 게시판과 볼 사람
             answer_uses=회원마다 그날 AI 답을 본 횟수
             post_vectors=AI 답 보기가 뜻으로 찾는 글의 벡터(pgvector가 있을 때)
@@ -129,6 +130,7 @@ class CoreTableDescriptions implements TableDescriptions {
             security_audit_logs=보안 로그
             error_logs=오류 기록
             not_found_logs=404·403 기록
+            attack_logs=공격 시도 기록
             slow_query_logs=느린 쿼리 기록
             rate_limit_logs=스로틀링 기록
             job_runs=정기 작업 결과

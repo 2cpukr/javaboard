@@ -9,7 +9,7 @@
         send: () => request("settings", {
             method: "PUT",
             json: {
-                enabled: settings.elements.enabled.checked, detail: settings.elements.detail.checked,
+                enabled: settings.elements.enabled.checked, model: settings.elements.model.value, detail: settings.elements.detail.checked,
                 dailyLimit: settings.elements.dailyLimit.value,
                 excluded: settings.elements.excluded.value, retryTimes: settings.elements.retryTimes.value
             }

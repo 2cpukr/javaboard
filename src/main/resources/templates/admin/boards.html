@@ -346,7 +346,7 @@
                 </div>
                 <h3 class="opt-title">그 밖에</h3>
                 <div class="opt-card">
-                    <div th:replace="~{admin/setting-rows :: onOff('findAds', 'AI로 광고 글 찾기', false, '글의 제목과 본문을 바깥 AI로 보냅니다. 켠 뒤에 올리거나 고친 글에 AI가 광고 점수를 매기고, 정한 점수가 넘으면 &quot;신고 관리&quot;에 올리거나 비밀글로 바꿉니다. 점수는 &quot;광고 글 찾기&quot;에서 정합니다. 비밀글은 보내지 않고, 전화번호와 이메일은 가립니다.', false)}"></div>
+                    <div th:replace="~{admin/setting-rows :: onOff('findAds', 'AI로 광고 글 찾기', false, '글의 제목과 본문을 바깥 AI로 보냅니다. 켠 뒤에 올리거나 고친 글에 AI가 광고 점수를 매기고, 정한 점수가 넘으면 &quot;신고 관리&quot;에 올리거나 비밀글로 바꿉니다. 점수와 댓글, 사진도 볼지는 &quot;AI 광고 글 찾기&quot;에서 정합니다. 비밀글은 보내지 않고, 전화번호와 이메일은 가립니다.', false)}"></div>
                     <div th:replace="~{admin/setting-rows :: onOff('listUnderPost', '글 아래 목록', false, '댓글 아래에 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.', false)}"></div>
                 </div>
             </section>

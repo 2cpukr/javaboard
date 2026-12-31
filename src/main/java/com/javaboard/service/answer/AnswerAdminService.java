@@ -73,7 +73,7 @@ public class AnswerAdminService {
             return new AnswerAdminView.Place(board.id(), board.name(), chosen.of(board.id()), made.getOrDefault(board.id(), 0L), posts, cost(posts));
         }).toList(), vectors.version().orElse(null), embedding.model(), embedding.configured(),
                 made.values().stream().mapToLong(Long::longValue).sum(), maker.problem(),
-                changes.screens().cards(settings), changes.screens().cards(prompts), budget.usedToday(), ai.configured());
+                changes.screens().cards(settings), changes.screens().cards(prompts), budget.usedToday(), ai.configured(settings.model()));
     }
 
     /** One chosen before stays, closed or made a board of questions since, so that it can be turned off. */

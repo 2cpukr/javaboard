@@ -35,7 +35,7 @@
             th:classappend="${comment.reply} ? 'comment-reply'">
             <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
             <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.bySite and !comment.mine and !comment.hidden and siteMember != null and !siteMember.admin},
-                     secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock},
+                     secretToggle=${comment.mine and board.secretMode.authorChooses() and comment.heldAd == null or canLock},
                      blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
                 <div class="flex items-start gap-2">
                     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
@@ -66,6 +66,14 @@
                         th:replace="~{fragments/linked-text :: blocks(${comment.blocks()})}">내용</th:block></div>
                 <th:block th:unless="${comment.hidden or blockedComment}"><div th:replace="~{fragments/board :: commentMedia(${comment}, ${postUrl})}"></div></th:block>
                 </th:block>
+                <!--/* The author's own comment that the site's AI closed as secret (AiHeldComments), like #ai-held over a post. */-->
+                <div th:if="${comment.heldAd != null}" class="comment-held sc-say mb-1 mt-2.5">
+                    <p th:if="${comment.heldAd == 'CONFIRMED'}">관리자가 광고로 확인해 비밀 댓글로 둔 댓글입니다. 나와 관리자만 봅니다.</p>
+                    <p th:if="${comment.heldAd == 'CLOSED'}">AI가 광고로 보고 이 댓글을 비밀 댓글로 바꿨습니다. 지금은 나와 관리자만 봅니다.<br>AI의 평가라 틀릴 수 있습니다. 광고가 아니면 알려 주세요.</p>
+                    <p th:if="${comment.heldAd == 'OBJECTED'}">광고가 아니라고 관리자에게 알렸습니다. 확인하고, AI가 잘못 봤으면 다시 공개하겠습니다.<br>그동안은 나와 관리자만 봅니다.</p>
+                    <form th:if="${comment.heldAd == 'CLOSED'}" th:action="${postUrl + '/comments/' + comment.id + '/not-ad'}" method="post">
+                        <button type="submit" class="pc-button">광고가 아닙니다</button></form>
+                </div>
                 <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                 <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                 <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast

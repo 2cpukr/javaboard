@@ -65,7 +65,7 @@ public class LinkSummaries implements PostLinks {
     @EventListener
     @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onSaved(ArticleSavedEvent event) {
-        if (!settings.enabled() || !ai.configured()) {
+        if (!settings.enabled() || !ai.configured(settings.model())) {
             return;
         }
         articles.findById(event.articleId()).ifPresent(article ->
@@ -98,7 +98,7 @@ public class LinkSummaries implements PostLinks {
 
     @Override
     public Optional<List<String>> withoutSummary(Board board) {
-        return settings.enabled() && ai.configured() && access.permissions(null, board).read()
+        return settings.enabled() && ai.configured(settings.model()) && access.permissions(null, board).read()
                 ? Optional.of(settings.withoutSummary()) : Optional.empty();
     }
 

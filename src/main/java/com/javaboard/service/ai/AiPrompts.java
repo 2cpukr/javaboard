@@ -42,7 +42,7 @@ public abstract class AiPrompts implements SiteSettingDefinitions {
         this.page = page;
         this.fixed = fixed;
         firsts.forEach((ai, first) -> {
-            var definition = new SiteSettingDefinition(key + ai, "STRING", first, about.formatted(AiChat.nameOf(ai)),
+            var definition = new SiteSettingDefinition(key + ai, "STRING", first, about.formatted(AiServices.nameOf(ai)),
                     AiPrompts::normalize, INVALID);
             definitions.put(ai, definition);
             prompts.put(ai, settings.text(definition));
@@ -74,14 +74,21 @@ public abstract class AiPrompts implements SiteSettingDefinitions {
         return rulesWith(prompts.get(ai).get());
     }
 
+    /** Each AI's prompt as it is saved, by the AI's id. */
+    public Map<String, String> saved() {
+        var saved = new LinkedHashMap<String, String>();
+        prompts.forEach((ai, prompt) -> saved.put(ai, prompt.get()));
+        return saved;
+    }
+
     /** The same with a prompt that is only being tried. */
     String rulesWith(String prompt) {
         return fixed + prompt;
     }
 
-    /** Each AI with its prompt, for the job's screen; the one the site asks now is open, or else one that has a key. */
-    public List<AiPromptView> views(AiChat ai) {
-        var open = ai.usedFirst().or(() -> ai.known().stream().filter(AiChat.Known::hasKey).map(AiChat.Known::id).findFirst()).orElse(null);
+    /** Each AI with its prompt, for the job's screen; the one asked for {@code use} now is open, or else one that has a key. */
+    public List<AiPromptView> views(AiChat ai, AiModelChoice use) {
+        var open = ai.usedFirst(use).map(AiModels.Model::ai).or(() -> ai.known().stream().filter(AiChat.Known::hasKey).map(AiChat.Known::id).findFirst()).orElse(null);
         return ai.known().stream().map(known -> new AiPromptView(known.id(), known.name(), known.hasKey(), known.id().equals(open),
                 prompts.get(known.id()).get(), definitions.get(known.id()).defaultValue())).toList();
     }

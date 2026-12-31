@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (63개: 앱 61개 + 세션 2개, Flyway 기록 테이블 제외)
+## 테이블 구성 (64개: 앱 62개 + 세션 2개, Flyway 기록 테이블 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -9,6 +9,7 @@
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`, `admin_menu_pins`(V169)
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404와 권한 없음 403, IP·날·종류마다 한 행)
+- 공격 시도(V205): `attack_logs`(공격 흔적이 있는 요청, IP·날·종류마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 메일 요청 기록(V122): `mail_request_logs`(인증·본인 확인·찾기 메일 요청의 결과·실패 이유·회원·IP, 이메일은 해시만)
 - 관리자의 회원 차단 이유·끝(V124): `member_suspensions`(차단된 회원만 한 행, 풀면 지움)
@@ -34,7 +35,7 @@
 - AI 사용 통계(V189): `ai_usage_days`
 - 선착순 신청 때 낸 포인트(V194): `giveaway_entries.paid_points`
 - 추첨 취소 알림(V192): `ck_notifications_type`에 GIVEAWAY_CANCELED
-- AI로 광고 글 찾기(V190): `ad_check_days`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
+- AI로 광고 글 찾기(V190, V204): `ad_check_days`, `ad_check_waiting`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
 - AI 답 보기(V197, V198): `answer_boards`, `answer_uses`, `post_vectors`(pgvector가 있을 때만)
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
@@ -207,6 +208,10 @@
 - V199: 내 게시판. `user_profiles.my_boards` VARCHAR(255)(고른 것의 키를 순서대로 쉼표로: 게시판 번호나 바로가기·링크의 이름, 20개까지, 없으면 NULL), `user_profiles.my_boards_shape` VARCHAR(10)(넓은 화면의 모양 `TOP`·`FOLD`·`ROW`, NULL이면 `TOP`). 회원 완전 삭제 때 둘 다 비움
 - V201: 글쓴이가 글을 수정·삭제하지 못하게 되는 다른 회원의 댓글 수. `boards.edit_lock_comments` INTEGER NOT NULL DEFAULT 0, `boards.delete_lock_comments` INTEGER NOT NULL DEFAULT 1(0은 막지 않음). `lock_answered_posts`를 켠 게시판은 1로 옮기고 그 칸은 삭제
 - V202: 관리자 메뉴 차단 알림(`block-alerts`)과 시스템 알림(`system-alerts`)의 자리를 이미 쓰는 사이트에 만들고 시스템 상태(`system-status`)의 메뉴 권한을 두 메뉴에도 줌. 표는 그대로
+- V204: AI가 못 본 글과 댓글 `ad_check_waiting`(`target_type` ARTICLE·COMMENT, `target_id`, `tries` 다시 물은 횟수, `created_at`, UNIQUE `uk_ad_check_waiting`; 내용은 두지 않고, 보거나 30일이 지나면 지움). `ck_notifications_type`에 COMMENT_CLOSED·COMMENT_REOPENED. 테이블 1개 추가
+- V203: 쓰지 않게 된 AI 회사별 단가 설정(`ai.price.*`) 삭제. 단가는 모델 목록 설정 `ai.models`에 모델과 함께 둠. 표는 그대로
+- V205: 공격 시도 `attack_logs`(id, `ip_address` VARCHAR(45), `seen_on` DATE, `kind` VARCHAR(20)(`AttackKind`), `hit_count` BIGINT, `last_request` VARCHAR(300), `user_agent` VARCHAR(300) NULL, `first_seen_at`·`last_seen_at` TIMESTAMP, UNIQUE `uq_attack_logs_ip_day (ip_address, seen_on, kind)`, 인덱스 `idx_attack_logs_day (seen_on)`)
+- V206(`db/vendor/postgresql`, PostgreSQL만): `attack_logs`를 월별 파티션으로(RANGE `seen_on`), 기본 키 `(id, seen_on)`
 - V200: 글쓴이가 지운 중고장터 글의 수. `market_deleted_sales`(`user_id`, `board_id`, `posted`·`sold`·`unsold` BIGINT, `uk_market_deleted_sales_user_board`; 회원이나 게시판을 지우면 함께 지워짐). 테이블 1개 추가
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음
@@ -260,7 +265,7 @@
   - 게시판을 만들 때 같은 트랜잭션에서 만들고(`BoardCreatedEvent`), 지울 때 떼어 내고 삭제(`BoardDeletingEvent`, 글이 있는 게시판은 지울 수 없어 비어 있음). 서버 시작 때 기존 게시판 파티션 확인(`service/partition/BoardPartitions`)
   - 조회 규칙: 이 테이블들을 읽고 고치는 쿼리는 글·댓글 id와 함께 `board_id`를 조건에 넣음. 그래야 PostgreSQL이 한 게시판 파티션만 읽음(파티션 프루닝; 게시판 50개에서 글의 댓글 수 세기가 50곳 → 1곳, EXPLAIN에서 "Subplans Removed: 49"). 댓글·추천·첨부 저장소의 글 단위 쿼리는 모두 게시판을 받음. 추천 엔티티(`ArticleVote.boardId`)는 Hibernate `@PartitionKey`로 저장·삭제에도 넣음(댓글·첨부는 자기 참조·다른 테이블 외래 키 때문에 `@PartitionKey`를 쓸 수 없어 삭제는 `board_id`를 넣은 JPQL로). 글 하나는 `ArticleRepository.findOnBoard(게시판 id, 글 id)`로 찾음(`ArticleQueryService.find`, 편집기 그림; 게시판 3개에서 읽는 블록 13 → 4). 아직 id만으로 찾는 곳: 글 저장 직후 같은 트랜잭션의 `findById`(이미 메모리에 있어 쿼리 없음), 조회수·추천 수 갱신, 신고 목록의 댓글, 알림의 댓글 제목, 엔티티 변경 감지의 UPDATE
   - 월별로 더 나누지 않음: 글 주소에 작성 월이 없어 글 보기·최신순 목록이 여러 파티션을 읽게 되고 파티션 수만 늘어남
-- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110), `mail_request_logs`(V123), `banner_daily_stats`·`popup_daily_stats`(V136, RANGE `stat_date`)
+- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110), `mail_request_logs`(V123), `banner_daily_stats`·`popup_daily_stats`(V136, RANGE `stat_date`), `attack_logs`(V206, RANGE `seen_on`)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
   - 지난 달 파티션은 최고 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일(못 돌면 다음 날)에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)
