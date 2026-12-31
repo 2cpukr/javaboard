@@ -120,7 +120,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
     }
 
     private Locator waiting(String board) {
-        return page.locator("#board-menu a[href='/boards/" + board + "'] .board-todo");
+        return page.locator("#board-todos a[href^='/boards/" + board + "/'] .board-todo");
     }
 
     private double scrolled() {

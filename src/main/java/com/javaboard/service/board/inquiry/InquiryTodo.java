@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 /**
  * Questions waiting for an answer: a line per open board that takes them ({@link InquiryBoards}) on the dashboard of
- * administrators who look after the board ({@link ManagedBoards}), and the number in the menu of its managers.
+ * administrators who look after the board ({@link ManagedBoards}), and the line in the menu of its managers.
  */
 @Component
 @Order(20)
@@ -44,6 +44,16 @@ class InquiryTodo implements AdminTodoSource, BoardTodoSource {
         return asking.stream().filter(board -> mine == null || mine.contains(board.id()))
                 .map(board -> new AdminTodo(board.name(), counts.waiting(board.id()), boards.waitingPath(board)))
                 .toList();
+    }
+
+    @Override
+    public String kind() {
+        return "답변 대기";
+    }
+
+    @Override
+    public String handledAt(BoardEntry board) {
+        return boards.waitingPath(board);
     }
 
     @Override
