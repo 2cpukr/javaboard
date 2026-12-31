@@ -1150,3 +1150,4 @@
 - [x] PC 로그인 상자를 평소에는 한 줄로 접고, 누르면 메뉴 위로 펼치기 (2026-12-31-login-box-small.txt)
 - [x] 글 제목 아래와 댓글의 닉네임 아이콘이 너무 작게 보이던 것 고치기 (2026-12-31-author-icon-size.txt)
 - [x] 시스템 상태에 javaboard와 PostgreSQL의 켜진 시각을 따로 보이기 (2026-12-31-admin-start-times.txt)
+- [x] GitHub 연결 안내에 Redirect URI와 Authorization callback URL을 같이 적기 (2026-12-31-github-redirect-uri.txt)

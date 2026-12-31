@@ -1,0 +1,14 @@
+Authorization callback URL = Redirect URI 아냐?
+(관리자 2단계 인증 화면 "2안 GitHub 계정" 안내의 Authorization callback URL에 표시한 사진. 같은 것이고 GitHub 공식 문서의 이름이라고 답함)
+ㅇㅇ. 안내글에 두 이름을 같이 적어줘. 다른 사람들 헷갈림
+
+사용자 결정:
+- 두 이름을 같이 적음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- "Authorization callback URL"을 "Redirect URI (Authorization callback URL)"로 바꿈. 주소 값과 동작은 그대로.
+- 변경 파일: templates/admin/otp.html, INSTALL.md 부록 A, .env.bak의 GitHub 설명.
+- 매뉴얼과 README, 회원 SNS 로그인 안내에는 이 GitHub 주소가 나오지 않아 그대로 둠.
+
+테스트: AdminOtpTest, GithubSecondFactorTest, TemplateContentSecurityPolicyTest, EnvSampleTest PASS. 전체는 PR의 CI.
