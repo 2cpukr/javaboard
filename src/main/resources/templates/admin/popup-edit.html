@@ -9,7 +9,6 @@
         <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
-        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
         <script defer th:src="@{/site-ui/moments.js}"></script>
         <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
@@ -51,13 +50,13 @@
                                     <span class="opt-file"><input id="popup-picture" name="backgroundUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
                                             data-sends="backgroundImage" th:attr="data-max-bytes=${maxImageBytes}"><span aria-hidden="true">그림 고르기</span><span aria-hidden="true">다른 그림</span></span>
                                     <button type="button" id="background-remove" th:hidden="${popup.backgroundUrl == null}"
-                                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그림 없애기</button>
+                                            class="admin-row-button">그림 없애기</button>
                                     <!--/* Shown while the popup has a picture; under the web editor when it is the editor's (popups-ui/popup-fit.js). */-->
                                     <div id="popup-fit" hidden class="opt-file-more">
                                         <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
                                                 class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
                                         <button type="button" id="popup-ratio"
-                                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+                                                class="admin-row-button">팝업을 이미지 비율로</button>
                                     </div>
                                 </div>
                             </div>
@@ -164,8 +163,8 @@
             <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
                 <p class="text-sm text-slate-700">자리: <strong id="popup-place">가운데</strong></p>
                 <div class="flex shrink-0 gap-2">
-                    <button type="button" id="popup-center" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">가운데로</button>
-                    <button type="button" id="popup-enlarge" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">크게 보기</button>
+                    <button type="button" id="popup-center" class="admin-row-button">가운데로</button>
+                    <button type="button" id="popup-enlarge" class="admin-row-button">크게 보기</button>
                 </div>
             </div>
             <p id="popup-preview-status" role="status" class="px-4 py-3 text-xs text-slate-500">PC 화면에서 팝업을 끌어 자리를 정합니다. 저장하기 전에는 사이트에 나오지 않습니다.</p>

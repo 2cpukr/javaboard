@@ -9,8 +9,6 @@
     <div class="admin-page space-y-6" th:with="period=${traffic.period()},total=${traffic.total()}">
         <th:block th:replace="~{admin/app-stats :: head(${period}, true)}"></th:block>
 
-        <form th:replace="~{admin/stats :: listPeriodForm('/admin/app-traffic', ${period.from()}, ${period.to()}, 'view', 'traffic')}"></form>
-
         <dl class="grid gap-4 md:grid-cols-2" th:with="sent=${T(com.javaboard.service.common.ByteSizes).format(total.bytes().total())}">
             <div th:replace="~{admin/app-stats :: tile('total-requests', '요청 수', ${#numbers.formatInteger(total.requests().total(), 1, 'COMMA')}, ${total.requests()})}"></div>
             <div th:replace="~{admin/app-stats :: tile('total-bytes', '보낸 용량', ${sent}, ${total.bytes()})}"></div>

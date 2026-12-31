@@ -9,8 +9,6 @@
     <div class="admin-page space-y-6" th:with="period=${use.period()},total=${use.total()}">
         <th:block th:replace="~{admin/app-stats :: head(${period}, false)}"></th:block>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/app-traffic', ${period.from()}, ${period.to()})}"></form>
-
         <dl class="grid gap-4 md:grid-cols-2">
             <div th:replace="~{admin/app-stats :: tile('average-visitors', '하루 평균 방문자', ${#numbers.formatInteger(use.averageVisitors(), 1, 'COMMA') + '명'}, ${total.visitors()})}"></div>
             <div th:replace="~{admin/app-stats :: tile('total-views', '화면을 본 횟수', ${#numbers.formatInteger(total.views().total(), 1, 'COMMA')}, ${total.views()})}"></div>

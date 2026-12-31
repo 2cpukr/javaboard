@@ -116,7 +116,7 @@ class AddressOverviewTest extends WebIntegrationTest {
     @Test
     void aRobotIsNamedWithWhatItAskedForAndWhatFitsBetterThanAnIpBlock() throws Exception {
         var page = html("/admin/ip-activity/rate-limits/" + row(ROBOT), ADMIN);
-        assertThat(page).satisfies(inOrder("← 스로틀링", "198.19.7.*", "모아 보기", "개인정보 보기", "봇 차단 →", "IP 차단 →", "로봇 (챗GPT봇)",
+        assertThat(page).satisfies(inOrder("admin-head-back\">스로틀링", "198.19.7.*", "모아 보기", "개인정보 보기", "봇 차단 →", "IP 차단 →", "로봇 (챗GPT봇)",
                 "거짓일 수도", GPT_BOT.replace("+", "&#43;").substring(0, 40), "스로틀링 4번, 없는 주소 (404), 관리자 404", "로그인한 적 없음",
                 "막는 중 · ", "에 풀림", "IP 차단 안 함", "봇 차단에 이름(GPTBot)을 넣는 편이 낫습니다",
                 "너무 많은 요청 1번, 거절한 요청 4", "없는 주소 (404)", ">37<", "/ipview-robots2.txt", "권한 없음 (403)", "없음", "관리자 404",
@@ -139,7 +139,7 @@ class AddressOverviewTest extends WebIntegrationTest {
         for (var link : links) {
             assertThat(html(link, ADMIN)).as(link).contains("198.19.7.*").doesNotContain(OFFICE);
         }
-        assertThat(html(links.get(2), ADMIN)).contains("찾은 기록 3건");
+        assertThat(html(links.get(2), ADMIN)).contains(">3건</p>");
     }
 
     @Test
@@ -164,7 +164,7 @@ class AddressOverviewTest extends WebIntegrationTest {
 
         var refused = jdbcTemplate.queryForObject("SELECT MIN(id) FROM not_found_logs WHERE ip_address = ?", Long.class, ROBOT);
         assertThat(get("/admin/ip-activity/not-found/" + refused, READER).statusCode()).isEqualTo(403);
-        assertThat(html("/admin/ip-activity/not-found/" + refused, ADMIN)).contains("← 오류 기록");
+        assertThat(html("/admin/ip-activity/not-found/" + refused, ADMIN)).contains("admin-head-back\">오류 기록");
         assertThat(get("/admin/ip-activity/not-found/999999999", ADMIN).statusCode()).isEqualTo(404);
         assertThat(get("/admin/ip-activity/nope/1", ADMIN).statusCode()).as("no such record").isEqualTo(403);
     }

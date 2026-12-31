@@ -152,7 +152,7 @@ class PopularArticleTest extends BoardWebTest {
         assertThat(entries(quiet)).isEmpty();
 
         var boards = admin();
-        assertThat(page(boards, "/admin/boards")).contains("class=\"popular-setting ", "인기글 · 조회 30",
+        assertThat(page(boards, "/admin/boards")).contains("class=\"popular-setting\"", "인기글 · 조회 30",
                 "data-popular-min-views=\"30\"", "name=\"popularMinViews\"");
     }
 

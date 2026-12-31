@@ -69,14 +69,14 @@ class AdminPageQueriesTest extends AdminWebTestSupport {
             for (var whole : List.of("log-words", "10.77.1.1", "log-words%20LOGIN_SUCCESS")) {
                 var html = new String[1];
                 var sql = SqlLog.during(() -> html[0] = search(client, whole));
-                assertThat(html[0]).as(whole).contains(">" + mine.getId() + "</td>", "찾은 기록 1건")
+                assertThat(html[0]).as(whole).contains(">" + mine.getId() + "</td>", ">1건</p>")
                         .doesNotContain(">" + theirs.getId() + "</td>");
                 assertThat(sql).as(whole).filteredOn(s -> s.contains(" from security_audit_logs ")).isNotEmpty()
                         .noneMatch(s -> !whole.contains("%20") && s.contains(" like "))
                         .allMatch(s -> s.contains(whole.startsWith("log") ? ".user_id=?" : ".ip_address=?"));
             }
             assertThat(search(client, "10.77.1"))
-                    .contains(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>", "찾은 기록 2건");
+                    .contains(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>", ">2건</p>");
             assertThat(search(client, "log-word"))
                     .doesNotContain(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>");
         } finally {

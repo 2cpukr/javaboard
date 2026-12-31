@@ -11,42 +11,29 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="listUrl=${filter.link('/admin/attachment-downloads')}">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">다운로드 기록</h1>
-            <p class="mt-1 text-sm text-slate-500">게시글 첨부 파일을 받거나 원본 이미지를 연 기록입니다. 글이나 파일을 지워도 기록은 남고,
-                <span th:text="${retentionMonths}">12</span>개월이 지나면 매월 15일에 지워집니다(사이트 설정 <code>log.download_retention_months</code>).</p>
+            <button th:replace="~{admin/setting-rows :: ask('다운로드 기록')}"></button>
+            <p class="admin-head-note">첨부 파일을 받거나 원본 이미지를 연 기록입니다. 글이나 파일을 지워도 남고, <span th:text="${retentionMonths}">12</span>개월 동안 보관합니다.
+                <a th:replace="~{admin/setting-rows :: change('log.download_retention_months', '보관 기간 바꾸기')}"></a></p>
         </header>
 
-        <form id="download-search" method="get" th:action="@{/admin/attachment-downloads}" role="search"
-              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <select th:replace="~{admin/stats :: boardSelect('download-board', ${boards}, ${filter.board()})}"></select>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">찾을 것</span>
-                <select name="field" id="download-field"
-                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option th:each="each : ${fields}" th:value="${each.param()}" th:text="${each.label()}"
-                            th:selected="${each == filter.field()}">파일 이름</option>
-                </select>
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">찾는 값</span>
-                <input name="value" id="download-value" type="text" maxlength="100" autocomplete="off" th:value="${filter.value()}" th:placeholder="${sameIp}"
-                       class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
-            <button type="submit"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-            <a th:unless="${filter.isEmpty()}" th:href="@{/admin/attachment-downloads}"
-               class="admin-filter-text text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
-        </form>
-
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900">기록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">
-                    <th:block th:text="${filter.isEmpty()} ? '총' : '찾은 기록'">총</th:block> <span class="download-total" th:text="${downloads.totalElements}">0</span>건,
-                    <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
-                </p>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only">기록</h2>
+                <form id="download-search" method="get" th:action="@{/admin/attachment-downloads}" role="search" class="admin-filter">
+                    <select th:replace="~{admin/stats :: boardSelect('download-board', ${boards}, ${filter.board()})}"></select>
+                    <select name="field" id="download-field" aria-label="찾을 것">
+                        <option th:each="each : ${fields}" th:value="${each.param()}" th:text="${each.label()}"
+                                th:selected="${each == filter.field()}">파일 이름</option>
+                    </select>
+                    <input name="value" id="download-value" type="text" maxlength="100" autocomplete="off" class="w-48" aria-label="찾는 값"
+                           th:value="${filter.value()}" th:placeholder="${sameIp ?: '찾는 값'}">
+                    <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
+                    <button type="submit">찾기</button>
+                    <a th:unless="${filter.isEmpty()}" th:href="@{/admin/attachment-downloads}" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+                </form>
+                <p class="admin-count"><span class="download-total" th:text="${downloads.totalElements}">0</span>건</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="다운로드 기록 표">
                 <table class="admin-table">

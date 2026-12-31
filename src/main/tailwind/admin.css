@@ -65,6 +65,54 @@ body { font-size: var(--jb-text-size); }
         @apply inline-flex items-center;
     }
 
+    /* On top of a list's box: the search row (.admin-filter) on the left without labels above its controls (their
+       placeholder, first choice or aria-label says what they are), and how many were found at the right end. With
+       .admin-card a box of its own, over the several boxes of a statistics screen. */
+    .admin-find {
+        @apply flex flex-wrap items-center gap-3 border-slate-200 px-5 py-3;
+    }
+
+    .admin-find:not(.admin-card) {
+        @apply border-b;
+    }
+
+    .admin-card > .admin-find:last-child {
+        @apply border-b-0;
+    }
+
+    .admin-find .admin-filter {
+        @apply min-w-0 items-center;
+    }
+
+    .admin-find :is(input:not([type="hidden"], [type="checkbox"]), select) {
+        @apply max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
+    }
+
+    .admin-find select {
+        @apply max-w-xs;
+    }
+
+    .admin-find [type="submit"]:not([class]) {
+        @apply rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500;
+    }
+
+    .admin-count {
+        @apply text-sm tabular-nums text-slate-500;
+    }
+
+    .admin-filter ~ .admin-count {
+        @apply ml-auto;
+    }
+
+    /* The first and the last day looked for. */
+    .admin-period {
+        @apply inline-flex max-w-full items-center gap-2 text-sm text-slate-500;
+    }
+
+    .admin-period > input {
+        @apply min-w-0 text-slate-800;
+    }
+
     /* The header row group of an admin table. */
     .admin-table-head {
         @apply bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
@@ -92,6 +140,46 @@ body { font-size: var(--jb-text-size); }
         @apply text-2xl font-bold tracking-tight text-slate-900;
     }
 
+    /* The top of an admin screen: its title, the question mark (setting-rows :: ask) that opens what the screen is about
+       (.admin-head-note), and at the right end its links and buttons. */
+    .admin-head {
+        @apply flex flex-wrap items-center gap-x-1.5 gap-y-2;
+    }
+
+    .admin-head > .admin-title {
+        @apply min-w-0 break-words;
+    }
+
+    .admin-head-back {
+        @apply basis-full text-sm font-medium text-indigo-700 hover:underline;
+    }
+
+    .admin-head-tools {
+        @apply ml-auto flex flex-wrap items-center gap-2;
+    }
+
+    .admin-head-note {
+        @apply order-2 hidden max-w-3xl break-keep rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600;
+    }
+
+    .admin-head:has(> .opt-ask[aria-expanded="true"]) > .admin-head-note {
+        @apply block;
+    }
+
+    /* The note begins a line of its own, however short it is. */
+    .admin-head:has(> .opt-ask[aria-expanded="true"])::after {
+        @apply order-1 -mb-2 basis-full content-[''];
+    }
+
+    .admin-head-note a {
+        @apply font-medium text-indigo-700 hover:underline;
+    }
+
+    /* A link to another screen in the head or beside a box's title. */
+    .admin-link {
+        @apply text-sm font-medium text-indigo-700 hover:underline;
+    }
+
     /* A list table on an admin screen. */
     .admin-table {
         @apply min-w-full divide-y divide-slate-200 text-left text-sm;
@@ -110,6 +198,20 @@ body { font-size: var(--jb-text-size); }
 
     th.admin-table-actions {
         @apply bg-slate-50;
+    }
+
+    /* A button at the end of a row (수정, 삭제 ...) or beside a small thing: all of one colour, wherever they stand. */
+    .admin-row-button {
+        @apply rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-white disabled:text-slate-400;
+    }
+
+    .admin-row-button:not([hidden]) {
+        @apply inline-flex items-center;
+    }
+
+    /* The one that shuts a member out. */
+    .admin-row-button-warns {
+        @apply border-amber-300 text-amber-800 hover:bg-amber-50 focus-visible:ring-amber-500;
     }
 
     /* The row of what was saved just now (common-ui/notice.js) among others alike: tinted a little longer (arrived.css),

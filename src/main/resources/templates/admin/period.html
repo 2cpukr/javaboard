@@ -9,7 +9,7 @@
     <div th:replace="~{admin/period :: side('ends', '끝나는', |이날까지 ${verb}. 비우면 끌 때까지 계속 ${verb}.|, |이 시각까지 ${verb}. 비우면 그날이 끝날 때까지 ${verb}.|)}"></div>
     <div class="sm:col-span-2">
         <button type="button" data-period-times aria-expanded="false"
-                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">시각까지 정하기</button>
+                class="admin-row-button">시각까지 정하기</button>
     </div>
 </div>
 
@@ -21,7 +21,7 @@
     <div th:replace="~{admin/period :: timeRow('ends', '끝나는', |이 시각까지 ${verb}. 비우면 그날이 끝날 때까지 ${verb}.|)}"></div>
     <div class="opt-row">
         <button type="button" data-period-times aria-expanded="false"
-                class="ml-auto rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">시각까지 정하기</button>
+                class="admin-row-button ml-auto">시각까지 정하기</button>
     </div>
 </div>
 <div th:fragment="dayRow(name, word, hint)" class="opt-row">

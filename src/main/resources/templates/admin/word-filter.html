@@ -10,10 +10,10 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6">
+        <header class="admin-head mb-6">
             <h1 class="admin-title">금지어 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 쓰는 글에 금지어가 들어가면 저장하지 않고 어떤 단어 때문인지 알려 줍니다(쓰던 내용은 그대로 남음). 검색 금지어는 검색어에만 적용됩니다.
-                띄어쓰기·특수문자·대소문자는 무시하고, 단어가 포함되기만 해도 걸립니다. 예: "병신"을 등록하면 "개병신", "병 신", "병.신"도 걸립니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('금지어 관리')}"></button>
+            <p class="admin-head-note">금지어가 든 글은 저장하지 않고, 어떤 단어 때문인지 알려 줍니다. 쓰던 내용은 그대로 남습니다. 띄어쓰기, 특수문자, 대소문자는 무시하고 단어가 들어 있기만 해도 걸립니다. 예를 들어 "병신"을 넣으면 "병 신"과 "개병신"도 걸립니다. 검색 금지어는 검색어에만 씁니다.</p>
         </header>
 
         <!--/* One box per list (WordFilterList); word-filter.js saves them together through PUT /api/admin/word-filter. */-->

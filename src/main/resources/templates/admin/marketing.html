@@ -62,16 +62,16 @@
                         <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.failed()}">0</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button th:if="${item.cancelable()}" data-manage type="button"
-                                    class="cancel-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="cancel-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">취소</button>
                             <button th:if="${item.stoppable()}" data-manage type="button"
-                                    class="stop-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="stop-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">중지</button>
                             <button th:if="${item.recallable()}" data-manage type="button"
-                                    class="recall-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="recall-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">회수</button>
                             <button th:if="${item.deletable()}" data-manage type="button"
-                                    class="delete-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="delete-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">삭제</button>
                         </td>
                     </tr>

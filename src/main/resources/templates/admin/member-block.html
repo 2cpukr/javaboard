@@ -8,15 +8,17 @@
 <!--/* One member's blocks (MemberBlockAdminService.entries): when, and the reason the blocker gave, newest first. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
-            <a th:href="@{/admin/member-blocks}" class="text-sm font-medium text-indigo-600 hover:underline">← 회원끼리 차단</a>
-            <h1 class="mt-1 admin-title"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
-            <p class="mt-1 text-sm text-slate-500">
-                총 <span class="block-total" th:text="${entries.totalElements}">0</span>명이 차단했습니다. 사유는 차단한 회원이 적은 것이고, 적지 않았으면 비어 있습니다.
-                <a th:href="@{/admin/members/{id}/activity(id=${memberId})}" class="font-medium text-indigo-700 hover:underline">글·댓글 모아 보기</a>
-            </p>
+        <header class="admin-head">
+            <a th:href="@{/admin/member-blocks}" class="admin-head-back">회원끼리 차단</a>
+            <h1 class="admin-title"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
+            <button th:replace="~{admin/setting-rows :: ask('차단한 내역')}"></button>
+            <div class="admin-head-tools">
+                <a th:href="@{/admin/members/{id}/activity(id=${memberId})}" class="admin-link">글·댓글 모아 보기</a>
+            </div>
+            <p class="admin-head-note">누가 차단했는지는 보이지 않습니다. 사유는 차단한 회원이 적은 것이고, 적지 않았으면 비어 있습니다.</p>
         </header>
         <section class="admin-card" aria-label="차단 사유">
+            <div class="admin-find"><p class="admin-count"><span class="block-total" th:text="${entries.totalElements}">0</span>명</p></div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="차단 사유 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">

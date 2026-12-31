@@ -10,9 +10,10 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
-        <header class="mb-6">
+        <header class="admin-head mb-6">
             <h1 class="admin-title">DB 파티션</h1>
-            <p class="mt-1 text-sm text-slate-500">월별 기록 테이블에서 보관 기간이 지난 파티션은 그 안의 기록과 함께 영구 삭제할 수 있습니다. 행 수는 DB의 추정값입니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('DB 파티션')}"></button>
+            <p class="admin-head-note">보관 기간이 지난 달의 기록을 파티션째 영구 삭제할 수 있습니다. 행 수는 DB의 추정값입니다.</p>
         </header>
 
         <p th:if="${#lists.isEmpty(tables)}" class="partition-empty rounded-xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm">파티션 테이블이 없습니다.</p>
@@ -52,7 +53,7 @@
                             </td>
                             <td class="whitespace-nowrap px-4 py-2 text-right">
                                 <button data-manage th:if="${partition.deletable()}" type="button"
-                                        class="drop-partition inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        class="drop-partition admin-row-button"
                                         th:attr="data-id=|${table.name()}/${partition.month()}|,data-name=${partition.name()}">삭제</button>
                             </td>
                         </tr>

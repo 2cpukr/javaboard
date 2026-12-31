@@ -10,20 +10,17 @@
        place is the kind of screen, never an address (user decision 2026-12-22). */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">현재 접속자</h1>
-            <p class="mt-1 text-sm text-slate-500">최근 <span th:text="${visitorMinutes}">5</span>분 안에 사이트나 휴대폰 앱을 쓴 사람과 봇, AI 앱(MCP)입니다. 방금 본 순서이고, 새로 고치면 지금 상태로 바뀝니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('현재 접속자')}"></button>
+            <p class="admin-head-note">최근 <span th:text="${visitorMinutes}">5</span>분 안에 사이트나 앱을 쓴 사람과 봇, AI 앱입니다. 새로 고치면 지금 상태로 바뀝니다.</p>
         </header>
-        <nav aria-label="접속자 종류" class="flex flex-wrap gap-2">
-            <a th:href="@{/admin/current-visitors}" th:aria-current="${chosen == null ? 'page' : null}" class="visitor-tab inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium"
-               th:classappend="${chosen == null} ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'">전체
-                <span class="text-xs tabular-nums opacity-80" th:text="${counts.all()}">12</span></a>
-            <a th:each="kind : ${kinds}" th:href="@{/admin/current-visitors(kind=${#strings.toLowerCase(kind.name())})}"
-               th:aria-current="${chosen == kind ? 'page' : null}" class="visitor-tab inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium"
-               th:classappend="${chosen == kind} ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"><th:block th:text="${kind.label()}">회원</th:block>
-                <span class="text-xs tabular-nums opacity-80" th:text="${counts.of(kind)}">4</span></a>
-        </nav>
         <section class="admin-card" aria-label="현재 접속자 목록">
+            <nav aria-label="접속자 종류" class="opt-tabs">
+                <a th:href="@{/admin/current-visitors}" th:aria-current="${chosen == null ? 'page' : null}" class="visitor-tab">전체 <small th:text="${counts.all()}">12</small></a>
+                <a th:each="kind : ${kinds}" th:href="@{/admin/current-visitors(kind=${#strings.toLowerCase(kind.name())})}"
+                   th:aria-current="${chosen == kind ? 'page' : null}" class="visitor-tab"><th:block th:text="${kind.label()}">회원</th:block> <small th:text="${counts.of(kind)}">4</small></a>
+            </nav>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="현재 접속자 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">

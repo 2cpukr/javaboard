@@ -95,7 +95,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
 
             // Administrators' changes: the endpoint under the action, no outcome column, no security events.
             var admins = client.send(htmlRequest("/admin/audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(admins).contains("<title>관리자 감사 로그 | Javaboard</title>", "작업 구분", "전체 " + auditRepository.count() + "건")
+            assertThat(admins).contains("<title>관리자 감사 로그 | Javaboard</title>", "작업 구분", "admin-count\">" + auditRepository.count() + "건</p>")
                     .satisfies(inOrder(">" + change.getId() + "</td>", ">test-admin</span>", "bg-indigo-50",
                             ">SITE_SETTING_UPDATE</span>", ">/api/admin/settings</div>", ">10.0.0.1</span>",
                             ">" + format.format(change.getCreatedAt()) + "</td>"))
@@ -104,7 +104,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             // Security events: no account on a failure, its reason, and the outcome.
             var security = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(security).contains("<title>보안 로그 | Javaboard</title>", "성공 여부",
-                            "전체 " + securityLogRepository.count() + "건")
+                            "admin-count\">" + securityLogRepository.count() + "건</p>")
                     .satisfies(inOrder(">" + failure.getId() + "</td>", "text-slate-400", "—", "bg-amber-50",
                             ">LOGIN_FAILURE</span>", ">/login</div>", ">10.0.0.*</a>", "bg-red-100", ">실패</span>",
                             ">BAD_CREDENTIALS</div>", ">" + format.format(failure.getCreatedAt()) + "</td>"))
@@ -153,7 +153,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
         try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
             login(client, "test-admin");
             var byIp = client.send(htmlRequest("/admin/security-logs?q=10.9.1").build(), HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(byIp).contains(">" + failure.getId() + "</td>", ">" + success.getId() + "</td>", "찾은 기록 2건")
+            assertThat(byIp).contains(">" + failure.getId() + "</td>", ">" + success.getId() + "</td>", ">2건</p>")
                     .doesNotContain(">" + other.getId() + "</td>");
             var failures = client.send(htmlRequest("/admin/security-logs?q=10.9.1&outcome=failure").build(),
                     HttpResponse.BodyHandlers.ofString()).body();
@@ -165,21 +165,21 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             assertThat(past).contains("조건에 맞는 기록이 없습니다.");
             var admins = client.send(htmlRequest("/admin/audit-logs?q=10.9.3&from=" + today + "&to=" + today).build(),
                     HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(admins).contains(">" + change.getId() + "</td>", "찾은 기록 1건").doesNotContain("name=\"outcome\"");
+            assertThat(admins).contains(">" + change.getId() + "</td>", ">1건</p>").doesNotContain("name=\"outcome\"");
 
             // A click on an action badge keeps the other conditions and shows only that action.
             assertThat(byIp).contains("href=\"/admin/security-logs?q=10.9.1&amp;action=LOGIN_FAILURE\" class=\"action-filter\"",
                     "<option value=\"LOGIN_FAILURE\">LOGIN_FAILURE</option>").doesNotContain("<option value=\"SITE_SETTING_UPDATE\"");
             var oneAction = client.send(htmlRequest("/admin/security-logs?q=10.9&action=LOGIN_FAILURE").build(),
                     HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(oneAction).contains(">" + failure.getId() + "</td>", ">" + other.getId() + "</td>", "찾은 기록 2건",
+            assertThat(oneAction).contains(">" + failure.getId() + "</td>", ">" + other.getId() + "</td>", ">2건</p>",
                     "<option value=\"LOGIN_FAILURE\" selected=\"selected\">").doesNotContain(">" + success.getId() + "</td>");
             // The last hours (the dashboard cards): a row moved two days back drops out.
             jdbcTemplate.update("UPDATE security_audit_logs SET created_at = ? WHERE id = ?",
                     java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(2))), other.getId());
             var recent = client.send(htmlRequest("/admin/security-logs?q=10.9&outcome=failure&hours=24").build(),
                     HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(recent).contains(">" + failure.getId() + "</td>", "찾은 기록 1건", "최근 24시간",
+            assertThat(recent).contains(">" + failure.getId() + "</td>", ">1건</p>", "최근 24시간",
                     "<input type=\"hidden\" name=\"hours\" value=\"24\">").doesNotContain(">" + other.getId() + "</td>");
         } finally {
             securityLogRepository.deleteAll(java.util.List.of(failure, success, other));

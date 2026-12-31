@@ -13,55 +13,36 @@
        written.js deletes the picked ones through POST /api/admin/mcp/written/delete. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:with="kind=${filter.label()}">
     <div class="admin-page space-y-6">
-        <header>
-            <a th:href="@{/admin/mcp}" class="text-sm font-medium text-indigo-700 hover:underline">AI 연결 (MCP)</a>
-            <h1 class="mt-1 admin-title">AI로 쓴 글·댓글</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 연결한 AI 앱이 내가 관리하는 게시판에 올린 글과 댓글입니다. 여기에서만 보이고 회원에게는 표시되지 않습니다. 지우면 되살릴 수 없습니다.</p>
+        <header class="admin-head">
+            <a th:href="@{/admin/mcp}" class="admin-head-back">AI 연결 (MCP)</a>
+            <h1 class="admin-title">AI로 쓴 글·댓글</h1>
+            <button th:replace="~{admin/setting-rows :: ask('AI로 쓴 글·댓글')}"></button>
+            <p class="admin-head-note">회원이 연결한 AI 앱이 내가 관리하는 게시판에 올린 글과 댓글입니다. 여기에서만 보이고 회원에게는 표시되지 않습니다. 지우면 되살릴 수 없습니다.</p>
         </header>
 
-        <nav class="flex flex-wrap gap-2" aria-label="글·댓글">
-            <a th:each="choice : ${ {'articles', 'comments'} }" th:href="@{${path}(type=${choice})}"
-               class="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium"
-               th:classappend="${choice == filter.type()} ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
-               th:attr="aria-current=${choice == filter.type()} ? 'page' : null" th:text="${choice == 'articles' ? '글' : '댓글'}">글</a>
-        </nav>
-
-        <form th:action="@{${path}}" method="get" class="admin-card admin-filter p-4">
-            <input type="hidden" name="type" th:value="${filter.type()}">
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">AI 앱</span>
-                <select name="app" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">모든 AI 앱</option>
-                    <option th:each="app : ${apps}" th:value="${app.id()}" th:selected="${app.id() == filter.app()}" th:text="|${app.name()} (${app.host()})|">Claude (claude.ai)</option>
-                </select>
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">게시판</span>
-                <select name="board" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">모든 게시판</option>
-                    <option th:each="board : ${boards}" th:value="${board.id()}" th:selected="${board.id() == filter.board()}" th:text="${board.name()}">자유게시판</option>
-                </select>
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">회원 (닉네임이나 아이디)</span>
-                <input name="member" type="text" maxlength="100" autocomplete="off" th:value="${filter.member()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">쓴 날부터</span>
-                <input name="from" type="date" th:value="${filter.from()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">쓴 날까지</span>
-                <input name="to" type="date" th:value="${filter.to()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <button type="submit" class="admin-button">조회</button>
-        </form>
-
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900"><span th:text="${kind}">글</span>
-                    <span id="written-total" class="text-sm font-normal text-slate-500" th:text="${written.totalElements}">0</span></h2>
-                <div data-manage th:unless="${written.isEmpty()}" class="flex items-center gap-3">
+            <nav class="opt-tabs" aria-label="글·댓글">
+                <a th:each="choice : ${ {'articles', 'comments'} }" th:href="@{${path}(type=${choice})}"
+                   th:attr="aria-current=${choice == filter.type()} ? 'page' : null" th:text="${choice == 'articles' ? '글' : '댓글'}">글</a>
+            </nav>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only" th:text="${kind}">글</h2>
+                <form th:action="@{${path}}" method="get" role="search" class="admin-filter">
+                    <input type="hidden" name="type" th:value="${filter.type()}">
+                    <select name="board" aria-label="게시판">
+                        <option value="">모든 게시판</option>
+                        <option th:each="board : ${boards}" th:value="${board.id()}" th:selected="${board.id() == filter.board()}" th:text="${board.name()}">자유게시판</option>
+                    </select>
+                    <span th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></span>
+                    <select name="app" aria-label="AI 앱">
+                        <option value="">모든 AI 앱</option>
+                        <option th:each="app : ${apps}" th:value="${app.id()}" th:selected="${app.id() == filter.app()}" th:text="|${app.name()} (${app.host()})|">Claude (claude.ai)</option>
+                    </select>
+                    <input name="member" type="text" maxlength="100" autocomplete="off" class="w-44" aria-label="닉네임이나 아이디" placeholder="닉네임이나 아이디" th:value="${filter.member()}">
+                    <button type="submit">찾기</button>
+                </form>
+                <p class="admin-count"><span id="written-total" th:text="${written.totalElements}">0</span>건</p>
+                <div data-manage th:unless="${written.isEmpty()}" class="flex basis-full items-center justify-end gap-3">
                     <span id="written-picked" role="status" class="text-sm text-slate-600"></span>
                     <button th:if="${filter.narrowed()}" type="button" id="written-found" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:attr="data-count=${written.totalElements},data-app=${filter.app()},data-board=${filter.board()},data-member=${filter.member()},data-from=${filter.from()},data-to=${filter.to()}"

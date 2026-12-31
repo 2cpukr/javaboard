@@ -12,35 +12,32 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">포인트</h1>
-                <p class="mt-1 break-keep text-sm text-slate-500">회원이 포인트를 얻고 쓴 내역을 보고, 한 명에게 포인트를 주거나 뺍니다. 준 까닭은 회원에게 알림으로 갑니다.</p>
+        <header class="admin-head">
+            <h1 class="admin-title">포인트</h1>
+            <button th:replace="~{admin/setting-rows :: ask('포인트')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-grant"
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">포인트 주기·빼기</button>
             </div>
-            <button data-manage type="button" id="open-grant"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">포인트 주기·빼기</button>
+            <p class="admin-head-note">회원이 포인트를 얻고 쓴 내역입니다. 한 명에게 포인트를 주거나 빼면 그 까닭이 회원에게 알림으로 갑니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="list-title" class="text-base font-semibold text-slate-900">내역</h2>
-                    <p class="point-summary mt-0.5 text-sm text-slate-500">
-                        <span th:if="${filter.balance() != null}">보유 <strong class="point-balance tabular-nums text-slate-900" th:text="${#numbers.formatInteger(filter.balance(), 1, 'COMMA')}">0</strong>점 ·</span>
-                        지급 <span class="point-given tabular-nums text-emerald-700" th:text="${#numbers.formatInteger(totals.given(), 1, 'COMMA')}">0</span>
-                        · 차감 <span class="point-taken tabular-nums text-rose-700" th:text="${#numbers.formatInteger(totals.taken(), 1, 'COMMA')}">0</span>
-                        · <span th:text="${rows.totalElements}">0</span>건
-                    </p>
-                </div>
-                <form method="get" th:action="@{/admin/points}" class="admin-filter">
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only">내역</h2>
+                <form method="get" th:action="@{/admin/points}" role="search" class="admin-filter">
                     <input th:if="${filter.linked() != null}" type="hidden" name="memberId" th:value="${filter.userId()}">
                     <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
-                    <label class="text-sm"><span class="block text-xs font-medium text-slate-600">닉네임</span>
-                        <input name="member" id="point-member" th:value="${filter.nickname()}" th:placeholder="${filter.linked()}" autocomplete="off" maxlength="80"
-                               class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                    </label>
-                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
+                    <input name="member" id="point-member" th:value="${filter.nickname()}" th:placeholder="${filter.linked() ?: '닉네임'}" aria-label="닉네임"
+                           autocomplete="off" maxlength="80" class="w-40">
+                    <button type="submit">찾기</button>
                 </form>
+                <p class="point-summary admin-count">
+                    <span th:if="${filter.balance() != null}">보유 <strong class="point-balance text-slate-900" th:text="${#numbers.formatInteger(filter.balance(), 1, 'COMMA')}">0</strong>점 ·</span>
+                    지급 <span class="point-given text-emerald-700" th:text="${#numbers.formatInteger(totals.given(), 1, 'COMMA')}">0</span>
+                    · 차감 <span class="point-taken text-rose-700" th:text="${#numbers.formatInteger(totals.taken(), 1, 'COMMA')}">0</span>
+                    · <span th:text="${rows.totalElements}">0</span>건
+                </p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="포인트 내역 표">
                 <table class="admin-table">

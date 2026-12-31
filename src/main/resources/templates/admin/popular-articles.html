@@ -15,23 +15,15 @@
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="list-title" class="text-base font-semibold text-slate-900">인기글 목록</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">
-                        총 <span class="popular-total" th:text="${entries.totalElements}">0</span>건,
-                        <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
-                    </p>
-                    <nav class="mt-3 flex gap-1 text-sm" aria-label="상태">
-                        <a th:each="choice : ${T(com.javaboard.service.popular.PopularArticleAdminService.Status).values()}"
-                           th:href="@{/admin/popular-articles(status=${choice}, board=${boardId})}"
-                           th:aria-current="${choice == status} ? 'page'"
-                           class="status-tab rounded-md px-3 py-1.5 font-medium"
-                           th:classappend="${choice == status} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-                           th:text="${choice.name() == 'ALL'} ? '전체' : (${choice.name() == 'ACTIVE'} ? '인기글' : '차단')">전체</a>
-                    </nav>
-                </div>
+            <nav class="opt-tabs" aria-label="상태">
+                <a th:each="choice : ${T(com.javaboard.service.popular.PopularArticleAdminService.Status).values()}"
+                   th:href="@{/admin/popular-articles(status=${choice}, board=${boardId})}" th:aria-current="${choice == status} ? 'page'" class="status-tab"
+                   th:text="${choice.name() == 'ALL'} ? '전체' : (${choice.name() == 'ACTIVE'} ? '인기글' : '차단')">전체</a>
+            </nav>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only">인기글 목록</h2>
                 <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/popular-articles', 'popular-board', ${boards}, ${boardId}, 'status', ${status})}"></form>
+                <p class="admin-count"><span class="popular-total" th:text="${entries.totalElements}">0</span>건</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="인기글 표">
                 <table class="admin-table">
@@ -68,9 +60,9 @@
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage th:unless="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"
-                                    class="block-popular rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">삭제</button>
+                                    class="block-popular admin-row-button">삭제</button>
                             <button data-manage th:if="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"
-                                    class="unblock-popular rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">차단 해제</button>
+                                    class="unblock-popular admin-row-button">차단 해제</button>
                         </td>
                     </tr>
                     <tr th:if="${entries.content.isEmpty()}">

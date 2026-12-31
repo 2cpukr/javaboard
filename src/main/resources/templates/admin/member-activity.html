@@ -13,39 +13,30 @@
       th:with="list=${author.activity}, kind=${author.kind.param()},
                listUrl=${base + '?type=' + kind + (list.filter.board() == null ? '' : '&board=' + list.filter.board())}">
     <div class="admin-page space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <a th:href="@{${back}}" class="text-sm font-medium text-indigo-700 hover:underline" th:text="${backLabel}">회원 관리</a>
-                <h1 class="mt-1 admin-title">
-                    <span class="author-name" th:text="${author.name}">회원</span>의 글·댓글
-                </h1>
-                <p class="mt-1 text-sm text-slate-500">사이트 전체 게시판에서 이 회원이 쓴 글이나 댓글을 새것부터 봅니다(지운 글·댓글은 빠짐).</p>
-            </div>
+        <header class="admin-head">
+            <a th:href="@{${back}}" class="admin-head-back" th:text="${backLabel}">회원 관리</a>
+            <h1 class="admin-title"><span class="author-name" th:text="${author.name}">회원</span>의 글·댓글</h1>
+            <button th:replace="~{admin/setting-rows :: ask('글·댓글')}"></button>
+            <p class="admin-head-note">사이트 전체에서 이 회원이 쓴 글과 댓글을 새것부터 봅니다. 지운 글과 댓글은 빠집니다.</p>
         </header>
 
-        <nav class="flex flex-wrap gap-2" aria-label="글·댓글">
-            <a th:each="choice : ${kinds}" th:href="@{${base}(type=${choice.param()})}"
-               class="activity-kind inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium"
-               th:classappend="${choice == author.kind} ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
-               th:attr="aria-current=${choice == author.kind} ? 'page' : null" th:text="${choice.label()}">글</a>
-        </nav>
-
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900">
-                    <span th:text="${author.kind.label()}">글</span>
-                    <span class="activity-total text-sm font-normal text-slate-500" th:text="|${list.total}건|">0건</span>
-                </h2>
-                <div th:unless="${#lists.isEmpty(list.tabs)}" class="activity-boards flex flex-wrap gap-1 text-sm">
-                    <a th:href="@{${base}(type=${kind})}"
-                       class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                       th:classappend="${list.filter.board() == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">전체</a>
-                    <a th:each="tab : ${list.tabs}" th:href="@{${base}(type=${kind},board=${tab.boardId()})}"
-                       class="activity-board inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
-                       th:classappend="${tab.boardId() == list.filter.board()} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
-                        <span th:text="${tab.name()}">게시판</span><span class="tabular-nums" th:text="${tab.label()}">3</span>
-                    </a>
-                </div>
+            <nav class="opt-tabs" aria-label="글·댓글">
+                <a th:each="choice : ${kinds}" th:href="@{${base}(type=${choice.param()})}" class="activity-kind"
+                   th:attr="aria-current=${choice == author.kind} ? 'page' : null" th:text="${choice.label()}">글</a>
+            </nav>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only" th:text="${author.kind.label()}">글</h2>
+                <form th:unless="${#lists.isEmpty(list.tabs)}" method="get" th:action="@{${base}}" class="activity-boards admin-filter">
+                    <input type="hidden" name="type" th:value="${kind}">
+                    <select name="board" aria-label="게시판">
+                        <option value="">모든 게시판</option>
+                        <option th:each="tab : ${list.tabs}" class="activity-board" th:value="${tab.boardId()}" th:selected="${tab.boardId() == list.filter.board()}"
+                                th:text="|${tab.name()} (${tab.label()})|">게시판 (3)</option>
+                    </select>
+                    <button type="submit">찾기</button>
+                </form>
+                <p class="activity-total admin-count" th:text="|${list.total}건|">0건</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${author.kind.label()} + ' 목록'">
                 <table class="admin-table">

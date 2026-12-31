@@ -12,9 +12,13 @@
        force now (AppliedLimits beans). Read only: change a limit in 사이트 설정, block an address in IP 차단. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">스로틀링</h1>
-            <p class="mt-1 text-sm text-slate-500">사이트를 너무 빨리 많이 쓴 곳을 잠시 막은 기록입니다. 시간이 지나면 저절로 풀리니, 한 번뿐이면 할 일은 없습니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('스로틀링')}"></button>
+            <div class="admin-head-tools">
+                <a th:href="@{/admin/ip-blocks}" class="admin-link">IP 차단 →</a>
+            </div>
+            <p class="admin-head-note">사이트를 너무 빨리 많이 쓴 곳을 잠시 막은 기록입니다. 시간이 지나면 저절로 풀리니, 한 번뿐이면 할 일은 없습니다.</p>
         </header>
 
         <p th:if="${filter.alert()}" id="from-alert" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -23,34 +27,21 @@
             <a th:href="@{/admin/rate-limits}" class="font-semibold underline">모든 기록 보기</a>
         </p>
 
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <form method="get" th:action="@{/admin/rate-limits}" class="admin-filter" role="search">
-                <label class="text-sm font-medium text-slate-700">무엇을 넘었나
-                    <select name="area"
-                            class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="">전체</option>
+        <section class="admin-card" aria-labelledby="records-title">
+            <div class="admin-find">
+                <h2 id="records-title" class="sr-only" th:text="${shownIp} ? |${shownIp} 기록| : (${filter.isEmpty()} ? '모든 기록' : '찾은 기록')">모든 기록</h2>
+                <form method="get" th:action="@{/admin/rate-limits}" class="admin-filter" role="search">
+                    <span th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></span>
+                    <select name="area" aria-label="무엇을 넘었나">
+                        <option value="">넘은 곳 전체</option>
                         <option th:each="area : ${areas}" th:value="${area.name()}" th:text="${area.label()}" th:selected="${area == filter.area()}">사이트 화면</option>
                     </select>
-                </label>
-                <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
-                <input th:if="${filter.same()}" type="hidden" name="same" th:value="${filter.same()}">
-                <label class="text-sm font-medium text-slate-700">IP
-                    <input type="text" name="ip" th:value="${shownIp}" placeholder="203.0.113.7" maxlength="45" autocomplete="off"
-                           class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                </label>
-                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">찾기</button>
-                <a th:unless="${filter.isEmpty()}" th:href="@{/admin/rate-limits}" class="admin-filter-text rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">전체</a>
-            </form>
-            <a th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
-        </div>
-
-        <section class="admin-card" aria-labelledby="records-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="records-title" class="text-base font-semibold text-slate-900" th:text="${shownIp} ? |${shownIp} 기록| : (${filter.isEmpty()} ? '모든 기록' : '찾은 기록')">모든 기록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">
-                    총 <span class="record-total" th:text="${records.totalElements}">0</span>건,
-                    <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
-                </p>
+                    <input th:if="${filter.same()}" type="hidden" name="same" th:value="${filter.same()}">
+                    <input type="text" name="ip" th:value="${shownIp}" placeholder="IP" aria-label="IP" maxlength="45" autocomplete="off" class="w-48">
+                    <button type="submit">찾기</button>
+                    <a th:unless="${filter.isEmpty()}" th:href="@{/admin/rate-limits}" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+                </form>
+                <p class="admin-count"><span class="record-total" th:text="${records.totalElements}">0</span>건</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="스로틀링 기록 표">
                 <table class="admin-table">

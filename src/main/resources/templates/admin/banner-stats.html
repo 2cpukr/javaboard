@@ -7,14 +7,17 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">배너 통계</h1>
-            <p class="mt-1 text-sm text-slate-500">한 사람이 하루에 여러 번 봐도 위치마다 한 번만 셉니다. 자세한 셈법은 매뉴얼에 있습니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('배너 통계')}"></button>
+            <p class="admin-head-note">한 사람이 하루에 여러 번 봐도 위치마다 한 번만 셉니다.</p>
         </header>
 
         <!--/* One banner (item), or all of them (stats). */-->
         <th:block th:if="${item != null}">
-            <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${item.id}, ${item.from}, ${item.to}, ${groups}, null, '배너 이름', null)}"></form>
+            <div class="admin-card admin-find">
+                <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${item.id}, ${item.from}, ${item.to}, ${groups}, null, '배너 이름', null)}"></form>
+            </div>
             <th:block th:replace="~{admin/stats :: item(${item}, '/admin/banner-stats', '전체 배너 보기', '광고가 나간 기간 전체', false)}"></th:block>
             <!--/* In each place, when it has several: together, then by day; or the days of the place pressed. */-->
             <section th:unless="${#lists.isEmpty(item.places)}" class="admin-card" aria-labelledby="places-title">
@@ -92,7 +95,9 @@
             </th:block>
         </th:block>
         <th:block th:if="${item == null}">
-            <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', null, null, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
+            <div class="admin-card admin-find">
+                <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', null, null, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
+            </div>
         </th:block>
         <section th:if="${item == null}" class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">

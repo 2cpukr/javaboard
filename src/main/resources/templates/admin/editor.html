@@ -11,12 +11,10 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">웹편집기</h1>
-            <p class="mt-1 text-sm text-slate-500">웹편집기(Tiptap)를 쓰는 게시판에서 무엇을 허용할지 정합니다. 게시판마다 웹편집기를 쓸지는
-                <a th:href="@{/admin/boards}" class="font-medium text-indigo-600 hover:underline">게시판 관리</a>에서 고릅니다.
-                글은 편집기 문서(JSON)로 저장되고, 화면의 HTML은 서버가 아래에서 허용한 것만으로 다시 만듭니다.
-                기능을 끄면 새 글에서 지워지고, 이미 쓴 글에서도 보이지 않습니다(다시 켜면 보임).</p>
+            <button th:replace="~{admin/setting-rows :: ask('웹편집기')}"></button>
+            <p class="admin-head-note">웹편집기로 쓴 글에 무엇을 허용할지 정합니다. 웹편집기를 쓸 게시판은 <a th:href="@{/admin/boards}">게시판 관리</a>에서 고릅니다. 기능을 끄면 이미 쓴 글에서도 보이지 않고, 다시 켜면 보입니다.</p>
         </header>
 
         <!--/* phone-picker.js (built from src/main/editor) draws the tools' marks and buttons, moves them and saves the order

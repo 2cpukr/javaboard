@@ -12,16 +12,17 @@
       th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
     <div class="admin-page space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="admin-title">긴급 알림</h1>
-                <p class="mt-1 text-sm text-slate-500">급한 일이 생기면 텔레그램으로 바로 알립니다. 받는 사람마다 받을 알림을 고릅니다.</p>
+        <header class="admin-head">
+            <h1 class="admin-title">긴급 알림</h1>
+            <button th:replace="~{admin/setting-rows :: ask('긴급 알림')}"></button>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    받는 사람 추가
+                </button>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                받는 사람 추가
-            </button>
+            <p class="admin-head-note">급한 일이 생기면 텔레그램으로 바로 알립니다. 받는 사람마다 받을 알림을 고릅니다.</p>
         </header>
 
         <p id="token-missing" th:unless="${overview.configured()}"
@@ -56,13 +57,13 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
-                                    class="test-recipient mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="test-recipient admin-row-button mr-1"
                                     th:attr="data-id=${recipient.id()},data-name=${recipient.name()}">시험 발송</button>
                             <button data-manage type="button"
-                                    class="edit-recipient mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="edit-recipient admin-row-button mr-1"
                                     th:attr="data-id=${recipient.id()},data-name=${recipient.name()},data-chat-id=${recipient.chatId()},data-kinds=${recipient.kindsText()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-recipient inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    class="delete-recipient admin-row-button"
                                     th:attr="data-id=${recipient.id()},data-name=${recipient.name()}">삭제</button>
                         </td>
                     </tr>

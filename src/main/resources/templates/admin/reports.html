@@ -12,11 +12,10 @@
       th:with="boardQuery=${boardId == null} ? '' : '&board=' + ${boardId},
                listUrl='/admin/reports?status=' + ${filter.code()} + ${boardQuery}">
     <div class="admin-page space-y-6">
-        <header>
+        <header class="admin-head">
             <h1 class="admin-title">신고 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 신고했거나 AI가 광고로 의심한 글·댓글입니다. 회원의 신고만으로 숨겨지지는 않고, 글을 열어 삭제하면 신고도 처리 완료가 됩니다.
-                게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.
-                A vs B의 vs는 "삭제"를 누르면 바로 삭제됩니다.</p>
+            <button th:replace="~{admin/setting-rows :: ask('신고 관리')}"></button>
+            <p class="admin-head-note">회원이 신고했거나 AI가 광고로 의심한 글과 댓글입니다. 신고만으로 숨겨지지는 않고, 글을 열어 삭제하면 신고도 처리 완료가 됩니다. 게시판 관리자도 자기 게시판의 신고를 처리할 수 있습니다. A vs B의 vs는 "삭제"를 누르면 바로 삭제됩니다.</p>
         </header>
 
         <!--/* Where members may report. A board opens its settings on 게시판 관리 and 받은 쪽지 신고 its setting on 사이트 설정
@@ -58,31 +57,21 @@
         </section>
 
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="list-title" class="text-base font-semibold text-slate-900">신고 내역</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">
-                        총 <span class="report-total" th:text="${reports.totalElements}">0</span>건,
-                        <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
-                    </p>
-                </div>
-                <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/reports', 'report-board', ${boards}, ${boardId}, 'status', ${filter.code()})}"></form>
-            </div>
             <!--/* Status tabs: 미처리 first (the default), then the others and 전체, each with its count on the board chosen. */-->
-            <nav id="report-status-tabs" class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="처리 상태">
+            <nav id="report-status-tabs" class="opt-tabs" aria-label="처리 상태">
                 <a th:each="status : ${statuses}" th:href="@{'/admin/reports?status=' + ${#strings.toLowerCase(status.name())} + ${boardQuery}}"
-                   th:aria-current="${filter.shows(status)} ? 'page' : null"
-                   th:classappend="${filter.shows(status)} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                   class="report-status-tab inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium"
-                   th:attr="data-status=${status.name()}">
+                   th:aria-current="${filter.shows(status)} ? 'page' : null" class="report-status-tab" th:attr="data-status=${status.name()}">
                     <span th:text="${status.label()}">미처리</span>
-                    <span class="tabular-nums" th:text="${statusCounts.get(status)}">0</span>
+                    <small th:text="${statusCounts.get(status)}">0</small>
                 </a>
                 <a th:href="@{'/admin/reports?status=all' + ${boardQuery}}"
-                   th:aria-current="${filter.status() == null} ? 'page' : null"
-                   th:classappend="${filter.status() == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                   class="report-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" data-status="ALL">전체</a>
+                   th:aria-current="${filter.status() == null} ? 'page' : null" class="report-status-tab" data-status="ALL">전체</a>
             </nav>
+            <div class="admin-find">
+                <h2 id="list-title" class="sr-only">신고 내역</h2>
+                <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/reports', 'report-board', ${boards}, ${boardId}, 'status', ${filter.code()})}"></form>
+                <p class="admin-count"><span class="report-total" th:text="${reports.totalElements}">0</span>건</p>
+            </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="신고 내역 표">
                 <!--/* Each reported post, comment or message is one part of the table, with a line for each reason beside the
                        members who gave it. */-->
@@ -140,12 +129,12 @@
                             <div data-manage class="flex gap-1.5">
                                 <!--/* PUT /api/admin/reports/{id}/closed: outside the boards, closed as secret instead of deleted. */-->
                                 <button th:if="${report.closed() != null}" type="button" th:attr="data-closed=${!report.closed()}" th:text="${report.closed()} ? '다시 열기' : '비밀로 닫기'"
-                                        class="report-close-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">비밀로 닫기</button>
+                                        class="report-close-button admin-row-button">비밀로 닫기</button>
                                 <button th:if="${report.toConfirm()}" type="button" data-closed="true"
-                                        class="report-close-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">비밀로 두기</button>
+                                        class="report-close-button admin-row-button">비밀로 두기</button>
                                 <button th:each="choice : ${report.choices()}" type="button" th:with="down=${choice.name() == 'DONE' and report.takesDown()}"
                                         th:attr="data-status=${choice.name()},data-down=${down} ? 'true' : null" th:text="${down} ? '삭제' : ${choice.label()}"
-                                        class="report-status-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">처리 완료</button>
+                                        class="report-status-button admin-row-button">처리 완료</button>
                             </div>
                         </td>
                     </tr>

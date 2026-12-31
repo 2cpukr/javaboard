@@ -12,16 +12,15 @@
 <!--/* Where one User-Agent of the statistics came from (AgentAddressService), to tell whether to block its name or an IP. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <p class="text-sm"><a th:href="@{/admin/agent-stats}" class="font-medium text-indigo-700 hover:underline">← User-Agent 통계</a></p>
-                <h1 class="admin-title mt-1">User-Agent로 IP 보기</h1>
-                <p class="mt-1 text-sm text-slate-500">이 User-Agent로 들어온 IP를 최근 30일에서 모았습니다(1분마다 반영).</p>
+        <header class="admin-head">
+            <a th:href="@{/admin/agent-stats}" class="admin-head-back">User-Agent 통계</a>
+            <h1 class="admin-title">User-Agent로 IP 보기</h1>
+            <button th:replace="~{admin/setting-rows :: ask('User-Agent로 IP 보기')}"></button>
+            <div class="admin-head-tools gap-x-4">
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="admin-link">봇 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="admin-link">IP 차단 →</a>
             </div>
-            <div class="flex gap-4">
-                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="text-sm font-medium text-indigo-700 hover:underline">봇 차단 →</a>
-                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
-            </div>
+            <p class="admin-head-note">이 User-Agent로 들어온 IP를 최근 30일에서 모았습니다. 1분마다 반영합니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="glance-title">

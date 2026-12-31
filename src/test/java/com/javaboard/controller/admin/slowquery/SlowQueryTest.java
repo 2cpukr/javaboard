@@ -139,7 +139,7 @@ class SlowQueryTest extends WebIntegrationTest {
         var admin = browser();
         login(admin, "slowq-super", PASSWORD);
         var all = get(admin, "/admin/slow-queries").body();
-        assertThat(all).contains("느린 쿼리 기록", "전체 (3)", "취소됨 (2)", "느림 (1)", "쿼리 시간 초과", "잠금 대기 초과",
+        assertThat(all).contains("느린 쿼리 기록", "전체 <small>3</small>", "취소됨 <small>2</small>", "느림 <small>1</small>", "쿼리 시간 초과", "잠금 대기 초과",
                 "30.0초", "10.0초", "3.3초", "서버 내부 작업", "where a.title like ?", "u.username = &#39;?&#39;")
                 .doesNotContain("somebody");
         assertThat(get(admin, "/admin/slow-queries?view=cancelled").body()).contains("30.0초", "10.0초").doesNotContain("3.3초");
@@ -162,19 +162,19 @@ class SlowQueryTest extends WebIntegrationTest {
 
         for (var written : List.of("search", "/search", "GET%20/SEARCH")) {
             assertThat(get(admin, "/admin/slow-queries?origin=" + written).body()).as(written)
-                    .contains("전체 (2)", "취소됨 (0)", "느림 (2)", "4.1초", "7.4초").doesNotContain("30.2초", "6.3초");
+                    .contains("전체 <small>2</small>", "취소됨 <small>0</small>", "느림 <small>2</small>", "4.1초", "7.4초").doesNotContain("30.2초", "6.3초");
         }
         assertThat(get(admin, "/admin/slow-queries?origin=" + URLEncoder.encode("순위", StandardCharsets.UTF_8)).body())
-                .contains("전체 (1)", "6.3초");
+                .contains("전체 <small>1</small>", "6.3초");
         assertThat(get(admin, "/admin/slow-queries?origin=" + URLEncoder.encode("%", StandardCharsets.UTF_8)).body())
-                .as("no wildcards").contains("전체 (0)", "찾은 쿼리가 없습니다.");
+                .as("no wildcards").contains("전체 <small>0</small>", "찾은 쿼리가 없습니다.");
 
         assertThat(get(admin, "/admin/slow-queries?from=2026-03-10&to=2026-03-11").body())
-                .contains("전체 (3)", "취소됨 (1)", "느림 (2)", "4.1초", "30.2초", "6.3초",
+                .contains("전체 <small>3</small>", "취소됨 <small>1</small>", "느림 <small>2</small>", "4.1초", "30.2초", "6.3초",
                         "view=cancelled&amp;from=2026-03-10&amp;to=2026-03-11").doesNotContain("7.4초");
-        assertThat(get(admin, "/admin/slow-queries?from=2026-03-12").body()).contains("전체 (1)", "7.4초");
+        assertThat(get(admin, "/admin/slow-queries?from=2026-03-12").body()).contains("전체 <small>1</small>", "7.4초");
         assertThat(get(admin, "/admin/slow-queries?view=cancelled&from=2026-03-10&to=2026-03-10&origin=boards").body())
-                .contains("전체 (1)", "30.2초", "name=\"view\" value=\"cancelled\"").doesNotContain("4.1초");
+                .contains("전체 <small>1</small>", "30.2초", "name=\"view\" value=\"cancelled\"").doesNotContain("4.1초");
     }
 
     /** A record of noon that day in the service time zone. */

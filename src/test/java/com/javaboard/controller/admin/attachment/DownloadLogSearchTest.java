@@ -91,7 +91,7 @@ class DownloadLogSearchTest extends WebIntegrationTest {
 
     @Test
     void whatIsFoundStaysMaskedAndThePageLinksKeepTheSearch() throws Exception {
-        assertThat(screen("field=file&value=" + encoded("dlsearch plan.pdf"))).contains("찾은 기록", "198.51.100.*", "/personal", "전체 보기")
+        assertThat(screen("field=file&value=" + encoded("dlsearch plan.pdf"))).contains("<span class=\"download-total\">", "198.51.100.*", "/personal")
                 .doesNotContain(NICKNAME, MEMBER, IP);
         transaction.executeWithoutResult(status -> {
             for (int i = 0; i < 101; i++) {
