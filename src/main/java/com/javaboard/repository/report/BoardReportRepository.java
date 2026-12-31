@@ -63,6 +63,11 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
             + "and (r.reporterId is null or r.reporterId <> :userId)")
     boolean reportedByOthers(@Param("boardId") Long boardId, @Param("articleId") Long articleId, @Param("userId") Long userId);
 
+    /** {@code [author id, time]}, the first one first: when the AI closed something of these members' that is still closed. */
+    @Query("select r.targetAuthorId, r.createdAt from BoardReport r where r.targetAuthorId in :authorIds "
+            + "and r.createdAt >= :since and r.holdsPost = true order by r.createdAt, r.id")
+    List<Object[]> findAdvertisementTimes(@Param("authorIds") Collection<Long> authorIds, @Param("since") Instant since);
+
     /** How many posts and comments of the board have a report nobody has handled. */
     @Query("select count(r) from BoardReport r where r.boardId = :boardId "
             + "and r.status = com.javaboard.domain.report.ReportStatus.OPEN" + NEWEST)

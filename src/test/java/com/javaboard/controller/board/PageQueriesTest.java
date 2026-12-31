@@ -166,11 +166,12 @@ class PageQueriesTest extends BoardWebTest {
     /**
      * The home page, a board's list and a post, each held to what it runs now ({@code ScreenQueriesTest} lets any screen
      * have 20). A change that needs one more raises the number here, where the review sees it. The visitors' kept pages
-     * are off in the tests, so this is what a visitor's page runs when it is not kept.
+     * are off in the tests, so this is what a visitor's page runs when it is not kept. One of a member's on a post is only
+     * for a site that has the AI look for advertisements (whether their writing is stopped).
      */
     @Test
     void theHomeAListAndAPostRunNoMoreStatementsThanSetHere() throws Exception {
-        var budgets = List.of(new Budget("/", 0, 3), new Budget("/boards/pageq_vote", 3, 6), new Budget(votedPost(), 10, 13));
+        var budgets = List.of(new Budget("/", 0, 3), new Budget("/boards/pageq_vote", 3, 6), new Budget(votedPost(), 10, 14));
         var visitor = browser();
         var reader = member("pageq-reader");
         for (var budget : budgets) {

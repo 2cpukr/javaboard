@@ -8,10 +8,17 @@ import com.javaboard.dto.report.ReportStatusFilter;
 import com.javaboard.service.report.BoardReportQueryService;
 import com.javaboard.service.report.ReportReasons;
 import com.javaboard.service.report.ReportRules;
+import com.javaboard.service.report.ReportedAddresses;
+import com.javaboard.service.member.LogPersonalViewService;
+import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.dto.report.ReportedTargetView;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
  * The reports screen: where members may report (boards and received messages, each a link to its setting), the reasons members pick from (saved through the API) and the reports, newest first, by status
@@ -25,8 +32,13 @@ public class ReportPageAdminController {
     private final BoardReportQueryService reports;
     private final ReportReasons reasons;
     private final ReportRules rules;
+    private final ReportedAddresses addresses;
+    private final LogPersonalViewService personal;
 
-    public ReportPageAdminController(BoardReportQueryService reports, ReportReasons reasons, ReportRules rules) {
+    public ReportPageAdminController(BoardReportQueryService reports, ReportReasons reasons, ReportRules rules,
+                                     ReportedAddresses addresses, LogPersonalViewService personal) {
+        this.addresses = addresses;
+        this.personal = personal;
         this.reports = reports;
         this.reasons = reasons;
         this.rules = rules;
@@ -37,7 +49,11 @@ public class ReportPageAdminController {
     public String reportsPage(@RequestParam(required = false) Long board, @RequestParam(required = false) String status,
                               @RequestParam(defaultValue = "1") int page, Model model) {
         var filter = ReportStatusFilter.of(status);
-        AdminListPage.show(model, "reports", page, number -> reports.page(board, filter.status(), number));
+        AdminListPage.show(model, "reports", page, number -> {
+            var found = reports.page(board, filter.status(), number);
+            model.addAttribute("addresses", addresses.of(found.map(ReportedTargetView::id).getContent()));
+            return found;
+        });
         model.addAttribute("filter", filter);
         model.addAttribute("statusCounts", reports.statusCounts(board));
         model.addAttribute("statuses", ReportStatus.values());
@@ -51,5 +67,12 @@ public class ReportPageAdminController {
         model.addAttribute("maxReasons", ReportReasons.MAX_REASONS);
         model.addAttribute("other", ReportReasons.OTHER);
         return "admin/reports";
+    }
+
+    /** "개인정보 보기" on a row: the IP address its post or comment was written from whole, audited and limited. */
+    @PostMapping(value = "/api/admin/reports/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public LogPersonal personal(@PathVariable Long id) {
+        return personal.show("reports", id, addresses::personal);
     }
 }
