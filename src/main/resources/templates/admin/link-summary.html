@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'link-summary')}">
 <head>
-    <title th:text="'링크 요약 | ' + ${@generalSiteSettings.title()}">링크 요약 | Javaboard</title>
+    <title th:text="'AI 링크 요약 | ' + ${@generalSiteSettings.title()}">AI 링크 요약 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
@@ -14,7 +14,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="admin-title">링크 요약</h1>
+            <h1 class="admin-title">AI 링크 요약</h1>
             <span id="summary-state" class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                   th:classappend="${links.enabled()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
                   th:text="${links.enabled()} ? '켜짐' : '꺼짐'">꺼짐</span>

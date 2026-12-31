@@ -53,6 +53,7 @@
                     <div th:each="said : ${report.reasons()}">
                         <span class="report-reason font-medium text-slate-800" th:text="${said.reason()}">스팸·광고</span>
                         <p th:if="${said.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-slate-600" th:text="${said.detail()}">사유</p>
+                        <p th:if="${said.objected()}" class="report-objected mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">글쓴이가 광고가 아니라고 알려 왔습니다.</p>
                     </div>
                 </div>
                 <!--/* Said once somebody has handled it, and under 전체. */-->

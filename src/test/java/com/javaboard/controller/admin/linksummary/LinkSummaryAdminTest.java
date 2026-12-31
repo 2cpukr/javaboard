@@ -27,7 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The screen 링크 요약: its settings, a prompt for each AI, and trying a link. Usernames start with "lsadm-". */
+/** The screen AI 링크 요약: its settings, a prompt for each AI, and trying a link. Usernames start with "lsadm-". */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LinkSummaryAdminTest extends BoardWebTest {
 

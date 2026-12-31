@@ -51,7 +51,7 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
     static final Choice CLAUDE = new Choice("claude", "Claude");
     private static final List<Choice> ALL = List.of(OPENAI, DEEPSEEK, CLAUDE);
     private static final SiteSettingDefinition FIRST = SiteSettingDefinition.choice(FIRST_KEY, OPENAI.value(),
-            "먼저 쓸 AI (링크 요약, 광고 글 찾기, AI 답 보기에 씀. 키는 서버 .env에 두고, 키가 없는 AI는 건너뜀)", ALL);
+            "먼저 쓸 AI (AI 링크 요약, AI 광고 글 찾기, AI 답 보기에 씀. 키는 서버 .env에 두고, 키가 없는 AI는 건너뜀)", ALL);
     private static final SiteSettingDefinition SECOND = SiteSettingDefinition.choice(SECOND_KEY, DEEPSEEK.value(),
             "안 될 때 대신 쓸 AI (먼저 쓸 AI가 답하지 않거나 거절할 때. 하나만 쓰려면 \"쓰지 않음\")",
             List.of(new Choice(NONE, "쓰지 않음"), OPENAI, DEEPSEEK, CLAUDE));

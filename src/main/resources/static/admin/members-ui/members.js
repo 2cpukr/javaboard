@@ -111,10 +111,9 @@ infoForm.addEventListener("submit", async event => {
     const fields = infoForm.elements;
     const nickname = fields.nickname.value;
     const email = fields.email.value;
-    infoSubmit.disabled = true;
-    try {
-        // Each part is saved by itself. When a later one is refused, saving again goes on from there: what was saved
-        // is from then on what the form opened with, and the list behind it is out of date.
+    // Each part is saved by itself. When a later one is refused, saving again goes on from there: what was saved
+    // is from then on what the form opened with, and the list behind it is out of date.
+    async function save() {
         await request(encodeURIComponent(infoTargetId), {
             method: "PUT",
             json: {
@@ -129,13 +128,21 @@ infoForm.addEventListener("submit", async event => {
         await window.memberAccount.save(infoTargetId);
         if (fields.level.value !== infoBefore.level) {
             await request(`${encodeURIComponent(infoTargetId)}/level`, { method: "PATCH", json: { level: Number(fields.level.value) } });
+            infoBefore.level = fields.level.value;
         }
-        window.adminDialogs.finish(infoDialog, `회원 '${infoUsername.textContent}'의 정보를 수정했습니다.`);
-    } catch (error) {
-        showErrors(infoErrors, error);
-    } finally {
-        infoSubmit.disabled = false;
+        return { id: infoTargetId };
     }
+
+    await window.adminDialogs.goOn(infoDialog, {
+        submit: infoSubmit,
+        failed: error => showErrors(infoErrors, error),
+        save,
+        message: () => `회원 '${infoUsername.textContent}'의 정보를 수정했습니다.`,
+        after() {
+            infoErrors.hidden = true;
+            fields.email.required = Boolean(email.trim());
+        }
+    });
 });
 
 // 풀기: a member kept out by wrong passwords may try again at once (a member blocked here has 차단 해제 instead).
@@ -185,15 +192,19 @@ groupsForm.addEventListener("submit", async event => {
         return;
     }
     const groupCodes = checkedGroups(groupsForm);
-    groupsSubmit.disabled = true;
-    try {
-        await request(`${encodeURIComponent(groupsTargetId)}/groups`, { method: "PATCH", json: { groupCodes, groupCodesBefore: groupsBefore } });
-        window.adminDialogs.finish(groupsDialog, `회원 '${groupsUsername.textContent}'의 회원그룹을 변경했습니다.`);
-    } catch (error) {
-        showErrors(groupsErrors, error);
-    } finally {
-        groupsSubmit.disabled = false;
-    }
+    await window.adminDialogs.goOn(groupsDialog, {
+        submit: groupsSubmit,
+        failed: error => showErrors(groupsErrors, error),
+        async save() {
+            await request(`${encodeURIComponent(groupsTargetId)}/groups`, { method: "PATCH", json: { groupCodes, groupCodesBefore: groupsBefore } });
+            return { id: groupsTargetId };
+        },
+        message: () => `회원 '${groupsUsername.textContent}'의 회원그룹을 변경했습니다.`,
+        after() {
+            groupsBefore = groupCodes;
+            groupsErrors.hidden = true;
+        }
+    });
 });
 
 window.adminDialogs.confirmEach({

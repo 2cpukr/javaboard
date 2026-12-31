@@ -108,6 +108,7 @@
                         <td class="max-w-xs px-4 pb-3" th:classappend="${at.first} ? 'pt-3'">
                             <span class="report-reason font-medium text-slate-800" th:text="${said.reason()}">스팸·광고</span>
                             <p th:if="${said.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-xs text-slate-600" th:text="${said.detail()}">사유</p>
+                            <p th:if="${said.objected()}" class="report-objected mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">글쓴이가 광고가 아니라고 알려 왔습니다.</p>
                         </td>
                         <td class="space-y-1 whitespace-nowrap px-4 pb-3 text-slate-700" th:classappend="${at.first} ? 'pt-3'">
                             <!--/* reports.js sends PUT /api/admin/reports/{id}/false for the member's report: a warning to them (ReportLimits). */-->

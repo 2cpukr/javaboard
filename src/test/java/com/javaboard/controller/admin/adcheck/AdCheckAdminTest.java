@@ -25,7 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The screen 광고 글 찾기: the boards that are looked at, the limit, a prompt for each AI, and trying a post. Usernames start with "adadm-". */
+/** The screen AI 광고 글 찾기: the boards that are looked at, the limit, a prompt for each AI, and trying a post. Usernames start with "adadm-". */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AdCheckAdminTest extends BoardWebTest {
 

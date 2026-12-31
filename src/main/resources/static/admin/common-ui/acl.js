@@ -5,6 +5,7 @@
 // the resource (GET/PUT /api/admin/acl/{type}/{key}), data-name titles the dialog, and data-parent-key and
 // data-parent-name name the resource it follows while it has no rules of its own. A resource that follows its parent
 // starts from the parent's permissions; saving a change makes them its own, and "같게 하기" removes its rules.
+// Saving leaves the dialog open with what is stored then; the list is loaded again once it is closed.
 // An administrator who may only look (data-read-only="true", or a read-only page) sees them without saving.
 //
 // Three parts: who looks after it (members with MANAGE, by nickname; they are given every permission, as MANAGE alone
@@ -46,7 +47,12 @@
     const keepers = window.adminAclKeepers({
         box: part("keeper-box"),
         find: nickname => request(`${path()}/member?nickname=${encodeURIComponent(nickname)}`),
-        changed: () => matrix && describeParentKeepers()
+        changed() {
+            if (matrix) {
+                describeParentKeepers();
+                window.adminDialogs.tell(dialog);
+            }
+        }
     });
 
     const path = () => `${encodeURIComponent(target.type)}/${encodeURIComponent(target.key)}`;
@@ -186,8 +192,15 @@
         part("parent-keepers").textContent = lines.join(" ");
     }
 
+    function show(view) {
+        matrix = view;
+        render(matrix.inherited ? matrix.parentRows : matrix.rows);
+        describe();
+        start = stateOf(grants());
+    }
+
     async function open(button) {
-        const asked = { ...button.dataset };
+        const asked = { ...button.dataset, row: button.closest("tr, section")?.dataset.id };
         target = asked;
         matrix = null;
         // Looking only: a row's own data-read-only (the overview lists kinds of several menus), else the page's menu.
@@ -204,10 +217,7 @@
             if (target !== asked || !dialog.open) {
                 return;
             }
-            matrix = view;
-            render(matrix.inherited ? matrix.parentRows : matrix.rows);
-            describe();
-            start = stateOf(grants());
+            show(view);
             window.adminDialogs.watch(dialog, () => stateOf(grants()) + part("keeper").value);
             part("content").hidden = false;
             save.disabled = false;
@@ -219,15 +229,19 @@
         }
     }
 
-    async function send(chosen, message) {
-        try {
+    const send = (chosen, message) => window.adminDialogs.goOn(dialog, {
+        submit: save,
+        failed: error => window.adminApi.showErrors(errors, error),
+        async save() {
             window.adminApi.requireSame(matrix, await request(path()), { dialog });
-            await request(path(), { method: "PUT", json: { grants: chosen } });
-            window.adminDialogs.finish(dialog, message);
-        } catch (error) {
-            window.adminApi.showErrors(errors, error);
+            return { id: target.row, view: await request(path(), { method: "PUT", json: { grants: chosen } }) };
+        },
+        message: () => message,
+        after({ view }) {
+            errors.hidden = true;
+            show(view);
         }
-    }
+    });
 
     async function saving(work) {
         save.disabled = inherit.disabled = true;
@@ -245,8 +259,9 @@
         const chosen = grants();
         if (matrix.inherited && target.parentKey && stateOf(chosen) === start) {
             // Saving would cut it off from its group for nothing.
-            dialog.close();
-            window.adminNotice.show(`바꾼 것이 없어 '${target.name}'은(는) 그대로 '${target.parentName}' 그룹과 같습니다.`);
+            errors.hidden = true;
+            part("status").textContent = `바꾼 것이 없어 '${target.name}'은(는) 그대로 '${target.parentName}' 그룹과 같습니다.`;
+            part("status").scrollIntoView({ block: "nearest" });
             return;
         }
         if (!chosen.length) {

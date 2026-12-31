@@ -50,7 +50,7 @@ public class AdCheckSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(LIMIT.definition("AI로 광고 글 찾기 하루 한도(개) (1~100000, 기본 500, 넘으면 그날 올린 글은 보지 않음. "
-                + "볼 게시판은 게시판 관리에서 켬)", "광고 글 찾기 하루 한도는 1~100000 사이의 정수로 입력하세요."),
+                + "볼 게시판은 게시판 관리에서 켬)", "AI 광고 글 찾기 하루 한도는 1~100000 사이의 정수로 입력하세요."),
                 REPORT.definition("AI가 준 광고 점수(0~100)가 이 점수 이상이면 신고 관리에 올림 (1~100, 기본 80)",
                         "신고 관리에 올릴 점수는 1~100 사이의 정수로 입력하세요."),
                 SECRET.definition("AI가 준 광고 점수가 이 점수 이상이면 신고 관리에 올리면서 비밀글로도 바꿈 (0~100, 기본 90, 0은 바꾸지 않음. "

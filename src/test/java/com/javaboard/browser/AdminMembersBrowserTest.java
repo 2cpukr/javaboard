@@ -188,9 +188,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         var groups = page.locator("#groups-dialog");
         assertThat(groups.locator("input[name=groupCodes][value=BROWSER_BASE]")).isChecked();
         groups.locator("input[name=groupCodes][value=BROWSER_BASE]").uncheck();
-        page.locator("#groups-submit").click();
-        // The list shows the member masked, so the notices name them that way too.
-        expectNotice("회원 'br************'의 회원그룹을 변경했습니다.");
+        saveAndClose("#groups-submit", "회원 'br************'의 회원그룹을 변경했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasCount(0);
 
         // "정보 조회" shows the member whole in their row (audited); the edit dialog reads the details the same way.
@@ -218,12 +216,16 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         info.locator("input[name=email]").fill("bad");
         page.locator("#info-submit").click();
         assertThat(page.locator("#info-errors")).containsText("이메일:");
-        info.locator("input[name=nickname]").fill("브라우저회원2");
+        info.locator("input[name=nickname]").fill("브라우저회원3");
         info.locator("input[name=email]").fill("browser-member2@example.com");
         assertThat(info.locator("select[name=level]")).hasValue("2");
-        info.locator("select[name=level]").selectOption("4");
+        info.locator("select[name=level]").selectOption("3");
         page.locator("#info-submit").click();
-        expectNotice("회원 'browser-member'의 정보를 수정했습니다.");
+        assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+        // The dialog is still there, to change what was just saved.
+        info.locator("input[name=nickname]").fill("브라우저회원2");
+        info.locator("select[name=level]").selectOption("4");
+        saveAndClose("#info-submit", "회원 'browser-member'의 정보를 수정했습니다.");
         assertThat(memberRow("browser-member").locator(".nickname")).hasText("브******");
         assertThat(memberRow("browser-member").locator(".member-level")).hasAttribute("data-level", "4");
 
@@ -241,8 +243,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         info.locator("input[name=email]").fill("");
         screenshot("admin-member-no-email");
         info.locator("input[name=nickname]").fill("이메일없는회원2");
-        page.locator("#info-submit").click();
-        expectNotice("회원 'browser-no-email'의 정보를 수정했습니다.");
+        saveAndClose("#info-submit", "회원 'browser-no-email'의 정보를 수정했습니다.");
         memberRow("browser-member").locator(".edit-info").click();
         assertThat(mark).isVisible();
         info.locator("[data-close]").first().click();

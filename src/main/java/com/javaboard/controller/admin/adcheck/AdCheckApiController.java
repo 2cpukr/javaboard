@@ -34,7 +34,7 @@ public class AdCheckApiController {
 
     @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "광고 글 찾기 설정 저장", description = "하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수(0은 안 바꿈). 바뀌면 SITE_SETTING_UPDATE로 감사 기록됩니다. 볼 게시판은 게시판 설정에서 켭니다.")
+    @Operation(summary = "AI 광고 글 찾기 설정 저장", description = "하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수(0은 안 바꿈). 바뀌면 SITE_SETTING_UPDATE로 감사 기록됩니다. 볼 게시판은 게시판 설정에서 켭니다.")
     public void update(@RequestBody AdCheckSettingsRequest request) {
         service.update(request);
     }
@@ -47,7 +47,7 @@ public class AdCheckApiController {
     }
 
     @PostMapping(value = "/try", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "광고 글 찾기 시험", description = "붙여 넣은 제목과 본문을 키가 있는 AI 모두에게 보낸 프롬프트로 묻습니다. "
+    @Operation(summary = "AI 광고 글 찾기 시험", description = "붙여 넣은 제목과 본문을 키가 있는 AI 모두에게 보낸 프롬프트로 묻습니다. "
             + "글과 결과는 저장하지 않고 호출 수만 사용 통계에 셉니다. 한 번에 하나씩(429)")
     public List<AdCheckTry> tryOut(@RequestBody AdCheckTryRequest request) {
         return service.tryOut(request);

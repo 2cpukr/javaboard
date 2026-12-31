@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** What each AI is told to take for an advertisement; changed and tried on the screen 광고 글 찾기. */
+/** What each AI is told to take for an advertisement; changed and tried on the screen AI 광고 글 찾기. */
 @Component
 class AdCheckPrompts extends AiPrompts {
 
@@ -23,7 +23,7 @@ class AdCheckPrompts extends AiPrompts {
 
     AdCheckPrompts(SettingCache settings) {
         super(settings, "ad_check.prompt.", AdCheckSettings.PAGE,
-                "광고 글 찾기 프롬프트: %s에게 광고로 보는 기준 (관리자 > 광고 글 찾기에서 시험해 보고 고침)", FIXED, firsts());
+                "AI 광고 글 찾기 프롬프트: %s에게 광고로 보는 기준 (관리자 > AI 광고 글 찾기에서 시험해 보고 고침)", FIXED, firsts());
     }
 
     private static Map<String, String> firsts() {

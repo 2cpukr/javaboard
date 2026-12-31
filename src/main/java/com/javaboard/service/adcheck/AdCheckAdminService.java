@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * The 광고 글 찾기 screen (menu {@value #MENU}, super administrators only): the boards that are looked at, the day's limit,
+ * The AI 광고 글 찾기 screen (menu {@value #MENU}, super administrators only): the boards that are looked at, the day's limit,
  * each AI's prompt, and trying a post's words, which are not kept.
  */
 @Service

@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
+ * The AI 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
  * A try reads the page as a posted link's is read ({@link PageReader}), asks every AI that has a key at the same time and
  * keeps nothing but the count of the calls; the day's limit does not matter to it, and a site left out is not asked about,
  * as in a post (user decision 2026-12-31). One try at a time.

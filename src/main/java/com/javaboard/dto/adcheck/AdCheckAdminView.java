@@ -5,7 +5,7 @@ import com.javaboard.dto.ai.AiPromptView;
 import java.util.List;
 
 /**
- * The admin screen 광고 글 찾기.
+ * The admin screen AI 광고 글 찾기.
  *
  * @param boards    the boards that are looked at, in display order
  * @param reportScore from which score on a post is reported
