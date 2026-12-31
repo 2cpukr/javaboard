@@ -1,4 +1,4 @@
--- PostgreSQL only (H2 skips it). attack_logs (V204, still empty) becomes partitioned by month on seen_on like the other
+-- PostgreSQL only (H2 skips it). attack_logs (V205, still empty) becomes partitioned by month on seen_on like the other
 -- logs (V48): partitions attack_logs_pYYYYMM from last month to 12 months ahead; the application keeps 12 months ahead
 -- from then on (service/partition/MonthlyPartitions) and LogRetention drops past months on the 15th.
 CREATE TABLE attack_logs_new (LIKE attack_logs INCLUDING DEFAULTS INCLUDING IDENTITY) PARTITION BY RANGE (seen_on);

@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * The requests of one client address on one day (storage time zone) that looked like one kind of attack (V204
+ * The requests of one client address on one day (storage time zone) that looked like one kind of attack (V205
  * {@code attack_logs}): how many, the last one and its browser, first and last time. Written by adding the counts kept
  * in memory ({@code AttackCounter}).
  */

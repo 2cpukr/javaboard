@@ -1,7 +1,7 @@
 # 공격 시도 (Attack logs)
 
 - 주소나 User-Agent에 공격 흔적이 있는 요청을 세어 두는 기록입니다(사용자 결정 2027-01-01). 비싼 앞단 장비(웹방화벽, UTM)를 두기 어려운 사이트를 위한 것이라 설정 없이 처음부터 기록합니다. **막지 않고, 알리지 않습니다**: 관리자가 가끔 보고 차단할지 정합니다.
-- V204 `attack_logs`(IP·날(저장 시간대)·종류마다 한 행: 횟수, 마지막 요청, User-Agent, 처음·마지막), PostgreSQL은 V205(`db/vendor/postgresql`)가 월별 파티션(`seen_on`). 보관은 오류 기록과 같은 설정 `log.error_retention_months`(기본 24, `ErrorLogRetention`), 매월 15일에 지난 달을 지움.
+- V205 `attack_logs`(IP·날(저장 시간대)·종류마다 한 행: 횟수, 마지막 요청, User-Agent, 처음·마지막), PostgreSQL은 V206(`db/vendor/postgresql`)가 월별 파티션(`seen_on`). 보관은 오류 기록과 같은 설정 `log.error_retention_months`(기본 24, `ErrorLogRetention`), 매월 15일에 지난 달을 지움.
 - 보는 곳: `security/AttackWatchFilter`(IP·User-Agent 차단 다음, Spring Security 앞)가 `service/attacklog/AttackCounter.look`을 부르고 요청은 그대로 보냅니다. 응답은 기록과 상관없고, 살피다 예외가 나도 요청은 계속됩니다. 관리자 영역(관리자가 기록에서 그런 글자를 찾음, 없는 주소는 "관리자 404")과 `/site-ui/`는 보지 않습니다.
 - 글·댓글·쪽지와 요청 본문은 읽지 않습니다(사용자 결정: 광고는 AI가 찾음).
 - 판단은 `AttackSigns`(순수 함수). 종류는 `AttackKind`이고 한 요청은 앞에서부터 맞는 하나: 명령 실행(`${jndi:`, PHP·셸 코드), SQL 끼워 넣기, 스크립트 심기, 서버 파일 엿보기(`../../`), 취약점 찾기(`/.env`, `wp-login.php`처럼 이 프로그램에 없는 주소, sqlmap 같은 도구 이름).

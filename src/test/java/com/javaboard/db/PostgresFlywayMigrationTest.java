@@ -313,7 +313,7 @@ class PostgresFlywayMigrationTest {
     }
 
     @Test
-    void v205PartitionsTheAttackRecordsByMonth() {
+    void v206PartitionsTheAttackRecordsByMonth() {
         var month = YearMonth.now(storageTimeZone.zone());
         assertThat(partitionAdmin.tables()).extracting(PartitionTableView::name).contains("attack_logs");
         assertThat(exists(MonthlyPartitions.partition(new PartitionedTable("attack_logs", "seen_on", false), month))).isTrue();
