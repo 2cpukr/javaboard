@@ -12,5 +12,6 @@
 - 회원그룹은 로그인 상자가 이미 읽은 것을 씀(쿼리가 늘지 않음). 로그인 상자의 모양은 그대로.
 - 자기소개와 서명(켠 사이트만)은 맨 위 상자에서 계정 상자의 닉네임 다음 줄로 옮김. 상자 둘의 높이가 같게.
 - 템플릿을 custom 폴더에 복사해 쓰는 사이트가 옮길 것: fragments/my.html의 who, my/info.html의 맨 위.
+- 함께 고친 것: 회원 정보 수정 창에서 이메일이 없던 회원의 이메일 칸에 필수 표시 *가 남던 것(0.7.92에서 칸의 틀이 바뀌며 CSS가 안 맞음). 창이 열리기 전에 지나가 가끔만 실패하던 테스트도 창이 열린 뒤에 봄.
 
-테스트: MemberSelfServiceWebTest(회원그룹과 순서), MyPagesBrowserTest, BoardScreensBrowserTest(좁은 폭에서 버튼 한 줄, 휴대폰의 그림 자리). 전체는 PR의 검사에서.
+테스트: AdminMembersBrowserTest, MemberSelfServiceWebTest(회원그룹과 순서), MyPagesBrowserTest, BoardScreensBrowserTest(좁은 폭에서 버튼 한 줄, 휴대폰의 그림 자리). 전체는 PR의 검사에서.

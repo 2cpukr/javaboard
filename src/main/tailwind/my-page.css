@@ -281,6 +281,7 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-who-boxes { position: relative; gap: 0; }
     .my-who-boxes:has(#row-icon:not([open])) { grid-template-columns: minmax(0, 1fr) auto; }
     .my-who-boxes:has(#row-icon:not([open])) > #my-profile { margin-right: 0; }
+    #row-icon:not([open]) > .my-icon-form { display: none; } /* Its line is wider than the column of the picture. */
     #row-icon > .my-who { flex-direction: column; align-items: flex-end; gap: 0.125rem; padding-left: 0; }
     #row-icon > .my-who > .my-fact-word { font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; }
     /* While it is changed the picture stays there and the buttons are under both in one line. */

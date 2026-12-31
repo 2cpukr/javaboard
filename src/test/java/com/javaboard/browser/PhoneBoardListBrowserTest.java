@@ -563,6 +563,9 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                 }""")).as("room between the parts").doesNotContain("false");
         // Under the title one line in the one faint tone (user decision 2026-12-27); after a name as long as this one it goes on below.
         expectOneLine("the date and the views", page.locator("#content > article > header dl > div:visible:not(:first-child)"));
+        // Room between the title and the author (user decision 2026-12-31).
+        var title = page.locator("#article-title").boundingBox();
+        assertThat(page.locator("#content > article > header dl").boundingBox().y - title.y - title.height).isGreaterThanOrEqualTo(10);
         var faint = page.locator(".article-views").evaluate("views => getComputedStyle(views).color");
         assertThat(page.locator(".article-author").evaluate("author => getComputedStyle(author).color")).isEqualTo(faint);
         // Their title is one of the page's names (user decision 2026-12-28).

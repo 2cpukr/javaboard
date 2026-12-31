@@ -678,8 +678,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             var icon = page.locator("main dd .member-name img.member-icon");
             assertThat(icon).isVisible();
             assertThat(icon).hasAttribute("alt", "추천인desktop");
-            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().height).as("40px kept, shown at half").isEqualTo(20.0);
-            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().width).isEqualTo(56.0);
+            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().height).as("as small as the date beside it").isEqualTo(12.0);
+            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().width).isCloseTo(33.6, within(0.5));
+            assertThat(icon).hasCSS("opacity", "0.6");
             screenshot("desktop-member-icon");
             icon.click();
             assertThat(page.locator(".member-menu")).isVisible();
