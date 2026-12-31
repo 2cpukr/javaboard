@@ -120,17 +120,24 @@ public class MemberSelfService {
         change(user, profile, form.getNickname(), form.getEmail(), form.getNewPassword());
     }
 
+    /** The nickname's row of the web's 내 정보, which needs no confirmation. */
+    @Transactional
+    public void changeNickname(Long userId, String nickname) {
+        var user = members.requireActive(userId);
+        var profile = rules.profile(user);
+        change(user, profile, nickname, profile.getEmail(), null);
+    }
+
     /**
-     * A row of the web's 내 정보: saves the new nickname, email or password ({@code null} keeps what it was) of a member
-     * who confirmed who they are in this session ({@code reauth}).
+     * A row of the web's 내 정보: saves the new email or password ({@code null} keeps what it was) of a member who
+     * confirmed who they are in this session ({@code reauth}).
      */
     @Transactional
-    public void updateProfile(Long userId, String nickname, String email, String newPassword, ReauthProof reauth) {
+    public void updateProfile(Long userId, String email, String newPassword, ReauthProof reauth) {
         var user = members.requireActive(userId);
         requireReauth(user, reauth);
         var profile = rules.profile(user);
-        change(user, profile, nickname == null ? profile.getNickname() : nickname, email == null ? profile.getEmail() : email,
-                newPassword);
+        change(user, profile, profile.getNickname(), email == null ? profile.getEmail() : email, newPassword);
     }
 
     /**

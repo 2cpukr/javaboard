@@ -467,12 +467,12 @@ public abstract class WebIntegrationTest {
 
     /**
      * Confirms who the signed-in member is once more with their password, which 내 정보 asks with the first change, without
-     * changing anything: the password goes with an empty nickname, which is refused. Fails unless the password was taken.
+     * changing anything: the password goes with a wrong email, which is refused. Fails unless the password was taken.
      */
     protected void confirmIdentity(HttpClient client, String password) throws IOException, InterruptedException {
-        var answer = submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "", "currentPassword", password));
+        var answer = submitForm(client, "/my/profile", "/my/email", Map.of("email", "not-an-email", "currentPassword", password));
         assertThat(answer.statusCode()).as("password confirmation").isEqualTo(200);
-        assertThat(answer.body()).as("the password is not asked again").contains("id=\"nickname-error\"")
+        assertThat(answer.body()).as("the password is not asked again").contains("id=\"email-error\"")
                 .doesNotContain("name=\"currentPassword\"");
     }
 
