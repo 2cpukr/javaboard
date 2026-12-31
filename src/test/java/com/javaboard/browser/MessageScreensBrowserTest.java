@@ -5,6 +5,8 @@ import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
@@ -68,6 +70,8 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
             entityManager.persist(board);
             entityManager.createQuery("update Board b set b.useScrap = true where b.id = :id").setParameter("id", board.getId()).executeUpdate();
             entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.LIST, AclSubjectType.LEVEL, "2"));
+            var sellers = new UserGroup("BRMSG_SELLERS", "쪽지판매자", null);
+            entityManager.persist(sellers);
             var restricted = userRepository.save(new User("browser-msg-level1", passwordEncoder.encode(PASSWORD)));
             restricted.changeMemberLevel(1);
             entityManager.persist(new UserProfile(restricted, "쪽지레벨일"));
@@ -75,6 +79,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
                 for (var role : new String[]{"from", "to"}) {
                     var user = userRepository.save(new User("browser-msg-" + role + "-" + screen, passwordEncoder.encode(PASSWORD)));
                     entityManager.persist(new UserProfile(user, "쪽지" + role + screen));
+                    if (role.equals("to")) {
+                        entityManager.persist(new UserGroupMember(user, sellers));
+                    }
                 }
             }
             for (var member : new String[]{"full", "sender", "photo-mobile", "photo-desktop", "album"}) {
@@ -95,6 +102,18 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
+    /** The member's group right under the name lines and in line with them: a small name as faint as the level, without a box around it. */
+    private void expectThePlainGroupName(String faint) {
+        var group = page.locator("#profile-card .profile-groups li");
+        assertThat(group).hasText("쪽지판매자");
+        org.assertj.core.api.Assertions.assertThat(List.of(style(group, "fontSize"), style(group, "color"), style(group, "backgroundColor"),
+                style(group, "boxShadow"), style(group, "borderTopWidth"))).containsExactly("12px", faint, "rgba(0, 0, 0, 0)", "none", "0px");
+        var names = page.locator("#profile-card .profile-username").boundingBox();
+        var box = group.boundingBox();
+        org.assertj.core.api.Assertions.assertThat(box.x).as("in line with the names").isCloseTo(names.x, within(1.0));
+        org.assertj.core.api.Assertions.assertThat(box.y - names.y - names.height).as("right under it").isBetween(-2.0, 8.0);
+    }
+
     /**
      * 쪽지, 알림, 스크랩, 마이페이지 and 로그아웃 on the profile card: one even row of icons, also with unread counts on two of them.
      * They are as faint as the level above them, so only the counts stand out, and dark under the mouse. The shortcut
@@ -105,6 +124,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(buttons).hasCount(5);
         var first = buttons.first().boundingBox();
         var faint = style(page.locator("#profile-card .level-mark"), "color");
+        expectThePlainGroupName(faint);
         for (var button : buttons.all()) {
             var box = button.boundingBox();
             org.assertj.core.api.Assertions.assertThat(box.width).as("width").isCloseTo(first.width, within(0.5));

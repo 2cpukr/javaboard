@@ -38,12 +38,12 @@
         <div class="min-w-0 flex-1">
             <div th:replace="~{fragments/point :: balance}"></div>
             <div th:replace="~{fragments/profile-name :: name}"></div>
+            <!--/* The member's groups under the nickname: plain small names in the level's faint tone, no box (user decision 2026-12-31). */-->
+            <ul th:if="${!siteMember.groups.isEmpty()}" class="profile-groups flex flex-wrap gap-x-2 text-mark text-faint" aria-label="소속 회원그룹">
+                <li th:each="group : ${siteMember.groups}" th:text="${group.name}">회원그룹</li>
+            </ul>
         </div>
     </div>
-    <ul th:if="${!siteMember.groups.isEmpty()}" class="mt-3 flex flex-wrap gap-1.5" aria-label="소속 회원그룹">
-        <li th:each="group : ${siteMember.groups}" th:text="${group.name}"
-            class="profile-group rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">회원그룹</li>
-    </ul>
     <div th:replace="~{fragments/member-actions :: buttons}"></div>
 </section>
 
