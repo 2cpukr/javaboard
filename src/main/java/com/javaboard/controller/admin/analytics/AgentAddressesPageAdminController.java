@@ -9,7 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-/** "User-Agent로 IP 보기": where a User-Agent of the statistics came from, opened by clicking it there. */
+/** "User-Agent로 IP 보기": where a User-Agent of "User-Agent 찾기" came from, opened by clicking it there. */
 @AdminMenu(UserAgentTrail.MENU)
 @AdminPage
 public class AgentAddressesPageAdminController {
@@ -21,7 +21,7 @@ public class AgentAddressesPageAdminController {
     }
 
     /** {@code id} is a row of the daily statistics, which stands for its User-Agent. */
-    @GetMapping(value = "/admin/agent-stats/{id:\\d+}", produces = MediaType.TEXT_HTML_VALUE)
+    @GetMapping(value = "/admin/agent-search/{id:\\d+}", produces = MediaType.TEXT_HTML_VALUE)
     public String agentAddressesPage(@PathVariable long id, Model model) {
         model.addAttribute("agent", addresses.of(id));
         model.addAttribute("log", UserAgentTrail.LOG);
