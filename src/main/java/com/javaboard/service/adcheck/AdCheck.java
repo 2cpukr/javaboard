@@ -15,17 +15,19 @@ import org.springframework.stereotype.Component;
 class AdCheck {
 
     private final AiChat ai;
+    private final AdCheckSettings settings;
     private final OutboxQueue queue;
 
-    AdCheck(AiChat ai, OutboxQueue queue) {
+    AdCheck(AiChat ai, AdCheckSettings settings, OutboxQueue queue) {
         this.ai = ai;
+        this.settings = settings;
         this.queue = queue;
     }
 
     @EventListener
     @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onSaved(ArticleSavedEvent event) {
-        if (event.board().findsAds() && ai.configured()) {
+        if (event.board().findsAds() && ai.configured(settings.model())) {
             queue.add(AdChecker.KIND, String.valueOf(event.articleId()));
         }
     }

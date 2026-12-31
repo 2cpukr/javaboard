@@ -9,6 +9,7 @@ import com.javaboard.dto.board.ListChoice;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.ai.AiTryOut;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
@@ -21,7 +22,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Trying "AI 답 보기" on the admin screen: the posts found for a search, how each was found, and the AI's answer, as a member
+ * Trying "AI 답 보기" on the admin screen: the posts found for a search, how each was found, and the answer of every AI model there is a key for, as a member
  * who may read the board would get them. Counted in the usage statistics, not in anyone's answers of the day.
  */
 @Service
@@ -36,15 +37,20 @@ public class AnswerTryOut {
     private final SearchQueries searches;
     private final FoundPosts posts;
     private final AnswerPrompts prompts;
+    private final AnswerSettings settings;
     private final AiChat ai;
+    private final AiTryOut tryOut;
 
-    AnswerTryOut(BoardDirectory boards, PostLister lister, SearchQueries searches, FoundPosts posts, AnswerPrompts prompts, AiChat ai) {
+    AnswerTryOut(BoardDirectory boards, PostLister lister, SearchQueries searches, FoundPosts posts, AnswerPrompts prompts,
+                 AnswerSettings settings, AiChat ai, AiTryOut tryOut) {
         this.boards = boards;
         this.lister = lister;
         this.searches = searches;
         this.posts = posts;
         this.prompts = prompts;
+        this.settings = settings;
         this.ai = ai;
+        this.tryOut = tryOut;
     }
 
     /** Waits for the AIs, so not in a transaction. */
@@ -70,15 +76,19 @@ public class AnswerTryOut {
         if (found.isEmpty()) {
             return new AnswerTry(found, List.of(), NOT_FOUND);
         }
-        if (!ai.configured()) {
-            return new AnswerTry(found, List.of(), "서버 .env에 고른 AI의 키가 없어서 답은 묻지 않았습니다.");
+        if (ai.ready().isEmpty()) {
+            return new AnswerTry(found, List.of(), "서버 .env에 AI의 키가 없어서 답은 묻지 않았습니다.");
         }
-        try {
-            var written = WrittenAnswer.of(ai.ask(prompts::rules, read.question(), WrittenAnswer.MAX_ANSWER_TOKENS), found.size());
-            return new AnswerTry(found, written.sentences().stream().map(one -> new AnswerView.Sentence(one.text(), one.posts())).toList(),
-                    written.sentences().isEmpty() ? BoardAnswers.NOT_FOUND : null);
-        } catch (AiChat.Unavailable | AiChat.Refused e) {
-            return new AnswerTry(found, List.of(), "AI가 답하지 않았습니다(" + e.getMessage() + "). AI 설정에서 키와 모델을 확인하세요.");
+        return new AnswerTry(found, tryOut.ask(settings.model(), prompts, prompts.saved(), read::question, WrittenAnswer.MAX_ANSWER_TOKENS)
+                .stream().map(tried -> shown(tried, found.size())).toList(), null);
+    }
+
+    private static AnswerTry.Answer shown(AiTryOut.Tried tried, int posts) {
+        if (tried.failure() != null) {
+            return new AnswerTry.Answer(tried.by(), List.of(), tried.failure());
         }
+        var written = WrittenAnswer.of(tried.answer(), posts);
+        return new AnswerTry.Answer(tried.by(), written.sentences().stream().map(one -> new AnswerView.Sentence(one.text(), one.posts())).toList(),
+                written.sentences().isEmpty() ? BoardAnswers.NOT_FOUND : null);
     }
 }

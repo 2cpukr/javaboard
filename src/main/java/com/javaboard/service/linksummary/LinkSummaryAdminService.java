@@ -1,5 +1,6 @@
 package com.javaboard.service.linksummary;
 
+import com.javaboard.dto.ai.AiTryModel;
 import com.javaboard.dto.linksummary.LinkSummaryAdminView;
 import com.javaboard.dto.linksummary.LinkSummaryPromptRequest;
 import com.javaboard.dto.linksummary.LinkSummarySettingsRequest;
@@ -22,7 +23,7 @@ import java.util.function.Supplier;
 
 /**
  * The AI 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
- * A try reads the page as a posted link's is read ({@link LinkPages}), asks every AI that has a key at the same time and
+ * A try reads the page as a posted link's is read ({@link LinkPages}), asks every model whose AI has a key at the same time and
  * keeps nothing but the count of the calls; the day's limit does not matter to it, and a site left out is not asked about,
  * as in a post (user decision 2026-12-31). One try at a time.
  */
@@ -71,13 +72,14 @@ public class LinkSummaryAdminService {
 
     @Transactional(readOnly = true)
     public LinkSummaryAdminView view() {
-        return new LinkSummaryAdminView(settings.enabled(), settings.detail(), settings.dailyLimit(), settings.excludedLines(),
-                settings.retryTimes().toString(), prompts.views(ai), detailPrompts.views(ai));
+        return new LinkSummaryAdminView(settings.enabled(), settings.model().get(), settings.model().choices(), settings.detail(), settings.dailyLimit(), settings.excludedLines(),
+                settings.retryTimes().toString(), prompts.views(ai, settings.model()), detailPrompts.views(ai, settings.model()));
     }
 
     @Transactional
     public void update(LinkSummarySettingsRequest request) {
         changes.saveIfChanged(LinkSummarySettings.ENABLED_KEY, String.valueOf(settings.enabled()), String.valueOf(request.enabled()));
+        changes.saveIfChanged(LinkSummarySettings.MODEL_KEY, settings.model().get(), Objects.requireNonNullElse(request.model(), settings.model().get()));
         changes.saveIfChanged(LinkSummarySettings.DETAIL_KEY, String.valueOf(settings.detail()), String.valueOf(request.detail()));
         changes.saveIfChanged(LinkSummarySettings.LIMIT_KEY, String.valueOf(settings.dailyLimit()),
                 request.dailyLimit() == null ? "" : request.dailyLimit().strip());
@@ -109,20 +111,20 @@ public class LinkSummaryAdminService {
 
     /** No AI was asked, and why. */
     private List<LinkSummaryTry> unasked(String why) {
-        return ai.known().stream().map(known -> new LinkSummaryTry(known.id(), null, null, null, null, List.of(), why)).toList();
+        return List.of(new LinkSummaryTry(AiTryModel.none(), null, null, null, List.of(), why));
     }
 
     private List<LinkSummaryTry> tryOut(URI address, LinkSummaryTryRequest request) {
         var opened = new AtomicReference<LinkPage>();
-        var summaries = tryOut.ask(prompts, request.prompts(), () -> {
+        var summaries = tryOut.ask(settings.model(), prompts, request.prompts(), () -> {
             opened.set(read(() -> pages.read(address, this::refused)));
             return WrittenSummary.question(opened.get().text());
         }, WrittenSummary.MAX_ANSWER_TOKENS);
         var page = opened.get();
-        var details = page.more().map(more -> tryOut.ask(detailPrompts, request.details(), () -> WrittenSummary.question(more),
+        var details = page.more().map(more -> tryOut.ask(settings.model(), detailPrompts, request.details(), () -> WrittenSummary.question(more),
                 WrittenDetail.MAX_ANSWER_TOKENS)).orElse(List.of());
         return summaries.stream().map(summary -> shown(summary, page.source(), details.stream()
-                .filter(detail -> detail.ai().equals(summary.ai())).findFirst().orElse(null))).toList();
+                .filter(detail -> detail.model().equals(summary.model())).findFirst().orElse(null))).toList();
     }
 
     /** What is behind the link, when there is something to show. */
@@ -148,12 +150,12 @@ public class LinkSummaryAdminService {
     private static LinkSummaryTry shown(AiTryOut.Tried tried, String source, AiTryOut.Tried detail) {
         var summary = tried.failure() == null ? WrittenSummary.of(tried.answer(), source) : Optional.<WrittenSummary>empty();
         if (summary.isPresent() && summary.get().summary() == null) {
-            return new LinkSummaryTry(tried.ai(), tried.seconds(), summary.get().source(), summary.get().title(), SKIPPED, List.of(), null);
+            return new LinkSummaryTry(tried.with(0), summary.get().source(), summary.get().title(), SKIPPED, List.of(), null);
         }
         var lines = detail == null || detail.failure() != null ? List.<String>of() : WrittenDetail.of(detail.answer());
         var failure = tried.failure() != null ? tried.failure() : summary.isEmpty() ? NOT_AS_TOLD
                 : detail != null && lines.isEmpty() ? "자세히 보기: " + Objects.requireNonNullElse(detail.failure(), NOT_AS_TOLD) : null;
-        return new LinkSummaryTry(tried.ai(), tried.seconds(), summary.map(WrittenSummary::source).orElse(null),
+        return new LinkSummaryTry(tried.with(detail == null ? 0 : detail.micros()), summary.map(WrittenSummary::source).orElse(null),
                 summary.map(WrittenSummary::title).orElse(null), summary.map(WrittenSummary::summary).orElse(null), lines, failure);
     }
 }

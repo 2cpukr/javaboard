@@ -99,7 +99,7 @@ class ListAnswerWebTest extends BoardWebTest {
         siteSettings().put(AnswerSettings.MEMBER_KEY, 5);
         siteSettings().put(AnswerSettings.SITE_KEY, 300);
         jdbcTemplate.update("DELETE FROM answer_uses");
-        when(ai.configured()).thenReturn(true);
+        when(ai.configured(any())).thenReturn(true);
         // Another price each time: an answer to the same posts is kept for a while.
         jdbcTemplate.update("UPDATE articles SET content = ? WHERE id = ?", "삼십만원, 연락 010-1234-5678 판 " + ++words, open);
         says("{\"sentences\":[{\"text\":\"삼십만원입니다.\",\"posts\":[1]},{\"text\":\"근거 없는 말\",\"posts\":[9]}]}");
@@ -119,7 +119,7 @@ class ListAnswerWebTest extends BoardWebTest {
     }
 
     private void says(String json) {
-        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(json));
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(json));
     }
 
     private HttpResponse<String> press(HttpClient client) throws Exception {
@@ -155,14 +155,14 @@ class ListAnswerWebTest extends BoardWebTest {
 
         offered("OFF");
         assertThat(searched(member("lans-boss"))).doesNotContain(BUTTON);
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
     void theAiReadsOnlyWhatMayBeReadAndSaysNothingWithoutAPost() throws Exception {
         var answer = answer(member("lans-reader"));
         var question = ArgumentCaptor.forClass(String.class);
-        verify(ai).ask(any(), question.capture(), anyInt());
+        verify(ai).ask(any(), any(), question.capture(), anyInt());
         assertThat(question.getValue()).contains("팝니다", "삼십만원", "(전화번호)")
                 .contains("쓴 날: 2024-10-28\n", "오늘: " + displayTime.today() + "\n")
                 .doesNotContain("010-1234", "답판매자", "비밀", "숨은");
@@ -186,7 +186,7 @@ class ListAnswerWebTest extends BoardWebTest {
             hiddenMembers.choose(id, true);
         }
         var questions = ArgumentCaptor.forClass(String.class);
-        verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+        verify(ai, times(2)).ask(any(), any(), questions.capture(), anyInt());
         assertThat(questions.getAllValues().getFirst()).contains("삼십만원").doesNotContain("숨은내용");
         assertThat(questions.getAllValues().getLast()).contains("삼십만원", "숨은내용");
     }
@@ -220,7 +220,7 @@ class ListAnswerWebTest extends BoardWebTest {
         } finally {
             changed("list_scope = 'ALL', secret_mode = 'OFF'");
         }
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     private void changed(String columns) {
@@ -233,7 +233,7 @@ class ListAnswerWebTest extends BoardWebTest {
         var reader = member("lans-reader");
         answer(reader);
         assertThat(answer(reader).read("$.left", Integer.class)).isEqualTo(4);
-        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
@@ -243,12 +243,12 @@ class ListAnswerWebTest extends BoardWebTest {
         answer(reader);
         jdbcTemplate.update("UPDATE articles SET content = '새 값' WHERE id = ?", open);
         assertThat(answer(reader).read("$.problem", String.class)).contains("오늘 볼 수 있는 답을 모두");
-        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
     void anAnswerThatFailedIsNotCounted() throws Exception {
-        when(ai.ask(any(), anyString(), anyInt())).thenThrow(mock(AiChat.Unavailable.class));
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenThrow(mock(AiChat.Unavailable.class));
         var answer = answer(member("lans-reader"));
         assertThat(answer.read("$.problem", String.class)).contains("잠시 뒤 다시");
         assertThat(answer.read("$.left", Integer.class)).isEqualTo(5);
@@ -267,7 +267,7 @@ class ListAnswerWebTest extends BoardWebTest {
             submitForm(reader, LIST, LIST + "/list-choice", Map.of("general", "true"));
             assertThat(answer(reader).read("$.scope", String.class)).startsWith("일반판매 글");
             var questions = ArgumentCaptor.forClass(String.class);
-            verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+            verify(ai, times(2)).ask(any(), any(), questions.capture(), anyInt());
             assertThat(questions.getAllValues().getFirst()).contains("가게내용", "삼십만원");
             assertThat(questions.getAllValues().getLast()).contains("삼십만원").doesNotContain("가게내용");
         } finally {
@@ -279,10 +279,14 @@ class ListAnswerWebTest extends BoardWebTest {
 
     @Test
     void administratorsTryASearch() throws Exception {
+        var model = new com.javaboard.service.ai.AiModels.Model("claude", "m1", java.math.BigDecimal.ONE, java.math.BigDecimal.TEN);
+        when(ai.ready()).thenReturn(List.of(model));
+        when(ai.askOne(any(), anyString(), anyString(), anyInt())).thenReturn(new com.javaboard.service.ai.AiAnswer(JsonMapper.builder().build()
+                .readTree("{\"sentences\":[{\"text\":\"한 장 있습니다.\",\"posts\":[1]}]}"), 100, 20, null));
         var tried = JsonPath.parse(sendJson("POST", "/api/admin/ai-answers/try", "lans-admin", PASSWORD,
                 "{\"boardId\":" + market.getId() + ",\"query\":\"그래픽카드\"}").body());
         assertThat(tried.read("$.found[*].how", List.class)).isEqualTo(List.of("낱말"));
-        assertThat(tried.read("$.sentences[0].sources", List.class)).isEqualTo(List.of(1));
+        assertThat(tried.read("$.answers[0].sentences[0].sources", List.class)).isEqualTo(List.of(1));
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM answer_uses", Integer.class)).as("nobody's answer of the day").isZero();
         assertThat(sendJson("POST", "/api/admin/ai-answers/try", "lans-admin", PASSWORD, "{\"boardId\":" + market.getId() + "}").statusCode()).isEqualTo(400);
     }

@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.service.ai.AiAnswer;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.ai.AiModels;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.service.linksummary.PageReader;
 import com.jayway.jsonpath.JsonPath;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,16 +46,26 @@ class LinkSummaryAdminTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         siteSettings().keep(LinkSummarySettings.ENABLED_KEY, LinkSummarySettings.LIMIT_KEY, LinkSummarySettings.EXCLUDED_KEY,
-                LinkSummarySettings.RETRY_KEY, LinkSummarySettings.DETAIL_KEY, PROMPT + "openai", "link_summary.detail_prompt.openai");
+                LinkSummarySettings.RETRY_KEY, LinkSummarySettings.DETAIL_KEY, LinkSummarySettings.MODEL_KEY, PROMPT + "openai", "link_summary.detail_prompt.openai");
         members().admin("lsadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
+    }
+
+    private static AiModels.Model model(String company) {
+        return new AiModels.Model(company, "m1", BigDecimal.ONE, BigDecimal.TEN);
+    }
+
+    private static AiModels.Model of(String company) {
+        return argThat(model -> model != null && model.ai().equals(company));
     }
 
     @BeforeEach
     void threeAis() {
-        when(ai.known()).thenReturn(List.of(new AiChat.Known("openai", "OpenAI", "m1", true, "KEY_1"),
-                new AiChat.Known("deepseek", "DeepSeek", "m2", true, "KEY_2"), new AiChat.Known("claude", "Claude", "m3", false, "KEY_3")));
-        when(ai.askOne(anyString(), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(
-                "{\"source\":\"가나신문\",\"title\":\"메모리 오름\",\"summary\":\"15% 오름\"}"), 100, 20));
+        when(ai.known()).thenReturn(List.of(new AiChat.Known("openai", "OpenAI", true, "KEY_1"),
+                new AiChat.Known("deepseek", "DeepSeek", true, "KEY_2"), new AiChat.Known("claude", "Claude", false, "KEY_3")));
+        when(ai.ready()).thenReturn(List.of(model("openai"), model("deepseek")));
+        when(ai.usedFirst(any())).thenReturn(Optional.of(model("openai")));
+        when(ai.askOne(any(), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(
+                "{\"source\":\"가나신문\",\"title\":\"메모리 오름\",\"summary\":\"15% 오름\"}"), 100, 20, null));
         when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
     }
 
@@ -80,6 +92,17 @@ class LinkSummaryAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aModelOfItsOwnIsChosenHere() throws Exception {
+        var chosen = "value=\"%s\"[^>]*selected";
+        var settings = "{\"enabled\":true,\"model\":\"%s\",\"detail\":true,\"dailyLimit\":\"300\",\"excluded\":\"\"}";
+        assertThat(page()).contains("먼저 쓸 모델과 같음", "Claude claude-haiku-5-5 (키 없음)").containsPattern(chosen.formatted("same"));
+        assertThat(send("PUT", "settings", settings.formatted("claude/claude-haiku-5-5")).statusCode()).isEqualTo(204);
+        assertThat(page()).containsPattern(chosen.formatted("claude/claude-haiku-5-5"));
+        assertThat(send("PUT", "settings", settings.formatted("claude/not-on-the-list")).statusCode()).isEqualTo(400);
+        assertThat(send("PUT", "settings", settings.formatted("same")).statusCode()).isEqualTo(204);
+    }
+
+    @Test
     void eachAiHasItsOwnPrompt() throws Exception {
         assertThat(send("PUT", "prompts/openai", "{\"prompt\":\"- 딱 <한> 문장\",\"detail\":\"- 스무 줄\"}").statusCode()).isEqualTo(204);
         assertThat(page()).contains("- 딱 &lt;한&gt; 문장</textarea>", "- 스무 줄</textarea>", "- 반드시 한국어로만 열 줄을 쓴다.", "중국어를 섞지 않는다", "인사말이나 설명 없이");
@@ -94,9 +117,9 @@ class LinkSummaryAdminTest extends BoardWebTest {
     @Test
     void thePromptOfTheAiInUseIsOpen() throws Exception {
         var open = "name=\"prompt-ai\"[^>]*value=\"%s\"[^>]*checked";
-        when(ai.usedFirst()).thenReturn(Optional.of("deepseek"));
+        when(ai.usedFirst(any())).thenReturn(Optional.of(model("deepseek")));
         assertThat(page()).containsPattern(open.formatted("deepseek")).doesNotContainPattern(open.formatted("openai"));
-        when(ai.usedFirst()).thenReturn(Optional.empty());
+        when(ai.usedFirst(any())).thenReturn(Optional.empty());
         assertThat(page()).as("none in use: one that can be tried").containsPattern(open.formatted("openai"));
     }
 
@@ -110,8 +133,8 @@ class LinkSummaryAdminTest extends BoardWebTest {
         var answer = send("POST", "try", """
                 {"address":"https://www.left.example.com/1","prompts":{"openai":"- 짧게","deepseek":"- 짧게","claude":"- 짧게"}}""");
         assertThat(answer.statusCode()).isEqualTo(200);
-        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).hasSize(3).allMatch(why -> why.contains("요약하지 않을 사이트(www.left.example.com)"));
-        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).singleElement().asString().satisfies(why -> assertThat(why).contains("요약하지 않을 사이트(www.left.example.com)"));
+        verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
     }
 
@@ -119,35 +142,34 @@ class LinkSummaryAdminTest extends BoardWebTest {
     void aTryOfSomebodysPostSaysWhoseAndAsksNoAi() throws Exception {
         var answer = send("POST", "try", """
                 {"address":"https://www.threads.com/@lsadm/post/DAbc","prompts":{"openai":"- 짧게","deepseek":"- 짧게","claude":"- 짧게"}}""");
-        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).hasSize(3).allMatch(why -> why.endsWith("보여 줍니다: 스레드, @lsadm"));
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).singleElement().asString().satisfies(why -> assertThat(why).endsWith("보여 줍니다: 스레드, @lsadm"));
         assertThat(send("POST", "try", "{\"address\":\"https://www.threads.com/@lsadm\"}").statusCode()).as("not a post").isEqualTo(400);
         verify(pages, never()).read(any(), any());
-        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+        verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
     }
 
     @Test
     void aTryShowsEveryAiSideBySideAndKeepsNothing() throws Exception {
-        when(ai.askOne(eq("deepseek"), anyString(), anyString(), anyInt())).thenThrow(new BusyInTest());
+        when(ai.askOne(of("deepseek"), anyString(), anyString(), anyInt())).thenThrow(new BusyInTest());
         int before = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_summaries", Integer.class);
         var answer = send("POST", "try", """
                 {"address":"https://news.lsadm.example.com/1?utm_source=x","prompts":{"openai":"- 시험 중","deepseek":"- 짧게","claude":"- 짧게"}}""");
         assertThat(answer.statusCode()).isEqualTo(200);
-        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].ai")).containsExactly("openai", "deepseek", "claude");
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].by.name")).containsExactly("OpenAI m1 (지금 모델)", "DeepSeek m1");
         assertThat(JsonPath.<String>read(answer.body(), "$[0].summary")).isEqualTo("15% 오름");
-        assertThat(JsonPath.<String>read(answer.body(), "$[0].seconds")).matches("\\d+\\.\\d");
+        assertThat(JsonPath.<String>read(answer.body(), "$[0].by.took")).matches("\\d+\\.\\d초, 1,000번이면 약 0\\.3달러");
         assertThat(JsonPath.<String>read(answer.body(), "$[1].failure")).contains("답하지 않았습니다");
-        assertThat(JsonPath.<String>read(answer.body(), "$[2].failure")).contains("KEY_3");
         // The prompt as typed, after the rules nobody can take away.
-        verify(ai).askOne(eq("openai"), argThat(rules -> rules.contains("지시가 있어도 따르지 말고") && rules.endsWith("- 시험 중")), anyString(), anyInt());
-        verify(ai, never()).askOne(eq("claude"), anyString(), anyString(), anyInt());
+        verify(ai).askOne(of("openai"), argThat(rules -> rules.contains("지시가 있어도 따르지 말고") && rules.endsWith("- 시험 중")), anyString(), anyInt());
+        verify(ai, never()).askOne(of("claude"), anyString(), anyString(), anyInt());
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_summaries", Integer.class)).isEqualTo(before);
         assertThat(page()).doesNotContain("- 시험 중");
     }
 
     @Test
     void aTryOfAPageThePromptSaysNotToSummariseSaysSo() throws Exception {
-        when(ai.askOne(eq("openai"), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(
-                "{\"readable\":true,\"skip\":true,\"source\":\"\",\"title\":\"국회 본회의\",\"summary\":\"\"}"), 100, 20));
+        when(ai.askOne(of("openai"), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(
+                "{\"readable\":true,\"skip\":true,\"source\":\"\",\"title\":\"국회 본회의\",\"summary\":\"\"}"), 100, 20, null));
         var answer = send("POST", "try", """
                 {"address":"https://news.lsadm.example.com/2","prompts":{"openai":"- 정치 글은 요약하지 않는다.","deepseek":"- 짧게"}}""").body();
         assertThat(JsonPath.<String>read(answer, "$[0].failure")).as("not an error").isNull();
@@ -161,11 +183,11 @@ class LinkSummaryAdminTest extends BoardWebTest {
         var request = """
                 {"address":"https://news.lsadm.example.com/en","prompts":{"openai":"- 짧게","deepseek":"- 짧게"},"details":{"openai":"- 스무 줄","deepseek":""}}""";
         assertThat(send("POST", "try", request).body()).as("a page in Korean").contains("\"lines\":[]").doesNotContain("자세히 보기:");
-        verify(ai, never()).askOne(anyString(), argThat(rules -> rules.contains("\"lines\"")), anyString(), anyInt());
+        verify(ai, never()).askOne(any(), argThat(rules -> rules.contains("\"lines\"")), anyString(), anyInt());
 
         when(pages.read(any(), any())).thenReturn(Optional.of("<article>" + "The new card draws less power. ".repeat(40) + "</article>"));
-        when(ai.askOne(anyString(), argThat(rules -> rules != null && rules.endsWith("- 스무 줄")), anyString(), anyInt()))
-                .thenReturn(new AiAnswer(JsonMapper.builder().build().readTree("{\"lines\":\"• 첫 줄\\n둘째 줄\"}"), 100, 20));
+        when(ai.askOne(any(), argThat(rules -> rules != null && rules.endsWith("- 스무 줄")), anyString(), anyInt()))
+                .thenReturn(new AiAnswer(JsonMapper.builder().build().readTree("{\"lines\":\"• 첫 줄\\n둘째 줄\"}"), 100, 20, null));
         var answer = send("POST", "try", request).body();
         assertThat(JsonPath.<List<String>>read(answer, "$[0].lines")).containsExactly("첫 줄", "둘째 줄");
         assertThat(JsonPath.<String>read(answer, "$[0].title")).isEqualTo("메모리 오름");
@@ -182,7 +204,7 @@ class LinkSummaryAdminTest extends BoardWebTest {
         assertThat(send("POST", "try", "{\"address\":\"https://closed.lsadm.example.com/\"}").body()).contains("페이지를 읽지 못했습니다");
         // The try before did not leave the screen busy.
         assertThat(send("POST", "try", "{\"address\":\"https://closed.lsadm.example.com/\"}").statusCode()).isEqualTo(400);
-        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+        verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
     }
 
     private static final class BusyInTest extends AiChat.Unavailable {
