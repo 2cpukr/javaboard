@@ -1,7 +1,6 @@
 package com.javaboard.controller.admin.answer;
 
 import com.javaboard.dto.answer.AnswerBoardsRequest;
-import com.javaboard.dto.answer.AnswerLimitsRequest;
 import com.javaboard.dto.answer.AnswerTry;
 import com.javaboard.dto.answer.AnswerTryRequest;
 import com.javaboard.security.menu.AdminMenu;
@@ -17,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @AdminMenu(AnswerAdminService.MENU)
 @RestController
@@ -40,11 +41,11 @@ public class AnswerApiController {
         service.choose(request);
     }
 
-    @PutMapping(value = "/limits", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "하루 한도 저장", description = "한 회원의 하루 답 수(1~1000)와 사이트 전체의 하루 답 수(1~100000). 바뀌면 SITE_SETTING_UPDATE로 감사 기록됩니다.")
-    public void limit(@RequestBody AnswerLimitsRequest request) {
-        service.limit(request);
+    @Operation(summary = "하루 한도와 프롬프트 저장", description = "설정 키와 값(ai_answer.*). 바뀐 값만 저장하고 SITE_SETTING_UPDATE로 감사 기록됩니다.")
+    public void settings(@RequestBody Map<String, String> values) {
+        service.updateSettings(values);
     }
 
     @PostMapping("/rebuild")

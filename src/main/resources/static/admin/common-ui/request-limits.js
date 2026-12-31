@@ -1,7 +1,7 @@
 "use strict";
 
-// The request limits of the settings screen ("1분 120" or, not told of, "1분 120 알림 없음" on a line) are edited row by row
-// ([data-limits] in admin/setting-values.html, #limit-row); the hidden text box holds the lines as they are saved. A row left
+// The limits among the setting rows ("1분 120" on a line; where data-limits is "told", also "1분 120 알림 없음") are edited row by row
+// ([data-limits] in admin/setting-values.html, setting-rows :: limitRow); the hidden text box holds the lines as they are saved. A row left
 // empty is no line, and lines of another form show in the text box as they are.
 // adminRequestLimits.draw() draws the rows of every one anew from its text box; focus(box) puts the cursor in the first.
 window.adminRequestLimits = (() => {
@@ -18,7 +18,11 @@ window.adminRequestLimits = (() => {
         row.querySelector(".limit-length").value = length;
         row.querySelector(".limit-unit").value = unit;
         row.querySelector(".limit-max").value = max;
-        row.querySelector(".limit-alerts").checked = alerts;
+        if (box.dataset.limits === "told") {
+            row.querySelector(".limit-alerts").checked = alerts;
+        } else {
+            row.querySelector("label").remove();
+        }
         box.querySelector(".limit-rows").append(row);
         return row;
     }
@@ -28,7 +32,7 @@ window.adminRequestLimits = (() => {
             const length = row.querySelector(".limit-length").value.trim();
             const max = row.querySelector(".limit-max").value.replaceAll(",", "").trim();
             return length || max ? `${length}${row.querySelector(".limit-unit").value} ${max}`
-                + (row.querySelector(".limit-alerts").checked ? "" : SILENT) : "";
+                + (row.querySelector(".limit-alerts")?.checked === false ? SILENT : "") : "";
         }).filter(Boolean).join("\n");
     }
 
@@ -80,8 +84,9 @@ window.adminRequestLimits = (() => {
                 changed(box);
             }
         });
-        const note = box.closest(".opt-row").querySelector(".setting-note");
-        note.append(` ${HELP}`);
+        if (box.dataset.limits === "told") {
+            box.closest(".opt-row").querySelector(".setting-note").append(` ${HELP}`);
+        }
     }
 
     function focus(box) {

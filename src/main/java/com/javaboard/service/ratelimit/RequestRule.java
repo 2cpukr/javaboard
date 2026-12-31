@@ -1,5 +1,6 @@
 package com.javaboard.service.ratelimit;
 
+import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.SettingLines;
 
@@ -16,7 +17,7 @@ import java.util.Optional;
 public record RequestRule(RateRule rule, boolean alerts) {
 
     /** The value type of these settings: the screen edits them line by line (settings.js). */
-    public static final String TYPE = "REQUEST_LIMITS";
+    public static final String TYPE = SiteSettingRow.REQUEST_LIMITS;
     static final String SILENT = "알림 없음";
     public static final String INVALID = "기간은 1초~30일, 횟수는 1~" + RateRule.MAX_COUNT + "의 숫자로 적으세요. 같은 기간은 한 번만, 조건은 "
             + RateRule.MAX_RULES + "개까지 쓸 수 있습니다.";

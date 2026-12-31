@@ -212,6 +212,7 @@
 | 주소 | 하는 일 |
 |---|---|
 | `PUT /api/admin/mcp/boards` | AI 앱에 열 게시판 저장 |
+| `PUT /api/admin/mcp/settings` | 켜고 끄기, 한 번에 주는 양, AI 앱 저장(최고 관리자만, 한도를 뺀 `mcp.*`, `{"키":"값"}`) |
 | `POST /api/admin/mcp/calls/{id}/personal` | 가린 개인정보 보기 |
 | `DELETE /api/admin/mcp/connections/{id}` | AI 앱 연결 끊기 |
 | `POST /api/admin/mcp/connections/{id}/personal` | 가린 개인정보 보기 |
@@ -303,7 +304,7 @@
 | `PUT /api/admin/emergency-alerts/recipients/{id}` | 받는 사람 수정 |
 | `DELETE /api/admin/emergency-alerts/recipients/{id}` | 받는 사람 삭제 |
 | `POST /api/admin/emergency-alerts/recipients/{id}/test` | 시험 발송 |
-| `PUT /api/admin/emergency-alerts/rules` | 스로틀링 급증 조건 저장 |
+| `PUT /api/admin/emergency-alerts/settings` | 알리는 기준 저장(그 화면의 설정 `alert.*`, `{"키":"값"}`) |
 
 ### 다운로드 기록 (`attachment-downloads`)
 
@@ -370,7 +371,7 @@
 | 주소 | 하는 일 |
 |---|---|
 | `PUT /api/admin/ai-answers/boards` | 게시판마다 볼 사람(`OFF`, `ADMINS`, `MEMBERS`) 저장 |
-| `PUT /api/admin/ai-answers/limits` | 회원의 하루 횟수와 사이트의 하루 한도 저장 |
+| `PUT /api/admin/ai-answers/settings` | 하루 한도와 AI마다의 프롬프트 저장(그 화면의 설정 `ai_answer.*`, `{"키":"값"}`) |
 | `POST /api/admin/ai-answers/rebuild` | 글의 벡터를 지우고 처음부터 다시 만들기 |
 | `POST /api/admin/ai-answers/try` | 고른 게시판에서 찾아 답해 보기 |
 
@@ -562,7 +563,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/attendance/settings` | 출석체크 설정 저장 |
+| `PUT /api/admin/attendance/settings` | 출석체크 설정 저장(`attendance.*`, `{"키":"값"}`) |
 | `DELETE /api/admin/attendance/{id}` | 덕담 삭제 |
 | `POST /api/admin/attendance/{id}/personal` | 가린 개인정보 보기 |
 

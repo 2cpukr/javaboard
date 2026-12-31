@@ -4,10 +4,13 @@ import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Objects;
+import java.util.stream.Stream;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** The short names the settings screen calls the settings by (setting-names/core.txt). */
+/** The short names the settings screen calls the settings by (setting-names/*.txt). */
 class SettingNamesTest extends WebIntegrationTest {
 
     @Autowired
@@ -16,7 +19,7 @@ class SettingNamesTest extends WebIntegrationTest {
     @Autowired
     private SiteSettingRegistry registry;
 
-    /** A new setting that is changed on the settings screen gets a line in core.txt, one of a mini game in minigames.txt. */
+    /** A new setting that is changed on the settings screen gets a line in core.txt, one of a mini game in minigames.txt, one of a feature's own screen in screens.txt. */
     @Test
     void everySettingOfTheSettingsScreenHasAShortName() {
         assertThat(registry.all()).allSatisfy(setting -> {
@@ -46,6 +49,18 @@ class SettingNamesTest extends WebIntegrationTest {
         return registry.page(key).isPresent() ? key.substring(0, key.lastIndexOf('.')) : registry.startingGroup(key).orElse("");
     }
 
+    /** What a setting hangs on is a setting with that choice, so that a renamed one is not hidden for good. */
+    @Test
+    void whatASettingHangsOnIsAChoiceOfAnotherSetting() {
+        assertThat(names.keys()).allSatisfy(key -> {
+            var name = names.of(key).orElseThrow();
+            for (var when : Stream.of(name.when(), name.titleWhen()).filter(Objects::nonNull).toList()) {
+                assertThat(registry.find(when.key()).orElseThrow().choices()).as(key).anySatisfy(choice -> assertThat(choice.value()).isEqualTo(when.value()));
+            }
+        });
+        assertThat(names.keys()).as("some do").anySatisfy(key -> assertThat(names.of(key).orElseThrow().titleWhen()).isNotNull());
+    }
+
     @Test
     void aFileOfNamesIsReadLineByLine() {
         var read = new SettingNames("""
@@ -56,9 +71,19 @@ class SettingNamesTest extends WebIntegrationTest {
                 [ ]
                 b = 이름
                 """);
-        assertThat(read.of("a.on")).contains(new SettingNames.Name("사진", "사진", "lines", null));
-        assertThat(read.of("a.max")).contains(new SettingNames.Name("사진", "한 통에", "장까지", "a.on"));
+        assertThat(read.of("a.on")).contains(new SettingNames.Name("사진", "사진", "lines", null, null, null, null));
+        assertThat(read.of("a.max")).contains(new SettingNames.Name("사진", "한 통에", "장까지", "a.on", null, null, null));
         assertThat(read.of("c")).isEmpty();
+        var ranged = new SettingNames("""
+                a.mode = 방식
+                [범위 ? a.mode = b]
+                a.min ~ a.max = 글자 수 | 자 ? a.mode = c
+                """);
+        var when = new SettingNames.When("a.mode", "c");
+        var titleWhen = new SettingNames.When("a.mode", "b");
+        assertThat(ranged.of("a.min")).contains(new SettingNames.Name("범위", "글자 수", "자", null, "a.max", when, titleWhen));
+        assertThat(ranged.of("a.max")).contains(new SettingNames.Name("범위", "글자 수 최대", "자", null, null, when, titleWhen));
+        assertThat(ranged.keys().stream().sorted(ranged.order().reversed())).containsExactly("a.max", "a.min", "a.mode");
         assertThatThrownBy(() -> new SettingNames("a = 하나\na = 둘")).hasMessageContaining("named twice: a");
         assertThatThrownBy(() -> new SettingNames("[]\n> a = 하나")).hasMessageContaining("Not a setting's name");
     }

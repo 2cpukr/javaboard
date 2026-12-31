@@ -4,77 +4,77 @@
 <head>
     <title th:text="'AI 설정 | ' + ${@generalSiteSettings.title()}">AI 설정 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/ai-ui/ai.js}"></script>
     </th:block>
 </head>
 <body>
-<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
-               secondary='rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'">
-    <div class="admin-page space-y-6">
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
         <header><h1 class="admin-title">AI 설정</h1></header>
 
-        <form id="choice-form" class="admin-card admin-form" aria-labelledby="choice-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="choice-title" class="text-base font-semibold text-slate-900">쓸 AI</h2>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <fieldset class="block text-sm"><legend class="font-medium text-slate-700">먼저 쓸 AI</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="choice : ${ai.firstChoices()}"><label th:replace="~{fragments/form :: adminRadio('first', ${choice.value()}, ${choice.label()}, ${choice.value() == ai.first()})}"></label></th:block>
-                    </div></fieldset>
-                <fieldset class="block text-sm"><legend class="font-medium text-slate-700">안 될 때 대신 쓸 AI</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="choice : ${ai.secondChoices()}"><label th:replace="~{fragments/form :: adminRadio('second', ${choice.value()}, ${choice.label()}, ${choice.value() == ai.second()})}"></label></th:block>
-                    </div></fieldset>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('choice-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+        <div class="admin-card opt-page mt-6">
+            <form id="choice-form" class="opt-cards" aria-label="쓸 AI" autocomplete="off">
+                <div class="setting-card">
+                    <h2 class="opt-title">쓸 AI</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/ai :: one('first', '먼저 쓸 AI', ${ai.firstChoices()}, ${ai.first()})}"></div>
+                        <div th:replace="~{admin/ai :: one('second', '안 될 때 대신 쓸 AI', ${ai.secondChoices()}, ${ai.second()})}"></div>
+                    </div>
+                </div>
+            </form>
 
-        <form id="prices-form" class="admin-card" aria-labelledby="prices-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="prices-title" class="text-base font-semibold text-slate-900">AI별 키와 단가</h2>
-                <p class="mt-0.5 text-xs text-slate-500">키와 모델 이름은 서버 <code>.env</code>에만 둡니다. 단가는 사용 통계의 비용을 어림하는 데만 씁니다.</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="prices-title">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
-                    <tr>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">AI</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">모델</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">키</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">입력 100만 토큰(달러)</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">출력 100만 토큰(달러)</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr th:each="one : ${ai.services()}" class="ai-row" th:data-ai="${one.id()}">
-                        <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-900" th:text="${one.name()}">OpenAI</th>
-                        <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${one.model()}">gpt</td>
-                        <td class="px-4 py-3" th:title="${one.keyName()}"><span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
-                                  th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
-                                  th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span></td>
-                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
-                            <input th:name="|${one.id()}-input|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.inputPrice()}"
-                                   th:aria-label="|${one.name()} 입력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
-                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
-                            <input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
-                                   th:aria-label="|${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
-                <div th:replace="~{admin/dialogs :: errors('prices-errors')}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+            <form id="prices-form" class="opt-cards opt-cards-wide" aria-labelledby="prices-title" autocomplete="off">
+                <div class="setting-card opt-row-wide">
+                    <h2 id="prices-title" class="opt-title">AI별 키와 단가</h2>
+                    <div class="opt-card">
+                        <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="prices-title">
+                            <table class="admin-table">
+                                <thead class="admin-table-head">
+                                <tr>
+                                    <th scope="col" class="whitespace-nowrap px-4 py-3">AI</th>
+                                    <th scope="col" class="whitespace-nowrap px-4 py-3">모델</th>
+                                    <th scope="col" class="whitespace-nowrap px-4 py-3">키</th>
+                                    <th scope="col" class="whitespace-nowrap px-4 py-3">입력 100만 토큰(달러)</th>
+                                    <th scope="col" class="whitespace-nowrap px-4 py-3">출력 100만 토큰(달러)</th>
+                                </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                <tr th:each="one : ${ai.services()}" class="ai-row" th:data-ai="${one.id()}">
+                                    <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-900" th:text="${one.name()}">OpenAI</th>
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${one.model()}">gpt</td>
+                                    <td class="px-4 py-3" th:title="${one.keyName()}"><span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                                              th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
+                                              th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span></td>
+                                    <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
+                                        <input th:name="|${one.id()}-input|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.inputPrice()}"
+                                               th:aria-label="|${one.name()} 입력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
+                                    <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
+                                        <input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
+                                               th:aria-label="|${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <p class="mt-1.5 text-mark text-slate-500">키와 모델 이름은 서버 <code>.env</code>에만 둡니다. 단가는 사용 통계의 비용을 어림하는 데만 씁니다.</p>
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                </div>
+            </form>
+
+            <div th:replace="~{admin/setting-rows :: bar('choice-form')}"></div>
+        </div>
+        <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>
+<!--/* An AI picked from the ones the site knows (setting-rows :: choice, of SiteSettingDefinition.Choice). */-->
+<div th:fragment="one(name, label, choices, chosen)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, null, ${label}, false)}"></div>
+    <div class="opt-choice" role="radiogroup" th:aria-labelledby="|${name}-name|">
+        <label th:each="choice : ${choices}"><input type="radio" th:name="${name}" th:value="${choice.value()}" th:checked="${choice.value() == chosen}">
+            <span th:text="${choice.label()}">OpenAI</span></label>
+    </div>
+</div>
 </body>
 </html>

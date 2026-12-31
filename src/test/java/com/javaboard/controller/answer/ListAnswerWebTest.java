@@ -291,8 +291,8 @@ class ListAnswerWebTest extends BoardWebTest {
     void theScreenShowsAndKeepsWhatIsChosen() throws Exception {
         offered("ADMINS");
         assertThat(lastAudit("AI_ANSWER_BOARD_UPDATE")).containsEntry("TARGET_ID", String.valueOf(market.getId())).hasEntrySatisfying("DETAIL", detail -> assertThat(detail.toString()).contains("audience=ADMINS"));
-        assertThat(sendJson("PUT", "/api/admin/ai-answers/limits", "lans-admin", PASSWORD, "{\"memberLimit\":\"7\",\"siteLimit\":\"400\"}").statusCode()).isEqualTo(204);
-        assertThat(sendJson("PUT", "/api/admin/ai-answers/limits", "lans-admin", PASSWORD, "{\"memberLimit\":\"0\",\"siteLimit\":\"400\"}").statusCode()).isEqualTo(400);
+        assertThat(sendJson("PUT", "/api/admin/ai-answers/settings", "lans-admin", PASSWORD, "{\"ai_answer.member_daily_limit\":\"7\",\"ai_answer.daily_limit\":\"400\"}").statusCode()).isEqualTo(204);
+        assertThat(sendJson("PUT", "/api/admin/ai-answers/settings", "lans-admin", PASSWORD, "{\"ai_answer.member_daily_limit\":\"0\"}").statusCode()).isEqualTo(400);
         assertThat(sendJson("PUT", "/api/admin/ai-answers/boards", "lans-admin", PASSWORD, "{\"boards\":{\"999999\":\"ADMINS\"}}").statusCode()).isEqualTo(400);
         var admin = browser();
         login(admin, "lans-admin", PASSWORD);

@@ -1,7 +1,10 @@
-# How the site settings screen shows the settings it changes itself (service/settings/SettingNames).
+# How the site settings screen shows the settings it changes itself (service/settings/SettingNames). Those of a feature's own
+# screen are in screens.txt and minigames.txt.
 #   [title]            the small title the settings below it stand under, in their group
 #   key = name | unit  what the row is called, and what its number counts; "lines" for a box of several lines
 #   > key = ...        shows only while the switch above it is on
+#   key ~ other = ...  the two ends of a range, on one row
+#   ... ? key = value  after a title or a name: shows only while that setting holds that value (a feature's own screen)
 # A setting that is not here is called by the first words of its description, under no title.
 
 []
@@ -74,11 +77,6 @@ search.concurrent_limit = 동시에 돌릴 검색 | 개
 search.count_limit = 게시판마다 셀 결과 | 개
 search.max_results = 볼 수 있는 결과 최대 | 개
 search.popular_size = 인기 검색어 | 개
-
-[AI 답 보기 프롬프트]
-ai_answer.prompt.claude = Claude | lines
-ai_answer.prompt.openai = OpenAI | lines
-ai_answer.prompt.deepseek = DeepSeek | lines
 
 [크기]
 attachment.max_file_mb = 파일 1개 | MB
@@ -183,23 +181,6 @@ point.gift_enabled = 포인트 선물하기
 giveaway.max_cost_points = 차감 포인트 상한 | 점
 giveaway.loser_fee_percent = 떨어진 신청자가 내는 비율 | %
 
-[]
-attendance.mode = 출석 방식
-attendance.hours = 출석할 수 있는 시간
-attendance.ip_once = 한 IP에서 하루 한 번만
-[덕담]
-attendance.rps.min_length = 최소 | 자
-attendance.rps.max_length = 최대 | 자
-attendance.rps.phrases = 가위바위보 덕담 보기 | lines
-[가위바위보 포인트]
-attendance.rps.win_points = 이겼을 때
-attendance.rps.draw_points = 비겼을 때
-attendance.rps.lose_points = 졌을 때
-[가위바위보 부가 포인트]
-attendance.rps.win_bonus = 연승
-attendance.rps.draw_bonus = 연무
-attendance.rps.lose_bonus = 연패
-
 [로그인 실패]
 login.failure_window_minutes = 실패를 세는 시간 | 분
 login.max_failures_per_account_ip = 한 IP가 한 아이디로 | 번까지
@@ -277,23 +258,6 @@ app.android_package = 패키지 이름
 app.ios_min_version = 최소 버전
 app.ios_latest_version = 최신 버전
 app.ios_store_url = 업데이트 주소
-
-[]
-mcp.guest_enabled = 비회원 읽기
-mcp.member_enabled = 회원 읽기
-> mcp.member_write_enabled = 회원 쓰기
-[한 번에 주는 양]
-mcp.comment_max = 댓글 | 개
-mcp.content_max_chars = 글 본문 | 자
-[AI 앱]
-mcp.allowed_app_hosts = 연결할 수 있는 앱 | lines
-mcp.blocked_app_hosts = 막을 앱 | lines
-mcp.member_write_app_hosts = 쓰기를 허락할 수 있는 앱 | lines
-
-[알리는 기준]
-alert.db_pool_wait_seconds = DB 연결을 기다리는 시간 | 초
-alert.disk_min_free_percent = 디스크에 남은 공간 | % 미만
-alert.sign_in_failures = 10분 동안 로그인 실패 | 번
 
 [접속과 작업]
 log.access_retention_months = 접속 로그 | 개월

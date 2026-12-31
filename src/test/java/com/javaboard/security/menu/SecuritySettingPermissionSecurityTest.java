@@ -81,8 +81,8 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
     void otherScreensLinkToThemOnlyForSuperAdministrators() throws Exception {
         assertThat(page(SUPER_ADMIN, "/admin/rate-limits")).contains("id=\"throttle-settings\"");
         assertThat(page(ADMIN, "/admin/rate-limits")).contains("지금 적용 중인 스로틀링").doesNotContain("id=\"throttle-settings\"");
-        assertThat(page(SUPER_ADMIN, "/admin/mcp")).contains("mcp-settings-link");
-        assertThat(page(ADMIN, "/admin/mcp")).contains("최고 관리자가 정합니다").doesNotContain("mcp-settings-link", "/admin/settings#");
+        assertThat(page(SUPER_ADMIN, "/admin/mcp")).contains("/admin/settings#");
+        assertThat(page(ADMIN, "/admin/mcp")).contains("최고 관리자가 정합니다").doesNotContain("id=\"mcp-settings\"", "/admin/settings#");
     }
 
     private String page(String username, String path) throws Exception {

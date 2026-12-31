@@ -107,7 +107,7 @@
 /* The settings screen (admin/site-settings.html): what the dialog has, on a page, with one bar that saves it all. */
 .opt-page { overflow: clip; }
 .opt-find { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.875rem 1.5rem 0.25rem; }
-.opt-find[hidden], .opt-row[hidden], .opt-part[hidden], .opt-under[hidden], .opt-pick[hidden], .opt-bar[hidden] { display: none; }
+.opt-find[hidden], .setting-card[hidden], .opt-row[hidden], .opt-part[hidden], .opt-under[hidden], .opt-pick[hidden], .opt-bar[hidden] { display: none; }
 .opt-find > input { width: 20rem; max-width: 100%; margin: 0; }
 .opt-find > p { color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
 .opt-pick { display: none; }
@@ -115,6 +115,12 @@
 .order-title { color: var(--jb-slate-500); font-weight: 400; }
 .order-title:not(:empty)::after { content: " · "; }
 .opt-cards { max-width: 47.5rem; padding: 1.25rem 1.5rem 1.75rem; }
+/* A table among the cards takes the whole width. */
+.opt-cards-wide { max-width: none; }
+/* The next form of a tab goes on where the one before it ended. */
+form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
+.opt-cards-wide > .setting-card > .opt-card { overflow: hidden; }
+.opt-under-cards { margin: -1.25rem 1.5rem 1.75rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
 .opt-cards > [role="alert"][hidden] + * { margin-top: 0; }
 .opt-cards > * + *, .setting-card + .setting-card { margin-top: 1.25rem; }
 .setting-card > .opt-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }

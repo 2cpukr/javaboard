@@ -33,6 +33,7 @@ public class AttendancePageController {
                              @RequestParam(defaultValue = "1") int page, Model model) {
         var view = service.view(date);
         model.addAttribute("attendance", view);
+        model.addAttribute("cards", service.cards());
         AdminListPage.show(model, "rows", page, number -> service.rows(view.date(), number));
         return "admin/attendance";
     }

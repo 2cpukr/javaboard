@@ -3,12 +3,12 @@ package com.javaboard.service.emergency;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.emergency.EmergencyAlertSend;
 import com.javaboard.domain.emergency.TelegramRecipient;
+import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.emergency.TelegramRecipientRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.settings.SettingChanges;
-import com.javaboard.service.settings.StoredSettings;
+import com.javaboard.service.settings.ScreenSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,18 +16,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The 긴급 알림 screen (menu {@value #MENU}, super administrators only): who gets emergency alerts on Telegram and which
- * kinds each one gets ({@link EmergencyAlertKinds}), a test message per recipient, the 스로틀링 급증 rules and the latest
- * alerts sent. Recipient changes are audited by id and kinds (never the chat id); the rules through
- * {@link SettingChanges}. A test may be sent once every {@value #TEST_GAP_SECONDS} seconds.
+ * kinds each one gets ({@link EmergencyAlertKinds}), a test message per recipient, when alerts are sent and the latest
+ * sent. Recipient changes are audited by id and kinds (never the chat id); the settings through
+ * {@link ScreenSettings}. A test may be sent once every {@value #TEST_GAP_SECONDS} seconds.
  */
 @Service
 public class EmergencyAlertAdminService {
 
     public static final String MENU = "emergency-alerts";
+    static final String PAGE = "/admin/" + MENU;
     static final int TEST_GAP_SECONDS = 5;
     static final String NOT_FOUND = "받는 사람을 찾을 수 없습니다.";
     static final String DUPLICATE = "이미 등록된 chat id입니다.";
@@ -48,7 +50,7 @@ public class EmergencyAlertAdminService {
 
     /** Everything the screen shows. */
     public record Overview(List<RecipientView> recipients, List<EmergencyAlertKind> kinds, boolean configured,
-                           String rules, int repeatMinutes, List<SendView> sends) {
+                           List<SiteSettingRow.Card> cards, List<SendView> sends) {
     }
 
     /** How a test message went. */
@@ -59,16 +61,15 @@ public class EmergencyAlertAdminService {
     private final EmergencyAlertKinds kinds;
     private final EmergencyAlerts alerts;
     private final TelegramSender sender;
-    private final SettingChanges changes;
-    private final StoredSettings settings;
+    private final ScreenSettings screens;
     private final AuditRecorder auditRecorder;
     private final SuperAdminChangeAlert changeAlert;
     private final DisplayTime displayTime;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
     public EmergencyAlertAdminService(TelegramRecipientRepository recipients, EmergencyAlertKinds kinds,
-                                      EmergencyAlerts alerts, TelegramSender sender, SettingChanges changes,
-                                      StoredSettings settings, AuditRecorder auditRecorder,
+                                      EmergencyAlerts alerts, TelegramSender sender, ScreenSettings screens,
+                                      AuditRecorder auditRecorder,
                                       DisplayTime displayTime, SuperAdminChangeAlert changeAlert) {
         this.changeAlert = changeAlert;
         this.displayTime = displayTime;
@@ -76,8 +77,7 @@ public class EmergencyAlertAdminService {
         this.kinds = kinds;
         this.alerts = alerts;
         this.sender = sender;
-        this.changes = changes;
-        this.settings = settings;
+        this.screens = screens;
         this.auditRecorder = auditRecorder;
     }
 
@@ -85,9 +85,7 @@ public class EmergencyAlertAdminService {
     public Overview overview() {
         var list = recipients.findAllByOrderByIdAsc().stream().map(this::view).toList();
         var sends = alerts.recent().stream().map(this::view).toList();
-        return new Overview(list, kinds.all(), sender.configured(), setting(RateLimitBurstAlert.RULES_KEY,
-                RateLimitBurstAlert.DEFAULT_RULES), Integer.parseInt(setting(RateLimitBurstAlert.REPEAT_KEY,
-                String.valueOf(RateLimitBurstAlert.DEFAULT_REPEAT))), sends);
+        return new Overview(list, kinds.all(), sender.configured(), screens.cards(PAGE), sends);
     }
 
     @Transactional
@@ -148,13 +146,10 @@ public class EmergencyAlertAdminService {
         return new TestResult(result.sent(), result.problem());
     }
 
+    /** Saves what tells of trouble: the 스로틀링 급증 conditions and the limits of the operations watches. */
     @Transactional
-    public void updateRules(EmergencyAlertRulesRequest request) {
-        changes.saveIfChanged(RateLimitBurstAlert.RULES_KEY,
-                setting(RateLimitBurstAlert.RULES_KEY, RateLimitBurstAlert.DEFAULT_RULES), request.rules().strip());
-        changes.saveIfChanged(RateLimitBurstAlert.REPEAT_KEY,
-                setting(RateLimitBurstAlert.REPEAT_KEY, String.valueOf(RateLimitBurstAlert.DEFAULT_REPEAT)),
-                String.valueOf(request.repeatMinutes()));
+    public void updateSettings(Map<String, String> values) {
+        screens.save(PAGE, values);
     }
 
     private TelegramRecipient find(Long id) {
@@ -170,10 +165,6 @@ public class EmergencyAlertAdminService {
             ids.add(id);
         }
         return kinds.all().stream().map(EmergencyAlertKind::id).filter(ids::contains).toList();
-    }
-
-    private String setting(String key, String fallback) {
-        return settings.value(key).orElse(fallback);
     }
 
     private String label(String id) {

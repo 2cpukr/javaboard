@@ -90,5 +90,23 @@
                 class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-60">저장</button>
     </div>
 </div>
+
+<!--/* One condition of a request limit (common-ui/request-limits.js), on a screen that has any. */-->
+<template th:fragment="limitRow" id="limit-row">
+    <div class="limit-row">
+        <input class="limit-length" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="기간">
+        <select class="limit-unit" aria-label="기간의 단위">
+            <option>초</option>
+            <option selected>분</option>
+            <option>시간</option>
+            <option>일</option>
+        </select>
+        <input class="limit-max" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="횟수">
+        <span>번</span>
+        <!--/* Right after the condition, before its alert: whether it stays is judged by the condition (user decision 2026-12-28). */-->
+        <button type="button" title="조건 지우기" aria-label="조건 지우기" class="limit-remove"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>
+        <label><input type="checkbox" checked class="limit-alerts"> 알림</label>
+    </div>
+</template>
 </body>
 </html>

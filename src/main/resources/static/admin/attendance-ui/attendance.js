@@ -4,18 +4,9 @@
 // (DELETE ../api/admin/attendance/{id}; the member keeps the points).
 (() => {
     const request = window.adminApi.client("../api/admin/attendance");
-    const form = document.querySelector("#attendance-settings");
-    const numbers = ["minPoints", "maxPoints", "minLength", "maxLength", "multiplier", "streakDays", "streakBonus",
-        "pageSize"];
 
-    window.adminSettingForms.add(form, {
-        send: () => {
-            const json = { enabled: form.elements.enabled.checked, arrivalBonuses: form.elements.arrivalBonuses.value };
-            for (const name of numbers) {
-                json[name] = form.elements[name].value === "" ? -1 : Number(form.elements[name].value);
-            }
-            return request("settings", { method: "PUT", json });
-        },
+    window.adminSettingForms.add(document.querySelector("#attendance-settings"), {
+        send: values => request("settings", { method: "PUT", json: values }),
         done: "출석체크 설정을 저장했습니다."
     });
 

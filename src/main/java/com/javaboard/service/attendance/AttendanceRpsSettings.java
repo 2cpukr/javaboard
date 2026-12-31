@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * The rock-paper-scissors attendance's settings ({@link RpsGame}, group 출석체크, edited on the site settings
+ * The rock-paper-scissors attendance's settings ({@link RpsGame}, group 출석체크, edited on the attendance admin
  * screen): the points range of each result, the bonuses of N days in a row with the same result, the suggested
  * phrases (at most {@value #MAX_PHRASES}); the greeting's length, which {@link GreetingGame} uses too (its length is
  * also drawn from it); and two limits every game shares
@@ -109,6 +109,11 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     @Override
     public String settingGroup() {
         return SettingGroups.ATTENDANCE;
+    }
+
+    @Override
+    public String settingsPage() {
+        return AttendanceAdminService.PAGE;
     }
 
     @Override
