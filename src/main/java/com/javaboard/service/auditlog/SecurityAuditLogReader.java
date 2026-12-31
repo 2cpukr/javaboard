@@ -1,5 +1,6 @@
 package com.javaboard.service.auditlog;
 
+import com.javaboard.domain.audit.AuditActionType;
 import com.javaboard.domain.audit.SecurityAuditLog;
 import com.javaboard.dto.audit.AuditLogFilter;
 import com.javaboard.dto.audit.AuditLogView;
@@ -7,21 +8,24 @@ import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import com.javaboard.service.audit.AuditActions;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
 
-/** Sign-ins and refused requests ({@code security_audit_logs}), shown with the path and the outcome. */
+/** Sign-ins and refused requests ({@code security_audit_logs}), shown with the outcome and, where the action does not say it, the path. */
 @Service
 public class SecurityAuditLogReader extends AuditLogReader<SecurityAuditLog> {
 
     private final SecurityAuditLogRepository repository;
+    private final AuditActions actions;
 
-    public SecurityAuditLogReader(SecurityAuditLogRepository repository, AuditLogPaging paging) {
+    public SecurityAuditLogReader(SecurityAuditLogRepository repository, AuditLogPaging paging, AuditActions actions) {
         super(repository, paging);
         this.repository = repository;
+        this.actions = actions;
     }
 
     /** Number of sign-ins ({@code success}) or refused requests since {@code since}. */
@@ -57,7 +61,14 @@ public class SecurityAuditLogReader extends AuditLogReader<SecurityAuditLog> {
     }
 
     @Override
+    protected String address(SecurityAuditLog log) {
+        return log.getPath();
+    }
+
+    /** The address stands in the list only where the action does not say it (a refused sign-in or request). */
+    @Override
     protected AuditLogView toView(SecurityAuditLog log) {
-        return view(log, log.getPath(), log.isSuccess());
+        boolean said = actions.find(log.getAction()).map(AuditActionType::path).isPresent();
+        return view(log, said ? null : log.getPath(), log.isSuccess());
     }
 }

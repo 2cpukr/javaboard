@@ -24,7 +24,8 @@ if (table) {
                     label.className = "font-semibold text-slate-500";
                     label.textContent = line.label;
                     const value = document.createElement("dd");
-                    value.className = "break-all font-mono text-slate-700";
+                    // Codes and addresses are written like code, names of records like the rest.
+                    value.className = `break-all text-slate-700${/^[\x20-\x7e]*$/.test(line.value) ? " font-mono" : ""}`;
                     value.textContent = line.value;
                     return [label, value];
                 }));

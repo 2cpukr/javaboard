@@ -128,7 +128,6 @@
                     <li th:each="log : ${recentLogs}" class="recent-log flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
                         <span th:replace="~{admin/badges :: action(${log.action})}"></span>
                         <span class="text-slate-700" th:text="${log.username ?: '—'}">admin</span>
-                        <span th:if="${log.target != null}" class="min-w-0 truncate font-mono text-xs text-slate-400" th:text="${log.target}">/api/admin/settings</span>
                         <span class="ml-auto shrink-0 font-mono text-xs text-slate-500" th:text="${log.createdAt}">2026-12-03 12:00:00</span>
                     </li>
                     <li th:if="${recentLogs.isEmpty()}" class="px-5 py-8 text-center text-sm text-slate-500">아직 감사 로그가 없습니다.</li>

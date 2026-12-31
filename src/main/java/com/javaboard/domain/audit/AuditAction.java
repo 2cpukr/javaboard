@@ -4,7 +4,7 @@ package com.javaboard.domain.audit;
  * Values of the {@code action} column of the audit tables; {@link #kind()} says which table. Administrator actions
  * carry the endpoint they are recorded for and the type of record they change; security events are recorded with
  * the path of the request that caused them.
- * Add a constant here (and a badge color in {@code AuditActionBadges}) for each new audited action.
+ * Add a constant here (with a badge color in {@code AuditActionBadges} and a name in {@code audit-names/core.txt}) for each new audited action.
  */
 public enum AuditAction implements AuditActionType {
 

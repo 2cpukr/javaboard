@@ -1,11 +1,8 @@
 package com.javaboard.service.settings;
 
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import com.javaboard.service.common.NameFiles;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +28,7 @@ public class SettingNames {
     private final Map<String, Name> names;
 
     public SettingNames() {
-        this(filesOnClassPath());
+        this(NameFiles.read("setting-names"));
     }
 
     SettingNames(String text) {
@@ -47,25 +44,14 @@ public class SettingNames {
         return names.keySet();
     }
 
-    private static String filesOnClassPath() {
-        var text = new StringBuilder();
-        try {
-            for (var file : new PathMatchingResourcePatternResolver().getResources("classpath*:setting-names/*.txt")) {
-                text.append(file.getContentAsString(StandardCharsets.UTF_8)).append("\n[]\n");
-            }
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-        return text.toString();
-    }
-
     private static Map<String, Name> parse(String text) {
         var found = new HashMap<String, Name>();
         var title = "";
         String switched = null;
-        for (var line : text.lines().map(String::strip).filter(line -> !line.isEmpty() && !line.startsWith("#")).toList()) {
-            if (line.startsWith("[")) {
-                title = line.substring(1, line.length() - 1);
+        for (var line : NameFiles.lines(text)) {
+            var part = NameFiles.part(line);
+            if (part != null) {
+                title = part;
                 switched = null;
                 continue;
             }

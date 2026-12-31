@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* Audit action badge; colors per action are in AuditActionBadges.java. */-->
+<!--/* Audit action badge: its name (audit-names/core.txt, AuditNames); colors per action are in AuditActionBadges.java. */-->
 <span th:fragment="action(action)"
-      class="action-badge inline-flex rounded-full px-2 py-0.5 font-mono text-xs font-semibold ring-1 ring-inset"
+      class="action-badge inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
       th:classappend="${@auditActionBadges.classesFor(action)}"
-      th:text="${action}">SITE_SETTING_UPDATE</span>
+      th:text="${@auditNames.action(action)}">사이트 설정 바꾸기</span>
 
 <!--/* Success (green) / failure (red) badge. */-->
 <th:block th:fragment="status(success)">

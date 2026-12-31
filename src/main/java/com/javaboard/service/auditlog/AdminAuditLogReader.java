@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/** Administrators' changes ({@code admin_audit_logs}), shown with the endpoint they went through. */
+/** Administrators' changes ({@code admin_audit_logs}), what was changed and at which address behind "더보기". */
 @Service
 public class AdminAuditLogReader extends AuditLogReader<AdminAuditLog> {
 
@@ -29,13 +29,16 @@ public class AdminAuditLogReader extends AuditLogReader<AdminAuditLog> {
 
     @Override
     protected void details(AdminAuditLog log, List<AuditLogDetail> lines) {
-        lines.add(new AuditLogDetail("HTTP 방식", shown(log.getHttpMethod())));
-        lines.add(new AuditLogDetail("대상", log.getTargetType() == null ? "—"
-                : log.getTargetType() + (log.getTargetId() == null ? "" : " #" + log.getTargetId())));
+        lines.add(new AuditLogDetail("대상", namedTarget(log.getTargetType(), log.getTargetId())));
+    }
+
+    @Override
+    protected String address(AdminAuditLog log) {
+        return log.getPath() == null ? null : log.getHttpMethod() + " " + log.getPath();
     }
 
     @Override
     protected AuditLogView toView(AdminAuditLog log) {
-        return view(log, log.getPath());
+        return view(log, null);
     }
 }
