@@ -1,0 +1,15 @@
+/* The hours of the week on the Google Analytics screen (admin/google-analytics.html): one hue, darker for more visitors. */
+.ga-week { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
+.ga-day { width: 1.375rem; }
+.ga-week th { font-weight: 400; text-align: left; }
+.ga-week tbody td { height: 1.25rem; border-radius: 0.1875rem; }
+.ga-week tfoot td { padding-top: 0.25rem; white-space: nowrap; }
+.ga-scale { display: flex; align-items: center; gap: 0.1875rem; }
+.ga-scale > i { width: 0.875rem; height: 0.625rem; border-radius: 0.125rem; }
+.ga-level-0 { @apply bg-indigo-50; }
+.ga-level-1 { @apply bg-indigo-200; }
+.ga-level-2 { @apply bg-indigo-300; }
+.ga-level-3 { @apply bg-indigo-400; }
+.ga-level-4 { @apply bg-indigo-500; }
+.ga-level-5 { @apply bg-indigo-700; }
+@media (max-width: 639px) { .ga-week { border-spacing: 1px; } }

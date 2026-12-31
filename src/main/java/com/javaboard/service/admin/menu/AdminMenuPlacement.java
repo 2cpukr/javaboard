@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 public class AdminMenuPlacement {
 
     private final AdminMenuPositionRepository positions;
+    private final AdminMenuGroupRepository groups;
     private final AdminMenuRegistry registry;
     private final AdminEntrances entrances;
     private final GroupedLayout<AdminMenuGroup, AdminMenuPosition> layout;
@@ -29,6 +31,7 @@ public class AdminMenuPlacement {
     public AdminMenuPlacement(AdminMenuPositionRepository positions, AdminMenuGroupRepository groups,
                               AdminMenuRegistry registry, AdminEntrances entrances) {
         this.positions = positions;
+        this.groups = groups;
         this.registry = registry;
         this.entrances = entrances;
         this.layout = new GroupedLayout<>(groups, AdminMenuGroup::new, positions::findInGroup);
@@ -42,8 +45,9 @@ public class AdminMenuPlacement {
      * Places every declared menu without a place, in starting order. A new site gets the starting groups, made in the
      * order of their first menu, and so do the menus of a module door ({@link AdminEntrances}) added later as a whole, and
      * those of a starting group none of whose menus was here before (a new kind of thing, e.g. AI). On a site already in
-     * use any other menu that comes with an update goes last above the groups, where the sidebar shows it under 미분류
-     * ({@link AdminSidebar#visible}) until a super administrator puts it in a group.
+     * use a menu that names the one it belongs behind ({@link com.javaboard.security.menu.AdminMenu#after}) joins its
+     * starting group where the site still has it. Any other menu that comes with an update goes last above the groups,
+     * where the sidebar shows it under 미분류 ({@link AdminSidebar#visible}) until a super administrator puts it in a group.
      */
     public void placeMissing() {
         var placed = positions.findAllKeys();
@@ -55,9 +59,14 @@ public class AdminMenuPlacement {
                 continue;
             }
             var position = positions.save(new AdminMenuPosition(menu.key()));
-            layout.placeAtEnd(position, menu.startingGroup().isEmpty()
-                    || doorsInUse.contains(entrances.owner(menu.key())) && groupsInUse.contains(menu.startingGroup())
-                    ? null : layout.groupNamed(menu.startingGroup()).getId());
+            boolean cameWithAnUpdate = doorsInUse.contains(entrances.owner(menu.key())) && groupsInUse.contains(menu.startingGroup());
+            var kept = cameWithAnUpdate && !menu.after().isEmpty() ? groups.findByName(menu.startingGroup()) : Optional.<AdminMenuGroup>empty();
+            if (kept.isPresent()) {
+                layout.placeBehind(position, kept.get().getId(), menu.after());
+            } else {
+                layout.placeAtEnd(position, menu.startingGroup().isEmpty() || cameWithAnUpdate
+                        ? null : layout.groupNamed(menu.startingGroup()).getId());
+            }
         }
     }
 }

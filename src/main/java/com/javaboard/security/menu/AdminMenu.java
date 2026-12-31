@@ -48,6 +48,12 @@ public @interface AdminMenu {
     /** The sidebar group the menu starts in before administrators arrange it; empty = above every group. */
     String group() default "";
 
+    /**
+     * For a menu that comes with an update and belongs beside another: that menu's key. On a site already in use it then
+     * joins its starting group, right behind that menu, instead of waiting under 미분류 to be put in a group.
+     */
+    String after() default "";
+
     /** The menu's starting place in the sidebar (groups start in the order of their first menu). */
     int order() default 0;
 }

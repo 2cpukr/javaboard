@@ -6,11 +6,13 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.FakeAnalyticsServer;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.FrameLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -48,6 +52,19 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private static final Path IMAGES = Path.of("manual/assets/images");
     private static final String ADMIN = "manual-admin";
     private static final String PASSWORD = "Manu4l!shot";
+
+    private static final FakeAnalyticsServer GOOGLE = new FakeAnalyticsServer();
+
+    @DynamicPropertySource
+    static void google(DynamicPropertyRegistry registry) {
+        registry.add("javaboard.analytics.google.credentials-file", () -> GOOGLE.credentials().toString());
+        registry.add("javaboard.analytics.google.api-base", GOOGLE::baseUrl);
+    }
+
+    @AfterAll
+    static void stopGoogle() {
+        GOOGLE.stop();
+    }
 
     /** Every admin menu page: file name, then address. */
     private static final List<String[]> MENUS = List.of(
@@ -93,6 +110,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"ip-activity", "/admin/ip-activity/rate-limits/1"},
             new String[]{"bot-block", "/admin/bot-block"},
             new String[]{"visit-stats", "/admin/visit-stats"},
+            new String[]{"google-analytics", "/admin/google-analytics"},
             new String[]{"app-traffic", "/admin/app-traffic"},
             new String[]{"search-stats", "/admin/search-stats"},
             new String[]{"agent-stats", "/admin/agent-stats"},
@@ -345,6 +363,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
     void captureTheAdminScreens() throws Exception {
         visitNow();
         signIn();
+        go("/admin/google-analytics");
+        shoot("google-analytics-setup");
+        siteSettings().set("analytics.property_id", FakeAnalyticsServer.PROPERTY);
         for (var menu : MENUS) {
             go(menu[1]);
             page.waitForLoadState();
