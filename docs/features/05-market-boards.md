@@ -48,6 +48,7 @@
   - 판매중만: `BoardSkin.states`의 첫 상태(`?state=selling`). 색인 `idx_articles_state`(V158).
   - 일반판매: 판매자 그룹(스킨 설정 `relistGroup`의 활성 그룹)에 들지 않은 회원의 글만(`BoardSkin.sellerGroup`, `SellerGroup`, `?general=true`). 그룹을 고르지 않은 게시판에는 버튼이 없습니다.
   - 켠 것은 회원마다 게시판별로 기억합니다(`ListChoices`, `board_list_choices` V196, `POST /boards/<code>/list-choice`). 앱과 함께 쓰고, 모두 끄면 행을 지웁니다. 비회원은 주소로만 거릅니다.
+  - 일반판매를 켜 둔 회원에게는 첫 화면의 최근 게시글과 그 게시판 상자, `/recent`, 앱의 첫 화면과 최근 글에서도 판매자 그룹의 글이 빠집니다(사용자 결정 2026-12-31, `GeneralPosts`). 공지는 그대로 보이고, 빠진 자리는 다음 글이 채웁니다. 인기글은 그대로입니다. 체크는 바로 따르고, 판매자 그룹에 회원을 넣거나 뺀 것은 첫 화면에 홈 캐시 시간(`home.cache_minutes`)만큼 늦을 수 있습니다.
 - 장터 규칙(사용자 결정 2026-12-30, `MarketRules`): 거래 상태 옆 물음표를 누르면 파는 사람(상태를 바꿀 수 있는 사람)과 사는 사람에게 맞는 규칙이 나옵니다. 다시 올리기 규칙은 넣지 않습니다. 포인트 줄은 글쓰기에 포인트를 쓰는 게시판에서만, 차단 줄은 로그인한 회원에게 회원 차단(`block.enabled`)이 켜져 있을 때만 보입니다. 앱은 글의 `skin.trade.rules`.
 - 끝난 글을 못 보는 사람이 목록에서 누르면 그 자리의 토스트로, 주소로 열면 화면으로 "거래가 끝난 글입니다. (완료)"(다시 올려서 닫힌 글은 "다시 올려서 닫힌 글입니다.")를 보이고, 화면에는 그 게시판 목록으로 가는 단추가 있습니다(`BoardSkin.endedNotice`, `EndedPostException`; 응답은 다른 비밀글과 같은 403).
 - 거래가 끝나면 그 글에 댓글을 단 회원에게 한 번씩 알림(`TradeClosedEvent` → `TradeClosedNotifications`, `TRADE_CLOSED`, 요약은 완료·미판매; 한 회원에게 글마다 한 번).

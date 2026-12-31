@@ -290,6 +290,11 @@ public interface BoardSkin extends Skin {
         return null;
     }
 
+    /** Whether boards with this skin may have a {@link #sellerGroup}: asked before a board's settings are read. */
+    default boolean hasSellers() {
+        return false;
+    }
+
     /** The post's state as its author's list of posts (내 글) shows it; {@code null} for a skin without states. */
     default PostStateBadge stateBadge(ArticleHead article) {
         return null;

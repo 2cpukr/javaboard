@@ -221,6 +221,12 @@ public class ArticleQueryService {
         return posts;
     }
 
+    /** These posts of one board or several as the home page keeps them, made without a viewer like {@link #newestPerBoard}. */
+    public List<RecentPost> recentPosts(List<ArticleSummary> found) {
+        var shown = new Shown(found, null);
+        return found.stream().map(article -> new RecentPost(article.getCreatedAt(), withBoard(article, shown))).toList();
+    }
+
     /** The group and site-wide notices (any period), newest first, made without a viewer (for {@link GlobalNotices}). */
     @Transactional(readOnly = true)
     public List<WideNotice> wideNotices() {
