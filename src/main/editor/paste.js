@@ -16,6 +16,18 @@ export function linesOf(text, $context) {
     return Slice.maxOpen(Fragment.from(lines.map((line) => schema.nodes.paragraph.create(null, line ? schema.text(line, marks) : null))));
 }
 
+/**
+ * The address copied from a browser's address bar (Edge, Whale), which gives the page's title as a link along with it;
+ * null for anything else. The post keeps the address: readers see where it leads, and it can have its summary below.
+ */
+export function addressOf(clipboard) {
+    const address = clipboard.getData('text/plain').trim();
+    if (!/^https?:\/\/\S+$/i.test(address)) return null;
+    const { body } = new DOMParser().parseFromString(clipboard.getData('text/html'), 'text/html');
+    const links = body.querySelectorAll('a[href]');
+    return links.length === 1 && links[0].textContent.trim() === body.textContent.trim() ? address : null;
+}
+
 /** The cells as a post keeps them: aligned as their lines are, and no widths. */
 function plainCells(fragment) {
     const nodes = [];
