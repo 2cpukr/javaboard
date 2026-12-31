@@ -189,16 +189,15 @@ function showPressed(button, pressed) {
 }
 
 // A post's 추천/비추천 buttons (board/view.html #votes): each button's pressed look and count are set from the answer,
-// the outcome shows as a toast and a refusal under the buttons.
+// the outcome shows as a toast and a refusal above the buttons. The counts are under the title.
 (() => {
     const form = document.querySelector("#votes form[data-in-place]");
     if (!form) {
         return;
     }
-    const section = form.closest("#votes");
-    const error = section.querySelector(".vote-error");
+    const error = document.querySelector(".vote-error");
     const buttons = {UP: form.querySelector(".vote-up"), DOWN: form.querySelector(".vote-down")};
-    const counts = {UP: form.querySelector(".vote-up-count"), DOWN: form.querySelector(".vote-down-count")};
+    const counts = {UP: document.querySelector("article > header .vote-up-count"), DOWN: document.querySelector("article > header .vote-down-count")};
     let busy = false;
 
     function show(votes) {

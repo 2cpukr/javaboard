@@ -176,7 +176,7 @@ class BoardVoteTest extends BoardWebTest {
     void theAuthorAndBoardsWithoutTheVoteAreRefused() throws Exception {
         var writer = member("vote-writer");
         long own = write(writer, both, "내 글", "본문");
-        assertThat(page(writer, post(both, own))).contains("id=\"votes\"", "own-votes").doesNotContain("disabled");
+        assertThat(page(writer, post(both, own))).contains("vote-up-count").doesNotContain("id=\"votes\"");
         assertThat(page(writer, location(vote(writer, both, own, "UP")))).contains("내 글에는 추천할 수 없습니다.");
         assertThat(votes(own)).isZero();
 
@@ -202,14 +202,13 @@ class BoardVoteTest extends BoardWebTest {
         assertThat(votes(article)).isZero();
     }
 
-    /** User decision 2026-12-29: who wrote a post cannot vote on it, so the counts are words there, not buttons. */
+    /** Who wrote a post cannot vote on it: the counts under the title, no buttons (user decisions 2026-12-29 and 2026-12-31). */
     @Test
     void theAuthorReadsTheCountsWithoutButtons() throws Exception {
         var writer = member("vote-writer");
         long article = write(writer, both, "글쓴이가 본 추천", "본문");
         vote(member("vote-fan"), both, article, "UP");
-        assertThat(page(writer, post(both, article))).contains("own-votes")
-                .containsPattern("vote-up-count[^>]*>1<").containsPattern("vote-down-count[^>]*>0<")
+        assertThat(page(writer, post(both, article))).containsPattern("vote-up-count[^>]*>1<").containsPattern("vote-down-count[^>]*>0<")
                 .doesNotContain("value=\"UP\"", "value=\"DOWN\"");
         long single = write(writer, upOnly, "추천만 있는 글쓴이의 글", "본문");
         assertThat(page(writer, post(upOnly, single))).contains("vote-up-count").doesNotContain("vote-down-count");

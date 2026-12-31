@@ -58,6 +58,7 @@
 - 첫 화면·게시판 목록의 링크 미리보기(`fragments/site-share :: site`, 사용자 결정 2026-12-26: og가 없으면 카카오톡이 화면의 배너를 골라 보여 줌): 첫 화면은 사이트 제목·설명, 목록은 게시판 이름과 게시판 설명(없으면 사이트 설명). 사진은 `service/settings/sharepicture/SharePicture`: 관리자가 올린 사이트 공유 그림(`site.share_picture`) → 사이트 저장소의 `custom/static/site-ui/share-picture.png` → 올린 사이트 아이콘 → 기본 그림(`site-ui/share-picture.png`). 1200×630 PNG에 로고를 가운데(카카오톡은 2:1로 자르고 WebP를 받지 않음). 배너 없는 사이트 모음도 이 사진. 비회원이 목록을 볼 수 없는 게시판은 화면이 열리지 않으므로 이름도 나가지 않음.
 - 추천·비추천(V16 `article_votes`, 글+회원 PK, `vote_type` UP/DOWN CHECK; 수는 `articles.recommend_count`/`disrecommend_count`에 같은 트랜잭션으로): 게시판마다 따로 켜고(`use_recommend`/`use_disrecommend`, `BoardVoting`, 기본 끔) 목록에 수를 보일지(`show_votes_in_list`) 정합니다.
   - `POST /boards/{code}/{id}/vote`(`ArticleVoteController`, `ArticleVoteService`)는 READ가 있는 로그인 회원, 자기 글은 불가.
+  - 글 보기(웹): 수는 제목 아래 "조회" 옆(`fragments/post :: header`), 버튼(`#votes`)은 글 아래 버튼 줄에서 넓은 화면은 오른쪽 버튼들 맨 앞, 휴대폰은 왼쪽에 이름만. 내 글에는 버튼이 없고 수만 보입니다(사용자 결정 2026-12-31).
   - 같은 버튼을 다시 누르면 취소, 다른 버튼이면 바뀜(`voteMessage`/`voteError` 플래시, `#votes`로).
   - 회원의 글 화면은 `site-ui/board.js`가 같은 폼을 `Accept: application/json`으로 보내 새로고침 없이 버튼 모양(`data-on`/`data-off`)·`aria-pressed`·수를 바꾸고 결과는 토스트, 거절은 버튼 아래(`voteInPlace`, 답 `{message, votes, error}`, 거절은 409; 같은 회원의 다른 요청이 먼저 처리된 409에는 지금 버튼 상태 `votes`도 담아 화면이 맞는 수를 보임).
   - 화면은 답을 받기 전의 클릭을 무시합니다.

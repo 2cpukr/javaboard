@@ -1,0 +1,15 @@
+추천 버튼의 위치가 좀... 시안을 만들어줘
+추천수 표시는 밑에서 제목쪽으로 올려줘
+
+사용자 결정:
+- 추천 버튼은 C안: PC에서 글 아래 버튼 줄의 오른쪽 버튼들 맨 앞. 고르지 않은 것: 왼쪽 "목록" 옆, 버튼 줄 가운데.
+- 추천 수는 제목 아래 "조회" 옆. PC, 휴대폰 웹, 앱 모두.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 추천·비추천 수를 fragments/post :: header의 "조회" 옆으로. 내 글은 아래에 아무것도 없음.
+- 버튼은 board/view.html의 버튼 줄 안으로, 높이와 모서리를 옆 버튼과 같게. 휴대폰은 줄 왼쪽에 다른 버튼처럼 네모 칸 안의 "추천"(누르면 굵은 대표 색).
+- 새로고침 없이 누르면 board.js가 제목 아래의 수를 바꿈. 거절한 까닭은 스크랩처럼 버튼 줄 위에.
+
+테스트: BoardScreensBrowserTest, PhoneBoardListBrowserTest, BoardReadingBrowserTest, BoardManagerBrowserTest, CommentWritingBrowserTest, BoardVoteTest, 템플릿 검사. 전체는 PR의 검사에서.
+앱은 javaboard-flutter에서 같은 모양의 시안을 먼저 보여 준 뒤 바꿈.
