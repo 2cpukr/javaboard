@@ -54,7 +54,7 @@ class AdChecker implements OutboxHandler {
 
     @Override
     public String advice() {
-        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요.";
+        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 쓸 모델과 앱 로그를 확인하세요.";
     }
 
     /** What the AI is asked about, and where it stands. */
@@ -67,11 +67,11 @@ class AdChecker implements OutboxHandler {
         var articleId = Long.valueOf(payload);
         Optional<Asked> asked = transaction.execute(status -> articles.findById(articleId).filter(this::looksAt)
                 .map(article -> new Asked(article.getBoard().getId(), PostToCheck.of(article))));
-        if (asked == null || asked.isEmpty() || !ai.configured() || !budget.take()) {
+        if (asked == null || asked.isEmpty() || !ai.configured(settings.model()) || !budget.take()) {
             return;
         }
         try {
-            AdVerdict.of(ai.ask(prompts::rules, asked.get().post().question(), AdVerdict.MAX_ANSWER_TOKENS))
+            AdVerdict.of(ai.ask(settings.model(), prompts::rules, asked.get().post().question(), AdVerdict.MAX_ANSWER_TOKENS))
                     .filter(found -> settings.reports(found.score())).ifPresent(found -> report(articleId, asked.get(), found));
         } catch (AiChat.Unavailable e) {
             budget.giveBack();

@@ -76,13 +76,13 @@ class AdCheckWebTest extends BoardWebTest {
         siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
         jdbcTemplate.update("DELETE FROM ad_check_days");
         jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK'");
-        when(ai.configured()).thenReturn(true);
+        when(ai.configured(any())).thenReturn(true);
         answer(AD);
         clearInvocations(ai);
     }
 
     private void answer(String json) {
-        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(json));
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(json));
     }
 
     private long post(HttpClient client, Board board, String title, String content) throws Exception {
@@ -106,7 +106,7 @@ class AdCheckWebTest extends BoardWebTest {
     }
 
     private void askedTimes(int times) {
-        verify(ai, times(times)).ask(any(), anyString(), anyInt());
+        verify(ai, times(times)).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
@@ -142,9 +142,9 @@ class AdCheckWebTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT find_ads FROM boards WHERE id = ?", Boolean.class, off.getId())).isFalse();
         var writer = member("adchk-writer");
         assertThat(reports(post(writer, off, "끈 곳의 글", "본문"))).isEmpty();
-        when(ai.configured()).thenReturn(false);
+        when(ai.configured(any())).thenReturn(false);
         assertThat(reports(post(writer, on, "키 없을 때 글", "본문"))).isEmpty();
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
@@ -185,14 +185,14 @@ class AdCheckWebTest extends BoardWebTest {
         var path = "/boards/adchk_on/write";
         submitForm(member("adchk-writer"), path, path, form);
         looked();
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
     void whoWroteItAndContactsAreNotSent() throws Exception {
         post(member("adchk-writer"), on, "문의 010-1234-5678", "메일 sell.me@adchk.example.com 으로");
         var sent = ArgumentCaptor.forClass(String.class);
-        verify(ai).ask(any(), sent.capture(), anyInt());
+        verify(ai).ask(any(), any(), sent.capture(), anyInt());
         assertThat(sent.getValue()).contains("광고 켠 곳", "문의 (전화번호)", "메일 (이메일) 으로")
                 .doesNotContain("adchk-writer", "광고올림", "1234", "sell.me");
     }
@@ -371,8 +371,8 @@ class AdCheckWebTest extends BoardWebTest {
         var started = new CountDownLatch(1);
         var edited = new CountDownLatch(1);
         var json = JsonMapper.builder().build();
-        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(call -> {
-            if (!call.<String>getArgument(1).contains("광고 문구")) {
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenAnswer(call -> {
+            if (!call.<String>getArgument(2).contains("광고 문구")) {
                 return json.readTree(NO_AD);
             }
             started.countDown();
@@ -400,7 +400,7 @@ class AdCheckWebTest extends BoardWebTest {
             assertThat(secret(article)).as(verdict).isFalse();
             assertThat(reports(article)).as(verdict).isEmpty();
             var asked = ArgumentCaptor.forClass(String.class);
-            verify(ai, times(2)).ask(any(), asked.capture(), anyInt());
+            verify(ai, times(2)).ask(any(), any(), asked.capture(), anyInt());
             assertThat(asked.getAllValues().getLast()).as("the new words are looked at").contains("고친 이야기");
         }
     }
@@ -408,7 +408,7 @@ class AdCheckWebTest extends BoardWebTest {
     @Test
     void aBoardRenamedMeanwhileIsNoEdit() throws Exception {
         var json = JsonMapper.builder().build();
-        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(call -> {
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenAnswer(call -> {
             jdbcTemplate.update("UPDATE boards SET name = '광고 켠 곳 2' WHERE id = ?", on.getId());
             return json.readTree(AD);
         });
@@ -422,7 +422,7 @@ class AdCheckWebTest extends BoardWebTest {
     @Test
     void aTryThatNoAiAnswersIsNotCountedForTheDay() throws Exception {
         siteSettings().put(AdCheckSettings.LIMIT_KEY, 1);
-        when(ai.ask(any(), anyString(), anyInt())).thenThrow(AiChat.Unavailable.class);
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenThrow(AiChat.Unavailable.class);
         var writer = member("adchk-writer");
         long waiting = write(writer, on, "장애 때 쓴 글", "본문");
         // The queue's own try comes first (two at once would both want the one question left); its next is in a minute.
@@ -437,7 +437,7 @@ class AdCheckWebTest extends BoardWebTest {
         }
         askedTimes(4);
         assertThat(jdbcTemplate.queryForObject("SELECT asked FROM ad_check_days", Integer.class)).isZero();
-        doReturn(JsonMapper.builder().build().readTree(AD)).when(ai).ask(any(), anyString(), anyInt());
+        doReturn(JsonMapper.builder().build().readTree(AD)).when(ai).ask(any(), any(), anyString(), anyInt());
         assertThat(reports(post(writer, on, "다시 답할 때 쓴 글", "본문"))).hasSize(1);
     }
 }

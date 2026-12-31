@@ -15,19 +15,22 @@
         <header><h1 class="admin-title">AI 설정</h1></header>
 
         <div class="admin-card opt-page mt-6">
-            <form id="choice-form" class="opt-cards" aria-label="쓸 AI" autocomplete="off">
+            <form id="choice-form" class="opt-cards" aria-label="쓸 모델" autocomplete="off">
                 <div class="setting-card">
-                    <h2 class="opt-title">쓸 AI</h2>
+                    <h2 class="opt-title">쓸 모델</h2>
                     <div class="opt-card">
-                        <div th:replace="~{admin/ai :: one('first', '먼저 쓸 AI', ${ai.firstChoices()}, ${ai.first()})}"></div>
-                        <div th:replace="~{admin/ai :: one('second', '안 될 때 대신 쓸 AI', ${ai.secondChoices()}, ${ai.second()})}"></div>
+                        <div th:replace="~{admin/setting-rows :: choose('first', '먼저 쓸 모델', ${ai.firstChoices()}, ${ai.first()}, 'AI 링크 요약, AI 광고 글 찾기, AI 답 보기가 씁니다. 그 화면의 설정에서 다른 모델을 고르면 그 기능만 고른 모델을 씁니다. 키가 없는 모델은 건너뜁니다.')}"></div>
+                        <div th:replace="~{admin/setting-rows :: choose('second', '안 될 때 대신 쓸 모델', ${ai.secondChoices()}, ${ai.second()}, '쓰는 모델이 답하지 않거나 거절할 때 대신 답합니다. 기능마다 따로 고른 모델이 답하지 않을 때도 같습니다.')}"></div>
                     </div>
                 </div>
             </form>
 
             <form id="prices-form" class="opt-cards opt-cards-wide" aria-labelledby="prices-title" autocomplete="off">
                 <div class="setting-card opt-row-wide">
-                    <h2 id="prices-title" class="opt-title">AI별 키와 단가</h2>
+                    <div class="mb-2 flex items-center justify-between gap-3">
+                        <h2 id="prices-title" class="opt-title">모델과 단가</h2>
+                        <button type="button" id="open-create" data-manage class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">모델 더하기</button>
+                    </div>
                     <div class="opt-card">
                         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="prices-title">
                             <table class="admin-table">
@@ -38,27 +41,30 @@
                                     <th scope="col" class="whitespace-nowrap px-4 py-3">키</th>
                                     <th scope="col" class="whitespace-nowrap px-4 py-3">입력 100만 토큰(달러)</th>
                                     <th scope="col" class="whitespace-nowrap px-4 py-3">출력 100만 토큰(달러)</th>
+                                    <th scope="col" class="px-4 py-3"><span class="sr-only">삭제</span></th>
                                 </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                <tr th:each="one : ${ai.services()}" class="ai-row" th:data-ai="${one.id()}">
-                                    <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-900" th:text="${one.name()}">OpenAI</th>
-                                    <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${one.model()}">gpt</td>
+                                <tr th:each="one : ${ai.models()}" class="ai-row" th:data-model="${one.id()}">
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${one.ai()}">OpenAI</td>
+                                    <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-900" th:text="${one.name()}">gpt</th>
                                     <td class="px-4 py-3" th:title="${one.keyName()}"><span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                               th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
                                               th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span></td>
                                     <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
                                         <input th:name="|${one.id()}-input|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.inputPrice()}"
-                                               th:aria-label="|${one.name()} 입력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
+                                               th:aria-label="|${one.ai()} ${one.name()} 입력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
                                     <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
                                         <input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
-                                               th:aria-label="|${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
+                                               th:aria-label="|${one.ai()} ${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right"><span th:if="${one.used()}" class="text-slate-500">쓰는 중</span>
+                                        <button th:unless="${one.used()}" type="button" data-manage class="delete-model rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" th:data-id="${one.id()}" th:data-name="|${one.ai()} ${one.name()}|">삭제</button></td>
                                 </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
-                    <p class="mt-1.5 text-mark text-slate-500">키와 모델 이름은 서버 <code>.env</code>에만 둡니다. 단가는 사용 통계의 비용을 어림하는 데만 씁니다.</p>
+                    <p class="mt-1.5 text-mark text-slate-500">더하기만 해서는 쓰지 않습니다. 위나 기능의 화면에서 골라야 씁니다. 키는 서버 <code>.env</code>에만 두고, 단가는 비용을 어림하는 데만 씁니다.</p>
                     <p th:replace="~{fragments/form :: requiredNote}"></p>
                 </div>
             </form>
@@ -67,14 +73,45 @@
         </div>
         <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
+
+    <dialog id="model-dialog" aria-labelledby="model-title" class="w-full max-w-md admin-dialog">
+        <form id="model-form" method="dialog" novalidate class="p-6">
+            <h2 id="model-title" class="text-lg font-semibold text-slate-900">모델 더하기</h2>
+            <div th:replace="~{admin/dialogs :: errors('model-errors')}"></div>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><span id="model-ai-name">AI</span></div>
+                    <div class="opt-choice" role="radiogroup" aria-labelledby="model-ai-name">
+                        <label th:each="one : ${ai.services()}"><input type="radio" name="ai" th:value="${one.id()}" th:checked="${ai.first().startsWith(one.id() + '/')}">
+                            <span th:text="${one.name()}">OpenAI</span></label>
+                    </div>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="model-name">모델 이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="model-name" name="name" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" class="admin-input">
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="model-input">입력 100만 토큰<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <div class="opt-number"><input id="model-input" name="input" inputmode="decimal" required autocomplete="off" maxlength="9"><span>달러</span></div>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="model-output">출력 100만 토큰<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <div class="opt-number"><input id="model-output" name="output" inputmode="decimal" required autocomplete="off" maxlength="9"><span>달러</span></div>
+                </div>
+            </div>
+            <p class="mt-1.5 text-mark text-slate-500">더하기 전에 이 모델에 짧게 한 번 물어 답하는지 확인합니다.</p>
+            <div th:replace="~{admin/dialogs :: requiredActions('model-submit', '확인하고 더하기')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">모델 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 모델을 목록에서 지울까요? 지난 사용 통계는 그대로 남습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
 </main>
-<!--/* An AI picked from the ones the site knows (setting-rows :: choice, of SiteSettingDefinition.Choice). */-->
-<div th:fragment="one(name, label, choices, chosen)" class="opt-row">
-    <div th:replace="~{admin/setting-rows :: name(${name}, null, ${label}, false)}"></div>
-    <div class="opt-choice" role="radiogroup" th:aria-labelledby="|${name}-name|">
-        <label th:each="choice : ${choices}"><input type="radio" th:name="${name}" th:value="${choice.value()}" th:checked="${choice.value() == chosen}">
-            <span th:text="${choice.label()}">OpenAI</span></label>
-    </div>
-</div>
 </body>
 </html>

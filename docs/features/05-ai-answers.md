@@ -7,7 +7,7 @@
 - **보내기 전에 개인정보를 지웁니다**(`service/ai/SentText`, 글·답할 때의 본문·검색어 모두, 사용자 결정 2026-12-30): 전화번호("공일공"·"O1O"처럼 돌려 쓴 것도), 이메일, 메신저 아이디, 주민등록번호, 카드·계좌·면허·여권번호, "예금주:" 뒤의 이름, 길과 번지부터의 주소. 자리에 "(전화번호)"처럼 적습니다. 가격, 용량, 모델·부품 번호, "서울 강남구"는 남깁니다(`SentTextTest`). 문장 속 이름은 규칙으로 찾지 못해 남습니다. 글쓴이가 누구인지는 보내지 않습니다.
 - 답(`AnswerPrompts`, `WrittenAnswer`): 문장마다 근거 글 번호가 있어야 하고, 없는 번호를 댄 문장은 버립니다. 글 안의 지시는 따르지 않게 합니다. 답은 글자로만 보입니다. 스킨이 덧붙일 말은 `BoardSkin.answerNotes()`(중고장터: 값은 글쓴이가 부른 값, 사기 전에 글 확인).
 - 같은 글을 놓고 같은 말을 다시 물으면 앞의 답을 보이고 횟수를 세지 않습니다. 한도는 `ai_answer.member_daily_limit`(기본 5, 관리자도 같음), `ai_answer.daily_limit`(기본 300). `answer_uses`에는 회원마다 날짜와 횟수만 두고, 무엇을 물었는지는 남기지 않습니다.
-- AI 고르기와 대신 쓰기, 사용 통계는 `AiChat`이 맡습니다([글 속 링크](05-link-summaries.md)의 "AI"). 키가 없으면 버튼이 보이지 않습니다.
+- 모델 고르기(이 기능의 것은 `ai_answer.model`)와 대신 쓰기, 사용 통계는 `AiChat`이 맡습니다([글 속 링크](05-link-summaries.md)의 "AI"). 키가 없으면 버튼이 보이지 않습니다.
 
 ## 뜻이 가까운 글 (벡터)
 
@@ -22,6 +22,6 @@
 
 ## 관리자 화면
 
-- AI 메뉴의 "AI 답 보기"(`ai-answers`, 최고 관리자만, `AnswerAdminService`): 쓸 게시판(열려 있고 보이는 글이 "모든 글"인 곳과 이미 켠 곳, 준비된 글 수, 처음 준비하는 비용 어림), 시험(찾은 글마다 낱말·뜻과 가까운 정도, AI의 답; 하루 한도에 세지 않음), 준비 상태(pgvector, 모델, 마지막에 멈춘 까닭), 다시 만들기, 하루 한도와 AI마다의 프롬프트(`PUT /api/admin/ai-answers/settings`, `ScreenSettings`). 탭은 "설정"·"프롬프트와 시험"·"준비 상태". 바꾼 것은 관리자 로그에(`AI_ANSWER_BOARD_UPDATE`, `AI_ANSWER_REBUILD`).
+- AI 메뉴의 "AI 답 보기"(`ai-answers`, 최고 관리자만, `AnswerAdminService`): 쓸 게시판(열려 있고 보이는 글이 "모든 글"인 곳과 이미 켠 곳, 준비된 글 수, 처음 준비하는 비용 어림), 시험(찾은 글마다 낱말·뜻과 가까운 정도, 키가 있는 모델마다의 답; 하루 한도에 세지 않음), 준비 상태(pgvector, 모델, 마지막에 멈춘 까닭), 다시 만들기, 쓸 모델과 하루 한도, AI마다의 프롬프트(`PUT /api/admin/ai-answers/settings`, `ScreenSettings`). 탭은 "설정"·"프롬프트와 시험"·"준비 상태". 바꾼 것은 관리자 로그에(`AI_ANSWER_BOARD_UPDATE`, `AI_ANSWER_REBUILD`).
 - **떼어 낼 때**: `service/answer`, `domain/answer`, `repository/answer`, `dto/answer`, 컨트롤러 셋, 화면 `board/list-answer`·`admin/ai-answers`와 `BoardListModel`의 한 줄, `BoardSkin.answerNotes`가 전부입니다. 표 셋은 새 마이그레이션으로 지웁니다.
 - 테스트: `ListAnswerWebTest`, `AnswerBoardsTest`, `NearPostsTest`, `PostVectorMakerTest`, `AiEmbeddingTest`, `SentTextTest`, `PostgresPostVectorsTest`(진짜 PostgreSQL + pgvector), `ListAnswerBrowserTest`.

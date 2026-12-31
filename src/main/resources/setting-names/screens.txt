@@ -41,6 +41,8 @@ mcp.blocked_app_hosts = 막을 앱 | lines
 mcp.member_write_app_hosts = 쓰기를 허락할 수 있는 앱 | lines
 
 # AI 답 보기
+[]
+ai_answer.model = 쓸 모델
 [하루 한도]
 ai_answer.member_daily_limit = 회원마다 | 번
 ai_answer.daily_limit = 사이트 전체 | 번

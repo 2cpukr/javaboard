@@ -35,14 +35,14 @@ class AdminAiTryBrowserTest extends AdminBrowserTestSupport {
         openFromMenu("link-summary");
         page.locator(".opt-tabs [data-tab=prompts]").click();
         page.route("**/link-summary/try", route -> route.fulfill(new Route.FulfillOptions().setContentType("application/json").setBody("""
-                [{"ai":"openai","seconds":null,"lines":[],"failure":"서버 .env에 JAVABOARD_OPENAI_API_KEY가 없어서 묻지 않았습니다."},
-                {"ai":"claude","seconds":"0.8","source":"네이버 뉴스, 가나신문","title":"국회 본회의, 새해 예산안 처리",
+                [{"by":{"name":"OpenAI small (지금 모델)","took":"1.1초"},"lines":[],"failure":"AI가 답하지 않았습니다."},
+                {"by":{"name":"Claude small","took":"0.8초"},"source":"네이버 뉴스, 가나신문","title":"국회 본회의, 새해 예산안 처리",
                 "summary":"프롬프트에 따라 요약하지 않았습니다.","lines":[],"failure":null}]""")));
         page.locator("#try-address").fill("https://n.news.naver.com/article/055/0001414592");
         page.locator("#try-form button[type=submit]").click();
-        var answer = page.locator(".try-result[data-ai=claude]");
+        var answer = page.locator("#try-form .try-result").nth(1);
         assertThat(answer).containsText("프롬프트에 따라 요약하지 않았습니다.");
         assertThat(answer.locator(".try-failure")).isHidden();
-        page.locator("#try-form").screenshot(new com.microsoft.playwright.Locator.ScreenshotOptions().setPath(java.nio.file.Path.of("/tmp/try.png")));
+        screenshot("ai-try-skipped");
     }
 }
