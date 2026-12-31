@@ -70,7 +70,11 @@ class SettingNamesTest extends WebIntegrationTest {
                 > a.max = 한 통에 | 장까지
                 [ ]
                 b = 이름
+                d = 코드 | lines 12
                 """);
+        assertThat(read.of("a.on").orElseThrow().fewestLines()).isEqualTo(2);
+        assertThat(read.of("d")).hasValueSatisfying(code -> assertThat(code.lines()).isTrue())
+                .hasValueSatisfying(code -> assertThat(code.fewestLines()).isEqualTo(12));
         assertThat(read.of("a.on")).contains(new SettingNames.Name("사진", "사진", "lines", null, null, null, null));
         assertThat(read.of("a.max")).contains(new SettingNames.Name("사진", "한 통에", "장까지", "a.on", null, null, null));
         assertThat(read.of("c")).isEmpty();

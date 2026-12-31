@@ -30,10 +30,16 @@ public class SettingNames {
     public record Name(String title, String name, String unit, String under, String upTo, When when, When titleWhen) {
 
         private static final String LINES = "lines";
+        private static final int FEWEST = 2;
 
         /** Whether the value is written on several lines. */
         public boolean lines() {
-            return LINES.equals(unit);
+            return unit.equals(LINES) || unit.startsWith(LINES + " ");
+        }
+
+        /** How many lines its box shows at least: the number after "lines", for what is pasted whole. */
+        public int fewestLines() {
+            return lines() && unit.length() > LINES.length() ? Integer.parseInt(unit.substring(LINES.length() + 1)) : FEWEST;
         }
     }
 

@@ -175,7 +175,12 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
 .opt-warned, .opt-refused { flex-basis: 100%; padding: 0.5rem 0.625rem; border: 1px solid; border-radius: 0.375rem; font-size: var(--jb-mark-size); line-height: 1.6; word-break: keep-all; }
 .opt-warned { @apply border-amber-200 bg-amber-50 text-amber-800; }
 .opt-refused { @apply border-rose-200 bg-rose-50 text-rose-800; }
-.opt-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.75rem 1.5rem; border-top: 1px solid var(--jb-slate-200); background: var(--jb-page); box-shadow: 0 -4px 12px rgb(15 23 42 / 0.08); }
+.opt-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.75rem max(1.5rem, 100% - 46rem) 0.75rem 1.5rem; border-top: 1px solid var(--jb-slate-200); background: var(--jb-page); box-shadow: 0 -4px 12px rgb(15 23 42 / 0.08); }
+/* Under cards that all take the whole width it ends where they do, its buttons in sight in a narrower window too. */
+@media (min-width: 768px) {
+    .opt-page:has(.opt-cards-wide):not(:has(.opt-cards:not(.opt-cards-wide))) > .opt-bar { padding-right: 1.5rem; }
+    .opt-page:has(.opt-cards-wide):not(:has(.opt-cards:not(.opt-cards-wide))) > .opt-bar > .opt-bar-buttons { position: sticky; right: 1.5rem; }
+}
 .opt-bar [data-unsaved] { @apply text-xs font-semibold text-amber-800; }
 .opt-bar [role="alert"] { margin-top: 0.5rem; }
 .opt-bar-buttons { display: flex; flex: none; gap: 0.5rem; }

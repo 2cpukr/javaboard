@@ -571,6 +571,48 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("[name='comment.order']:checked")).isFocused();
     }
 
+    /** Google's code is pasted to be compared with what Google shows, so all of it is in sight. */
+    @Test
+    void aPastedCodeIsSeenWhole() {
+        page.navigate("/admin/settings#setting-analytics.script");
+        var code = page.locator("[name='analytics.script']");
+        code.fill("""
+                <!-- Google tag (gtag.js) -->
+                <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>
+                <script>
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+
+                  gtag('config', 'G-TEST123456');
+                </script>
+                """);
+        assertThat((Boolean) code.evaluate("box => box.scrollHeight <= box.clientHeight")).as("no line out of sight").isTrue();
+    }
+
+    /** The save button stands under the settings, not at the far end, so a window narrower than the screen shows it too. */
+    @Test
+    void theSaveButtonEndsWhereTheSettingsEnd() {
+        page.setViewportSize(1200, 800);
+        page.navigate("/admin/settings#setting-site.title");
+        page.locator("[name='site.title']").press("!");
+        var save = page.locator("#settings-submit").boundingBox();
+        var card = page.locator(".opt-card:has([name='site.title'])").boundingBox();
+        assertThat(save.x + save.width).isCloseTo(card.x + card.width, within(1.0)).isLessThan(1200);
+
+        // Boxes over the whole width go on beyond the window: the button stays in it.
+        page.navigate("/admin/dashboard");
+        expectTheBrowserAsked();
+        page.navigate("/admin/word-filter");
+        page.locator("#word-filter-form textarea").first().fill("a");
+        save = page.locator("#settings-submit").boundingBox();
+        assertThat(save.x + save.width).isBetween(1100.0, 1200.0);
+        page.setViewportSize(1440, 800);
+        save = page.locator("#settings-submit").boundingBox();
+        card = page.locator("#word-filter-form .opt-card").first().boundingBox();
+        assertThat(save.x + save.width).isCloseTo(card.x + card.width, within(1.0));
+    }
+
     /** What was changed in any group is saved at once, or nothing: the ones refused say why and the others wait. */
     @Test
     void changesInSeveralGroupsAreSavedTogetherOrNotAtAll() {

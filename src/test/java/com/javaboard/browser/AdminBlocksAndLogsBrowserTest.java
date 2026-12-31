@@ -9,13 +9,17 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /** Blocks (addresses, email domains, crawlers, words), the logs and the statistics. */
 @BrowserTest
@@ -97,6 +101,21 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(Math.abs(line.locator("input[name=from]").boundingBox().y - button.boundingBox().y)).as("one line").isLessThan(4);
         assertThat(count.y).isBetween(button.boundingBox().y, button.boundingBox().y + button.boundingBox().height);
         assertThat(line.boundingBox().x + line.boundingBox().width - count.x - count.width).as("the count at the right end").isBetween(0.0, 32.0);
+    }
+
+    /** Also at the narrowest an admin screen gets, with every condition a screen can have. */
+    @ParameterizedTest
+    @ValueSource(strings = {"security-logs", "security-logs?hours=24&q=a", "audit-logs", "member-audit-logs?hours=24", "board-audit-logs",
+            "error-logs", "mail-requests", "rate-limits", "attachment-downloads", "slow-queries", "members", "points", "mcp/written",
+            "agent-search", "agent-search?q=a"})
+    void theSearchButtonStaysOnTheLineOfItsBoxes(String screen) {
+        page.setViewportSize(1264, 900);
+        page.navigate("/admin/" + screen);
+        var line = page.locator(".admin-find:has(button[type=submit])").first();
+        var middles = line.locator("select:visible, input:visible, button[type=submit], .admin-count").all().stream()
+                .map(Locator::boundingBox).map(box -> box.y + box.height / 2).toList();
+        assertThat(middles).hasSizeGreaterThan(1).allSatisfy(middle -> assertThat(middle).isCloseTo(middles.getFirst(), within(4.0)));
+        expectNoSidewaysScroll("admin-find-" + screen.replaceAll("\\W+", "-"));
     }
 
     @Test
