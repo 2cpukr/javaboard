@@ -88,6 +88,7 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments/{commentId}` | 댓글 삭제 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 화면 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/not-ad` | AI가 닫은 내 댓글: 광고가 아닙니다 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/giveaway` | 추첨 수정 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/apply` | 추첨 신청 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/cancel` | 추첨 취소 | 로그인 |
@@ -362,7 +363,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ad-check/settings` | 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
+| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 
@@ -702,6 +703,7 @@
 | `POST /boards/{code}/{id}/comments` | 댓글 쓰기 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/delete` | 댓글 삭제 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/edit` | 댓글 수정 | 로그인 |
+| `POST /boards/{code}/{id}/comments/{commentId}/not-ad` | AI가 닫은 내 댓글: 광고가 아닙니다 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/secret` | 댓글 비밀 지정·해제 | 로그인 |
 | `POST /boards/{code}/{id}/copy` | 글 이동·복사 | 로그인 |
 | `POST /boards/{code}/{id}/delete` | 글 삭제 | 로그인 |

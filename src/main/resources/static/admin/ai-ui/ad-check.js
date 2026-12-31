@@ -1,12 +1,15 @@
 "use strict";
 
-// AI 광고 글 찾기: the day's limit and the scores (PUT settings), each AI's prompt and trying a post's words (ai-prompts.js).
+// AI 광고 글 찾기: whether photos and comments are looked at, the day's limit and the scores (PUT settings), each AI's prompt and trying a post's words (ai-prompts.js).
 (() => {
     const request = window.adminApi.client("../api/admin/ad-check");
 
     const settings = document.querySelector("#settings-form");
     window.adminSettingForms.add(settings, {
-        send: () => request("settings", { method: "PUT", json: Object.fromEntries(["dailyLimit", "reportScore", "secretScore"].map(name => [name, settings.elements[name].value])) }),
+        send: () => request("settings", { method: "PUT", json: {
+            photos: settings.elements.photos.checked, comments: settings.elements.comments.checked,
+            ...Object.fromEntries(["dailyLimit", "reportScore", "secretScore"].map(name => [name, settings.elements[name].value]))
+        } }),
         done: "AI 광고 글 찾기 설정을 저장했습니다."
     });
 

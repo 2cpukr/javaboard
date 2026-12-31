@@ -37,11 +37,14 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     /** The AI's report that keeps this target closed. */
     Optional<BoardReport> findFirstByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget targetType, Long targetId);
 
-    /** Lets a post go that the AI's report kept closed; returns 0 when none did. */
+    /** The AI's reports that keep any of these targets closed. */
+    List<BoardReport> findByTargetTypeAndTargetIdInAndHoldsPostTrue(ReportTarget targetType, Collection<Long> targetIds);
+
+    /** Lets a post or comment go that the AI's report kept closed; returns 0 when none did. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update BoardReport r set r.holdsPost = false where r.targetType = com.javaboard.domain.report.ReportTarget.ARTICLE "
-            + "and r.targetId = :articleId and r.holdsPost = true")
-    int release(@Param("articleId") Long articleId);
+    @Query("update BoardReport r set r.holdsPost = false where r.targetType = :targetType "
+            + "and r.targetId = :targetId and r.holdsPost = true")
+    int release(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId);
 
     /**
      * What was reported, as its newest report: of one board, or of all boards when {@code boardId} is null, of one

@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,7 +37,7 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        siteSettings().keep(AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
+        siteSettings().keep(AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
         members().admin("adadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
         var group = openGroup("adadm_group", "광고 관리 그룹");
         var on = board(group, "adadm_on", "광고 보는 게시판", true);
@@ -84,6 +85,37 @@ class AdCheckAdminTest extends BoardWebTest {
 
     private HttpResponse<String> settings(String limit, String report, String secret) throws Exception {
         return send("PUT", "settings", "{\"dailyLimit\":\"" + limit + "\",\"reportScore\":\"" + report + "\",\"secretScore\":\"" + secret + "\"}");
+    }
+
+    @Test
+    void commentsAndPhotosAreOffUntilTurnedOnAndAnOlderPageLeavesThem() throws Exception {
+        assertThat(checked("comments")).isFalse();
+        assertThat(checked("photos")).isFalse();
+        var scores = "\"dailyLimit\":\"500\",\"reportScore\":\"80\",\"secretScore\":\"90\"}";
+        assertThat(send("PUT", "settings", "{\"comments\":true,\"photos\":false," + scores).statusCode()).isEqualTo(204);
+        assertThat(checked("comments")).isTrue();
+        assertThat(checked("photos")).isFalse();
+        assertThat(send("PUT", "settings", "{" + scores).statusCode()).isEqualTo(204);
+        assertThat(checked("comments")).as("a page opened before the choice was there").isTrue();
+        assertThat(send("PUT", "settings", "{\"comments\":false,\"photos\":true," + scores).statusCode()).isEqualTo(204);
+        assertThat(checked("comments")).isFalse();
+        assertThat(checked("photos")).isTrue();
+    }
+
+    private boolean checked(String name) throws Exception {
+        return Pattern.compile("<input[^>]*name=\"" + name + "\"[^>]*checked").matcher(page()).find();
+    }
+
+    @Test
+    void howManyWaitIsShown() throws Exception {
+        jdbcTemplate.update("DELETE FROM ad_check_waiting");
+        assertThat(page()).contains("<span id=\"waiting\">없음</span>");
+        jdbcTemplate.update("INSERT INTO ad_check_waiting (target_type, target_id, tries, created_at) VALUES ('ARTICLE', -1, 0, CURRENT_TIMESTAMP)");
+        try {
+            assertThat(page()).contains("<span id=\"waiting\">1개, 새 글을 본 뒤 이어서 봄</span>");
+        } finally {
+            jdbcTemplate.update("DELETE FROM ad_check_waiting");
+        }
     }
 
     @Test

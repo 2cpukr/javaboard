@@ -139,6 +139,9 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
+        if (!secret && !moderator) {
+            events.publishEvent(new CommentOpeningEvent(commentId));
+        }
         comments.markSecret(board.getId(), commentId, secret);
         if (secret && !comment.isWrittenBy(memberId)) {
             comments.unshareSecret(board.getId(), commentId); // locked by a moderator: closed to the post's author too
@@ -146,6 +149,27 @@ public class CommentService {
         events.publishEvent(new CommentTextChangedEvent(board.getId(), commentId, readable(secret, comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), commentId,
                 detail(board, articleId) + ", secret=" + secret);
+    }
+
+    /**
+     * The site itself closes a comment as secret for all but its author and moderators, or opens it again because
+     * {@code memberId} decided so ({@code null}: nobody did, an AI took it for an advertisement). {@code why} goes to the
+     * board's log.
+     */
+    @Transactional
+    public void markSecretBySite(Board board, ArticleComment comment, Long memberId, boolean secret, String why) {
+        var articleId = comment.getArticle().getId();
+        comments.markSecret(board.getId(), comment.getId(), secret);
+        if (secret) {
+            comments.unshareSecret(board.getId(), comment.getId());
+        }
+        events.publishEvent(new CommentTextChangedEvent(board.getId(), comment.getId(), readable(secret, comment.getContent())));
+        var detail = detail(board, articleId) + ", secret=" + secret + ", " + why;
+        if (memberId == null) {
+            auditRecorder.recordBoardSystemAction(AuditAction.COMMENT_SECRET, board.getId(), comment.getId(), detail);
+        } else {
+            auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), comment.getId(), detail);
+        }
     }
 
     @Transactional

@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * The AI 광고 글 찾기 screen (menu {@value #MENU}, super administrators only): the boards that are looked at, the day's limit,
+ * The AI 광고 글 찾기 screen (menu {@value #MENU}, super administrators only): the boards that are looked at, whether comments and
+ * photos are, the day's limit,
  * each AI's prompt, and trying a post's words, which are not kept.
  */
 @Service
@@ -33,13 +34,15 @@ public class AdCheckAdminService {
     private final AdCheckSettings settings;
     private final AdCheckPrompts prompts;
     private final AdCheckBudget budget;
+    private final AdCheckBacklog backlog;
     private final BoardDirectory boards;
     private final AiChat ai;
     private final AiTryOut tryOut;
     private final SettingChanges changes;
 
-    AdCheckAdminService(AdCheckSettings settings, AdCheckPrompts prompts, AdCheckBudget budget, BoardDirectory boards,
-                        AiChat ai, AiTryOut tryOut, SettingChanges changes) {
+    AdCheckAdminService(AdCheckSettings settings, AdCheckPrompts prompts, AdCheckBudget budget, AdCheckBacklog backlog,
+                        BoardDirectory boards, AiChat ai, AiTryOut tryOut, SettingChanges changes) {
+        this.backlog = backlog;
         this.settings = settings;
         this.prompts = prompts;
         this.budget = budget;
@@ -53,11 +56,14 @@ public class AdCheckAdminService {
     public AdCheckAdminView view() {
         return new AdCheckAdminView(boards.all().stream().filter(BoardEntry::findsAds)
                 .map(board -> new AdCheckAdminView.Place(board.id(), board.name())).toList(),
-                settings.dailyLimit(), settings.reportScore(), settings.secretScore(), budget.usedToday(), ai.configured(), prompts.views(ai));
+                settings.comments(), settings.photos(), settings.dailyLimit(), settings.reportScore(), settings.secretScore(),
+                budget.usedToday(), backlog.count(), ai.configured(), prompts.views(ai));
     }
 
     @Transactional
     public void update(AdCheckSettingsRequest request) {
+        save(AdCheckSettings.COMMENTS_KEY, settings.comments(), request.comments());
+        save(AdCheckSettings.PHOTOS_KEY, settings.photos(), request.photos());
         save(AdCheckSettings.LIMIT_KEY, settings.dailyLimit(), request.dailyLimit());
         save(AdCheckSettings.REPORT_KEY, settings.reportScore(), request.reportScore());
         save(AdCheckSettings.SECRET_KEY, settings.secretScore(), request.secretScore());
@@ -70,6 +76,11 @@ public class AdCheckAdminService {
 
     private void save(String key, int now, String sent) {
         changes.saveIfChanged(key, String.valueOf(now), sent == null ? "" : sent.strip());
+    }
+
+    /** {@code sent} is {@code null} from a page opened before there was this choice: it stays as it is. */
+    private void save(String key, boolean now, Boolean sent) {
+        changes.saveIfChanged(key, String.valueOf(now), String.valueOf(sent == null ? now : sent));
     }
 
     @Transactional

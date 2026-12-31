@@ -12,6 +12,7 @@ import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentClosing;
 import com.javaboard.service.linksummary.RemovedLinkSummaries;
+import com.javaboard.service.report.AiHeldComments;
 import com.javaboard.service.report.AiHeldPosts;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,10 +52,12 @@ public class AppArticleActionController {
     private final CommentClosing closing;
     private final RemovedLinkSummaries linkSummaries;
     private final AiHeldPosts held;
+    private final AiHeldComments heldComments;
 
     public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps,
                                      OwnPosts ownPosts, CommentClosing closing, RemovedLinkSummaries linkSummaries,
-                                     AiHeldPosts held) {
+                                     AiHeldPosts held, AiHeldComments heldComments) {
+        this.heldComments = heldComments;
         this.held = held;
         this.linkSummaries = linkSummaries;
         this.ownPosts = ownPosts;
@@ -81,6 +84,15 @@ public class AppArticleActionController {
                                            @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         held.object(access.open(code), id, principal.getUserId());
         return new AppDone<>(null, held.note(id));
+    }
+
+    @PostMapping("/comments/{commentId}/not-ad")
+    @Operation(summary = "댓글: 광고가 아닙니다", description = "AI가 광고로 보고 비밀 댓글로 바꾼 내 댓글(댓글 목록의 heldAd가 CLOSED)이 광고가 아니라고 게시판 관리자에게 알림. "
+            + "state는 새 heldAd. 관리자가 이미 확인했으면 409, 내 댓글이 아니면 404")
+    public AppDone<AiHeldPosts.Note> commentNotAd(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
+                                                  @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        heldComments.object(access.open(code), id, commentId, principal.getUserId());
+        return new AppDone<>(null, AiHeldPosts.Note.OBJECTED);
     }
 
     /** {@code type}: {@code UP} (추천) or {@code DOWN} (비추천). */
