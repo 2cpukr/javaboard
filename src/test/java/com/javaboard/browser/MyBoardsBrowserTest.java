@@ -130,9 +130,12 @@ class MyBoardsBrowserTest extends BrowserTestSupport {
         choose("row");
         assertThat(mine).hasCount(0);
         assertThat(below("네트워크")).isVisible();
-        assertThat(page.locator("#my-boards-row a")).hasText(new String[]{"가상화", "하드웨어"});
+        assertThat(page.locator("#my-boards-row > a:not(.my-boards-edit)")).hasText(new String[]{"가상화", "하드웨어"});
         assertThat(page.locator("#my-boards-row [aria-current]")).hasText("하드웨어");
         screenshot("my-boards-row");
+
+        page.locator("#my-boards-row").getByLabel("내 게시판").click();
+        assertThat(page.locator(".my-tabs > a[aria-current=page]")).hasText("내 게시판");
     }
 
     /** Its row of names is short, its menu whole, and there is no shape to choose. */

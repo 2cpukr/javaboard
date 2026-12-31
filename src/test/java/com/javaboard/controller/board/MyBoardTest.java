@@ -100,7 +100,7 @@ class MyBoardTest extends BoardWebTest {
         assertThat(page(client, "/")).contains("id=\"my-boards\"").contains("id=\"all-boards\"").doesNotContain("id=\"my-boards-row\"");
         submitForm(client, ME, "/my/boards-shape", Map.of("shape", "ROW"));
         assertThat(page(client, "/")).doesNotContain("id=\"my-boards\"").doesNotContain("id=\"all-boards\"")
-                .satisfies(page -> assertThat(part(page, "id=\"my-boards-row\"", "</nav>")).contains("별 셋"));
+                .satisfies(page -> assertThat(part(page, "id=\"my-boards-row\"", "</nav>")).contains("별 셋", "href=\"/my/boards\""));
         assertThat(submitForm(client, ME, "/my/boards-shape", Map.of("shape", "NONE")).statusCode()).isEqualTo(400);
     }
 
