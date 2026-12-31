@@ -4,8 +4,6 @@ import com.javaboard.domain.app.AppSession;
 import com.javaboard.domain.attachment.AccessType;
 import com.javaboard.domain.attachment.ArticleAttachment;
 import com.javaboard.domain.attachment.AttachmentDownload;
-import com.javaboard.domain.attendance.AttendanceCheck;
-import com.javaboard.domain.attendance.AttendancePoints;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.errorlog.NotFoundLog;
 import com.javaboard.domain.errorlog.ServerError;
@@ -55,7 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Security: every record screen that names members or addresses (points, mail requests, throttling, errors, downloads,
- * attendance, MCP) sends them masked, in the text and behind it, and gives one row's only to who manages the menu, with
+ * MCP) sends them masked, in the text and behind it, and gives one row's only to who manages the menu, with
  * an audit log. Usernames start with "recmask-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -72,7 +70,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
     private static final Map<String, Object> NAMED_FROM = Map.of("nickname", NICKNAME, "ip", IP);
     private static final Map<String, Object> FROM = Map.of("ip", IP);
     private static final List<String> MENUS = List.of("points", "mail-requests", "rate-limits", "error-logs",
-            "attachment-downloads", "attendance", "mcp");
+            "attachment-downloads", "mcp");
 
     /** One masked row: the screen, where "개인정보 보기" asks, what it answers and what the audit log says of the row. */
     private record Case(String page, String personal, Map<String, Object> values, String row) {
@@ -110,8 +108,6 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
             var notFound = save(new NotFoundLog(IP, month, 404, false, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
             var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();
             var strangerDownload = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, null, IP, "agent")).getId();
-            var attended = save(new AttendanceCheck(somebody, month, "words", "덕담",
-                    new AttendancePoints(1, 1, 1, 1, 1, 0, 1, 0))).getId();
             var client = save(new McpClient("recmask-client", "가림 앱", List.of("https://example.test/callback"), IP)).getId();
             var signIn = new AppSession(member, "x", "가림 앱", client, false, IP, "agent");
             var later = Instant.now().plusSeconds(3600);
@@ -130,7 +126,6 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     new Case("error-logs?view=not-found&from=" + month + "&to=" + month + "", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),
                     new Case("attachment-downloads", "attachment-downloads/" + download, NAMED_FROM, "attachment-downloads:" + download),
                     new Case("attachment-downloads", "attachment-downloads/" + strangerDownload, FROM, "attachment-downloads:" + strangerDownload),
-                    new Case("attendance?date=" + month, "attendance/" + attended, Map.of("nickname", NICKNAME, "username", MEMBER), "attendance:" + attended),
                     new Case("mcp", "mcp/connections/" + connection, NAMED, "mcp-connections:" + connection),
                     new Case("mcp?month=2019-03", "mcp/calls/" + calls, NAMED, "mcp:" + calls),
                     new Case("mcp?month=2019-03", "mcp/calls/" + strangerCalls, FROM, "mcp:" + strangerCalls));

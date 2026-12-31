@@ -129,12 +129,13 @@ public class AttendanceService {
         auditRecorder.recordMemberAction(AuditAction.ATTENDANCE_DELETE, check.getUser(), "id=" + id);
     }
 
-    /** An administrator deletes a greeting; the member keeps its points. */
+    /** An administrator deletes a greeting; the member keeps its points. Returns the day it was of. */
     @Transactional
-    public void deleteByAdministrator(Long id) {
+    public LocalDate deleteByAdministrator(Long id) {
         var check = checks.findById(id).filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
         check.delete(Instant.now());
         auditRecorder.recordAdminAction(AuditAction.ATTENDANCE_ADMIN_DELETE, String.valueOf(id));
+        return check.getCheckDate();
     }
 }
