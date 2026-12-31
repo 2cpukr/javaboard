@@ -64,7 +64,7 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
         var elsewhere = signedIn("others-web");
         var change = Map.of("username", "others-web2", "currentPassword", PASSWORD);
         assertThat(location(submitForm(here, "/my/profile", "/my/username", change))).isEqualTo("/my/profile?saved");
-        assertThat(get(here, "/my/profile").body()).as("only once").contains("아이디 others-web2<").doesNotContain("id=\"row-username\"");
+        assertThat(get(here, "/my/profile").body()).as("only once").contains("id=\"my-username\"", ">others-web2<").doesNotContain("id=\"row-username\"");
         assertThat(home(here)).as("the browser it was changed in").isEqualTo(200);
         assertThat(home(elsewhere)).isEqualTo(302);
 
