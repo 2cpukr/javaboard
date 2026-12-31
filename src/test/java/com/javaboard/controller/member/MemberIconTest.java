@@ -127,7 +127,7 @@ class MemberIconTest extends BoardWebTest {
         var large = largeIcon(page(writer, path));
         assertThat(large).isNotEqualTo(url);
         assertThat(served(large).getWidth()).isEqualTo(240);
-        assertThat(page(writer, "/my/profile").split(Pattern.quote(large), -1)).as("the card, and 내 정보 in its row and its form").hasSize(4);
+        assertThat(page(writer, "/my/profile").split(Pattern.quote(large), -1)).as("the card, and the row of 내 정보").hasSize(3);
         assertThat(page(reader, path)).doesNotContain(large, "profile-icon");
 
         // A tall picture is as high as the band and narrower.
@@ -316,7 +316,7 @@ class MemberIconTest extends BoardWebTest {
         try {
             assertThat(page(confirmedMember("icon-reader"), "/boards/icon_board/" + post)).doesNotContain("member-icon");
             assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"", "profile-icon", "edit=icon", "/site-ui/my-icon")
-                    .contains("아이디 icon-writer<");
+                    .contains("id=\"my-username\"");
             assertThat(upload(picture(40, 20, "png"), "image/png").statusCode()).isEqualTo(404);
         } finally {
             set(MemberIconSettings.ENABLED_KEY, "true");

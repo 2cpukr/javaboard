@@ -1,0 +1,14 @@
+이부분도 이상하다. 이쁘게 시안을 만들어줘 (아이콘 변경을 눌렀을 때의 버튼)
+중복 정보도 있고 순서도 모양도 이상해 정리해줘 (내 정보 화면)
+
+사용자 결정(시안을 보고): 가안. 프로필과 계정 상자 둘. 고르지 않은 것: 계정과 활동으로 나누기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 맨 위의 두 상자(이름, 아이콘)를 없애고 모든 것을 한 줄에 하나씩, 한 번만. 프로필: 아이콘·닉네임·자기소개·서명·레벨·회원그룹·내 글 모음. 계정: 아이디·이메일·비밀번호·SNS·선택 동의·구글 광고·가입일·로그인 기록·회원 탈퇴.
+- 아이콘: "변경"을 누르면 바로 파일 고르는 창. 고른 뒤에만 저장·취소와 안내 글. 지우기는 줄에 늘 있어서 한 번 묻게 함.
+- 다른 화면으로 가는 줄은 `MyInfoLine.profile()`로 어느 상자인지 정함(기본은 계정).
+- 아이콘 사용이 금지된 회원의 내 정보에서 나던 스크립트 오류도 고침.
+- 템플릿을 custom 폴더에 복사해 쓰는 사이트가 옮길 것: my/info.html, my/home.html의 줄 목록(`lines`가 `accountLines`·`profileLines`로), fragments/my.html.
+
+테스트: MemberSelfServiceWebTest, MemberIconTest, MyPagesBrowserTest, BoardScreensBrowserTest. 전체는 PR의 검사에서.

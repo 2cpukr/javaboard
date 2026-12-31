@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * The row "닉네임 아이콘" of 내 정보 ({@link MyInfoPage}, {@link MemberIconService}): upload a picture or take it away; a
+ * The row "아이콘" of 내 정보 ({@link MyInfoPage}, {@link MemberIconService}): upload a picture or take it away; a
  * refused picture comes back to the row as {@code iconError}. It asks
  * for no password: a picture is easily put back. Not found while administrators have icons off.
  */

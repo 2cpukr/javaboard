@@ -30,7 +30,7 @@ import java.util.function.Supplier;
  * 내 정보 ({@code /my/profile}, {@code templates/my/info.html}): one row for each thing of the account. "변경" opens the row's
  * form in its place ({@code ?edit=<row>}, {@code site-ui/my-info.js}) and saves it alone; the first save asks for the
  * password, and for a while the next ones do not ({@link ReauthRequiredInterceptor}). An account without a password is
- * asked on a page of its own before the form opens ({@link MyReauthPage}). The lines below lead to other pages
+ * asked on a page of its own before the form opens ({@link MyReauthPage}). The lines among them lead to other pages
  * ({@link MyInfoLine}). The controllers of the rows save through {@link #save}.
  */
 @Component
@@ -65,9 +65,14 @@ public class MyInfoPage {
 
     private void summary(Long userId, MemberProfileView profile, Model model) {
         model.addAttribute("profile", profile);
-        model.addAttribute("lines", lines.stream().flatMap(line -> line.of(userId).stream()).toList());
+        model.addAttribute("profileLines", lines(userId, true));
+        model.addAttribute("accountLines", lines(userId, false));
         model.addAttribute("emailVerificationPending", verification.pending(userId));
         cleanup.cancelsAt(userId).ifPresent(at -> model.addAttribute("signupCancelDate", displayTime.formatDate(at)));
+    }
+
+    private List<MyInfoLine.Line> lines(Long userId, boolean profile) {
+        return lines.stream().filter(line -> line.profile() == profile).flatMap(line -> line.of(userId).stream()).toList();
     }
 
     /** The page with the row open that the request names, if any. */
