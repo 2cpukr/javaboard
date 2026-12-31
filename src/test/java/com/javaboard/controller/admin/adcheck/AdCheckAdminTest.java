@@ -2,15 +2,18 @@ package com.javaboard.controller.admin.adcheck;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.dto.adcheck.AdPauseView;
 import com.javaboard.service.adcheck.AdCheckSettings;
 import com.javaboard.service.ai.AiAnswer;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.report.AdPauseSettings;
 import com.javaboard.service.ai.AiModels;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,10 +41,13 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @MockitoBean
     private AiChat ai;
+    @Autowired
+    private AdPauseSettings pauses;
 
     @BeforeAll
     void seed() {
         siteSettings().keep(AdCheckSettings.MODEL_KEY, AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
+        siteSettings().keep(AdPauseSettings.ON_KEY, AdPauseSettings.FIRST_KEY, AdPauseSettings.SECOND_KEY, AdPauseSettings.THIRD_KEY, AdPauseSettings.DAYS_KEY);
         members().admin("adadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
         var group = openGroup("adadm_group", "광고 관리 그룹");
         var on = board(group, "adadm_on", "광고 보는 게시판", true);
@@ -116,6 +122,26 @@ class AdCheckAdminTest extends BoardWebTest {
         assertThat(send("PUT", "settings", "{\"comments\":false,\"photos\":true," + scores).statusCode()).isEqualTo(204);
         assertThat(checked("comments")).isFalse();
         assertThat(checked("photos")).isTrue();
+    }
+
+    @Test
+    void howLongWritingStopsIsSavedAndAnOlderPageLeavesIt() throws Exception {
+        siteSettings().put(AdPauseSettings.ON_KEY, true);
+        assertThat(checked("pause")).isTrue();
+        assertThat(pause("true", "1", "24", "48", "30").statusCode()).isEqualTo(204);
+        assertThat(page()).contains("name=\"pauseFirst\"", "name=\"pauseSecond\"", "name=\"pauseThird\"", "name=\"pauseDays\"");
+        assertThat(pause("false", " 2 ", "0", "720", "365").statusCode()).isEqualTo(204);
+        assertThat(checked("pause")).isFalse();
+        assertThat(settings("500", "80", "90").statusCode()).as("a page opened before this was there").isEqualTo(204);
+        for (var bad : new String[][]{{"-1", "24", "48", "30"}, {"1", "많이", "48", "30"}, {"1", "24", "721", "30"}, {"1", "24", "48", "0"}, {"1", "24", "48", ""}}) {
+            assertThat(pause("true", bad[0], bad[1], bad[2], bad[3]).statusCode()).as(String.join(",", bad)).isEqualTo(400);
+        }
+        assertThat(pauses.view()).isEqualTo(new AdPauseView(false, 2, 0, 720, 365));
+    }
+
+    private HttpResponse<String> pause(String on, String first, String second, String third, String days) throws Exception {
+        return send("PUT", "settings", "{\"dailyLimit\":\"500\",\"reportScore\":\"80\",\"secretScore\":\"90\",\"pause\":{\"on\":" + on + ",\"first\":\"" + first
+                + "\",\"second\":\"" + second + "\",\"third\":\"" + third + "\",\"days\":\"" + days + "\"}}");
     }
 
     private boolean checked(String name) throws Exception {

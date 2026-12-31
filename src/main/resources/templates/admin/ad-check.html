@@ -63,6 +63,20 @@
                         <div th:replace="~{admin/setting-rows :: number('secretScore', '비밀글로 바꾸기', '점', 0, 100, ${ads.secretScore()}, '이 점수 이상이면 신고 관리에 올리고 글쓴이와 관리자만 보게 바꿉니다. 댓글은 비밀 댓글로 바꿉니다. 신고 관리에서 조치 불필요를 누르면 다시 공개됩니다. 0은 바꾸지 않음.')}"></div>
                     </div>
                 </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">비밀글로 바꾼 글을 쓴 회원</h2>
+                    <div class="opt-card">
+                        <div class="opt-part">
+                            <div th:replace="~{admin/setting-rows :: onOff('pause', '글쓰기 정지', ${ads.pause().on()}, '모든 게시판에서 글과 댓글을 쓰지 못합니다. 로그인과 읽기는 그대로입니다. 신고 관리에서 조치 불필요를 누르면 바로 풀리고 횟수에서도 빠집니다. 정지되기 전에 올린 글이 여러 개 걸려도 한 번으로 셉니다. 관리자와 그 게시판 관리자는 정지되지 않습니다.', true)}"></div>
+                            <div class="opt-under">
+                                <div th:replace="~{admin/setting-rows :: number('pauseFirst', '첫 번째', '시간', 0, 720, ${ads.pause().first()}, null)}"></div>
+                                <div th:replace="~{admin/setting-rows :: number('pauseSecond', '두 번째', '시간', 0, 720, ${ads.pause().second()}, null)}"></div>
+                                <div th:replace="~{admin/setting-rows :: number('pauseThird', '세 번째부터', '시간', 0, 720, ${ads.pause().third()}, null)}"></div>
+                                <div th:replace="~{admin/setting-rows :: number('pauseDays', '횟수를 세는 기간', '일', 1, 365, ${ads.pause().days()}, '이 기간 안에 걸린 횟수로 정지 시간을 정합니다. 기간이 지난 것은 세지 않습니다.')}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </form>
 
             <section data-section="prompts" aria-label="프롬프트와 시험" class="opt-cards">

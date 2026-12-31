@@ -35,6 +35,12 @@ public interface BoardAuditLogRepository extends AuditLogRepository<BoardAuditLo
     List<Instant> findTimesByVisitorIp(@Param("ip") String ip, @Param("actions") Collection<String> actions,
                                        @Param("since") Instant since, Pageable page);
 
+    /** {@code [targetType, targetId, row id, IP]}: from where these members did these actions to these targets. */
+    @Query("select l.targetType, l.targetId, l.id, l.ipAddress from BoardAuditLog l where l.user.id in :userIds "
+            + "and l.action in :actions and l.targetId in :targetIds and l.ipAddress is not null")
+    List<Object[]> findAddresses(@Param("userIds") Collection<Long> userIds, @Param("actions") Collection<String> actions,
+                                 @Param("targetIds") Collection<String> targetIds);
+
     /** When any visitor did these actions since {@code since}, newest first. */
     @Query("select l.createdAt from BoardAuditLog l where l.user is null and " + VISITOR + " and l.action in :actions "
             + "and l.createdAt >= :since order by l.createdAt desc")

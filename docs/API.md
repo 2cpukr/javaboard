@@ -365,7 +365,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
+| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수, 글쓰기 정지 저장 |
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 
@@ -528,6 +528,7 @@
 | `PUT /api/admin/reports/reasons` | 신고 항목 수정 |
 | `PUT /api/admin/reports/{id}/closed` | 신고된 것을 비밀로 닫기, 다시 열기 |
 | `PUT /api/admin/reports/{id}/false` | 허위신고 표시 |
+| `POST /api/admin/reports/{id}/personal` | 신고된 글을 쓴 IP 보기(감사 로그) |
 | `PUT /api/admin/reports/{id}/status` | 신고 처리 상태 변경 |
 
 ### 약관·방침 (`policies`)

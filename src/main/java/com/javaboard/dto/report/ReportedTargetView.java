@@ -17,6 +17,7 @@ import java.util.stream.Stream;
  * @param summary    the start of its title or text when reported
  * @param author     who wrote it ("탈퇴한 회원" once withdrawn or purged)
  * @param authorId   their user id, for the admin page of their posts and comments ({@code null} for a visitor's)
+ * @param member     what is said beside the author's name, or {@code null} for who is no member
  * @param count      how many reports it has
  * @param reasons    why it was reported, newest first
  * @param status     where handling it stands
@@ -27,7 +28,7 @@ import java.util.stream.Stream;
  * @param handledAt  when, or {@code null}
  */
 public record ReportedTargetView(Long id, String reportedAt, String board, String target, String link, String summary,
-                                 String author, Long authorId, long count, List<Reason> reasons, ReportStatus status,
+                                 String author, Long authorId, ReportedAuthor member, long count, List<Reason> reasons, ReportStatus status,
                                  boolean takesDown, Boolean closed, boolean ofBoard, String handler, String handledAt) {
 
     /**
