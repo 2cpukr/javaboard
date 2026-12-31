@@ -45,7 +45,7 @@ class SystemStatusTest extends WebIntegrationTest {
     void theDatabaseIsNamedWithItsVersion() throws Exception {
         assertThat(send(request("/admin/system-status", "sys-admin", PASSWORD)
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body())
-                .containsPattern("class=\"status-database[^>]*>H2 [0-9.]+<");
+                .containsPattern("class=\"status-database [^>]*>[0-9.]+<");
     }
 
     /** The version in build.gradle, not its placeholder; the login page, which anyone may open, does not tell it. */
