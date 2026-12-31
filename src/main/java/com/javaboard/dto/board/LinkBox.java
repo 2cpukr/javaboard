@@ -6,11 +6,18 @@ import org.springframework.web.util.HtmlUtils;
  * What a link in a post leads to, shown under its address: where it is from and its title. An AI's short summary opens under
  * them (site-ui/link-box.js): it may be wrong or unwelcome, so nobody sees it unasked (user decision 2026-12-31).
  *
+ * <p>Somebody's post on X or Threads has only whose it is as its source, and neither title nor summary (user decision 2027-01-01).
+ *
  * @param address the link as the member wrote it; it stays above, so what the page calls itself can be checked against it
  * @param source  the newspaper, the blog...; {@code null} when the page does not say
  * @param more    the page is in another language: more in Korean follows the summary when it is opened
  */
 public record LinkBox(String address, String source, String title, String summary, boolean more) {
+
+    /** Only whose post it is. */
+    public static LinkBox author(String address, String author) {
+        return new LinkBox(address, author, null, null, false);
+    }
 
     /** The form of the page that the × belongs to (fragments/post.html): a paragraph cannot hold a form. */
     static final String REMOVE_FORM = "link-remove";
@@ -23,8 +30,8 @@ public record LinkBox(String address, String source, String title, String summar
     public String html(boolean own) {
         return "<span class=\"link-box" + (own ? " is-own" : "") + "\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
                 + escape(address) + "\" href=\"" + escape(address) + NEW_TAB + ">" + escape(address) + "</a><span class=\"link-box-about\"><span class=\"link-box-head\"><span>"
-                + (source == null ? "" : escape(source)) + "</span>" + open() + "</span><span class=\"link-box-title\">"
-                + escape(title) + "</span><span class=\"link-box-text\" hidden>" + escape(summary) + "</span></span>" + (own ? remove() : "") + "</span>";
+                + (source == null ? "" : escape(source)) + "</span>" + (title == null ? "</span>" : open() + "</span><span class=\"link-box-title\">"
+                + escape(title) + "</span><span class=\"link-box-text\" hidden>" + escape(summary) + "</span>") + "</span>" + (own ? remove() : "") + "</span>";
     }
 
     private String open() {
@@ -34,7 +41,7 @@ public record LinkBox(String address, String source, String title, String summar
 
     private String remove() {
         return "<button type=\"submit\" form=\"" + REMOVE_FORM + "\" name=\"address\" value=\"" + escape(address)
-                + "\" class=\"link-box-remove\" title=\"요약 지우기\" aria-label=\"요약 지우기: " + escape(title) + "\">×</button>";
+                + "\" class=\"link-box-remove\" title=\"요약 지우기\" aria-label=\"요약 지우기: " + escape(title == null ? source : title) + "\">×</button>";
     }
 
     private static String escape(String text) {

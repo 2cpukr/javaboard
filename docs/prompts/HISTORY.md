@@ -1164,3 +1164,4 @@
 - [x] 댓글 봇의 댓글이 달린 글도 글쓴이가 지울 수 있게 하고 봇이 준 포인트 회수하기 (2027-01-01-delete-post-with-bot-comment.txt)
 - [x] 주소창에서 복사한 링크를 제목 대신 주소로 넣기 (2027-01-01-paste-address.txt)
 - [x] AI가 광고로 보고 비밀글로 바꾼 글을 최근글에서 빼기 (2027-01-01-ad-posts-out-of-newest.txt)
+- [x] X와 스레드 링크는 누구 글인지만 보이기 (2027-01-01-link-post-authors.txt)
