@@ -603,69 +603,64 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         try {
             signIn("desktop", "browser-voter-desktop");
             page.navigate("/my/profile?edit=icon");
+            assertThat(page.locator("#icon-file")).isFocused();
+            var save = page.locator("#save-icon");
+            var change = page.locator("#row-icon .my-icon-choose");
+            assertThat(save).isHidden();
+            assertThat(page.locator("#remove-icon")).hasCount(0);
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("large.png", "image/png",
                     new byte[20 * 1024 * 1024 + 1]));
-            page.locator("#save-icon").click();
             org.assertj.core.api.Assertions.assertThat(page.locator("#icon-file").evaluate("box => box.validationMessage"))
                     .isEqualTo("그림 파일은 20MB까지 올릴 수 있습니다.");
-            page.navigate("/my/profile");
-            page.locator("#row-icon > summary").click();
-            page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
-                    TestPictures.png(120, 30)));
-            // It shows before it is saved.
-            assertThat(page.locator("#row-icon .my-face:visible img")).hasAttribute("src", Pattern.compile("^data:image/png"));
+            assertThat(save).isHidden();
+            // A press on 변경 opens the browser's window for a file; what was chosen shows before it is saved.
+            var icon120 = new com.microsoft.playwright.options.FilePayload("icon.png", "image/png", TestPictures.png(120, 30));
+            page.waitForFileChooser(change::click).setFiles(icon120);
+            assertThat(page.locator("#row-icon .my-face img")).hasAttribute("src", Pattern.compile("^data:image/png"));
+            assertThat(change).isHidden();
             assertThat(page.locator("#icon-hint")).hasText("옆으로 긴 그림(4:1)이 잘 어울립니다.");
             assertThat(page.locator("#icon-hint")).hasCSS("font-size", "12px");
-            page.locator("#row-icon .my-row-close").click();
-            assertThat(page.locator("#row-icon .my-face-letter:visible")).isVisible();
-            page.locator("#row-icon > summary").click();
-            page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
-                    TestPictures.png(120, 30)));
-            page.locator("#save-icon").click();
+            page.locator("#cancel-icon").click();
+            assertThat(page.locator("#row-icon .my-face-letter")).isVisible();
+            assertThat(page.locator("#icon-hint")).isHidden();
+            assertThat(page.locator("#icon-file")).isFocused();
+            page.locator("#icon-file").setInputFiles(icon120);
+            assertThat(save).isFocused();
+            save.click();
             page.waitForURL("**/my/profile?saved");
-            assertThat(page.locator("#row-icon .my-face:visible img")).isVisible();
+            assertThat(page.locator("#row-icon .my-face img")).isVisible();
             assertThat(page.locator("#profile-card .profile-icon")).isVisible();
-            // Every button of its form is at one place, in one line: none at the far end of the card.
+            // Its words stand in one line at the end of the row, under each other with the ones of the other rows, before and
+            // after a file is chosen, and never over the picture or the note.
             for (int width : new int[]{1265, 390, 320}) {
                 page.setViewportSize(width, 700);
-                page.navigate("/my/profile?edit=icon");
-                org.assertj.core.api.Assertions.assertThat(((Number) page.evaluate("""
-                        (() => {
-                            const all = ['.my-icon-choose', '#save-icon', '.my-row-close', '#remove-icon']
-                                .map(button => document.querySelector('#row-icon ' + button).getBoundingClientRect());
-                            return Math.max(...all.slice(1).map((box, i) => Math.max(box.left - all[i].right,
-                                Math.abs((box.top + box.bottom) - (all[i].top + all[i].bottom)) / 2)));
-                        })()""")).doubleValue()).as(width + " px: how far apart").isBetween(0.0, 10.0);
-                org.assertj.core.api.Assertions.assertThat(((Number) page.evaluate("""
-                        (() => {
-                            const hint = document.getElementById('icon-hint').getBoundingClientRect();
-                            const button = document.querySelector('.my-icon-choose').getBoundingClientRect();
-                            return Math.max(Math.abs(hint.left - button.left), hint.top - button.bottom, hint.height - 20);
-                        })()""")).doubleValue()).as(width + " px: the note is one line right under the buttons").isBetween(0.0, 10.0);
-            }
-            // Beside a wide picture the names and the joined date are whole on a phone, and the word that changes it stands
-            // under it; while it is changed the picture stays where it was.
-            for (int width : new int[]{390, 360, 320}) {
-                page.setViewportSize(width, 700);
                 page.navigate("/my/profile");
-                org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
-                        (() => {
-                            const cut = [...document.querySelectorAll('#my-profile .my-who-text > *')].filter(line => line.scrollWidth > line.clientWidth).length;
-                            const box = part => document.querySelector('#row-icon ' + part).getBoundingClientRect();
-                            const picture = box('summary .my-face');
-                            const beside = picture.left >= document.querySelector('.my-who-text').getBoundingClientRect().right;
-                            const under = box('.my-fact-word').top >= picture.bottom;
-                            document.querySelector('#row-icon').open = true;
-                            const moved = box('form .my-face').left - picture.left;
-                            return [cut, beside, under, Math.abs(moved) < 1].join(' ');
-                        })()""")).as(width + " px: lines cut, beside the names, the word under it, still there").isEqualTo("0 true true true");
+                for (var words : List.of("#remove-icon, .my-icon-choose", "#save-icon, #cancel-icon")) {
+                    org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                            words => {
+                                const box = part => (part.nodeType ? part : document.querySelector(part)).getBoundingClientRect();
+                                const [first, last] = [...document.querySelectorAll('#row-icon :is(' + words + ')')].map(box);
+                                const middle = place => (place.top + place.bottom) / 2;
+                                const hint = box('#icon-hint');
+                                return [box('#row-icon .my-face').right <= first.left, first.right < last.left,
+                                    Math.abs(middle(first) - middle(last)) < 1,
+                                    Math.abs(last.right - box('#row-nickname .my-fact-word').right) < 1,
+                                    hint.height === 0 || hint.top >= Math.max(first.bottom, box('#row-icon .my-face').bottom)].join(' ');
+                            }""", words)).as(width + " px: " + words).isEqualTo("true true true true true");
+                    page.locator("#icon-file").setInputFiles(icon120);
+                }
+                expectNoSidewaysScroll("my-icon-row-" + width);
+                screenshot("my-icon-row-" + width);
             }
             page.setViewportSize(1265, 700);
             // The picture on the card leads there from any page.
             page.navigate("/my/points");
             page.locator("#profile-card .profile-icon").click();
             page.waitForURL("**/my/profile?edit=icon");
-            assertThat(page.locator("#save-icon")).isVisible();
+            assertThat(page.locator("#icon-file")).isFocused();
+            // Taking it away asks once.
+            page.locator("#remove-icon").click();
+            assertThat(page.locator(".ask-box")).containsText("아이콘을 지울까요?");
             page.navigate("/boards/brw_keep/write");
             page.locator("#title").fill("아이콘 있는 글");
             page.locator("#article-body").fill("본문");

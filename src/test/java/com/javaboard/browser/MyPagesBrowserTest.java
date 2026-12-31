@@ -200,32 +200,27 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         }
     }
 
-    /** Who the member is over the account and what they did, which stand beside each other on a laptop and under each other on a phone. */
+    /** Who the member is and what they sign in with stand beside each other on a laptop and under each other on a phone, and nothing twice. */
     @ParameterizedTest(name = "{0} px")
     @CsvSource({"1215, 2", "390, 1"})
-    void theProfileStandsOverTheAccountAndTheActivity(int width, int columns) {
+    void theProfileStandsBesideTheAccount(int width, int columns) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brm-member", PASSWORD);
         page.navigate("/my/profile");
-        assertThat(page.locator("#my-profile .my-who-name")).hasText("한줄메뉴");
-        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2");
-        assertThat(page.locator("#my-username")).hasText("아이디 brm-member");
-        assertThat(page.locator("#my-account #row-bio")).isVisible();
+        assertThat(page.locator("#my-profile #row-nickname .my-fact-now")).hasText("한줄메뉴");
+        assertThat(page.locator("#my-profile #row-bio")).isVisible();
+        assertThat(page.locator("#my-level .my-fact-now")).hasText("Lv 2");
+        assertThat(page.locator("#my-account #my-username .my-fact-now")).hasText("brm-member");
         assertThat(page.locator("#my-account #row-email")).isVisible();
-        assertThat(page.locator("#my-activity .my-fact").first()).isVisible();
+        assertThat(page.locator("#my-account #my-sign-ins-link")).isVisible();
+        assertThat(page.locator("#my-account #withdraw-link")).isVisible();
+        assertThat(page.locator(".my-fact-now").getByText("한줄메뉴", new Locator.GetByTextOptions().setExact(true))).hasCount(1);
         var profile = page.locator("#my-profile").boundingBox();
         var account = page.locator("#my-account").boundingBox();
-        var activity = page.locator("#my-activity").boundingBox();
-        assertThat(account.y).isGreaterThanOrEqualTo(profile.y + profile.height);
-        assertThat(activity.x > account.x + account.width ? 2 : 1).as("columns").isEqualTo(columns);
-        // The picture comes after who the member is, over the activity where that has a column of its own.
-        var level = page.locator("#my-profile .my-who-marks").boundingBox();
-        assertThat(page.locator("#my-username").boundingBox().y).as("a line of its own").isGreaterThanOrEqualTo(level.y + level.height);
-        var picture = page.locator("#my-picture").boundingBox();
-        assertThat(picture.x).isGreaterThan(level.x + level.width);
-        assertThat(picture.y).isCloseTo(profile.y, within(0.5));
+        assertThat(account.x >= profile.x + profile.width ? 2 : 1).as("columns").isEqualTo(columns);
         if (columns == 2) {
-            assertThat(picture.x).isCloseTo(activity.x, within(0.5));
+            assertThat(account.y).isCloseTo(profile.y, within(0.5));
+            assertThat(account.height).isCloseTo(profile.height, within(0.5));
         }
     }
 

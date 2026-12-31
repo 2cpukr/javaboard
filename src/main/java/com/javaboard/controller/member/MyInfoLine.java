@@ -3,13 +3,19 @@ package com.javaboard.controller.member;
 import java.util.Optional;
 
 /**
- * A line of 내 정보 that leads to a page of its own (포인트, 로그인 기록, 신고, ...), shown there and in the box "내 정보" of 마이페이지.
- * A new line is a new bean next to its page's controller, placed by {@code @Order}; {@link MyInfoPage} collects them.
+ * A line of 내 정보 that leads to a page of its own (로그인 기록, 신고, 내 글 모음, ...), shown there and in the box "내 정보" of 마이페이지.
+ * A new line is a new bean next to its page's controller, placed by {@code @Order} in the box {@link #profile} names;
+ * {@link MyInfoPage} collects them.
  */
 public interface MyInfoLine {
 
     /** The member's line, or empty while there is nothing to look at. */
     Optional<Line> of(Long userId);
+
+    /** Whether it is about what the member shows of themselves, so that it stands in the box 프로필 and not in 계정. */
+    default boolean profile() {
+        return false;
+    }
 
     /**
      * @param id     the id of the link

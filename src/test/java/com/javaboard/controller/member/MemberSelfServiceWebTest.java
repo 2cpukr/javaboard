@@ -282,23 +282,24 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
                         "self-landing@example.com", "edit=email", "edit=password");
         var info = get(client, "/my/profile");
         assertThat(info.statusCode()).isEqualTo(200);
-        assertThat(info.body()).contains("아이디 self-landing<", "가입일 ", "value=\"self-landing-nick\"",
+        assertThat(info.body()).contains(">self-landing<", "id=\"my-joined\"", "value=\"self-landing-nick\"",
                 "value=\"self-landing@example.com\"", "id=\"withdraw-link\"");
         assertThat(location(get(client, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
     }
 
-    /** The member's groups stand beside the level on 마이페이지 and 내 정보, the username on a line of its own, the picture after them. */
+    /** The member's groups stand beside the level on 마이페이지 and under it on 내 정보, which says each thing once and in its box. */
     @Test
-    void theGroupsAreShownBesideTheLevel() throws Exception {
+    void theGroupsAreShownWithTheLevel() throws Exception {
         registered("self-group");
-        assertThat(get(signedIn("self-group", PASSWORD), "/my/profile").body()).doesNotContain("my-who-group");
+        assertThat(get(signedIn("self-group", PASSWORD), "/my/profile").body()).doesNotContain("id=\"my-groups\"");
         membershipRepository.save(new UserGroupMember(userRepository.findByUsername("self-group").orElseThrow(),
                 groupRepository.save(new UserGroup("SELF_SHOWN", "보이는그룹", null))));
         var client = signedIn("self-group", PASSWORD);
-        for (var path : List.of("/my", "/my/profile")) {
-            assertThat(get(client, path).body()).satisfies(inOrder("class=\"my-who-name\">self-group-nick<", ">Lv ",
-                    "class=\"my-who-group\">보이는그룹<", ">아이디 self-group<", ">가입일 ", "class=\"my-face\""));
-        }
+        assertThat(get(client, "/my").body()).satisfies(inOrder("class=\"my-who-name\">self-group-nick<", ">Lv ",
+                "class=\"my-who-group\">보이는그룹<", ">아이디 self-group<", ">가입일 ", "class=\"my-face\""));
+        assertThat(get(client, "/my/profile").body()).satisfies(inOrder(">프로필</h2>", "id=\"row-nickname\"", "id=\"my-level\"", ">Lv ",
+                "id=\"my-groups\"", ">보이는그룹<", ">계정</h2>", "id=\"my-username\"", ">self-group<", "id=\"row-email\"",
+                "id=\"row-password\"", "id=\"my-joined\"", "id=\"my-sign-ins-link\"", "id=\"withdraw-link\""));
     }
 
     /** 내 정보 opens its rows without a question; the first change carries the password, the ones after it do not. */

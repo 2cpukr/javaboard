@@ -504,7 +504,7 @@ class SocialLoginWebTest extends SocialWebTest {
         var renamed = userRepository.findById(member.getId()).orElseThrow();
         assertThat(renamed.getUsername()).isEqualTo("solo-member");
         assertThat(renamed.getUsernameGenerated()).isFalse();
-        assertThat(get(browser, "/my/profile?saved").body()).contains("저장했습니다.", "아이디 solo-member<", "혼자회원2")
+        assertThat(get(browser, "/my/profile?saved").body()).contains("저장했습니다.", "id=\"my-username\"", ">solo-member<", "혼자회원2")
                 .doesNotContain("id=\"row-username\"");
         assertThat(lastAudit("MEMBER_USERNAME_CHANGE")).containsEntry("user_id", member.getId());
         var again = submitForm(browser, "/my/profile", "/my/username", Map.of("username", "solo-again"));

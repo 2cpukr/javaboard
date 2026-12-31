@@ -1141,3 +1141,4 @@
 - [x] User-Agent 통계의 목록과 찾기를 "User-Agent 찾기" 메뉴로 나눠 결과를 스크롤 없이 보기 (2026-12-31-agent-search-menu.txt)
 - [x] 휴대폰 웹과 앱의 달팽이 경주를 더 천천히, 고른 걸음으로 (2026-12-31-snail-slower-phone.txt)
 - [x] 회원그룹 이름을 사이트가 정한 화면으로 가는 링크로 만드는 자리(2cpu의 판매자 안내) (2026-12-31-group-name-link.txt)
+- [x] 내 정보를 프로필과 계정 상자 둘로 정리하고 아이콘은 그 줄에서 바로 고르기 (2026-12-31-my-info-two-boxes.txt)
