@@ -300,6 +300,38 @@ class AdCheckWebTest extends BoardWebTest {
         askedTimes(1);
     }
 
+    /** The home page (newest posts and the board's box), 최근 게시글, and the app's home and newest posts. */
+    private void newestPosts(HttpClient client, String token, String title, boolean shown) throws Exception {
+        var places = Map.of("/", page(client, "/"), "/recent", page(client, "/recent"),
+                "app home", appCall("GET", "/api/v1/home", token, null).body(),
+                "app recent", appCall("GET", "/api/v1/recent", token, null).body());
+        places.forEach((place, body) -> assertThat(body.contains(title)).as(place + ": " + title).isEqualTo(shown));
+    }
+
+    @Test
+    void aPostTheAiClosedIsNotAmongTheNewestUntilItIsOpened() throws Exception {
+        var writer = member("adchk-writer");
+        var token = appToken("adchk-writer", PASSWORD);
+        var form = fields("스스로 고른 비밀글", "본문", false);
+        form.put("secret", "true");
+        submitForm(writer, "/boards/adchk_on/write", "/boards/adchk_on/write", form);
+        answer(SURE);
+        long article = post(writer, on, "최근글에서 빠질 광고", "본문");
+        assertThat(secret(article)).isTrue();
+
+        // Its author's too; the board's own list keeps it, and a secret post of the author's own choice stays.
+        newestPosts(writer, token, "최근글에서 빠질 광고", false);
+        newestPosts(browser(), null, "최근글에서 빠질 광고", false);
+        newestPosts(writer, token, "스스로 고른 비밀글", true);
+        assertThat(page(browser(), "/boards/adchk_on")).contains("최근글에서 빠질 광고");
+
+        var report = "/api/admin/reports/" + reports(article).getFirst().get("ID") + "/status";
+        assertThat(sendJson("PUT", report, "adchk-admin", PASSWORD, "{\"status\":\"DONE\"}").statusCode()).isEqualTo(200);
+        newestPosts(writer, token, "최근글에서 빠질 광고", false);
+        assertThat(sendJson("PUT", report, "adchk-admin", PASSWORD, "{\"status\":\"NO_ACTION\"}").statusCode()).isEqualTo(200);
+        newestPosts(writer, token, "최근글에서 빠질 광고", true);
+    }
+
     @Test
     void aManagerOpensItOnThePostOrConfirmsIt() throws Exception {
         answer(SURE);
