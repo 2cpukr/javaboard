@@ -8,7 +8,7 @@ import java.util.Arrays;
  * {@link #RELISTED} is a post closed by putting it up again while it was open ({@link MarketRelisting}), never picked.
  */
 public enum MarketStatus {
-    SELLING("판매중", null), HOLD("보류", "보"), SOLD("완료", "완"), UNSOLD("미판매", "미"), RELISTED("다시 올림", "재");
+    SELLING("판매중", null), HOLD("보류", "보"), SOLD("완료", "완"), UNSOLD("미판매", "미"), RELISTED("끌어 올림", "끌");
 
     private final String label;
     private final String letter;

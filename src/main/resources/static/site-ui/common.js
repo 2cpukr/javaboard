@@ -454,7 +454,7 @@ document.addEventListener("click", event => {
     link.search = "?next=" + encodeURIComponent(location.pathname + location.search + (link.dataset.returnTo ?? ""));
 });
 
-// 글쓰기, 답글 and 다시 올리기 (links marked data-write-link) are asked the same way: a member who may not write yet is told
+// 글쓰기, 답글 and 끌어 올리기 (links marked data-write-link) are asked the same way: a member who may not write yet is told
 // from when they may, beside the button, before anything is written (WriteRefusalController).
 // A secret post's title in a list (fragments/board :: secretMark) that this reader may not open: they stay on the page and
 // a toast by the title says why, instead of a page that says only that. The lists are the same for everyone, so the

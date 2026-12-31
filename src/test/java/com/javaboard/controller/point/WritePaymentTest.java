@@ -121,7 +121,7 @@ class WritePaymentTest extends BoardWebTest {
                 .doesNotContain("점을 씁니다");
         assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/wpay_market/articles/" + post + "/relist",
                 appToken("wpay-holder", PASSWORD), null).body(), "$.note")).endsWith(" 쿠폰 한 장(50점)을 씁니다.");
-        assertThat(postId(submitForm(with, relist, relist, fields("다시 올린 글", "내용", false)))).isGreaterThan(post);
+        assertThat(postId(submitForm(with, relist, relist, fields("끌어 올린 글", "내용", false)))).isGreaterThan(post);
         assertThat(COUPONS.get(holder)).isEqualTo(3);
         assertThat(balance("wpay-holder")).isEqualTo(points);
         assertThat(page(with, "/boards/wpay_market/" + post + "/edit")).as("an edit takes nothing").doesNotContain("post-cost");

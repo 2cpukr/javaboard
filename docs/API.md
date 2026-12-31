@@ -100,8 +100,8 @@
 | `POST /api/v1/boards/{code}/articles/{id}/poll/close` | 투표 마감 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/poll/form` | 투표 수정 값 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/poll/vote` | 투표하기 | 로그인 |
-| `GET /api/v1/boards/{code}/articles/{id}/relist` | 중고장터: 다시 올리기 안내 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/relist` | 중고장터: 다시 올리기 | 로그인 |
+| `GET /api/v1/boards/{code}/articles/{id}/relist` | 중고장터: 끌어 올리기 안내 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/relist` | 중고장터: 끌어 올리기 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/replies` | 답글 쓰기 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/report` | 글 신고 화면 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/report` | 글 신고 | 로그인 |
@@ -700,7 +700,7 @@
 | `POST /boards/{code}/{id}/personal` | 문의한 사람의 연락처 보기 | 로그인 |
 | `POST /boards/{code}/{id}/giveaway/edit` | 추첨 수정 | 로그인 |
 | `POST /boards/{code}/{id}/poll/edit` | 투표 수정 | 로그인 |
-| `GET /boards/{code}/{id}/relist` | 다시 올릴 수 없는 까닭 | 로그인 |
+| `GET /boards/{code}/{id}/relist` | 끌어 올릴 수 없는 까닭 | 로그인 |
 | `GET /boards/{code}/{id}/reply` | 답글을 쓸 수 없는 까닭 | 로그인 |
 | `POST /boards/{code}/{id}/scrap` | 스크랩 | 로그인 |
 | `POST /boards/{code}/{id}/scrap/delete` | 스크랩 취소 | 로그인 |

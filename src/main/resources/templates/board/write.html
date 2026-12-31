@@ -47,8 +47,8 @@
         <th:block th:if="${postNotice != null}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'form')}"></div></th:block>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
               th:data-signed-in-url="@{/signed-in}" class="post-form">
-            <!--/* On a phone it opens by the question mark at the title. */-->
-            <p th:if="${formNote}" class="form-note max-sm:hidden m-4 mb-0 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
+            <!--/* One faint line, the same on a phone (user decision 2026-12-31). */-->
+            <p th:unless="${#strings.isEmpty(formNote)}" class="form-note text-sm text-slate-500" th:text="${formNote}">올리면 지난 글은 닫히고 되돌릴 수 없습니다.</p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
             <!--/* What kind of post it is stands at the right end of the title's line, so it takes no line of its own. It comes
@@ -67,7 +67,7 @@
             <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
             <!--/* What was chosen with it, small and faint as few posts are (faint-choice). */-->
             <th:block th:if="false">
-                <div th:fragment="marks" th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses() or formNote != null}" class="title-marks">
+                <div th:fragment="marks" th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses()}" class="title-marks">
                     <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always faint-choice">비밀글로 올라갑니다.</p>
                     <label th:if="${canNotice}" class="notice-choice faint-choice" title="목록 맨 위에 보입니다.">
                         <input type="checkbox" th:field="*{notice}" class="faint-check">
@@ -78,7 +78,6 @@
                         <span th:if="${secretReaders}" class="secret-note order-first hidden whitespace-nowrap text-faint peer-checked:inline max-sm:!hidden" th:text="${secretReaders}">나와 관리자만 봅니다</span>
                     </label>
                     <th:block th:if="${secretReaders != null and board.secretMode.authorChooses()}"><th:block th:replace="~{fragments/form :: pressNote('secret-note', '비밀글', |비밀글로 하면 ${secretReaders}.|, 'sm:hidden')}"></th:block></th:block>
-                    <th:block th:if="${formNote}"><th:block th:replace="~{fragments/form :: pressNote('form-note', '다시 올리기', ${formNote}, 'sm:hidden')}"></th:block></th:block>
                 </div>
             </th:block>
             <!--/* One line: the files' button and what was chosen, then the form's own buttons. */-->
@@ -99,7 +98,7 @@
                 <div class="post-send at-name">
                     <a th:href="${cancel}" class="rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                     <button type="submit" class="rounded-lg bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-500"
-                            th:text="${mode.name() == 'EDIT'} ? '수정' : '글쓰기'">글쓰기</button>
+                            th:text="${mode.name() == 'EDIT'} ? '수정' : (${mode.name() == 'RELIST'} ? '끌어 올리기' : '글쓰기')">글쓰기</button>
                 </div>
             </div>
         </form>
