@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * What waits on a board for its managers (a report, a question without an answer): each of them, given the board by name
- * or through a member group, is told once, and the menu shows how much waits next to the board's name, to them alone.
+ * or through a member group, is told once, and the menu lists what waits under 할 일, to them alone, with the page where it is handled.
  * Once one of them has dealt with it the number goes down and everyone's notification is read. Usernames start with
  * "btd-".
  */
@@ -33,7 +33,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BoardTodoTest extends BoardWebTest {
 
     private static final List<String> MANAGERS = List.of("btd-named", "btd-grouped");
-    private static final Pattern NUMBER = Pattern.compile("class=\"board-todo .*?할 일 </span>(\\d+)<span", Pattern.DOTALL);
     private static final Pattern SETTLE = Pattern.compile("name=\"commentId\" value=\"(\\d+)\">.*?class=\"settle-button .*?"
             + "<span>([^<]+)</span></button>", Pattern.DOTALL);
 
@@ -77,13 +76,15 @@ class BoardTodoTest extends BoardWebTest {
         submitForm(client, post(asking, question), post(asking, question) + "/comments", Map.of("content", content));
     }
 
-    /** The number next to the board's name in the menu of this member's pages; 0 without one. */
+    /** The number on the board's line under 할 일 in the menu of this member's pages; 0 without one. */
     private int waiting(HttpClient client, Board board) throws Exception {
         var menu = page(client, "/search");
-        menu = menu.substring(menu.indexOf("id=\"board-menu\""));
-        var link = menu.substring(menu.indexOf("href=\"/boards/" + board.getCode() + "\""));
-        var number = NUMBER.matcher(link.substring(0, link.indexOf("</a>")));
-        return number.find() ? Integer.parseInt(number.group(1)) : 0;
+        var handled = board == free ? "reports\".*?>신고 " : "waiting\".*?>답변 대기 ";
+        var lines = Pattern.compile("href=\"/boards/" + board.getCode() + "/" + handled + "(\\d+)</span>", Pattern.DOTALL)
+                .matcher(menu.substring(menu.indexOf("id=\"board-menu\"")));
+        int number = lines.find() ? Integer.parseInt(lines.group(1)) : 0;
+        assertThat(lines.find()).as("said once in the menu").isFalse();
+        return number;
     }
 
     /** This member's notifications of reports of the post, oldest first. */

@@ -6,10 +6,11 @@ import org.springframework.web.util.HtmlUtils;
  * What a link in a post leads to, shown under its address: where it is from and its title. An AI's short summary opens under
  * them (site-ui/link-box.js): it may be wrong or unwelcome, so nobody sees it unasked (user decision 2026-12-31).
  *
- * <p>Somebody's post on X or Threads has only whose it is as its source, and neither title nor summary (user decision 2027-01-01).
+ * <p>Somebody's post on X or Threads has only whose it is as its source, and neither title nor summary, and a page the
+ * administrator's prompt says not to summarise (politics...) has its title but no summary (user decisions 2027-01-01).
  *
  * @param address the link as the member wrote it; it stays above, so what the page calls itself can be checked against it
- * @param summary what an AI wrote of it; {@code null} for none (an administrator took it off): only source and title show
+ * @param summary what an AI wrote of it; {@code null} for none (not to be summarised, or an administrator took it off): only source and title show
  * @param source  the newspaper, the blog...; {@code null} when the page does not say
  * @param more    the page is in another language: more in Korean follows the summary when it is opened
  */

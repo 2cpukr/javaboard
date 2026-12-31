@@ -76,7 +76,7 @@ class LinkBoxesTest {
         var rest = " rel=\"nofollow\" target=\"_blank\">";
         assertThat(LinkBoxes.shortAddresses("<p><a href=\"" + address + "\"" + rest + address + "</a></p>"))
                 .isEqualTo("<p><a class=\"short-address\" title=\"" + address + "\" href=\"" + address + "\"" + rest + address + "</a></p>");
-        for (var kept : new String[]{"<a href=\"" + address + "\"" + rest + "상품 이름</a>", "<a href=\"" + B + "\"" + rest + B + "</a>"}) {
+        for (var kept : new String[]{"<a href=\"" + address + "\"" + rest + "상품 이름</a>", "<a href=\"https://a.example.com\"" + rest + "https://a.example.com</a>"}) {
             assertThat(LinkBoxes.shortAddresses(kept)).isEqualTo(kept);
         }
         assertThat(LinkBoxes.shortAddresses(null)).isNull();

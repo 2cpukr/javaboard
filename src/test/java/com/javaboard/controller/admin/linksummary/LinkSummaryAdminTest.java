@@ -145,6 +145,18 @@ class LinkSummaryAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aTryOfAPageThePromptSaysNotToSummariseSaysSo() throws Exception {
+        when(ai.askOne(eq("openai"), anyString(), anyString(), anyInt())).thenReturn(new AiAnswer(JsonMapper.builder().build().readTree(
+                "{\"readable\":true,\"skip\":true,\"source\":\"\",\"title\":\"국회 본회의\",\"summary\":\"\"}"), 100, 20));
+        var answer = send("POST", "try", """
+                {"address":"https://news.lsadm.example.com/2","prompts":{"openai":"- 정치 글은 요약하지 않는다.","deepseek":"- 짧게"}}""").body();
+        assertThat(JsonPath.<String>read(answer, "$[0].failure")).as("not an error").isNull();
+        assertThat(JsonPath.<String>read(answer, "$[0].title")).isEqualTo("국회 본회의");
+        assertThat(JsonPath.<String>read(answer, "$[0].summary")).isEqualTo("프롬프트에 따라 요약하지 않았습니다.");
+        assertThat(JsonPath.<String>read(answer, "$[1].summary")).isEqualTo("15% 오름");
+    }
+
+    @Test
     void aTryOfAForeignPageShowsWhatOpensUnderIt() throws Exception {
         var request = """
                 {"address":"https://news.lsadm.example.com/en","prompts":{"openai":"- 짧게","deepseek":"- 짧게"},"details":{"openai":"- 스무 줄","deepseek":""}}""";

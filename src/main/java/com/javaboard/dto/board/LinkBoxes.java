@@ -24,8 +24,8 @@ public final class LinkBoxes {
     private static final Pattern ALONE = Pattern.compile(
             "(?<=<p[^>]{0,60}>|<br>)<a href=\"([^\"]{1,4000})\"[^>]{0,200}>([^<]{1,4000})</a>(?=</p>|<br>)(<br>)?");
 
-    /** A web editor link whose text is its address, longer than a phone's line. */
-    private static final Pattern ADDRESS_LINK = Pattern.compile("<a href=\"([^\"<>]{40,4000})\"([^>]{0,200})>\\1</a>");
+    /** A web editor link whose text is its address, long enough to be cut on a phone. */
+    private static final Pattern ADDRESS_LINK = Pattern.compile("<a href=\"([^\"<>]{25,4000})\"([^>]{0,200})>\\1</a>");
 
     private LinkBoxes() {
     }
