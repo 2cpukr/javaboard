@@ -1153,3 +1153,4 @@
 - [x] 시스템 상태에 javaboard와 PostgreSQL의 켜진 시각을 따로 보이기 (2026-12-31-admin-start-times.txt)
 - [x] 관리자 2단계 인증의 GitHub 버튼을 눌러도 넘어가지 않던 것 고치기 (2026-12-31-admin-github-button.txt)
 - [x] 글쓴이 줄의 아이콘·닉네임·날짜를 같은 높이, 같은 모양으로 맞추기 (2026-12-31-author-line-align.txt)
+- [x] 광고 차단기가 숨기던 관리자 화면의 게시판 이름과 막대 고치기 (2026-12-31-blocked-names.txt)
