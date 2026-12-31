@@ -1021,7 +1021,7 @@ class MemberManagementTest extends WebIntegrationTest {
                 """, true).statusCode()).isEqualTo(200);
 
         assertProblem(deleteGroup(used, true), 409, GROUPS_API + "/" + used,
-                "소속 회원이 있는 그룹은 삭제할 수 없습니다. 회원에게서 그룹을 먼저 빼거나 비활성으로 바꾸세요.");
+                "소속 회원이 있는 그룹은 삭제할 수 없습니다. 회원에게서 그룹을 먼저 빼거나 사용을 끄세요.");
         assertThat(groupRepository.existsById(used)).isTrue();
         assertThat(deleteGroup(unused, true).statusCode()).isEqualTo(204);
         assertThat(groupRepository.existsById(unused)).isFalse();
@@ -1060,8 +1060,8 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).contains("<title>회원그룹 관리 | Javaboard</title>", "member-groups-ui/member-groups.js", "신규 그룹 등록",
                 "id=\"group-dialog\"", "id=\"delete-dialog\"", "코드", "이름", "설명", "회원 수");
         assertThat(html).containsPattern("<a href=\"/admin/member-groups\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
-        assertThat(groupRow(html, "COMPANY")).contains("기업회원", ">활성<");
-        assertThat(groupRow(html, "RETIRED")).contains("종료그룹", ">비활성<", "data-active=\"false\"");
+        assertThat(groupRow(html, "COMPANY")).contains("기업회원", ">켜짐<");
+        assertThat(groupRow(html, "RETIRED")).contains("종료그룹", ">꺼짐<", "data-active=\"false\"");
     }
 
     private Long createGroup(String code, String name) throws Exception {

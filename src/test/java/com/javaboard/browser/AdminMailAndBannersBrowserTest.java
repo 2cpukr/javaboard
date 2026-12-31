@@ -900,15 +900,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
         form.locator("textarea[name=body]").fill("날짜 없는 본문");
         page.locator("#notice-preview").click();
-        assertThat(page.locator("#notice-errors")).containsText("{동의날짜}");
+        assertThat(page.locator("#settings-errors")).containsText("{동의날짜}");
         assertThat(preview).isHidden();
-        page.reload();
+        page.locator("#settings-bar [type=reset]").click();
         assertThat(form.locator("input[name=subject]")).not().hasValue("미리 보는 제목");
     }
 
     @Test
     void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
         siteSettings().set("policy.marketing.enabled", "true");
+        siteSettings().keep("marketing.consent_notice_subject", "marketing.consent_notice_body");
         page.navigate("/admin/marketing/new");
         var form = page.locator("#marketing-form");
         form.locator("input[name=kind][value=MARKETING]").check();
@@ -935,17 +936,17 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator(".campaign-status")).hasText("예약");
 
         page.locator("#footer-form textarea[name=footer]").fill("브라우저 공통 문구");
-        page.locator("#footer-submit").click();
+        page.locator("#settings-submit").click();
         expectNotice("공통 아래 문구를 저장했습니다.");
         assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
         screenshot("admin-marketing");
 
         var notice = page.locator("#notice-form");
         notice.locator("textarea[name=body]").fill("날짜 없는 안내");
-        page.locator("#notice-submit").click();
-        assertThat(page.locator("#notice-errors")).isVisible();
-        notice.locator("textarea[name=body]").fill(com.javaboard.service.marketing.MarketingConsentNotice.DEFAULT_BODY);
-        page.locator("#notice-submit").click();
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).isVisible();
+        notice.locator("textarea[name=body]").fill("{동의날짜}에 동의하셨습니다. {그만받는곳}에서 바꿀 수 있습니다.");
+        page.locator("#settings-submit").click();
         expectNotice("마케팅 동의 2년 안내를 저장했습니다.");
         notice.scrollIntoViewIfNeeded();
         screenshot("admin-marketing-consent-notice");
@@ -955,7 +956,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("'브라우저 소식' 발송을 취소했습니다.");
         assertThat(row.locator(".campaign-status")).hasText("취소");
         page.locator("#footer-form textarea[name=footer]").fill(com.javaboard.service.marketing.MarketingFooter.DEFAULT);
-        page.locator("#footer-submit").click();
+        page.locator("#settings-submit").click();
         expectNotice("공통 아래 문구를 저장했습니다.");
     }
 

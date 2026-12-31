@@ -199,16 +199,16 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#words-nickname")).hasValue(java.util.regex.Pattern.compile("관리자"));
 
             page.locator("#words-content").fill("정상\n!!!");
-            page.locator("#word-filter-form button[type=submit]").click();
-            assertThat(page.locator("#word-filter-errors")).containsText("글자나 숫자가 없는 단어");
+            page.locator("#settings-submit").click();
+            assertThat(page.locator("#settings-errors")).containsText("글자나 숫자가 없는 단어");
 
             page.locator("#words-content").fill(" 병신 \n병 신, 지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("3");
-            page.locator("#word-filter-form button[type=submit]").click();
+            page.locator("#settings-submit").click();
             expectNotice("금지어를 저장했습니다.");
             assertThat(page.locator("#words-content")).hasValue("병신\n지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("2");
-            assertThat(page.locator("#word-filter-errors")).isHidden();
+            assertThat(page.locator("#settings-errors")).isHidden();
             screenshot("admin-word-filter");
 
             // The search of saved texts looks for the typed words only.

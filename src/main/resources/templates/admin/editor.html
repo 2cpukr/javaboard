@@ -4,6 +4,8 @@
 <head>
     <title th:text="'웹편집기 | ' + ${@generalSiteSettings.title()}">웹편집기 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/editor-ui/editor.js}"></script>
         <script defer th:src="@{/admin/editor-ui/phone-picker.js}"></script>
     </th:block>
@@ -50,47 +52,22 @@
             </div>
         </form>
 
-        <!--/* editor.js saves the checked features through PUT /api/admin/editor. */-->
-        <form id="editor-policy-form" class="admin-card" aria-labelledby="features-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="features-title" class="text-base font-semibold text-slate-900">허용할 기능</h2>
-                <p class="mt-1 text-xs text-slate-500">체크한 기능만 편집기 도구 막대에 나오고 저장됩니다.</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="웹편집기 기능 표">
-                <table class="admin-table">
-                    <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th scope="col" class="px-4 py-2">허용</th>
-                        <th scope="col" class="px-4 py-2">기능</th>
-                        <th scope="col" class="px-4 py-2">설명</th>
-                        <th scope="col" class="px-4 py-2">서버가 만드는 HTML</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr th:each="feature : ${policy.features()}" class="feature-row">
-                        <td class="px-4 py-2">
-                            <input type="checkbox" name="allowed" th:value="${feature.key()}" th:checked="${feature.allowed()}"
-                                   th:id="|feature-${feature.key()}|"
-                                   class="admin-checkbox">
-                        </td>
-                        <td class="whitespace-nowrap px-4 py-2">
-                            <label th:for="|feature-${feature.key()}|" class="font-medium text-slate-900" th:text="${feature.label()}">굵게</label>
-                            <span class="block font-mono text-xs text-slate-500" th:text="${feature.key()}">bold</span>
-                        </td>
-                        <td class="px-4 py-2 text-slate-600" th:text="${feature.description()}">설명</td>
-                        <td class="px-4 py-2"><code class="break-all font-mono text-xs text-slate-700" th:text="${feature.output()}">&lt;strong&gt;</code></td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="space-y-3 px-5 py-4">
-                <div th:replace="~{admin/dialogs :: errors('editor-policy-errors')}"></div>
-                <div class="flex justify-end">
-                    <button type="submit"
-                            class="admin-button">저장</button>
+        <!--/* editor.js saves the features switched on through PUT /api/admin/editor. */-->
+        <section class="admin-card opt-page" aria-label="허용할 기능">
+            <form id="editor-policy-form" class="opt-cards">
+                <div class="setting-card">
+                    <h2 class="opt-title"><span>허용할 기능</span><span>켠 기능만 편집기 도구 막대에 나오고 저장됩니다</span></h2>
+                    <div class="opt-card">
+                        <div th:each="feature : ${policy.features()}" class="feature-row opt-row">
+                            <div class="opt-name"><label th:for="|feature-${feature.key()}|" th:text="${feature.label()}">굵게</label> <button th:replace="~{admin/setting-rows :: ask(${feature.label()})}"></button></div>
+                            <input type="checkbox" role="switch" name="allowed" th:value="${feature.key()}" th:checked="${feature.allowed()}" th:id="|feature-${feature.key()}|" class="admin-switch">
+                            <p class="opt-more"><th:block th:text="${feature.description()}">설명</th:block><span class="mt-1 block">서버가 만드는 HTML: <code class="break-all font-mono" th:text="${feature.output()}">&lt;strong&gt;</code> <code class="font-mono text-slate-500" th:text="|(${feature.key()})|">(bold)</code></span></p>
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </form>
+            </form>
+            <div th:replace="~{admin/setting-rows :: bar('editor-policy-form')}"></div>
+        </section>
         <noscript><p class="text-sm text-red-700">웹편집기 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
 
         <div class="grid gap-6 lg:grid-cols-2">

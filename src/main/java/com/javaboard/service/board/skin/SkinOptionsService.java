@@ -109,7 +109,7 @@ public class SkinOptionsService {
         var choices = new ArrayList<SkinOptionsView.Choice>();
         choices.add(new SkinOptionsView.Choice(0, option.nobody()));
         groups.findAll().forEach(group -> choices.add(new SkinOptionsView.Choice(group.id(),
-                group.active() ? group.name() : group.name() + " (비활성)")));
+                group.active() ? group.name() : group.name() + " (꺼짐)")));
         return choices;
     }
 

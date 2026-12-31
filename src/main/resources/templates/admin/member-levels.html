@@ -71,12 +71,12 @@
             <p id="lower-gone" class="mt-1 text-sm text-slate-500"></p>
             <div th:replace="~{admin/dialogs :: errors('lower-errors')}"></div>
             <div id="lower-members" class="mt-4">
-                <p class="text-sm font-medium text-slate-700">없어지는 레벨의 회원을 옮길 레벨</p>
-                <ul class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200"></ul>
+                <p class="opt-title">없어지는 레벨의 회원을 옮길 레벨</p>
+                <ul class="opt-card"></ul>
             </div>
             <div id="lower-others" class="mt-4">
-                <p class="text-sm font-medium text-slate-700">없어지는 레벨을 쓰는 곳</p>
-                <ul class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200"></ul>
+                <p class="opt-title">없어지는 레벨을 쓰는 곳</p>
+                <ul class="opt-card"></ul>
             </div>
             <p id="lower-note" class="mt-2 text-xs text-slate-500">낮춘 뒤 30일 안에는 되돌릴 수 있습니다. 회원 레벨을 또 한꺼번에 바꾸면 되돌릴 수 없습니다.</p>
             <div class="mt-6 flex justify-end gap-2">
@@ -87,10 +87,10 @@
             </div>
         </form>
         <template id="lower-row">
-            <li class="flex items-center justify-between gap-2 px-3 py-2">
+            <li class="opt-row">
                 <span class="min-w-0 flex-1 text-sm text-slate-700"><span class="lower-label"></span><span class="lower-detail block text-xs text-slate-500"></span></span>
                 <span class="flex items-center gap-2 whitespace-nowrap text-sm text-slate-700"><span class="lower-from"></span>
-                    <select class="rounded-md border border-slate-300 px-2 py-1.5 text-sm"></select></span>
+                    <select class="admin-input !mt-0 !w-auto"></select></span>
             </li>
         </template>
     </dialog>
@@ -102,24 +102,19 @@
         <form id="level-form" method="dialog" novalidate class="p-6">
             <h2 id="level-title" class="text-lg font-semibold text-slate-900">레벨 수정</h2>
             <div th:replace="~{admin/dialogs :: errors('level-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="30"
-                           class="admin-input">
-                </label>
-                <div>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">아이콘</span>
-                        <input name="iconUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-                               class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                    </label>
-                    <input type="hidden" name="iconFile">
-                    <div class="mt-2 flex items-center gap-3">
-                        <img id="icon-preview" hidden alt="아이콘 미리보기" class="h-6 w-auto max-w-[4rem] object-contain">
-                        <button type="button" id="icon-remove" hidden
-                                class="admin-row-button">아이콘 지우기</button>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="level-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="level-name" name="name" required autocomplete="off" maxlength="30" class="admin-input">
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="level-icon">아이콘</label></div>
+                    <div class="opt-file-row opt-file-right">
+                        <img id="icon-preview" hidden alt="아이콘 미리보기">
+                        <span class="opt-file"><input id="level-icon" name="iconUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"><span aria-hidden="true">그림 고르기</span><span aria-hidden="true">다른 그림</span></span>
+                        <button type="button" id="icon-remove" hidden class="admin-row-button">지우기</button>
                     </div>
+                    <input type="hidden" name="iconFile">
                 </div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('level-submit', '저장')}"></div>

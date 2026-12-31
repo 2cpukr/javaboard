@@ -105,7 +105,7 @@ const map = window.placeMap.start(dialog, {
         return [words];
     },
     draws: () => true,
-    note: (device, page) => !form.elements.active.checked ? "비활성 그룹이라 저장해도 배너가 나오지 않습니다."
+    note: (device, page) => !form.elements.active.checked ? "꺼 둔 그룹이라 저장해도 배너가 나오지 않습니다."
         : page === "HOME" && home.value()?.added.length ? "저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다. 그 뒤로는 배치에 적힌 상자만 나오니, 새 게시판은 사이트 설정에 더해 주세요."
         : `${SCREENS[device]}에 나올 자리를 고르는 중입니다. 누르면 더해지고 다시 누르면 빠집니다. ${Object.keys(SCREENS).filter(one => one !== device).map(one => SCREENS[one]).join("과 ")}의 자리는 그대로입니다.`
 });
@@ -205,7 +205,7 @@ const openForm = window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", active: "활성", homePlaces: "첫 화면 자리" },
+    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", active: "사용", homePlaces: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
     fresh: true,
     fill(fields, data, page) {

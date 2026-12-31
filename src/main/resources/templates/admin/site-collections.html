@@ -60,20 +60,23 @@
     <dialog id="collection-dialog" aria-labelledby="collection-dialog-title" class="w-full max-w-lg admin-dialog">
         <form class="p-6" novalidate>
             <h2 id="collection-dialog-title" class="text-lg font-semibold text-slate-900">모음 만들기</h2>
-            <div id="collection-title-field"><label class="mt-4 block text-sm font-medium text-slate-700">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
-                <input name="title" maxlength="60" autocomplete="off" class="admin-input font-normal"></label></div>
-            <fieldset class="mt-4">
-                <legend class="text-sm font-medium text-slate-700">담당자</legend>
-                <p id="current-manager" class="mt-1 text-sm text-slate-600" hidden></p>
-                <div class="mt-1 flex gap-2">
-                    <input name="find" maxlength="50" autocomplete="off" aria-label="닉네임 또는 아이디" placeholder="닉네임 또는 아이디"
-                           class="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <button type="button" id="find-manager" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+            <div class="opt-card mt-4">
+                <div id="collection-title-field"><div class="opt-row">
+                    <div class="opt-name"><label for="collection-title">제목<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="collection-title" name="title" maxlength="60" autocomplete="off" class="admin-input">
+                </div></div>
+                <div class="opt-row opt-tall" role="group" aria-labelledby="collection-manager-name">
+                    <div class="opt-name"><label for="collection-find" id="collection-manager-name">담당자</label></div>
+                    <p id="current-manager" class="opt-line" hidden></p>
+                    <div class="opt-with-button">
+                        <input id="collection-find" name="find" maxlength="50" autocomplete="off" placeholder="닉네임 또는 아이디" class="admin-input">
+                        <button type="button" id="find-manager" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+                    </div>
+                    <div id="found-managers" role="radiogroup" aria-label="찾은 회원" class="basis-full"></div>
+                    <p id="found-nobody" role="status" class="opt-line" hidden>닉네임이나 아이디가 똑같은 회원이 없습니다.</p>
+                    <div id="no-manager" hidden><label class="flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="manager" value="" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"> 담당자 없이 두기</label></div>
                 </div>
-                <div id="found-managers" role="radiogroup" aria-label="찾은 회원"></div>
-                <p id="found-nobody" role="status" class="mt-2 text-sm text-slate-500" hidden>닉네임이나 아이디가 똑같은 회원이 없습니다.</p>
-                <div id="no-manager" hidden><label class="mt-3 flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="manager" value="" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"> 담당자 없이 두기</label></div>
-            </fieldset>
+            </div>
             <p id="new-help" class="mt-3 text-sm text-slate-500">담당자는 나중에 정해도 됩니다. 새 모음은 닫힌 채로 만들어집니다.</p>
             <p id="manager-help" class="mt-3 text-sm text-slate-500" hidden>바꾸면 지금 담당자는 이 모음을 더 고칠 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('collection-errors')}"></div>

@@ -10,7 +10,7 @@ window.adminDialogs.editor({
     editButtons: ".edit-block",
     errors: document.querySelector("#block-errors"),
     submit: document.querySelector("#block-submit"),
-    labels: { address: "IP 주소 · 대역", reason: "사유", expiresOn: "차단 종료일" },
+    labels: { address: "IP 주소·대역", reason: "사유", expiresOn: "막는 마지막 날" },
     fill(fields, data) {
         if (data) {
             fields.address.value = data.address;
@@ -33,7 +33,7 @@ window.adminDialogs.editor({
     editButtons: "#open-protected",
     errors: document.querySelector("#protected-errors"),
     submit: document.querySelector("#protected-submit"),
-    labels: { addresses: "IP 주소 · 대역" },
+    labels: { addresses: "IP 주소·대역" },
     fill(fields, data) {
         fields.addresses.value = data.addresses ?? "";
     },

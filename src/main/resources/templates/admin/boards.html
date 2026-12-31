@@ -381,32 +381,38 @@
             <h2 id="copy-title" class="text-lg font-semibold text-slate-900">다른 게시판 설정 복사</h2>
             <p class="mt-1 text-sm text-slate-500">적용하면 게시판 설정 칸이 고른 게시판의 값으로 바뀝니다. 저장해야 반영됩니다.</p>
             <div th:replace="~{admin/dialogs :: errors('copy-errors')}"></div>
-            <label class="mt-4 block">
-                <span class="text-sm font-medium text-slate-700">가져올 게시판</span>
-                <select id="copy-from" name="from" class="admin-input"></select>
-            </label>
-            <fieldset class="mt-4">
-                <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
-                <span class="block text-xs text-slate-500">설정 창과 같은 묶음입니다. 기본 묶음(그룹·영문 주소·이름·설명·열림)은 가져오지 않습니다.</span>
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="skin" checked class="admin-checkbox"><span>스킨</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="view" checked class="admin-checkbox"><span>글 보기</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글</span></label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="copy-from">가져올 게시판</label></div>
+                    <select id="copy-from" name="from" class="admin-input"></select>
                 </div>
-            </fieldset>
-            <fieldset class="mt-4">
-                <legend class="text-sm font-medium text-slate-700">저장할 때 함께 복사</legend>
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyAcl" class="admin-checkbox"><span>권한</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyPoints" class="admin-checkbox"><span>포인트</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyWriteTexts" class="admin-checkbox"><span>양식·안내문</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copySkinOptions" class="admin-checkbox"><span>스킨 설정</span></label>
+            </div>
+            <div class="mt-5" role="group" aria-labelledby="copy-groups-title">
+                <div class="opt-title"><span id="copy-groups-title">가져올 묶음</span></div>
+                <div class="opt-card">
+                    <div class="opt-row"><div class="opt-marks">
+                        <label><input type="checkbox" name="copyGroup" value="skin" checked class="admin-checkbox"><span>스킨</span></label>
+                        <label><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
+                        <label><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
+                        <label><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
+                        <label><input type="checkbox" name="copyGroup" value="view" checked class="admin-checkbox"><span>글 보기</span></label>
+                        <label><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글</span></label>
+                    </div></div>
                 </div>
-                <span class="mt-1 block text-xs text-slate-500">스킨 설정은 두 게시판의 스킨이 같을 때만 복사합니다.</span>
-            </fieldset>
+                <p class="opt-note">기본 묶음(그룹·영문 주소·이름·설명·열림)은 가져오지 않습니다.</p>
+            </div>
+            <div class="mt-5" role="group" aria-labelledby="copy-more-title">
+                <div class="opt-title"><span id="copy-more-title">저장할 때 함께 복사</span></div>
+                <div class="opt-card">
+                    <div class="opt-row"><div class="opt-marks">
+                        <label><input type="checkbox" name="copyAcl" class="admin-checkbox"><span>권한</span></label>
+                        <label><input type="checkbox" name="copyPoints" class="admin-checkbox"><span>포인트</span></label>
+                        <label><input type="checkbox" name="copyWriteTexts" class="admin-checkbox"><span>양식·안내문</span></label>
+                        <label><input type="checkbox" name="copySkinOptions" class="admin-checkbox"><span>스킨 설정</span></label>
+                    </div></div>
+                </div>
+                <p class="opt-note">스킨 설정은 두 게시판의 스킨이 같을 때만 복사합니다.</p>
+            </div>
             <div th:replace="~{admin/dialogs :: formActions('copy-apply', '적용')}"></div>
         </form>
     </dialog>
@@ -430,19 +436,41 @@
             <h2 id="points-title" class="text-lg font-semibold text-slate-900">게시판 포인트</h2>
             <p class="mt-1 text-sm text-slate-500">회원에게 줄 점수를 적습니다. 0보다 작게(예: -10) 적으면 회원에게서 그만큼 뺍니다.</p>
             <div th:replace="~{admin/dialogs :: errors('points-errors')}"></div>
-            <label class="mt-4 flex items-center gap-2 text-sm">
-                <input type="checkbox" name="enabled" class="admin-checkbox">
-                <span class="font-medium text-slate-700">포인트 사용</span>
-            </label>
-            <div class="mt-4 grid grid-cols-2 gap-4">
-                <label th:each="field, stat : ${ {'write', 'read', 'comment', 'articleDelete', 'commentDelete', 'recommended'} }" class="block"
-                       th:with="label=${ {'글쓰기', '글 읽기', '댓글 쓰기', '글 삭제', '댓글 삭제', '추천 받기'}[stat.index] }">
-                    <span class="text-sm font-medium text-slate-700"><th:block th:text="${label}">글쓰기</th:block><span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input th:name="${field}" type="number" required th:min="${field == 'recommended'} ? 0 : -100000" max="100000" step="1" value="0"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                </label>
+            <div class="opt-card mt-4">
+                <div class="opt-part">
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="points-enabled">포인트 사용</label></div>
+                        <input id="points-enabled" type="checkbox" role="switch" name="enabled" class="admin-switch opt-opens">
+                    </div>
+                    <div class="opt-under">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-write">글쓰기<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                            <div class="opt-number"><input id="points-write" name="write" type="number" required min="-100000" max="100000" step="1" value="0"><span>점</span></div>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-read">글 읽기<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                            <div class="opt-number"><input id="points-read" name="read" type="number" required min="-100000" max="100000" step="1" value="0"><span>점</span></div>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-comment">댓글 쓰기<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                            <div class="opt-number"><input id="points-comment" name="comment" type="number" required min="-100000" max="100000" step="1" value="0"><span>점</span></div>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-articleDelete">글 삭제<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                            <div class="opt-number"><input id="points-articleDelete" name="articleDelete" type="number" required min="-100000" max="100000" step="1" value="0"><span>점</span></div>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-commentDelete">댓글 삭제<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                            <div class="opt-number"><input id="points-commentDelete" name="commentDelete" type="number" required min="-100000" max="100000" step="1" value="0"><span>점</span></div>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="points-recommended">추천 받기<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('추천 받기')}"></button></div>
+                            <div class="opt-number"><input id="points-recommended" name="recommended" type="number" required min="0" max="100000" step="1" value="0"><span>점</span></div>
+                            <p class="opt-more">이 게시판이 추천을 쓸 때, 다른 회원이 추천할 때마다 글쓴이에게 줍니다(0이면 안 줌). 추천을 취소하면 도로 가져갑니다.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <p class="mt-3 text-xs text-slate-500">추천 받기: 이 게시판이 추천을 쓸 때, 다른 회원이 추천할 때마다 글쓴이에게 줍니다(0이면 안 줌). 추천을 취소하면 도로 가져갑니다.</p>
             <div th:replace="~{admin/dialogs :: requiredActions('points-submit', '저장')}"></div>
         </form>
     </dialog>
@@ -454,20 +482,19 @@
         <form id="skin-options-form" method="dialog" novalidate class="p-6">
             <h2 id="skin-options-title" class="text-lg font-semibold text-slate-900">스킨 설정</h2>
             <div th:replace="~{admin/dialogs :: errors('skin-options-errors')}"></div>
-            <div id="skin-options-fields" class="mt-4 grid grid-cols-2 gap-4"></div>
+            <div id="skin-options-fields" class="opt-card mt-4"></div>
             <template id="skin-option-template">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700"><span class="skin-option-label">설정</span><span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input type="number" required step="1"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                </label>
+                <div class="opt-row">
+                    <div class="opt-name"><label><span class="skin-option-label">설정</span><span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <div class="opt-number"><input type="number" required step="1"></div>
+                </div>
             </template>
             <template id="skin-option-choice-template">
-                <label class="col-span-2 block">
-                    <span class="skin-option-label text-sm font-medium text-slate-700">설정</span>
-                    <select class="admin-input bg-white"></select>
-                    <span class="skin-option-note mt-1 block text-xs text-slate-500">설명</span>
-                </label>
+                <div class="opt-row">
+                    <div class="opt-name"><label class="skin-option-label">설정</label> <button th:replace="~{admin/setting-rows :: ask('설정')}"></button></div>
+                    <select class="admin-input"></select>
+                    <p class="opt-more">설명</p>
+                </div>
             </template>
             <div th:replace="~{admin/dialogs :: requiredActions('skin-options-submit', '저장')}"></div>
         </form>
@@ -480,23 +507,33 @@
         <form id="write-texts-form" method="dialog" novalidate class="p-6">
             <h2 id="write-texts-title" class="text-lg font-semibold text-slate-900">양식·안내문</h2>
             <div th:replace="~{admin/dialogs :: errors('write-texts-errors')}"></div>
-            <fieldset class="mt-4 space-y-2">
-                <legend class="text-sm font-semibold text-slate-800">글쓰기 양식</legend>
-                <label class="flex items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" id="write-template-enabled" name="templateEnabled"
-                           class="admin-checkbox">사용
-                </label>
-                <textarea id="write-template" name="template" rows="8" maxlength="5000" aria-label="글쓰기 양식"
-                          class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
-            </fieldset>
-            <fieldset class="mt-5 space-y-2">
-                <legend class="text-sm font-semibold text-slate-800">안내문</legend>
-                <div id="post-notice-position" class="flex flex-wrap gap-x-4 gap-y-1">
-                    <th:block th:each="position : ${T(com.javaboard.domain.board.PostNoticePosition).values()}"><label th:replace="~{fragments/form :: adminRadio('noticePosition', ${position.name()}, ${position.label()}, ${position.name() == 'NONE'})}"></label></th:block>
+            <div class="setting-card mt-4">
+                <h3 class="opt-title">글쓰기 양식</h3>
+                <div class="opt-card">
+                    <div class="opt-part">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="write-template-enabled">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
+                            <input id="write-template-enabled" type="checkbox" role="switch" name="templateEnabled" class="admin-switch opt-opens">
+                            <p class="opt-more">켜면 새 글을 쓸 때 이 양식이 본문에 들어가 있습니다.</p>
+                        </div>
+                        <div class="opt-under"><div class="opt-row opt-tall"><textarea id="write-template" name="template" rows="8" maxlength="5000" aria-label="글쓰기 양식" class="admin-input"></textarea></div></div>
+                    </div>
                 </div>
-                <textarea id="post-notice" name="notice" rows="5" maxlength="3000" aria-label="안내문"
-                          class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
-            </fieldset>
+            </div>
+            <div class="setting-card">
+                <h3 class="opt-title">안내문</h3>
+                <div class="opt-card">
+                    <div class="opt-part">
+                        <div id="post-notice-position" class="opt-row">
+                            <div class="opt-name"><span id="notice-position-name">보일 곳</span></div>
+                            <div class="opt-choice" role="radiogroup" aria-labelledby="notice-position-name">
+                                <label th:each="position : ${T(com.javaboard.domain.board.PostNoticePosition).values()}"><input type="radio" name="noticePosition" th:value="${position.name()}" th:checked="${position.name() == 'NONE'}" th:classappend="${position.name() == 'NONE'} ? 'opt-shuts'"><span th:text="${position.label()}">안 보임</span></label>
+                            </div>
+                        </div>
+                        <div class="opt-under"><div class="opt-row opt-tall"><textarea id="post-notice" name="notice" rows="5" maxlength="3000" aria-label="안내문" class="admin-input"></textarea></div></div>
+                    </div>
+                </div>
+            </div>
             <div th:replace="~{admin/dialogs :: formActions('write-texts-submit', '저장')}"></div>
         </form>
     </dialog>

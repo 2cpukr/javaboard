@@ -13,13 +13,11 @@ const form = document.querySelector("#reasons-form");
 const box = form.elements.reasons;
 const count = document.querySelector("#reason-count");
 
-box.addEventListener("input", () => {
+form.addEventListener("input", () => {
     count.textContent = new Set(box.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean)).size;
 });
 
-window.adminApi.saveForm(form, {
-    errors: document.querySelector("#reasons-errors"),
-    labels: { reasons: "신고 항목" },
+window.adminSettingForms.add(form, {
     send: () => request("", { method: "PUT", json: { reasons: box.value } }),
     done: "신고 항목을 저장했습니다."
 });

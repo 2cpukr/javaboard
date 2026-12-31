@@ -42,7 +42,7 @@ public class AdminStandingService {
                 .filter(admin -> admin.getUser().getStatus() != MemberStatus.WITHDRAWN && !admin.managedAsMember())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "관리자 계정을 찾을 수 없습니다."));
         if (target.getId().equals(actor.getId())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "자기 계정의 역할·활성은 바꿀 수 없습니다.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "자기 계정의 역할·사용은 바꿀 수 없습니다.");
         }
         if (target.isAppointed()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "회원에서 지정한 관리자는 해제하거나 다시 지정합니다.");

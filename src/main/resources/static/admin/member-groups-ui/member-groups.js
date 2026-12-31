@@ -11,7 +11,7 @@ window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", active: "활성" },
+    labels: { code: "코드", name: "이름", description: "설명", active: "사용" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
         activeField.hidden = !data;
