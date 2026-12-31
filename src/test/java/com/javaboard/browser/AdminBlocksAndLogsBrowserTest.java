@@ -171,10 +171,11 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         }
         agents.flush();
         agentAddresses.flush();
-        page.navigate("/admin/agent-stats");
+        page.navigate("/admin/agent-search");
+        assertThat(page.locator(".agent-row").first()).isInViewport();
         page.locator("button[name=old]").click();
         page.locator(".agent-name").getByText(agent).click();
-        page.waitForURL("**/admin/agent-stats/*");
+        page.waitForURL("**/admin/agent-search/*");
         assertThat(page.locator("#agent-ips")).containsText("2개, 대역 2곳");
         var toggles = page.locator(".range-toggle");
         assertThat(page.locator("#range-0")).isVisible();

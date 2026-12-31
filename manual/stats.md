@@ -56,14 +56,22 @@ nav_order: 7
 
 ## User-Agent 통계
 
-사이트에 온 요청을 브라우저 이름(User-Agent)별로 셉니다. 한 달의 날짜별·한 해의 월별 요청·차단·서로 다른 User-Agent 수와, 요청이 많은 User-Agent 상위 100입니다.
+사이트에 온 요청을 브라우저 이름(User-Agent)별로 셉니다. 한 달의 날짜별·한 해의 월별 요청·차단·서로 다른 User-Agent 수입니다. 날짜를 누르면 그날의 목록이 [User-Agent 찾기](#user-agent-찾기)에 열립니다.
 
 ![User-Agent 통계]({{ '/assets/images/agent-stats.png' | relative_url }})
 
+- 수는 1분쯤 늦게 반영되고, 보관 기간은 사이트 설정의 `agent_stats.retention_days`(기본 400일)입니다.
+
+## User-Agent 찾기
+
+한 달이나 하루 동안 요청이 많은 User-Agent 상위 100을 보고, 이름으로 찾습니다.
+
+![User-Agent 찾기]({{ '/assets/images/agent-search.png' | relative_url }})
+
+- **달과 날짜**를 고르고 **찾기**를 누르면 그 기간의 것만 보입니다.
 - **User-Agent를 누르면** 그것이 어떤 IP에서 왔는지 봅니다([아래](#user-agent로-ip-보기)).
 - **찾기**: 가끔 오는 특수한 브라우저는 상위 100개에 없을 수 있습니다. `Windows 95`처럼 들어 있는 글자로 찾거나 **오래된 브라우저만**을 누릅니다. 요즘 거의 쓰지 않는 이름은 프로그램이 지어낸 것일 때가 많습니다.
 - 로봇이면 "봇" 배지가, [봇 차단](blocks.html#봇-차단) 규칙에 걸리면 그 규칙이 보입니다. 이상하게 요청이 많은 로봇을 찾아 막을 때 씁니다.
-- 수는 1분쯤 늦게 반영되고, 보관 기간은 사이트 설정의 `agent_stats.retention_days`(기본 400일)입니다.
 
 ### User-Agent로 IP 보기
 

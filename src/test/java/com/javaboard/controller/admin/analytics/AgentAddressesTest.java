@@ -41,7 +41,7 @@ class AgentAddressesTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "AgentIp!pass1";
     private static final String ADMIN = "agentip-admin";
-    /** May look at the User-Agent statistics only. */
+    /** May look at "User-Agent 찾기" only. */
     private static final String READER = "agentip-reader";
     private static final String GPT_BOT = "Mozilla/5.0 (agentip; compatible; GPTBot/1.4; +https://openai.com/gptbot)";
     private static final String GOOGLE = "Mozilla/5.0 (agentip; compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -63,7 +63,7 @@ class AgentAddressesTest extends WebIntegrationTest {
         menuAdmin(ADMIN, PASSWORD);
         var reader = members().admin(READER, PASSWORD, AdminRole.ADMIN);
         transaction.executeWithoutResult(status -> entityManager.persist(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE,
-                "agent-stats", AclPermission.READ, AclSubjectType.ADMIN, String.valueOf(reader.getId()))));
+                "agent-search", AclPermission.READ, AclSubjectType.ADMIN, String.valueOf(reader.getId()))));
         came(GPT_BOT, "198.19.31.7", 5);
         came(GPT_BOT, "198.19.31.8", 4);
         came(GPT_BOT, "198.19.32.9", 2);
@@ -98,7 +98,7 @@ class AgentAddressesTest extends WebIntegrationTest {
     @Test
     void aRobotsAddressesAreGroupedByRangeMostRequestsFirst() throws Exception {
         var page = html(page(GPT_BOT), ADMIN);
-        assertThat(page).satisfies(inOrder("admin-head-back\">User-Agent 통계", "봇 차단 →", "IP 차단 →", "GPTBot/1.4", "로봇 (챗GPT봇)", "거짓일 수도",
+        assertThat(page).satisfies(inOrder("admin-head-back\">User-Agent 찾기", "봇 차단 →", "IP 차단 →", "GPTBot/1.4", "로봇 (챗GPT봇)", "거짓일 수도",
                 "11번, 차단한 것 0번", "3개, 대역 2곳", "요청의 81%가 한 대역(198.19.31.*)에서 왔습니다", "봇 차단 안 함", "IP 1개 스로틀링으로 막는 중",
                 "봇 차단에 이름(GPTBot)을 넣는 편이", "198.19.31.*", "접기", ">2개<", "81%", ">9<", ">1번<", "개인정보 보기", ">5<", ">4<",
                 "198.19.32.*", "IP 펼치기", ">1개<", "18%", ">2<"));
@@ -129,7 +129,7 @@ class AgentAddressesTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'LOG_ADDRESS_VIEW' "
                 + "AND target_id = 'agent-ips:" + row + "'", Integer.class)).isEqualTo(1);
         assertThat(html(page(GPT_BOT), ADMIN)).contains("198.19.31.7<").doesNotContain("198.19.31.8<");
-        assertThat(html("/admin/ip-activity/agent-ips/" + row, ADMIN)).contains("admin-head-back\">User-Agent 통계", "사이트 접속",
+        assertThat(html("/admin/ip-activity/agent-ips/" + row, ADMIN)).contains("admin-head-back\">User-Agent 찾기", "사이트 접속",
                 "요청 5, 봇 차단으로 막은 것 0", "사이트 접속 5번", "로봇 (챗GPT봇)");
     }
 
@@ -137,17 +137,17 @@ class AgentAddressesTest extends WebIntegrationTest {
     void withoutTheThrottlingMenuNothingIsSaidOfIt() throws Exception {
         assertThat(html(page(GPT_BOT), READER)).contains("198.19.31.*", "admin-read-only")
                 .doesNotContain("스로틀링으로 막는 중", ">스로틀링</th>", "봇 차단 →", "IP 차단 →");
-        assertThat(get("/admin/agent-stats/999999999", READER).statusCode()).isEqualTo(404);
+        assertThat(get("/admin/agent-search/999999999", READER).statusCode()).isEqualTo(404);
     }
 
     @Test
     void aRareUserAgentIsFoundByAPartOfItOrAsAnOldBrowser() throws Exception {
-        var found = html("/admin/agent-stats?q=windows+95%3B+AGENTIP", ADMIN);
-        assertThat(found).contains("찾은 User-Agent 1개", WINDOWS_95, "old-badge").doesNotContain(PROGRAM);
-        assertThat(html("/admin/agent-stats?q=agentip%25", ADMIN)).as("% is no wildcard").contains("찾은 User-Agent가 없습니다.");
-        assertThat(html("/admin/agent-stats?old=true", ADMIN)).contains("오래된 브라우저 ", WINDOWS_95, "aria-pressed=\"true\"")
+        var found = html("/admin/agent-search?q=windows+95%3B+AGENTIP", ADMIN);
+        assertThat(found).contains("id=\"agents-count\">1<", WINDOWS_95, "old-badge").doesNotContain(PROGRAM);
+        assertThat(html("/admin/agent-search?q=agentip%25", ADMIN)).as("% is no wildcard").contains("찾은 User-Agent가 없습니다.");
+        assertThat(html("/admin/agent-search?old=true", ADMIN)).contains(WINDOWS_95, "aria-pressed=\"true\"")
                 .doesNotContain(PROGRAM, "Chrome/998");
-        assertThat(html("/admin/agent-stats?old=true&q=agentip&month=2020-01", ADMIN)).contains("찾은 User-Agent가 없습니다.");
+        assertThat(html("/admin/agent-search?old=true&q=agentip&month=2020-01", ADMIN)).contains("찾은 User-Agent가 없습니다.");
     }
 
     @Test
@@ -178,7 +178,7 @@ class AgentAddressesTest extends WebIntegrationTest {
     }
 
     private String page(String userAgent) {
-        return "/admin/agent-stats/" + jdbcTemplate.queryForObject("SELECT MAX(id) FROM user_agent_daily_stats WHERE user_agent = ?",
+        return "/admin/agent-search/" + jdbcTemplate.queryForObject("SELECT MAX(id) FROM user_agent_daily_stats WHERE user_agent = ?",
                 Long.class, userAgent);
     }
 
