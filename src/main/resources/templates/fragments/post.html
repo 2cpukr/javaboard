@@ -23,9 +23,9 @@
     </h1>
     </div>
     <div class="mt-1 flex min-h-6 items-center justify-between gap-2 sm:mt-2">
-    <!--/* The times and the views are small, so the title and the text come first (user decision 2026-12-27). */-->
+    <!--/* The author, the times and the views are small and alike, so the title and the text come first (user decisions 2026-12-27, 2026-12-31). */-->
     <dl class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-faint sm:gap-x-4 sm:text-slate-500">
-        <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
+        <div class="flex gap-1 text-mark"><dt class="sr-only">글쓴이</dt><dd class="article-author"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
             th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone}, ${article.authorLevel})}"></th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt class="sr-only">작성일</dt><dd><th:block th:replace="~{fragments/post :: when(${article.writtenAt})}">2026-01-01 00:00</th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>

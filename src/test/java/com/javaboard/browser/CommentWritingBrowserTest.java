@@ -280,6 +280,11 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             assertThat(place.x + place.width).as("before the buttons").isLessThanOrEqualTo(buttons.x);
         }
         assertThat(place.x >= name.x + name.width || place.y >= name.y + name.height - 4).as("clear of the name").isTrue();
+        // Who wrote it is as small and light as when, in the post and in its comments (user decision 2026-12-31).
+        for (var author : List.of(page.locator("article > header .article-author"), comment(post.comments().getFirst()).locator(".comment-author"))) {
+            assertThat(author).hasCSS("font-size", "12px");
+            assertThat(author).hasCSS("font-weight", "400");
+        }
         if ("desktop".equals(screen)) { // A phone has it behind "…".
             var share = page.locator("header .post-share").boundingBox();
             var facts = page.locator("header:has(#article-title) dl").boundingBox();

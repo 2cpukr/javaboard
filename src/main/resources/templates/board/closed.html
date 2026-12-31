@@ -16,7 +16,7 @@
             <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
             <h1 id="article-title" class="mt-1 break-words text-xl font-bold text-slate-900" th:text="${post.title()}">제목</h1>
             <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-                <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span
+                <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author"><span
                         th:replace="~{fragments/level :: mark(${post.authorLevel()})}"></span> <span th:text="${post.author()}">글쓴이</span></dd></div>
                 <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${post.writtenAt()}">2026-01-01 00:00:00</dd></div>
             </dl>
