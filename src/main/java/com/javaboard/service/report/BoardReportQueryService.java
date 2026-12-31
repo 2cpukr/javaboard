@@ -30,6 +30,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -59,10 +60,13 @@ public class BoardReportQueryService {
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
     private final List<ReportedKind> kinds;
+    private final ReportedAuthors authors;
 
     public BoardReportQueryService(BoardReportRepository reports, ArticleRepository articles,
                                    ArticleCommentRepository comments, BoardDirectory boards, MemberDisplayNames names,
-                                   DisplayTime displayTime, AdminListSettings listSettings, List<ReportedKind> kinds) {
+                                   DisplayTime displayTime, AdminListSettings listSettings, List<ReportedKind> kinds,
+                                   ReportedAuthors authors) {
+        this.authors = authors;
         this.reports = reports;
         this.articles = articles;
         this.comments = comments;
@@ -117,6 +121,7 @@ public class BoardReportQueryService {
         var counts = counts(read, targetIds);
         var people = names.of(Stream.concat(list.stream().flatMap(report -> Stream.of(report.getReporterId(),
                 report.getTargetAuthorId(), report.getHandledBy())), read.stream().map(BoardReport::getReporterId)).toList());
+        var members = authors.of(list.stream().map(BoardReport::getTargetAuthorId).filter(Objects::nonNull).distinct().toList());
         return rows.map(report -> {
             var board = boardsById.get(report.getBoardId());
             boolean live = report.getTargetType() == ReportTarget.ARTICLE
@@ -130,7 +135,7 @@ public class BoardReportQueryService {
                     ofBoard ? type.label() : place == null ? null : place.label(),
                     place != null ? place.link() : live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
                     MemberDisplayNames.nameOf(people, report.getTargetAuthorId()), report.getTargetAuthorId(),
-                    counts.get(target), reasons(all.getOrDefault(target, List.of(report)), people), report.getStatus(),
+                    report.getTargetAuthorId() == null ? null : members.get(report.getTargetAuthorId()), counts.get(target), reasons(all.getOrDefault(target, List.of(report)), people), report.getStatus(),
                     place != null && place.standing(),
                     place != null && place.standing() ? place.closed() : null, ofBoard,
                     report.getHandledBy() == null ? null : MemberDisplayNames.nameOf(people, report.getHandledBy()),

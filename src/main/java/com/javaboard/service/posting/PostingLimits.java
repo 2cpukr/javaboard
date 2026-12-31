@@ -44,10 +44,12 @@ public class PostingLimits {
     private final MemberLevelGuard levels;
     private final MemberWriteGate gate;
     private final DisplayTime times;
+    private final List<WritingStop> stops;
 
     public PostingLimits(PostingSettings settings, NewMemberSettings newMembers, BoardAuditLogRepository logs,
                          MemberRecords users, AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate,
-                         DisplayTime times) {
+                         DisplayTime times, List<WritingStop> stops) {
+        this.stops = stops;
         this.times = times;
         this.gate = gate;
         this.levels = levels;
@@ -92,6 +94,11 @@ public class PostingLimits {
                     .map(full -> wait(full.until(), (newcomer.contains(full.rule())
                             ? "가입 후 " + newMembers.days() + "일 동안은 " : "") + upTo(full.rule()), AGAIN));
         });
+        for (var stop : stops) {
+            var stopped = kind == PostingKind.MESSAGE ? Optional.<PostingWait>empty()
+                    : stop.of(memberId).map(found -> wait(found.until(), found.reason(), AGAIN));
+            wait = Stream.concat(wait.stream(), stopped.stream()).max(Comparator.comparing(PostingWait::until));
+        }
         // Asked last: hardly anyone waits, and administrators are few.
         return wait.filter(found -> admins.of(memberId).isEmpty());
     }

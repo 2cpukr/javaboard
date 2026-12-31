@@ -110,6 +110,16 @@ public class MemberRecords {
         return id == null ? Optional.empty() : users.findCreatedAtById(id);
     }
 
+    /** {@link #joinedAt(Long)} by id, in one query; ids without an account are left out. */
+    @Transactional(readOnly = true)
+    public Map<Long, Instant> joinedAt(Collection<Long> ids) {
+        var joined = new HashMap<Long, Instant>();
+        if (!ids.isEmpty()) {
+            users.findCreatedAtOf(ids).forEach(row -> joined.put((Long) row[0], (Instant) row[1]));
+        }
+        return joined;
+    }
+
     /** Usernames by id, in one query of ids and usernames; ids without an account are left out. */
     @Transactional(readOnly = true)
     public Map<Long, String> usernames(Collection<Long> ids) {

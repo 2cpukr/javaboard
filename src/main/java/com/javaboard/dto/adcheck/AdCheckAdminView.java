@@ -14,12 +14,13 @@ import java.util.List;
  * @param photos    whether an AI is shown the photos too
  * @param reportScore from which score on a post is reported
  * @param secretScore from which score on it is closed as secret too; 0 for never
+ * @param pause     how long what is closed stops its author from writing
  * @param usedToday how many posts and comments an AI was asked about today
  * @param waiting   how many it has not looked at yet and will later
  * @param hasKey    whether an AI that was chosen has its key; without one no post is looked at
  */
 public record AdCheckAdminView(List<Place> boards, String model, List<Choice> models, boolean comments, boolean photos, int dailyLimit, int reportScore,
-                               int secretScore, int usedToday, long waiting, boolean hasKey, List<AiPromptView> prompts) {
+                               int secretScore, AdPauseView pause, int usedToday, long waiting, boolean hasKey, List<AiPromptView> prompts) {
 
     public record Place(Long id, String name) {
     }

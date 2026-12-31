@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Under an author's name in the report lists (ReportedAuthor): since when they are a member, and how often the AI caught them. */-->
+<th:block th:fragment="said(member)"><p th:if="${member != null}" class="report-member mt-0.5 text-xs text-slate-500"
+    ><span th:text="${member.joined()}">2026-12-30 가입, 2일째</span><span th:if="${member.times() > 0}" class="mt-0.5 block font-medium text-rose-700"
+    ><th:block th:text="|AI 광고 ${member.times()}번째|">AI 광고 3번째</th:block><th:block th:if="${member.paused() != null}">, <span th:title="|${member.until()}까지|" th:text="${member.paused()}">24시간 정지 중</span></th:block></span></p></th:block>
+</body>
+</html>
