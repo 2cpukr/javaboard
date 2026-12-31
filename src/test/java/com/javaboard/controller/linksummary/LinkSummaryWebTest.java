@@ -6,10 +6,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.link.LinkSummaryRemovalRepository;
 import com.javaboard.repository.outbox.OutboxJobRepository;
 import com.javaboard.service.ai.AiChat;
@@ -86,9 +83,6 @@ class LinkSummaryWebTest extends BoardWebTest {
     @Autowired
     private LinkSummaryRemovalRepository removals;
 
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
     private Board open;
     private Board closed;
     private Board target;
@@ -96,7 +90,7 @@ class LinkSummaryWebTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("linksum-writer", "링크올림", "linksum-reader", "링크봄", "linksum-manager", "링크지기"));
-        adminUserRepository.save(new AdminUser(userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        members().admin(ADMIN, PASSWORD, AdminRole.ADMIN);
         var group = openGroup("linksum_group", "링크 그룹");
         open = board(group, "linksum_open", "링크 공개", true);
         target = board(group, "linksum_target", "링크 옮길 곳", true);
