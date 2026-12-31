@@ -167,7 +167,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // The post has its own address; 목록 on it goes back to the category.
             page.locator("a:has-text('랙 서버 소음')").first().click();
             page.waitForURL("**/boards/brf_category/*");
-            page.locator("a:text-is('목록'):visible").first().click();
+            page.locator("a.list-button:visible").first().click();
             page.waitForURL("**/boards/brf_category?category=*");
             page.locator(".board-categories a:text-is('전체')").click();
             assertThat(page.locator(".post-category")).hasCount(2);
@@ -200,7 +200,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // 목록 on a post goes back to it, on a phone at that post.
             page.locator("a:has-text('조립 사진 글')").first().click();
             page.waitForURL("**/boards/brf_photo/*");
-            page.locator("a:text-is('목록'):visible").first().click();
+            page.locator("a.list-button:visible").first().click();
             page.waitForURL("**/boards/brf_photo?photos=true" + (phone ? "#post-*" : ""));
             button.click();
             assertThat(page.locator(".board-total")).hasText("전체 글 2");

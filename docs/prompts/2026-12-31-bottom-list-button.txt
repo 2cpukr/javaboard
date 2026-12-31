@@ -1,0 +1,7 @@
+가장 밑에 목록도 버튼으로 해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 휴대폰 웹 글 보기에서 댓글 아래의 "목록"(.list-again)이 글자만 있던 것을 본문 아래 "목록"과 같은 네모 칸(.word-box)으로. PC는 이미 버튼이라 그대로.
+
+테스트: PhoneBoardListBrowserTest(두 "목록"의 크기와 자리가 같은지). 전체는 PR의 검사에서.

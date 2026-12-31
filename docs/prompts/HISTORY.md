@@ -1122,4 +1122,5 @@
 - [x] 로그인 상자의 회원그룹을 테두리·배경 없는 작은 글자로 (2026-12-31-login-box-groups.txt)
 - [x] 중고장터: "일반판매"를 켠 회원의 첫 화면 최근 게시글도 일반판매만 (2026-12-31-home-follows-general-choice.txt)
 - [x] 글 보기의 추천 버튼을 아래 버튼 줄로, 추천 수를 제목 아래로 옮기기 (2026-12-31-vote-button-place.txt)
+- [x] 휴대폰 웹 글 보기 맨 아래의 "목록"도 네모 버튼으로 (2026-12-31-bottom-list-button.txt)
 - [x] 외부 서비스 장애: AI가 답하는 사이 고친 글, AI 응답 시간 제한, 광고 검사 한도, 푸시 재시도 고치기 (2026-12-31-external-service-failures.txt)
