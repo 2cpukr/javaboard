@@ -593,6 +593,14 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             assertThat(square).hasCSS("border-top-width", "1px");
             expectWordInside(square);
         }
+        // 목록 again under the comments, in the same square and at the same edge.
+        var top = page.locator(".post-end .list-button .word-box").boundingBox();
+        var again = page.locator(".list-again .word-box");
+        assertThat(again).hasText("목록");
+        assertThat(again).hasCSS("border-top-width", "1px");
+        assertThat(again.boundingBox().width).isEqualTo(top.width);
+        assertThat(again.boundingBox().height).isEqualTo(top.height);
+        assertThat(again.boundingBox().x).isEqualTo(top.x);
         expectNoSidewaysScroll("post buttons");
         screenshot("phone-post-buttons-" + width);
     }
