@@ -232,6 +232,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         page.reload();
         memberRow("browser-no-email").locator(".edit-info").click();
         var mark = info.locator(".opt-row:has(input[name=email]) .required-mark");
+        assertThat(info).isVisible(); // Before it opens its box is empty and the mark out of sight too.
         assertThat(info.locator("input[name=email]")).hasValue("");
         assertThat(mark).isHidden();
         assertThat(info.locator("#info-email-verified")).isHidden();
