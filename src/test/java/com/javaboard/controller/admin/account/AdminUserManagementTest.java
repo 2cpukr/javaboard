@@ -426,7 +426,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
         assertThat(send(request("/api/admin/settings", "standing-target", "S3cure!pass")).statusCode())
                 .as("an inactive administrator cannot use the admin area").isEqualTo(403);
         assertThat(service.findAll()).anyMatch(view -> view.username().equals("standing-target") && !view.active());
-        assertThat(row(page(), "standing-target")).contains(">비활성</span>", "class=\"edit-standing ");
+        assertThat(row(page(), "standing-target")).contains(">꺼짐</span>", "class=\"edit-standing ");
 
         assertThat(standing("users-super", target, "ADMIN", true, true).statusCode()).isEqualTo(204);
         assertThat(adminUserRepository.findById(target).orElseThrow().getIsActive()).isTrue();
@@ -436,7 +436,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void standingIsRefusedForYourselfAppointeesOthersAndWithoutCsrf() throws Exception {
         assertProblem(standing("users-super", superAdmin.getId(), "ADMIN", true, true), 400,
-                API + "/" + superAdmin.getId() + "/standing", "자기 계정의 역할·활성은 바꿀 수 없습니다.");
+                API + "/" + superAdmin.getId() + "/standing", "자기 계정의 역할·사용은 바꿀 수 없습니다.");
         assertThat(standing("users-admin", otherSuperAdmin.getId(), "ADMIN", true, true).statusCode()).isEqualTo(403);
         assertThat(standing("users-super", otherSuperAdmin.getId(), "ADMIN", true, false).statusCode()).isEqualTo(403);
         assertThat(standing("users-super", 999_999L, "ADMIN", true, true).statusCode()).isEqualTo(404);
@@ -485,7 +485,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
             assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">역할 · 상태 · 로그인 · 생성일</th>", ">관리</th>"));
             assertThat(html).doesNotContain("활성화 여부", "colspan=\"6\"");
             assertThat(row(html, "listed-admin")).satisfies(inOrder("<span class=\"nickname ", "listed-admin 닉네임</span>", "<span class=\"username ", "listed-admin</span>",
-                    "<div class=\"email ", "listed-admin@example.com", "class=\"role-badge ", ">관리자</span>", "활성",
+                    "<div class=\"email ", "listed-admin@example.com", "class=\"role-badge ", ">관리자</span>", "켜짐",
                     "<div class=\"created-at "));
             assertThat(row(html, "listed-admin")).containsPattern("<div class=\"created-at [^\"]*\"\\s+title=\"생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
             assertThat(cookies.getCookieStore().getCookies()).anyMatch(cookie -> "XSRF-TOKEN".equals(cookie.getName()));

@@ -161,6 +161,10 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
         transaction.executeWithoutResult(status -> articles.saveAndFlush(Article.post(boards.findById(first).orElseThrow(),
                 users.findById(account).orElseThrow(), "창 시험 글", "내용", false)).startThread());
         siteSettings().set("block.min_level", "9"); // Lowering the highest level asks where it goes.
+        call("PUT", "boards/" + first + "/points", "{\"enabled\":true,\"write\":0,\"read\":0,\"comment\":0,\"articleDelete\":0,"
+                + "\"commentDelete\":0,\"recommended\":0}"); // Off, its numbers are not shown.
+        call("PUT", "boards/" + first + "/write-texts", "{\"templateEnabled\":false,\"template\":\"\",\"noticePosition\":\"TOP\","
+                + "\"notice\":\"창 시험 안내\"}");
         rows.putAll(Map.of("board", first, "boardGroup", group, "member", account, "admin", "browser-form-admin" + number));
         make("ipBlock", "ip-blocks", "{\"address\":\"203.0.113.20" + number + "\"}");
         make("domainBlock", "email-domain-blocks", "{\"domains\":\"browser-forms" + number + ".example\"}");

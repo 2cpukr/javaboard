@@ -78,40 +78,29 @@
         <form id="logo-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="p-6">
             <h2 id="logo-title" class="text-lg font-semibold text-slate-900">로고 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('logo-errors')}"></div>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <label class="block sm:col-span-2">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100" class="admin-input">
-                </label>
-                <div class="sm:col-span-2">
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">그림<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
-                               data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"
-                               class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                    </label>
-                    <input type="hidden" name="imageFile">
-                    <span id="logo-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</span>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="logo-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="logo-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
                 </div>
-                <div th:replace="~{admin/period :: fields('나옵니다')}"></div>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">사이트에 보이기</span>
-                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
-                </label>
-                <!--/* As tall as the site's header draws it (site-logos.js). */-->
-                <div class="sm:col-span-2">
-                    <p class="text-sm font-medium text-slate-700">미리보기</p>
-                    <div th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}" class="mt-1 grid gap-4 sm:grid-cols-2">
-                        <div class="rounded-md border border-slate-200 p-4">
-                            <p class="mb-2 text-xs text-slate-500">PC</p>
-                            <img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}" class="max-w-full object-contain object-left">
-                        </div>
-                        <div class="rounded-md border border-slate-200 p-4">
-                            <p class="mb-2 text-xs text-slate-500">휴대폰</p>
-                            <img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}" class="max-w-full object-contain object-left">
-                        </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="logo-picture">그림<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
+                    <div class="opt-file-tools opt-file-right"><span class="opt-file"><input id="logo-picture" name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                            data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></div>
+                    <input type="hidden" name="imageFile">
+                    <span id="logo-status" role="status"></span>
+                    <!--/* As tall as the site's header draws it, once a picture is picked (site-logos.js). */-->
+                    <div class="logo-previews" th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}">
+                        <figure><figcaption>PC</figcaption><img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}"></figure>
+                        <figure><figcaption>휴대폰</figcaption><img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}"></figure>
                     </div>
+                    <p class="opt-more">PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</p>
+                </div>
+                <div th:replace="~{admin/period :: line('나오는 기간', '나옵니다')}"></div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="logo-active">사이트에 보이기</label> <button th:replace="~{admin/setting-rows :: ask('사이트에 보이기')}"></button></div>
+                    <input id="logo-active" type="checkbox" role="switch" name="active" checked class="admin-switch">
+                    <p class="opt-more">끄면 기간과 상관없이 보이지 않습니다.</p>
                 </div>
             </div>
             <div th:replace="~{admin/dialogs :: sayingActions('logo-submit', '저장')}"></div>

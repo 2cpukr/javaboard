@@ -83,15 +83,17 @@
     </template>
 
     <dialog id="setting-group-dialog" aria-labelledby="setting-group-title" class="w-full max-w-sm admin-dialog">
-        <form id="setting-group-form" method="dialog" novalidate class="space-y-4 p-6">
+        <form id="setting-group-form" method="dialog" novalidate class="p-6">
             <h2 id="setting-group-title" class="text-lg font-semibold text-slate-900">그룹 옮기기</h2>
             <div th:replace="~{admin/dialogs :: errors('setting-group-errors')}"></div>
-            <div>
-                <label for="setting-group" id="setting-group-name" class="block text-sm font-medium text-slate-700">설정</label>
-                <select id="setting-group" name="groupId" class="admin-input bg-white">
-                    <option value="">미분류</option>
-                    <option th:each="group : ${view.groups()}" th:value="${group.id()}" th:text="${group.name()}">사이트</option>
-                </select>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="setting-group" id="setting-group-name">설정</label></div>
+                    <select id="setting-group" name="groupId" class="admin-input">
+                        <option value="">미분류</option>
+                        <option th:each="group : ${view.groups()}" th:value="${group.id()}" th:text="${group.name()}">사이트</option>
+                    </select>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('setting-group-submit', '저장')}"></div>
         </form>

@@ -24,7 +24,7 @@ window.adminDialogs.editor({
     editButtons: ".edit-block",
     errors: document.querySelector("#block-errors"),
     submit: document.querySelector("#block-submit"),
-    labels: { domains: "도메인", reason: "사유", expiresOn: "차단 종료일" },
+    labels: { domains: "도메인", reason: "사유", expiresOn: "막는 마지막 날" },
     fill(fields, data) {
         if (data) {
             fields.domains.value = data.domain;

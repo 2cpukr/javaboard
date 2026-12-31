@@ -88,34 +88,25 @@
 
     <dialog id="grant-dialog" aria-labelledby="grant-title" th:attr="data-member=${filter.nickname()},data-member-id=${filter.linked() != null ? filter.userId() : null},data-shown=${filter.linked()}"
             class="w-full max-w-md admin-dialog">
-        <form id="grant-form" method="dialog" novalidate class="space-y-4 p-6">
+        <form id="grant-form" method="dialog" novalidate class="p-6">
             <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 주기·빼기</h2>
             <div th:replace="~{admin/dialogs :: errors('grant-errors')}"></div>
-            <div>
-                <label for="grant-nickname" class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                <th:block th:replace="~{fragments/name-box :: one('grant-nickname', 'nickname', null, true, 80, @{/api/admin/points/grants/check}, false, null)}"></th:block>
-            </div>
-            <fieldset>
-                <legend class="sr-only">주기·빼기</legend>
-                <div class="flex flex-wrap gap-2">
-                    <label th:each="side : ${ {{'give', '주기'}, {'take', '빼기'}} }"
-                           class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
-                        <input type="radio" name="side" th:value="${side[0]}" th:checked="${side[0] == 'give'}" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span th:text="${side[1]}">주기</span>
-                    </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="grant-nickname">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <th:block th:replace="~{fragments/name-box :: one('grant-nickname', 'nickname', null, true, 80, @{/api/admin/points/grants/check}, false, null)}"></th:block>
                 </div>
-            </fieldset>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">포인트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="points" type="number" required min="1" max="1000000" step="1"
-                       class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
-            <p id="grant-balance" hidden role="status" class="text-sm tabular-nums text-slate-600">지금 보유 <span data-now>10,000</span>점<span data-arrow> → 저장하면 <strong data-after class="font-semibold text-slate-900">0점</strong></span><span data-short class="text-amber-800"> (가진 것보다 많이 뺍니다)</span></p>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">사유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="reason" required autocomplete="off" maxlength="100"
-                       class="admin-input">
-            </label>
+                <div th:replace="~{admin/setting-rows :: choice('side', '주기·빼기', ${ {'give': '주기', 'take': '빼기'} }, 'give', null, null, null)}"></div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="grant-points">포인트<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <div class="opt-number"><input id="grant-points" name="points" type="number" required min="1" max="1000000" step="1"><span>점</span></div>
+                    <p id="grant-balance" hidden role="status" class="opt-line tabular-nums">지금 보유 <span data-now>10,000</span>점<span data-arrow> → 저장하면 <strong data-after class="font-semibold text-slate-900">0점</strong></span><span data-short class="text-amber-800"> (가진 것보다 많이 뺍니다)</span></p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="grant-reason">사유<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="grant-reason" name="reason" required autocomplete="off" maxlength="100" class="admin-input">
+                </div>
+            </div>
             <div th:replace="~{admin/dialogs :: requiredActions('grant-submit', '주기')}"></div>
         </form>
     </dialog>

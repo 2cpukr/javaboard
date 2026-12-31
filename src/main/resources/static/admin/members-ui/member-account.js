@@ -17,8 +17,7 @@ window.memberAccount = (() => {
 
     function socialRow(memberId, link) {
         const row = document.createElement("li");
-        row.className = "flex items-center justify-between gap-2 px-3 py-2";
-        const text = document.createElement("span");
+                const text = document.createElement("span");
         const name = document.createElement("span");
         name.className = "font-medium";
         name.textContent = link.label;

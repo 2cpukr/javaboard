@@ -76,23 +76,22 @@
         <form id="block-form" method="dialog" novalidate class="p-6">
             <h2 id="block-title" class="text-lg font-semibold text-slate-900">도메인 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">도메인<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <textarea name="domains" required rows="5" autocomplete="off" spellcheck="false" placeholder="test.com&#10;mailinator.com"
-                              class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
-                    <span class="mt-1 block text-xs text-slate-500">한 줄에 하나씩 여러 개를 등록할 수 있습니다(최대 500개).</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">사유</span>
-                    <input name="reason" autocomplete="off" maxlength="255"
-                           class="admin-input">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">차단 종료일</span>
-                    <input name="expiresOn" type="date"
-                           class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row opt-tall">
+                    <div class="opt-name"><label for="block-domains">도메인<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('도메인')}"></button></div>
+                    <textarea id="block-domains" name="domains" required rows="5" autocomplete="off" spellcheck="false" placeholder="test.com&#10;mailinator.com" class="admin-input font-mono"></textarea>
+                    <p class="opt-more">한 줄에 하나씩 여러 개를 등록할 수 있습니다(최대 500개).</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="block-reason">사유</label> <button th:replace="~{admin/setting-rows :: ask('사유')}"></button></div>
+                    <input id="block-reason" name="reason" autocomplete="off" maxlength="255" class="admin-input">
+                    <p class="opt-more">관리용 메모입니다. 가입하는 사람에게는 보이지 않습니다.</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="block-expires">막는 마지막 날</label> <button th:replace="~{admin/setting-rows :: ask('막는 마지막 날')}"></button></div>
+                    <input id="block-expires" name="expiresOn" type="date" class="admin-input">
+                    <p class="opt-more">이 날짜가 끝날 때까지 막습니다. 비우면 삭제할 때까지 계속 막습니다.</p>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('block-submit', '저장')}"></div>
         </form>

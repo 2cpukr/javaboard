@@ -4,6 +4,8 @@
 <head>
     <title th:text="'금지어 관리 | ' + ${@generalSiteSettings.title()}">금지어 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/word-filter-ui/word-filter.js}"></script>
     </th:block>
 </head>
@@ -17,28 +19,23 @@
         </header>
 
         <!--/* One box per list (WordFilterList); word-filter.js saves them together through PUT /api/admin/word-filter. */-->
-        <form id="word-filter-form" class="admin-card">
-            <div class="grid gap-5 px-5 py-5 md:grid-cols-2">
-                <div th:each="list : ${lists}" class="word-list flex flex-col gap-2">
-                    <label th:for="|words-${list.id()}|" class="text-sm font-semibold text-slate-900" th:text="${list.title()}">금지어</label>
-                    <p th:id="|words-${list.id()}-help|" class="text-xs leading-5 text-slate-500" th:text="${list.description()}">설명</p>
-                    <textarea th:id="|words-${list.id()}|" th:name="${list.id()}" rows="14" th:text="${list.words()}"
-                              th:attr="aria-describedby=|words-${list.id()}-help|,data-label=${list.title()}"
-                              class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    <p class="text-xs text-slate-500"><span class="word-count" th:attr="data-for=${list.id()}" th:text="${list.count()}">0</span>개
-                        / <span th:text="${#numbers.formatInteger(maxWords, 1, 'COMMA')}">1,000</span>개</p>
+        <section class="admin-card opt-page" aria-label="단어 목록">
+            <form id="word-filter-form" class="opt-cards opt-cards-wide">
+                <div class="setting-card">
+                    <h2 class="opt-title"><span>한 줄에 하나씩, 쉼표로 나눠도 됩니다</span></h2>
+                    <div class="opt-card word-lists">
+                        <div th:each="list : ${lists}" class="word-list opt-row opt-tall">
+                            <div class="opt-name"><label th:for="|words-${list.id()}|" th:text="${list.title()}">금지어</label> <button th:replace="~{admin/setting-rows :: ask(${list.title()})}"></button></div>
+                            <textarea th:id="|words-${list.id()}|" th:name="${list.id()}" rows="12" th:text="${list.words()}" class="admin-input leading-6"></textarea>
+                            <div class="opt-foot"><span><span class="word-count" th:attr="data-for=${list.id()}" th:text="${list.count()}">0</span>개 / <span th:text="${#numbers.formatInteger(maxWords, 1, 'COMMA')}">1,000</span>개</span></div>
+                            <p class="opt-more" th:text="${list.description()}">설명</p>
+                        </div>
+                    </div>
+                    <p class="opt-note">저장하면 같은 단어는 하나로 합쳐지고 바로 적용됩니다. "admin"처럼 짧은 단어는 "badminton"도 막으므로, 그런 단어는 허용어에 넣으세요.</p>
                 </div>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <p class="text-xs text-slate-500">한 줄에 하나씩 입력합니다(쉼표로 나눠도 됨). 저장하면 같은 단어는 하나로 합쳐지고 바로 적용됩니다.
-                    "admin"처럼 짧은 단어는 "badminton"도 막으므로, 그런 단어는 허용어에 넣으세요.</p>
-                <div th:replace="~{admin/dialogs :: errors('word-filter-errors')}"></div>
-                <div class="flex justify-end">
-                    <button type="submit"
-                            class="admin-button">저장</button>
-                </div>
-            </div>
-        </form>
+            </form>
+            <div th:replace="~{admin/setting-rows :: bar('word-filter-form')}"></div>
+        </section>
 
         <!--/* Search of everything already saved (WordScanService): for the words typed here; word-filter.js starts it (POST /api/admin/word-filter/scan), then asks how it stands (GET) and fills the table. */-->
         <section id="word-scan" class="mt-6 admin-card" aria-labelledby="word-scan-title">

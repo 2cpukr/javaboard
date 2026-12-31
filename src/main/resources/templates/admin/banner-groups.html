@@ -88,7 +88,6 @@
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
         <form id="group-form" method="dialog" novalidate class="admin-dialog-scroll p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <fieldset id="group-slots">
@@ -127,28 +126,27 @@
                 </fieldset>
                 <!--/* The places pressed between the home page's boxes; a field, so closing without saving asks first. */-->
                 <input type="hidden" name="homePlaces">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드</span>
-                    <input name="code" autocomplete="off" maxlength="30"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100"
-                           class="admin-input">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">설명</span>
-                    <input name="description" autocomplete="off" maxlength="255"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">관리용 메모입니다. 화면에는 보이지 않습니다.</span>
-                </label>
-                <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">활성</span>
-                        <span class="block text-xs text-slate-500">해제하면 이 그룹의 배너가 모두 보이지 않습니다.</span></span>
-                </label>
+                <div class="opt-card">
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-code">코드</label> <button th:replace="~{admin/setting-rows :: ask('코드')}"></button></div>
+                        <input id="group-code" name="code" autocomplete="off" maxlength="30" placeholder="비우면 저절로" class="admin-input font-mono placeholder:font-sans">
+                        <p class="opt-more">등록 후 바꿀 수 없습니다. 비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</p>
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                        <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-description">설명</label> <button th:replace="~{admin/setting-rows :: ask('설명')}"></button></div>
+                        <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
+                        <p class="opt-more">관리용 메모입니다. 화면에는 보이지 않습니다.</p>
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
+                        <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
+                        <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
+                    </div>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: warningActions('group-submit', '저장', 'slots-shared')}"></div>
         </form>

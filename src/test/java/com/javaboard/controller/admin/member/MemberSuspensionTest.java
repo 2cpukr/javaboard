@@ -89,7 +89,7 @@ class MemberSuspensionTest extends BoardWebTest {
                 "{\"status\":\"BLOCKED\",\"reason\":\" \",\"noEnd\":true}", "차단하는 이유를 입력하세요.",
                 "{\"status\":\"BLOCKED\",\"reason\":\"광고\"}", "차단 기간을 고르세요.",
                 "{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"noEnd\":true,\"expiresOn\":\"2099-01-01\"}", "차단 기간을 고르세요.",
-                "{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"expiresOn\":\"" + yesterday + "\"}", "차단 종료일은 오늘이나 그 뒤로 고르세요.",
+                "{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"expiresOn\":\"" + yesterday + "\"}", "막는 마지막 날은 오늘이나 그 뒤로 고르세요.",
                 "{\"status\":\"BLOCKED\",\"reason\":\"" + "가".repeat(256) + "\",\"noEnd\":true}", "이유는 255자 이하여야 합니다.").entrySet()) {
             var response = change("susp-asked", refused.getKey());
             assertThat(response.statusCode()).as(refused.getKey()).isEqualTo(400);

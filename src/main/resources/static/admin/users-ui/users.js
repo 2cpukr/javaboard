@@ -128,18 +128,18 @@ window.adminDialogs.confirmEach({
     doneMessage: username => `관리자 '${username}' 계정의 2단계 인증을 초기화했습니다.`
 });
 
-// 역할·활성: the role and whether the account may use the admin area (not your own account, not appointed ones).
+// 역할·사용: the role and whether the account may use the admin area (not your own account, not appointed ones).
 const standingDialog = document.querySelector("#standing-dialog");
 if (standingDialog) {
     const standingName = document.querySelector("#standing-name");
     window.adminDialogs.editor({
         dialog: standingDialog,
         title: document.querySelector("#standing-title"),
-        titles: { edit: "역할·활성" },
+        titles: { edit: "역할·사용" },
         editButtons: ".edit-standing",
         errors: document.querySelector("#standing-errors"),
         submit: document.querySelector("#standing-submit"),
-        labels: { role: "역할", active: "활성" },
+        labels: { role: "역할", active: "계정 사용" },
         fill(fields, data) {
             standingName.textContent = data.username;
             fields.role.value = data.role;
@@ -149,6 +149,6 @@ if (standingDialog) {
             method: "PUT",
             json: { role: fields.role.value, active: fields.active.checked }
         }),
-        doneMessage: fields => `관리자 '${standingName.textContent}'의 역할·활성을 바꿨습니다.`
+        doneMessage: fields => `관리자 '${standingName.textContent}'의 역할·사용을 바꿨습니다.`
     });
 }
