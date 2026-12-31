@@ -1,0 +1,9 @@
+가위바위보 출석체크에 지금은 가위 바위 보를 아무것도 택하지 않고 시작하는데, 시스템이 랜덤하게 1개를 선택해서 시작해줘. 그러면 바로 덕담만 선택하고 누르면 되니
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 출석체크 화면을 열 때마다 바위·가위·보 중 하나를 무작위로 골라 둠. 다른 손으로 바꿀 수 있고, 덕담 때문에 되돌아온 화면에서는 고른 손이 그대로 남음.
+- 사이트의 손은 지금처럼 출석을 누른 뒤에 서버가 따로 뽑음.
+- 앱(javaboard-flutter)도 같게 바꿈.
+- 테스트: AttendanceRpsTest, AttendanceRpsRulesTest, SiteFeaturesBrowserTest에 골라 둔 손 확인을 더함.
+- 버전 0.7.73-beta.

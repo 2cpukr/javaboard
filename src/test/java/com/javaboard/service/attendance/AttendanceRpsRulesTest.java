@@ -57,6 +57,12 @@ class AttendanceRpsRulesTest {
     }
 
     @Test
+    void theFormStartsWithAnyOfTheHands() {
+        var view = new RpsGame.View(java.util.List.of(), java.util.List.of(), 5, 20);
+        assertThat(java.util.stream.Stream.generate(view::startingHand).limit(200)).contains(RpsHand.values());
+    }
+
+    @Test
     void theStartingPhrasesFitTheStartingLengthsAndCount() {
         assertThat(AttendanceRpsSettings.DEFAULT_PHRASES.lines()).hasSizeBetween(1, AttendanceRpsSettings.MAX_PHRASES)
                 .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(5, 20));
