@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Whether links in posts are summarised by an AI ({@value #ENABLED_KEY}, off by default, user decision 2026-12-29), how
@@ -99,6 +100,11 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     /** The sites left out, one a line. */
     String excludedLines() {
         return SettingLines.join(excluded.get());
+    }
+
+    /** Sites whose links get no summary: those left out, and those that only say whose post it is ({@link PostSite}). */
+    List<String> withoutSummary() {
+        return Stream.concat(excluded.get().stream(), TWO_NAMES.stream().flatMap(List::stream)).distinct().toList();
     }
 
     int dailyLimit() {

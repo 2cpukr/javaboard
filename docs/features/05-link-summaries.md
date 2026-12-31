@@ -23,6 +23,7 @@
   - 주소 `GET /boards/{code}/{id}/link-detail?address=`, 앱 `GET /api/v1/boards/{code}/articles/{id}/link-detail?address=` → `{lines, problem}`. 글을 읽을 수 있는 사람은 비회원도 됩니다. 그 글에 요약이 보이는 해외 링크가 아니면 404라서, 아무 주소나 읽게 할 수 없습니다.
   - 못 읽은 원문은 한 시간 뒤에야 다시 읽습니다. AI가 답하지 않거나 하루 한도를 넘었으면 저장하지 않습니다. 자세한 줄을 얻지 못하면 화면에는 짧은 요약만 남고, 접었다 펴면 다시 묻습니다.
   - 설정 `link_summary.detail_enabled`(기본 켬, AI 링크 요약이 켜져 있을 때만), 프롬프트 `link_summary.detail_prompt.openai`·`deepseek`·`claude`(`LinkDetailPrompts`). 줄 수는 설정 칸이 아니라 프롬프트에 적습니다(사용자 결정 2026-12-30, 처음 값 열 줄). 모두 4,000자에서 자릅니다.
+- 글쓰기 안내(사용자 결정 2027-01-01): 요약은 글을 올린 뒤에 나오므로, 요약이 붙을 링크를 한 줄에 홀로 넣으면 그 아래에 잠깐 "글을 올리고 10초쯤 뒤 새로고침하면 AI 요약이 보이며, 상황에 따라 AI 요약이 없을 수도 있습니다."라고 알립니다(`site-ui/link-note.js`, 화면을 연 뒤 한 번). 비밀글, 요약하지 않는 사이트, X·스레드, 동영상과 처음부터 있던 링크에는 뜨지 않습니다. 요약이 붙는 게시판인지는 `PostLinks.withoutSummary`가 정하고(켜져 있고, AI 키가 있고, 비회원도 읽는 게시판), 앱은 게시판 정보의 `noSummarySites`로 압니다.
 - 하루 한도 `link_summary.daily_limit`(기본 300, 요약과 자세히 보기를 함께 셈, `LinkSummaryBudget`), 요약하지 않을 사이트 `link_summary.excluded_hosts`(이미 만든 요약도 바로 안 보임).
 - 글쓴이는 자기 글의 "AI 요약" 옆 ×로 그 요약을 지웁니다(`POST /boards/{code}/{id}/link-summary/remove`, 앱 `DELETE /api/v1/boards/{code}/articles/{id}/link-summary?address=`, `RemovedLinkSummaries`, `link_summary_removals`). 글 수정이 아니고 다른 글의 같은 링크는 그대로입니다. 글을 옮기거나 복사하면 따라가고 지우면 함께 지웁니다.
 - 사용 통계: 메뉴 "AI 사용 통계"(`ai-usage`), 표 `ai_usage_days`(V189). `AiUsage`가 부를 때마다 날짜·AI별 한 줄에 호출·실패·입력/출력 토큰·추정 비용(100만분의 1달러)을 더합니다. 무엇을 물었는지, 어느 글인지는 남기지 않습니다. 비용은 부를 때의 단가(`AiPrices`, 관리자가 AI 설정에서 바꿈)로 계산한 추정이고 실제 청구와 다를 수 있습니다. 단가를 바꿔도 지난 비용은 그대로입니다.

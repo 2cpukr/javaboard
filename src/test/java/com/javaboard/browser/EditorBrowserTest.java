@@ -541,6 +541,11 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.keyboard().press("End");
         page.keyboard().type("!");
         page.waitForFunction("() => told.filter((message) => message.type === 'length').at(-1).length === 11");
+        // An address alone on its line is told as well: the app says when its summary comes.
+        page.keyboard().press("Enter");
+        page.keyboard().insertText("https://news.example.com/a");
+        page.waitForFunction("() => told.filter((message) => message.type === 'length').at(-1).links?.join() === 'https://news.example.com/a'");
+        page.keyboard().press("ControlOrMeta+z");
         page.locator("button[aria-label='이미지 넣기']").click();
         page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
         page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);

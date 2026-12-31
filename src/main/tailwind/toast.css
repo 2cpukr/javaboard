@@ -14,6 +14,10 @@
     @apply max-w-[16.5rem] px-4 py-3 leading-relaxed;
     word-break: keep-all;
 }
+/* One long sentence: two lines on a computer, not four. */
+.site-toast[data-lines]:not(:has(> b)) {
+    @apply sm:max-w-[26rem];
+}
 .site-toast[data-lines] > * {
     @apply block;
     text-wrap: balance;
