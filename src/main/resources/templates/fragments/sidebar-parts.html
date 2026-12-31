@@ -61,8 +61,9 @@
        folded (no jump while the page loads) and 게시판 on the bar at the bottom (fragments/phone-bar) opens it (site-ui/common.js shows the button and
        switches aria-expanded; without the script phones simply do not get the menu, as before). Nothing is shown when
        there is nothing to list, also when the arranged menu has nothing this visitor may see (no fallback to the boards).
-       On a board's pages (model "board") that board's entry is marked (aria-current, highlighted). Whoever manages a board
-       sees next to its name how much waits there (BoardTodos: open reports, questions without an answer). */-->
+       On a board's pages (model "board") that board's entry is marked (aria-current, highlighted). Whoever manages a
+       board sees what waits there at the top, under 할 일 (user decision 2027-01-01, BoardTodos: open reports, questions
+       without an answer); a line opens the page where it is handled. */-->
 <th:block th:fragment="menu"><th:block th:replace="~{fragments/sidebar-parts :: menuNav}"></th:block></th:block>
 
 <!--/* The same menu ("menu" once had a 메뉴 button of its own; both names stay for the sites that use them). Any
@@ -71,8 +72,9 @@
 <th:block th:fragment="menuNav" th:with="arranged=${@siteMenu.groups(siteBoards)}">
 <nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" th:attr="data-part=${menuMayChange} ? 'inside' : null" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
+    <div th:replace="~{fragments/sidebar-parts :: todos}"></div>
     <th:block th:if="${over}"><th:block th:replace="~{fragments/sidebar-parts :: mine}"></th:block></th:block>
-    <div th:each="group, state : ${arranged}" th:classappend="${!state.first or over} ? 'mt-4'">
+    <div th:each="group, state : ${arranged}" th:classappend="${!state.first or over or !todos.isEmpty()} ? 'mt-4'">
         <p th:if="${group.name() != null}" class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.name()}">그룹</p>
         <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
             <li th:each="item : ${group.links()}">
@@ -84,8 +86,9 @@
 <nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" th:with="todos=${@boardTodos.mine()},own=${@myBoards.among(siteMember, siteBoards)},over=${!own.isEmpty() and siteMember.myBoardsShape.name() != 'ROW'}" id="board-menu" th:attr="data-part=${menuMayChange} ? 'inside' : null" aria-label="게시판"
      class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
+    <div th:replace="~{fragments/sidebar-parts :: todos}"></div>
     <th:block th:if="${over}"><th:block th:replace="~{fragments/sidebar-parts :: mine}"></th:block></th:block>
-    <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first or over} ? 'mt-4'">
+    <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first or over or !todos.isEmpty()} ? 'mt-4'">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.groupName}">그룹</p>
         <ul class="mt-1.5 space-y-0.5">
             <li th:each="item : ${group.boards}">
@@ -100,7 +103,7 @@
        with the star beside a board's name. With 모은 것만 the menu's groups come out when 전체 게시판 is pressed (site.css). A phone's
        menu is every board, since the row of names has the picked ones (BoardStrip). */-->
 <th:block th:fragment="mine">
-    <div id="my-boards" class="max-lg:hidden">
+    <div id="my-boards" class="max-lg:hidden" th:classappend="${!todos.isEmpty()} ? 'mt-4'">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">내 게시판</p>
         <ul class="mt-1.5 space-y-0.5">
             <li th:each="item : ${own}">
@@ -126,19 +129,25 @@
 
 <!--/* One entry of the menu; code is null for a link that is no board. The page's own board is marked. */-->
 <a th:fragment="entry(name, href, code)" th:href="@{${href}}" th:attr="data-board=${code}"
-   th:with="here=${board != null and code != null and code == board.code}, todo=${todos.get(code)}"
+   th:with="here=${board != null and code != null and code == board.code}"
    th:aria-current="${here} ? 'page'" class="block rounded-md px-2 py-1.5 text-sm"
-   th:classappend="${here} ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'"><th:block
-        th:if="${todo == null}" th:text="${name}">메뉴</th:block><th:block th:unless="${todo == null}"><span
-        th:replace="~{fragments/sidebar-parts :: waiting(${name}, ${todo})}">메뉴</span></th:block></a>
+   th:classappend="${here} ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'" th:text="${name}">메뉴</a>
 
 <!--/* The open menu is a page of its own on a phone, with its name over it like every page there (phone-sheet.css). */-->
 <h2 th:fragment="menuName" class="menu-name">게시판</h2>
 
-<!--/* A board's name in the menu with how much waits there at the end of its line (menuNav). */-->
-<span th:fragment="waiting(name, count)" class="flex items-center justify-between gap-2"><span class="min-w-0" th:text="${name}">게시판</span>
-    <span class="board-todo shrink-0 rounded-full bg-rose-50 px-[7px] py-[3px] text-xs font-semibold leading-none tabular-nums text-rose-700 ring-1 ring-inset ring-rose-200"
-          th:title="|할 일 ${count}건|"><span class="sr-only">할 일 </span><th:block th:text="${count > 99} ? '99+' : ${count}">4</th:block><span class="sr-only">건</span></span></span>
+<!--/* What waits on the boards the viewer manages (menuNav): the board's name, and what and how much at the end of its line. */-->
+<div th:fragment="todos" th:if="${!todos.isEmpty()}" id="board-todos">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">할 일</p>
+    <ul class="mt-1.5 space-y-0.5">
+        <li th:each="todo : ${todos}">
+            <a th:href="@{${todo.href()}}" class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700"><span
+                    class="flex items-center justify-between gap-2"><span class="min-w-0" th:text="${todo.board()}">게시판</span>
+                <span class="board-todo shrink-0 whitespace-nowrap rounded bg-rose-50 px-1.5 py-1 text-xs font-semibold leading-none tabular-nums text-rose-700"
+                      th:text="|${todo.kind()} ${todo.count() > 99 ? '99+' : todo.count()}|">신고 4</span></span></a>
+        </li>
+    </ul>
+</div>
 
 <!--/* 사이트 정보 at the bottom of the menu, for phones: their pages carry no footer (fragments/footer), and this button
        fetches the footer's contents from /site-footer when pressed and unfolds them below it (site-ui/common.js,

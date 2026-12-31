@@ -262,10 +262,10 @@ class PageQueriesTest extends BoardWebTest {
         allow("BOARD", reported.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pageq-manager"));
         var manager = member("pageq-manager");
         report("pageq-second", reported, write(member("pageq-writer"), reported, "쿼리 신고 글", "본문"));
-        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*title=\"할 일 1건\"");
+        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*>신고 1<");
         assertThat(statementCount(manager, "/")).isEqualTo(statementCount(member("pageq-reader"), "/"));
         report("pageq-second", reported, write(member("pageq-writer"), reported, "쿼리 신고 글 둘", "본문"));
-        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*title=\"할 일 2건\"");
+        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*>신고 2<");
     }
 
     /** The questions waiting on a board are counted once for its list, the menu and the dashboard, and again after a change. */
