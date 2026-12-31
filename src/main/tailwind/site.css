@@ -226,8 +226,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* The box of a board's list starts with its rows (its head stands above it, board/list-box): cut at its round corners. */
 .board-list-paper { overflow: hidden; overflow: clip; }
 /* The icon of a post's author and of a comment's is as small and faint as the date beside it: many are a name in thick
-   letters (user decision 2026-12-31). */
-:is(dd.article-author, .comment-author) .member-icon { max-height: 12px; opacity: 0.6; }
+   letters (user decision 2026-12-31). Such a wide picture fills only 70% of its file's height, the rest is a clear band
+   (MemberIconSettings.drawnHeight), so 17px shows it 12px high; other pictures are 17px high. */
+:is(dd.article-author, .comment-author) .member-icon { max-height: 17px; opacity: 0.6; }
 /* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
 .article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
 /* On a phone the page links stand close together in the middle of one line, 이전 and 다음 as arrows (Heroicons (MIT) chevrons)

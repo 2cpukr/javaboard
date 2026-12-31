@@ -1147,3 +1147,4 @@
 - [x] 끌어 올리는 글쓰기 화면의 안내를 게시판 안내문과 같은 바탕과 노란 경고 표시로 (2026-12-31-market-lift-notice.txt)
 - [x] 지금 켜져 있는 javaboard 버전과 PostgreSQL 버전을 관리자 시스템 상태에 보이기 (2026-12-31-admin-version.txt)
 - [x] PC 로그인 상자를 평소에는 한 줄로 접고, 누르면 메뉴 위로 펼치기 (2026-12-31-login-box-small.txt)
+- [x] 글 제목 아래와 댓글의 닉네임 아이콘이 너무 작게 보이던 것 고치기 (2026-12-31-author-icon-size.txt)
