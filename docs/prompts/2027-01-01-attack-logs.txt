@@ -1,0 +1,20 @@
+웹방화벽 같은 기능을 넣을 수 있어?
+앞에 두는 것이 마땅하지만 비용 이슈가 있어. 차단이 목적이 아니라 탐지가 목적이야
+글 댓글 내용은 안봐도 되. 그거는 ai가 더 잘찾아
+실제 대부분 그런 공격은 횟수가 많지 않아서 가끔 탐지기록보고 차단하거나 차단방법 고민해보는게 맞을거 같아
+이거도 로그니 월별로 하고, 보관기간은 다른 로그처럼 해줘
+jababoard가 탐지를 하고 차단은 iptables
+
+(시안 두 가지: 오류 기록의 새 탭, 차단 메뉴의 새 메뉴)
+2안: 차단 메뉴에 "공격 시도"
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 차단 메뉴에 "공격 시도"(`/admin/attack-logs`): 주소·검색어·브라우저 이름에 공격 흔적이 있는 요청을 IP마다 모아 무엇을 몇 번, 언제 노렸는지 보이고 바로 차단. 막지 않고, 알리지 않고, 설정 없이 처음부터 기록.
+- 글·댓글·쪽지와 요청 본문은 보지 않음. 공격이 든 매개변수 하나만 남기고 비밀번호·토큰 값은 가림.
+- 월별로 저장하고 보관 기간은 오류 기록 설정과 함께(처음 24개월, 매월 15일 삭제).
+- 실제로 보내 보고 확인: nginx나 Tomcat이 먼저 거절한 요청은 앱까지 오지 않아 보이지 않음(문서에 적음).
+- 보통 요청 하나를 살피는 데 약 0.02ms, 일부러 만든 긴 주소도 몇 ms.
+- 쇼핑몰 주소로 온 것은 쇼핑몰 기록에 넘김(ModuleLogRecord ATTACK). javashop이 받아 보이는 것은 그쪽에서 따로.
+
+테스트: AttackSignsTest, AttackLogTest(새로), RecordPersonalSecurityTest, AdminMenuLayoutTest, PostgresFlywayMigrationTest(실제 PostgreSQL 16), AdminBlocksAndLogsBrowserTest 등 PASS. 전체는 PR의 CI.

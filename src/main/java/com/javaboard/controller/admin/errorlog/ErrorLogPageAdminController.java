@@ -19,7 +19,7 @@ import java.time.LocalDate;
  * addresses that asked for addresses without a page (404) or pages their account may not open (403), the admin area's
  * apart ({@link RefusedKind}), most first, to block crawlers. Who was refused is in the security log.
  */
-@AdminMenu(value = ErrorLogQueryService.MENU, label = "오류 기록", group = "차단", order = 25,
+@AdminMenu(value = ErrorLogQueryService.MENU, label = "오류 기록", group = "차단", order = 26,
         icon = "M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z")
 @AdminPage
 public class ErrorLogPageAdminController {

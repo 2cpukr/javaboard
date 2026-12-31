@@ -545,6 +545,12 @@
 | `GET /api/admin/policies/{id}/versions/{versionId}` | 약관·방침 버전 본문 조회 |
 | `DELETE /api/admin/policies/{id}/versions/{versionId}` | 약관·방침 이전 버전 삭제 |
 
+### 공격 시도 (`attack-logs`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/attack-logs/{id}/personal` | 공격 시도의 개인정보 보기 |
+
 ### 오류 기록 (`error-logs`)
 
 | 주소 | 하는 일 |
