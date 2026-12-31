@@ -94,6 +94,13 @@ class ReauthTest extends SocialWebTest {
         } finally {
             siteSettings().set("policy.marketing.enabled", "false");
         }
+        // The nickname is changed without it.
+        assertThat(get(browser, "/my/profile?edit=nickname").body())
+                .containsPattern("<details [^>]*id=\"row-nickname\"[^>]*open").doesNotContain("id=\"reauth\"");
+        assertThat(location(submitForm(browser, "/my/profile", "/my/nickname", Map.of("edit", "nickname", "nickname", "rea코드새닉"))))
+                .isEqualTo("/my/profile?saved");
+        assertThat(jdbcTemplate.queryForObject("SELECT nickname FROM user_profiles WHERE user_id = ?", String.class, member))
+                .isEqualTo("rea코드새닉");
         assertThat(get(browser, ROW).body()).contains("id=\"reauth\"").doesNotContain("id=\"reauth-send-code\"");
         assertThat(location(submitForm(browser, ROW, "/my/reauth/email", TARGET)))
                 .as("unverified email").isEqualTo(ROW + "&reauthError=noemail");
@@ -153,7 +160,7 @@ class ReauthTest extends SocialWebTest {
                 address.getPatternValues().stream().filter(path -> path.startsWith("/my")).forEach((asking ? asks : others)::add);
             }
         });
-        assertThat(asks).containsExactly("/my/email", "/my/nickname", "/my/password",
+        assertThat(asks).containsExactly("/my/email", "/my/password",
                 "/my/social/{provider}/link", "/my/social/{provider}/unlink", "/my/username");
         assertThat(others).containsExactly(
                 // Shows less of the member or ends a sign-in.
@@ -165,6 +172,8 @@ class ReauthTest extends SocialWebTest {
                 // Mails the address the account already has.
                 "/my/email-verification",
                 "/my/icon", "/my/icon/delete",
+                // What others read of the member too (user decision 2026-12-31).
+                "/my/nickname",
                 // How much of the site's AdSense the member sees.
                 "/my/one-unit",
                 // The confirmation itself.

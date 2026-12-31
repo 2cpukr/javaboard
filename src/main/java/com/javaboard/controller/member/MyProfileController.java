@@ -25,10 +25,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 /**
  * The rows of 내 정보 ({@link MyInfoPage}) that change the account: the nickname, the email, the password and, once, a
  * username generated at SNS sign-up. Each saves only its own value, so one that no longer fits today's rules (a nickname
- * longer than the limit) does not stand in the way of the others.
+ * longer than the limit) does not stand in the way of the others. The nickname asks for no password: it is what others
+ * read of the member, not what signs in.
  */
 @SitePage
-@ReauthRequired
 @RequestMapping("/my")
 public class MyProfileController {
 
@@ -51,26 +51,29 @@ public class MyProfileController {
     public String nickname(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                            @Valid @ModelAttribute("nicknameForm") NicknameForm form, BindingResult result,
                            HttpServletRequest request, Model model) {
-        return page.save(result, principal, request, model, () -> change(principal, form.getNickname(), null, null, request));
+        return page.save(result, principal, request, model, () -> members.changeNickname(principal.getUserId(), form.getNickname()));
     }
 
+    @ReauthRequired
     @PostMapping("/email")
     public String email(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                         @Valid @ModelAttribute("emailForm") EmailForm form, BindingResult result,
                         HttpServletRequest request, Model model) {
         return page.save(result, principal, request, model, () -> {
             emailCheck.requireTakesMail(principal.getUserId(), form.getEmail());
-            change(principal, null, form.getEmail(), null, request);
+            change(principal, form.getEmail(), null, request);
         });
     }
 
+    @ReauthRequired
     @PostMapping("/password")
     public String password(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                            @Valid @ModelAttribute("passwordForm") NewPasswordForm form, BindingResult result,
                            HttpServletRequest request, Model model) {
-        return page.save(result, principal, request, model, () -> change(principal, null, null, form.getNewPassword(), request));
+        return page.save(result, principal, request, model, () -> change(principal, null, form.getNewPassword(), request));
     }
 
+    @ReauthRequired
     @PostMapping("/username")
     public String username(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                            @Valid @ModelAttribute("usernameForm") UsernameForm form, BindingResult result,
@@ -82,9 +85,8 @@ public class MyProfileController {
         });
     }
 
-    private void change(DatabaseUserPrincipal principal, String nickname, String email, String newPassword,
-                        HttpServletRequest request) {
-        members.updateProfile(principal.getUserId(), nickname, email, newPassword,
+    private void change(DatabaseUserPrincipal principal, String email, String newPassword, HttpServletRequest request) {
+        members.updateProfile(principal.getUserId(), email, newPassword,
                 userId -> ReauthSession.confirmed(request, userId));
     }
 }

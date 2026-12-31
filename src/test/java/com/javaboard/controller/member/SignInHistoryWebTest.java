@@ -46,7 +46,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
             assertThat(latest(client, path)).as(path).contains("로그인 기록", "보기").doesNotContain("실패", "text-rose-700");
         }
         // A wrong password with a change of 내 정보 or at 회원 탈퇴 counts too, and shows where the latest one does.
-        submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "history-new", "currentPassword", "wrong-again"));
+        submitForm(client, "/my/profile", "/my/email", Map.of("email", "history-new@example.com", "currentPassword", "wrong-again"));
         submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", "wrong-again"));
         assertThat(latest(client, "/my")).contains("실패, 비밀번호가 틀림", "text-rose-700");
 

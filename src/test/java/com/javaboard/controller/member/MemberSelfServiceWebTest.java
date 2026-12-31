@@ -117,7 +117,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         loginMember(client, "self-required", PASSWORD);
         // The rows of 내 정보 say it to screen readers too; every box there is required (my-page.css hides the stars).
         var rows = get(client, "/my/profile").body();
-        for (var id : List.of("nickname", "email", "newPassword", "newPasswordConfirm", "nickname-password", "password-password")) {
+        for (var id : List.of("nickname", "email", "newPassword", "newPasswordConfirm", "email-password", "password-password")) {
             assertThat(labelAndInput(rows, id)).as(id).contains("aria-required=\"true\"");
         }
     }
@@ -308,28 +308,28 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         registered("self-gate");
         var client = browser();
         loginMember(client, "self-gate", PASSWORD);
-        assertThat(get(client, "/my/profile?edit=nickname").body())
-                .containsPattern("<details [^>]*id=\"row-nickname\"[^>]*open")
-                .contains("id=\"nickname-password\"", "id=\"email-password\"", "id=\"password-password\"")
-                .doesNotContain("id=\"currentPassword-error\"");
+        assertThat(get(client, "/my/profile?edit=email").body())
+                .containsPattern("<details [^>]*id=\"row-email\"[^>]*open")
+                .contains("id=\"email-password\"", "id=\"password-password\"")
+                .doesNotContain("id=\"nickname-password\"", "id=\"currentPassword-error\"");
 
         // Without it, or with a wrong one, nothing changes: the row opens again with what was typed and the reason.
-        var typed = new LinkedHashMap<String, String>(Map.of("edit", "nickname", "nickname", "self-gate-new", "currentPassword", ""));
+        var typed = new LinkedHashMap<String, String>(Map.of("edit", "email", "email", "self-gate-new@example.com", "currentPassword", ""));
         for (var refused : List.of(Map.entry("", MemberSelfService.PASSWORD_REQUIRED),
                 Map.entry("Wrong!pass3", MemberSelfService.WRONG_PASSWORD))) {
             typed.put("currentPassword", refused.getKey());
-            assertThat(location(submitForm(client, "/my/profile", "/my/nickname", typed))).isEqualTo("/my/profile?edit=nickname");
-            var row = get(client, "/my/profile?edit=nickname").body();
-            assertThat(row).contains("id=\"currentPassword-error\"", refused.getValue(), "value=\"self-gate-new\"")
+            assertThat(location(submitForm(client, "/my/profile", "/my/email", typed))).isEqualTo("/my/profile?edit=email");
+            var row = get(client, "/my/profile?edit=email").body();
+            assertThat(row).contains("id=\"currentPassword-error\"", refused.getValue(), "value=\"self-gate-new@example.com\"")
                     .doesNotContain("Wrong!pass3");
-            assertThat(nicknameOf("self-gate")).isEqualTo("self-gate-nick");
+            assertThat(emailOf("self-gate")).isEqualTo("self-gate@example.com");
             // The next look shows what is stored again.
-            assertThat(get(client, "/my/profile?edit=nickname").body()).contains("value=\"self-gate-nick\"")
+            assertThat(get(client, "/my/profile?edit=email").body()).contains("value=\"self-gate@example.com\"")
                     .doesNotContain("id=\"currentPassword-error\"", "self-gate-new");
         }
         typed.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", typed))).isEqualTo(SAVED);
-        assertThat(get(client, SAVED).body()).contains("저장했습니다.", "value=\"self-gate-new\"")
+        assertThat(location(submitForm(client, "/my/profile", "/my/email", typed))).isEqualTo(SAVED);
+        assertThat(get(client, SAVED).body()).contains("저장했습니다.", "value=\"self-gate-new@example.com\"")
                 .doesNotContain("name=\"currentPassword\"");
         assertThat(location(submitForm(client, "/my/profile", "/my/email", Map.of("email", "self-gate2@example.com"))))
                 .isEqualTo(SAVED);
@@ -339,8 +339,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         loginMember(other, "self-gate", PASSWORD);
         assertThat(location(submitForm(other, "/my/profile", "/my/email",
                 Map.of("edit", "email", "email", "self-gate3@example.com", "currentPassword", "")))).isEqualTo("/my/profile?edit=email");
-        assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE nickname = 'self-gate-new'", String.class))
-                .isEqualTo("self-gate2@example.com");
+        assertThat(emailOf("self-gate")).isEqualTo("self-gate2@example.com");
     }
 
     /** A form opened while the confirmation lasted has no box for the password; it says so instead of losing the text. */
@@ -349,15 +348,39 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         registered("self-late");
         var client = browser();
         loginMember(client, "self-late", PASSWORD);
-        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", Map.of("edit", "nickname", "nickname", "self-late-new"))))
-                .isEqualTo("/my/profile?edit=nickname");
-        assertThat(get(client, "/my/profile?edit=nickname").body()).contains(ReauthRequiredInterceptor.EXPIRED,
-                "value=\"self-late-new\"", "id=\"nickname-password\"");
-        assertThat(nicknameOf("self-late")).isEqualTo("self-late-nick");
+        assertThat(location(submitForm(client, "/my/profile", "/my/email",
+                Map.of("edit", "email", "email", "self-late-new@example.com"))))
+                .isEqualTo("/my/profile?edit=email");
+        assertThat(get(client, "/my/profile?edit=email").body()).contains(ReauthRequiredInterceptor.EXPIRED,
+                "value=\"self-late-new@example.com\"", "id=\"email-password\"");
+        assertThat(emailOf("self-late")).isEqualTo("self-late@example.com");
+    }
+
+    /** What others read of the member, not what signs in: no password, and none is asked for because of it. */
+    @Test
+    void theNicknameIsSavedWithoutThePassword() throws Exception {
+        registered("self-freenick");
+        var client = browser();
+        loginMember(client, "self-freenick", PASSWORD);
+        assertThat(location(changeNickname(client, "self-freenick-new"))).isEqualTo(SAVED);
+        assertThat(nicknameOf("self-freenick")).isEqualTo("self-freenick-new");
+        // It confirms nothing: the email still asks.
+        assertThat(get(client, "/my/profile").body()).contains("id=\"email-password\"");
+        assertThat(location(submitForm(client, "/my/profile", "/my/email",
+                Map.of("edit", "email", "email", "self-freenick2@example.com")))).isEqualTo("/my/profile?edit=email");
+        assertThat(emailOf("self-freenick")).isEqualTo("self-freenick@example.com");
+    }
+
+    private String emailOf(String username) {
+        return profileValue("email", username);
     }
 
     private String nicknameOf(String username) {
-        return jdbcTemplate.queryForObject("SELECT p.nickname FROM user_profiles p JOIN users u ON u.id = p.user_id "
+        return profileValue("nickname", username);
+    }
+
+    private String profileValue(String column, String username) {
+        return jdbcTemplate.queryForObject("SELECT p." + column + " FROM user_profiles p JOIN users u ON u.id = p.user_id "
                 + "WHERE u.username = ?", String.class, username);
     }
 
@@ -383,12 +406,12 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         loginMember(client, "self-profile", PASSWORD);
 
         // A wrong password here counts like a failed sign-in (same limits) and is in the security log.
-        submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "self-profile-new", "currentPassword", "Wrong!pass3"));
+        submitForm(client, "/my/profile", "/my/email",
+                Map.of("email", "self-profile-new@example.com", "currentPassword", "Wrong!pass3"));
         assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("USER_ID", user.getId()).containsEntry("PATH", "/my/profile");
         assertThat(get(client, "/my/sign-ins").body()).contains("본인 확인", "실패, 비밀번호가 틀림");
 
-        assertThat(location(submitForm(client, "/my/profile", "/my/nickname",
-                Map.of("nickname", "self-profile-new", "currentPassword", PASSWORD)))).isEqualTo(SAVED);
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "self-profile-new")))).isEqualTo(SAVED);
         var profile = jdbcTemplate.queryForMap("SELECT nickname, email, nickname_changed_at FROM user_profiles WHERE user_id = ?",
                 user.getId());
         assertThat(profile).containsEntry("NICKNAME", "self-profile-new").containsEntry("EMAIL", "self-profile@example.com");
@@ -396,7 +419,8 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(lastAudit("MEMBER_UPDATE")).containsEntry("USER_ID", user.getId()).containsEntry("IP_ADDRESS", "127.0.0.1");
 
         // A refused value stays in its row, which is the only one open.
-        var refused = submitForm(client, "/my/profile", "/my/email", Map.of("edit", "email", "email", "not-an-email"));
+        var refused = submitForm(client, "/my/profile", "/my/email",
+                Map.of("edit", "email", "email", "not-an-email", "currentPassword", PASSWORD));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains("올바른 이메일 형식이 아닙니다.", "value=\"not-an-email\"", "value=\"self-profile-new\"")
                 .containsPattern("<details [^>]*id=\"row-email\"[^>]*open")
@@ -416,8 +440,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var id = members().member("self-no-email", PASSWORD, "메일없는나").getId();
         var client = browser();
         loginMember(client, "self-no-email", PASSWORD);
-        assertThat(location(submitForm(client, "/my/profile", "/my/nickname",
-                Map.of("nickname", "메일없는나2", "currentPassword", PASSWORD)))).isEqualTo(SAVED);
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "메일없는나2")))).isEqualTo(SAVED);
         assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE user_id = ?", String.class, id)).isNull();
 
         var inApp = appCall("PUT", "/api/v1/me/profile", appToken("self-no-email", PASSWORD),
@@ -430,22 +453,22 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         registered("self-guess");
         var client = browser();
         loginMember(client, "self-guess", PASSWORD);
-        var fields = new LinkedHashMap<String, String>(Map.of("edit", "nickname", "nickname", "self-guess-new"));
+        var fields = new LinkedHashMap<String, String>(Map.of("edit", "email", "email", "self-guess-new@example.com"));
         var limit = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
                 LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
         try {
             for (var guess : List.of("Guess!pass1", "Guess!pass2")) {
                 fields.put("currentPassword", guess);
-                submitForm(client, "/my/profile", "/my/nickname", fields);
-                assertThat(get(client, "/my/profile?edit=nickname").body()).contains(MemberSelfService.WRONG_PASSWORD);
+                submitForm(client, "/my/profile", "/my/email", fields);
+                assertThat(get(client, "/my/profile?edit=email").body()).contains(MemberSelfService.WRONG_PASSWORD);
             }
             // Even the right password is refused for a while, as on the login page.
             fields.put("currentPassword", PASSWORD);
-            submitForm(client, "/my/profile", "/my/nickname", fields);
-            assertThat(get(client, "/my/profile?edit=nickname").body()).contains("id=\"currentPassword-error\"", "로그인")
+            submitForm(client, "/my/profile", "/my/email", fields);
+            assertThat(get(client, "/my/profile?edit=email").body()).contains("id=\"currentPassword-error\"", "로그인")
                     .doesNotContain(MemberSelfService.WRONG_PASSWORD);
-            assertThat(nicknameOf("self-guess")).isEqualTo("self-guess-nick");
+            assertThat(emailOf("self-guess")).isEqualTo("self-guess@example.com");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", limit, LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
             loginLimiter.clear();
