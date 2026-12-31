@@ -303,6 +303,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#content button[type=submit]").click();
         // Members land on the home page, whose sidebar card leads to their own page.
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        if (!mobile) {
+            openProfileCard(page);
+        }
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
         expectTheNicknameBeforeTheLevel();
         // The header has no account links (they would repeat the sidebar card); a phone has them on the bar at its foot.

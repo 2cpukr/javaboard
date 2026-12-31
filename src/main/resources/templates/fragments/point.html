@@ -5,7 +5,7 @@
        too, point system on): only the number, in ordinary text like the author names in lists (user request), at the right end of
        the card's first name line. A link to /my/points; "포인트" is its tooltip and in its name for screen readers. Floated, so
        it goes in front of the name lines (fragments/profile-name, also a site repository's) and only their first line
-       makes room for it. On phones the link also takes taps around the number (site.css). */-->
+       makes room for it. */-->
 <div th:fragment="balance" th:if="${memberPoints != null}" class="float-right"
      th:with="number=${#numbers.formatInteger(memberPoints, 1, 'COMMA')}">
     <a th:href="@{/my/points}" title="포인트" th:aria-label="|포인트 ${number}점|"
