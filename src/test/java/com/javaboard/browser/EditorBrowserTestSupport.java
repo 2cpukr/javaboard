@@ -42,7 +42,7 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
     private BoardGroupRepository groupRepository;
 
     @Autowired
-    private BoardRepository boardRepository;
+    BoardRepository boardRepository;
 
     /**
      * @param imageKb how large a picture of the web editor may be; {@code null} for a board with a text box

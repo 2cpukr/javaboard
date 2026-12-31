@@ -131,6 +131,21 @@ class LinkSummaryWebTest extends BoardWebTest {
         }
     }
 
+    /** The writing form says when a summary comes, only on a board whose links get one. */
+    @Test
+    void theWritingFormKnowsWhetherLinksGetASummary() throws Exception {
+        var writer = member("linksum-writer");
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "left.example.com");
+        assertThat(page(writer, "/boards/linksum_open/write")).contains("link-note", "data-no-summary=\"left.example.com x.com");
+        assertThat(page(writer, "/boards/linksum_closed/write")).doesNotContain("link-note");
+        List<String> sites = JsonPath.read(appCall("GET", "/api/v1/boards/linksum_open", null, null).body(), "$.noSummarySites");
+        assertThat(sites).contains("left.example.com", "x.com", "threads.net");
+        assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/boards/linksum_closed", null, null).body(), "$.noSummarySites")).isNull();
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        assertThat(page(writer, "/boards/linksum_open/write")).doesNotContain("link-note");
+        assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/boards/linksum_open", null, null).body(), "$.noSummarySites")).isNull();
+    }
+
     @Test
     void aLinkAloneOnItsLineIsShownAsWhatItLeadsTo() throws Exception {
         var writer = member("linksum-writer");

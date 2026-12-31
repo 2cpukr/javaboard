@@ -12,6 +12,7 @@ import com.javaboard.security.SignedInMember;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.OwnPosts;
+import com.javaboard.service.board.PostLinks;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.editor.EditorContentService;
 import com.javaboard.service.point.WritePoints;
@@ -38,9 +39,11 @@ class PostFormPage {
     private final BoardCategories categories;
     private final ProductLinks products;
     private final WritePoints writePoints;
+    private final PostLinks links;
 
     PostFormPage(AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                 BoardCategories categories, ProductLinks products, WritePoints writePoints) {
+                 BoardCategories categories, ProductLinks products, WritePoints writePoints, PostLinks links) {
+        this.links = links;
         this.writePoints = writePoints;
         this.products = products;
         this.attachments = attachments;
@@ -88,6 +91,7 @@ class PostFormPage {
         model.addAttribute("attachments", attachments.form(board, source,
                 source == null ? null : BoardPages.postPath(board.getCode(), id)));
         model.addAttribute("editor", editor.form(board, source, form));
+        model.addAttribute("noSummarySites", links.withoutSummary(board).orElse(null));
         model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
         model.addAttribute("postNotice", PostNotice.of(board));

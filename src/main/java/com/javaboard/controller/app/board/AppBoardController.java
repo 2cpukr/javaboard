@@ -18,6 +18,7 @@ import com.javaboard.service.app.AppBoardViews;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.ListChoices;
+import com.javaboard.service.board.PostLinks;
 import com.javaboard.service.board.WritePlaces;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -72,11 +73,13 @@ public class AppBoardController {
     private final BoardCategories categories;
     private final WritePlaces writePlaces;
     private final ListChoices choices;
+    private final PostLinks links;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
                               AppBoardViews views, SearchQueries searchQueries, CheckedForms forms,
                               MemberDisplayNames names, RequestKeys once, BoardCategories categories,
-                              WritePlaces writePlaces, ListChoices choices) {
+                              WritePlaces writePlaces, ListChoices choices, PostLinks links) {
+        this.links = links;
         this.choices = choices;
         this.writePlaces = writePlaces;
         this.categories = categories;
@@ -110,7 +113,7 @@ public class AppBoardController {
                 board.getEditor().isRich(), permissions.read() || permissions.write() ? PostNotice.of(board) : null,
                 skin.states().stream().findFirst().orElse(null), skin.sellerGroup(board) != null, choices.of(board, userId(principal)),
                 board.getAttachments().enabled() ? board.getAttachments().maxCount() : 0,
-                writePlaces.afterSignIn(board, permissions, userId(principal)) != null);
+                writePlaces.afterSignIn(board, permissions, userId(principal)) != null, links.withoutSummary(board).orElse(null));
     }
 
     @PutMapping(value = "/{code}/list-choice", consumes = MediaType.APPLICATION_JSON_VALUE)
