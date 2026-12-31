@@ -14,15 +14,13 @@ function wordCount(text) {
     return new Set(text.split(/[\r\n,]+/).map(word => word.trim()).filter(Boolean)).size;
 }
 
-for (const box of boxes) {
-    box.addEventListener("input", () => {
+form.addEventListener("input", () => {
+    for (const box of boxes) {
         counter(box).textContent = wordCount(box.value);
-    });
-}
+    }
+});
 
-window.adminApi.saveForm(form, {
-    errors: document.querySelector("#word-filter-errors"),
-    labels: Object.fromEntries(boxes.map(box => [box.name, box.dataset.label])),
+window.adminSettingForms.add(form, {
     send: () => request("", { method: "PUT", json: { lists: Object.fromEntries(boxes.map(box => [box.name, box.value])) } }),
     done: "금지어를 저장했습니다."
 });

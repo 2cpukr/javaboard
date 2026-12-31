@@ -1,6 +1,6 @@
 "use strict";
 
-// The days something is shown (admin/period.html :: fields, in the banner and popup forms). A day without a time is the whole
+// The days something is shown (admin/period.html, in the banner, popup and logo forms). A day without a time is the whole
 // day: shown from its start, and the last day to its end. A moment is a text as the API takes it ("yyyy-MM-ddTHH:mm" on the
 // site's clock, not this computer's), so moments compare as they are; their words are in site-ui/moments.js, loaded first.
 // adminPeriod.start(form, changed) is the period of a form (its data-now: the site's time as the page was made; its "active"

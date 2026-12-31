@@ -49,7 +49,7 @@ class GroupSubjectSource implements AclSubjectSource {
     public Map<String, String> rows(Collection<String> keysWithRules) {
         var rows = new LinkedHashMap<String, String>();
         for (var group : groups.findAllByOrderBySortOrderAscIdAsc()) {
-            rows.put(group.getCode(), Boolean.TRUE.equals(group.getIsActive()) ? group.getName() : group.getName() + " (비활성)");
+            rows.put(group.getCode(), Boolean.TRUE.equals(group.getIsActive()) ? group.getName() : group.getName() + " (꺼짐)");
         }
         return rows;
     }

@@ -1,13 +1,10 @@
 "use strict";
 
-// The web editor page: the checked features are saved together through PUT ../api/admin/editor.
+// The web editor page: the features switched on are saved together through PUT ../api/admin/editor.
 const request = window.adminApi.client("../api/admin/editor");
 const form = document.querySelector("#editor-policy-form");
-const errors = document.querySelector("#editor-policy-errors");
 
-window.adminApi.saveForm(form, {
-    errors,
-    labels: { allowed: "허용할 기능" },
+window.adminSettingForms.add(form, {
     send: () => request("", {
         method: "PUT",
         json: { allowed: [...form.querySelectorAll("input[name=allowed]:checked")].map(box => box.value) }

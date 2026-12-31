@@ -46,7 +46,7 @@ public class MemberSuspensions {
         }
         var end = displayTime.endOf(request.expiresOn());
         if (end != null && !end.isAfter(Instant.now())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "expiresOn", "차단 종료일은 오늘이나 그 뒤로 고르세요.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "expiresOn", "막는 마지막 날은 오늘이나 그 뒤로 고르세요.");
         }
         member.setStatus(MemberStatus.BLOCKED);
         suspensions.findById(member.getId()).ifPresentOrElse(kept -> kept.change(request.reason(), end),

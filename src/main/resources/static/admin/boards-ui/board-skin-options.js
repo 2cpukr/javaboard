@@ -23,11 +23,14 @@
                 item.querySelector(".skin-option-label").textContent = option.label;
                 const input = item.querySelector("input, select");
                 input.name = option.name;
+                input.id = item.querySelector("label").htmlFor = `skin-option-${option.name}`;
                 if (picked) {
                     input.append(...option.choices.map(choice => new Option(choice.label, choice.value)));
-                    const note = item.querySelector(".skin-option-note");
-                    note.textContent = option.note ?? "";
-                    note.hidden = !option.note;
+                    const ask = item.querySelector(".opt-ask");
+                    ask.hidden = !option.note;
+                    ask.title = `${option.label} 설명`;
+                    ask.setAttribute("aria-label", ask.title);
+                    item.querySelector(".opt-more").textContent = option.note ?? "";
                 } else {
                     input.min = option.min;
                     input.max = option.max;

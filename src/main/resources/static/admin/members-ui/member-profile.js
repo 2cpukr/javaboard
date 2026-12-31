@@ -11,7 +11,6 @@ window.memberProfile = (() => {
         signature: box.querySelector("#info-signature"),
         icon: box.querySelector("#info-icon")
     };
-    const hint = box.querySelector("#info-profile-hint");
     const iconImage = box.querySelector("#info-icon-image");
     const fields = box.closest("form").elements;
     let loaded = null;
@@ -35,7 +34,6 @@ window.memberProfile = (() => {
         if (profile.iconUrl) {
             iconImage.src = profile.iconUrl;
         }
-        hint.hidden = parts.bio.hidden && parts.signature.hidden;
         box.hidden = false;
     }
 

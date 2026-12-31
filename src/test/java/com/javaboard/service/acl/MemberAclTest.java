@@ -365,7 +365,7 @@ class MemberAclTest extends WebIntegrationTest {
         var table = send(request(path, "acl-super", PASSWORD));
         assertThat(table.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Boolean>read(table.body(), "$.inherited")).isTrue();
-        assertThat(JsonPath.<List<String>>read(table.body(), "$.rows[*].label")).contains("누구나", "회원만 (레벨 2부터)", "레벨 10부터", "글쓴이", "지난그룹 (비활성)");
+        assertThat(JsonPath.<List<String>>read(table.body(), "$.rows[*].label")).contains("누구나", "회원만 (레벨 2부터)", "레벨 10부터", "글쓴이", "지난그룹 (꺼짐)");
 
         var member = String.valueOf(userId("acl-member"));
         var saved = sendJson("PUT", path, "acl-super", PASSWORD, """

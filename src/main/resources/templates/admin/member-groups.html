@@ -27,7 +27,7 @@
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">회원그룹 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
-                    ▲▼로 정한 순서대로 회원 화면·권한 표·회원 목록에 보입니다. 비활성 그룹은 새로 부여할 수 없고, 소속 회원이 있는 그룹은 삭제할 수 없습니다.</p>
+                    ▲▼로 정한 순서대로 회원 화면·권한 표·회원 목록에 보입니다. 꺼 둔 그룹은 새로 부여할 수 없고, 소속 회원이 있는 그룹은 삭제할 수 없습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원그룹 목록 표">
                 <table class="admin-table">
@@ -62,7 +62,7 @@
                                     class="delete-group admin-row-button"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
                                     th:disabled="${group.memberCount > 0}"
-                                    th:title="${group.memberCount > 0} ? '소속 회원이 있어 삭제할 수 없습니다. 비활성으로 바꿀 수 있습니다.' : null">삭제</button>
+                                    th:title="${group.memberCount > 0} ? '소속 회원이 있어 삭제할 수 없습니다. 꺼 둘 수 있습니다.' : null">삭제</button>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(groups)}">
@@ -79,32 +79,27 @@
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">신규 그룹 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100"
-                           class="admin-input">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">설명</span>
-                    <input name="description" autocomplete="off" maxlength="255"
-                           class="admin-input">
-                </label>
-                <!--/* Permission rules name the group by it; an administrator need not make one up. */-->
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드</span>
-                    <input name="code" autocomplete="off" maxlength="50" placeholder="비워 두면 저절로 정해집니다"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase placeholder:font-sans read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">사이트에는 보이지 않는 이름표이고 등록 후 바꿀 수 없습니다. 직접 정하려면 영문 대문자로 시작, 2~50자(대문자, 숫자, _).</span>
-                </label>
-                <!--/* Shown only when changing: a new group is always active. */-->
-                <div id="group-active" hidden>
-                    <label class="flex items-start gap-2 text-sm">
-                        <input type="checkbox" name="active" class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">활성</span>
-                            <span class="block text-xs text-slate-500">해제하면 새로 부여할 수 없고, 이미 가진 회원은 그대로 유지됩니다.</span></span>
-                    </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
                 </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="group-description">설명</label></div>
+                    <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
+                </div>
+                <!--/* Permission rules name the group by it; an administrator need not make one up. */-->
+                <div class="opt-row">
+                    <div class="opt-name"><label for="group-code">코드</label> <button th:replace="~{admin/setting-rows :: ask('코드')}"></button></div>
+                    <input id="group-code" name="code" autocomplete="off" maxlength="50" placeholder="비우면 저절로" class="admin-input font-mono uppercase placeholder:font-sans">
+                    <p class="opt-more">사이트에는 보이지 않는 이름표이고 등록 후 바꿀 수 없습니다. 비워 두면 저절로 정해집니다. 직접 정하려면 영문 대문자로 시작, 2~50자(대문자, 숫자, _).</p>
+                </div>
+                <!--/* Shown only when changing: a new group is always on. */-->
+                <div id="group-active" hidden><div class="opt-row">
+                    <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
+                    <input id="group-on" type="checkbox" role="switch" name="active" class="admin-switch">
+                    <p class="opt-more">끄면 새로 부여할 수 없고, 이미 가진 회원은 그대로 유지됩니다.</p>
+                </div></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
         </form>
