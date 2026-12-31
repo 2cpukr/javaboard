@@ -47,9 +47,10 @@ public class LinkSummaries implements PostLinks {
     private final MailSettings site;
     private final OutboxQueue queue;
     private final AiChat ai;
+    private final LinkPages pages;
 
-    public LinkSummaries(LinkSummaryRepository summaries, RemovedLinkSummaries removed, LinkSummarySettings settings, ArticleRepository articles,
-                         BoardAccess access, MailSettings site, OutboxQueue queue, AiChat ai) {
+    LinkSummaries(LinkSummaryRepository summaries, RemovedLinkSummaries removed, LinkSummarySettings settings, ArticleRepository articles,
+                         BoardAccess access, MailSettings site, OutboxQueue queue, AiChat ai, LinkPages pages) {
         this.summaries = summaries;
         this.removed = removed;
         this.settings = settings;
@@ -58,6 +59,7 @@ public class LinkSummaries implements PostLinks {
         this.site = site;
         this.queue = queue;
         this.ai = ai;
+        this.pages = pages;
     }
 
     @EventListener
@@ -79,14 +81,17 @@ public class LinkSummaries implements PostLinks {
         if (links.isEmpty()) {
             return List.of();
         }
-        var written = summaries.findByAddressKeyInAndTitleIsNotNull(links.stream().map(link -> key(link.address())).toList())
+        var written = summaries.findWritten(links.stream().map(link -> key(link.address())).toList())
                 .stream().collect(Collectors.toMap(LinkSummary::getAddressKey, Function.identity()));
         if (!written.isEmpty()) {
             written.keySet().removeAll(removed.keys(article.getId()));
         }
         return links.stream().filter(link -> written.containsKey(key(link.address()))).map(link -> {
             var summary = written.get(key(link.address()));
-            return new LinkBox(link.written(), summary.getSource(), summary.getTitle(), summary.getSummary(),
+            if (pages.posts(link.address())) {
+                return LinkBox.author(link.written(), summary.getSource());
+            }
+            return new LinkBox(link.written(), Optional.ofNullable(summary.getSource()).orElseGet(() -> PageSource.named(link.address().getHost())), summary.getTitle(), summary.getSummary(),
                     settings.detail() && summary.isForeignPage());
         }).toList();
     }

@@ -69,6 +69,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     /** Longer than a line: this one is cut, so that it does not widen the page. */
     private static final String ENDLESS = "가나다라마바사".repeat(12);
     private static final String FOREIGN = "https://news.brp.example.com/new-card-draws-less-power-than-anyone-thought";
+    private static final String ON_X = "https://x.com/hong/status/2006412345678901234";
+    private static final String ON_THREADS = "https://www.threads.com/@hong.gildong/post/DAbc12xyz_9";
     private static final String OUTPUT = """
             ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
               1 Raw_Read_Error_Rate     0x000f   083   064   044    Pre-fail  Always       -       193582341
@@ -95,6 +97,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     private long tablePost;
     private long picturePost;
     private long linkPost;
+    private long authorsPost;
 
     @BeforeAll
     void seed() {
@@ -139,6 +142,15 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             var detail = new LinkDetail(Sha256.hex(FOREIGN));
             detail.tried(Instant.now(), List.of("새 카드는 3월에 나온다.", "전력은 600W로 <b>줄었다</b>. " + "공기로 식히는 서버에도 들어간다. ".repeat(4)));
             entityManager.persist(detail);
+
+            var authors = Article.post(board, writer, "누구 글인지", "관련 글 모았습니다.\n" + ON_X + "\n" + ON_THREADS + "\n다들 어떻게 보시나요?", false);
+            authorsPost = save(authors);
+            entityManager.persist(ArticleComment.on(authors, writer, "여기도 보세요\n" + ON_THREADS + "?" + "igshid=abcdefghij&".repeat(12)));
+            for (var author : List.of(List.of(ON_X, "X, 홍길동"), List.of(ON_THREADS, "스레드, @hong.gildong"))) {
+                var post = new LinkSummary(Sha256.hex(author.getFirst()));
+                post.tried(Instant.now(), null, false, author.getLast(), null, null);
+                entityManager.persist(post);
+            }
 
             var pictured = Article.post(board, writer, "선반을 새로 짰습니다", "사진", false);
             picturePost = save(pictured);
@@ -304,6 +316,24 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             button.click();
             assertThat(detail).isVisible();
             assertThat(held).as("asked once").hasSize(2);
+        } finally {
+            siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void aLinkToSomebodysPostSaysOnlyWhose(int width) {
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        try {
+            open(width, 800);
+            page.navigate(BOARD + "/" + authorsPost);
+            assertThat(page.locator(".link-box-about")).hasText(new String[]{"X, 홍길동", "스레드, @hong.gildong"});
+            assertThat(page.locator(".link-box-ai, .link-box-title")).hasCount(0);
+            var inComment = page.locator(".comment-content a, [id^=comment-] a.short-address").first();
+            assertThat(inComment.boundingBox().height).as("a long address in a comment is one line, cut short").isLessThan(30);
+            expectNoSidewaysScroll("whose posts, " + width);
+            screenshot("link-authors-" + width);
         } finally {
             siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
         }

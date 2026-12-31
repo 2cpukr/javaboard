@@ -2,6 +2,8 @@ package com.javaboard.repository.link;
 
 import com.javaboard.domain.link.LinkSummary;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -13,7 +15,8 @@ public interface LinkSummaryRepository extends JpaRepository<LinkSummary, Long> 
     Optional<LinkSummary> findByAddressKey(String addressKey);
 
     /** The summaries of these links that have something to show. */
-    List<LinkSummary> findByAddressKeyInAndTitleIsNotNull(Collection<String> addressKeys);
+    @Query("SELECT link FROM LinkSummary link WHERE link.addressKey IN :addressKeys AND (link.title IS NOT NULL OR link.source IS NOT NULL)")
+    List<LinkSummary> findWritten(@Param("addressKeys") Collection<String> addressKeys);
 
     /** How often the AI was asked since then (the daily limit). */
     long countByAskedAtGreaterThanEqual(Instant since);
