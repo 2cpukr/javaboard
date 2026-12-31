@@ -105,9 +105,9 @@ class LinkSummaryWebTest extends BoardWebTest {
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
         siteSettings().put(LinkSummarySettings.RETRY_KEY, "10분, 30분, 1시간, 6시간, 24시간");
-        when(ai.configured()).thenReturn(true);
+        when(ai.configured(any())).thenReturn(true);
         when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
-        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
                 "{\"readable\":true,\"source\":\"가나신문\",\"title\":\"메모리 <값> 오름\",\"summary\":\"서버용 메모리 가격 15% 오름\"}"));
         clearInvocations(pages, ai);
     }
@@ -158,7 +158,7 @@ class LinkSummaryWebTest extends BoardWebTest {
 
         post(writer, open, "같은 링크", link("one"));
         var again = post(member("linksum-reader"), open, "같은 링크 또", link("one?utm_medium=x&utm_source=y"));
-        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), any(), anyString(), anyInt());
         assertThat(page(browser(), again)).contains(BOX);
         var app = appCall("GET", "/api/v1" + again.replace("linksum_open/", "linksum_open/articles/"), null, null);
         assertThat(JsonPath.<List<String>>read(app.body(), "$..links[0].title")).containsExactly("메모리 <값> 오름");
@@ -173,7 +173,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         var post = post(writer, open, "꺼짐", link("off"));
         assertThat(page(writer, post)).contains(link("off")).doesNotContain(BOX);
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
-        when(ai.configured()).thenReturn(false);
+        when(ai.configured(any())).thenReturn(false);
         assertThat(page(writer, post(writer, open, "키 없음", link("off")))).doesNotContain(BOX);
         verify(pages, never()).read(any(), any());
     }
@@ -206,7 +206,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 1);
         assertThat(page(writer, post(writer, open, "한도 넘음", link("too-many")))).doesNotContain(BOX);
-        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test
@@ -216,7 +216,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         assertThat(page(writer, post(writer, open, "못 읽음", link("broken")))).doesNotContain(BOX);
         post(writer, open, "못 읽음 또", link("broken"));
         verify(pages, times(1)).read(any(), any());
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
         jdbcTemplate.update("UPDATE link_summaries SET tried_at = ? WHERE title IS NULL",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
         post(writer, open, "못 읽음 다음 날", link("broken"));
@@ -252,7 +252,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         queue.work();
         summarised();
         verify(pages, times(3)).read(any(), any());
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     /** Waits until the link was put off this long, and lets that time pass. */
@@ -275,8 +275,8 @@ class LinkSummaryWebTest extends BoardWebTest {
     /** A page in English, and an AI that answers whichever is asked. */
     private void foreignPages() {
         when(pages.read(any(), any())).thenReturn(ENGLISH);
-        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(asked -> JsonMapper.builder().build().readTree(
-                asked.<UnaryOperator<String>>getArgument(0).apply("openai").contains("\"lines\"")
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenAnswer(asked -> JsonMapper.builder().build().readTree(
+                asked.<UnaryOperator<String>>getArgument(1).apply("openai").contains("\"lines\"")
                         ? "{\"readable\":true,\"lines\":[\"- 전력을 <덜> 쓴다.\",\"\",\"3월에 나온다.\"]}"
                         : "{\"readable\":true,\"source\":\"News\",\"title\":\"새 카드\",\"summary\":\"전력 줄어듦\"}"));
         clearInvocations(pages, ai);
@@ -301,7 +301,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         assertThat(page(browser(), post)).satisfies(inOrder(BOX, "X, 홍길동", BOX, "스레드, @linksum.kr"))
                 .doesNotContain("link-box-ai", "link-box-title", "글 내용은");
         verify(pages, never()).read(any(), any());
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
         for (var left : Map.of("x.com", x, "twitter.com", x, "threads.com", threads, "threads.net", threads).entrySet()) {
             siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, left.getKey());
             assertThat(page(browser(), post).split(BOX, -1)).as(left.getKey()).hasSize(2);
@@ -313,7 +313,7 @@ class LinkSummaryWebTest extends BoardWebTest {
 
     @Test
     void aSummaryWithoutASourceSaysItsAddress() throws Exception {
-        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+        when(ai.ask(any(), any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
                 "{\"readable\":true,\"source\":\"\",\"title\":\"이름 없는 곳\",\"summary\":\"짧은 요약\"}"));
         var post = post(member("linksum-writer"), open, "출처 없음", "https://www.nameless.linksum.example/1");
         assertThat(page(browser(), post)).satisfies(inOrder(BOX, "<span>nameless.linksum.example</span>", "이름 없는 곳"));
@@ -338,7 +338,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         var post = post(writer, open, "해외 링크", link("foreign?a=1&b=2"));
         assertThat(page(browser(), post)).satisfies(inOrder(MORE + link("foreign?a=1&amp;b=2") + "\"",
                 "전력 줄어듦", "site-ui/link-box", "data-from=\"" + post + "/link-detail\""));
-        verify(ai, times(1)).ask(any(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), any(), anyString(), anyInt());
 
         // Nobody has opened it until a visitor does; from then on it is there for all.
         var first = detail(browser(), post, link("foreign?a=1&b=2"));
@@ -350,7 +350,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         assertThat(appCall("GET", api + "/link-detail?address=" + URLEncoder.encode(link("foreign?a=1&b=2"), StandardCharsets.UTF_8),
                 null, null).body()).isEqualTo(first.body());
         var questions = ArgumentCaptor.forClass(String.class);
-        verify(ai, times(2)).ask(any(), questions.capture(), anyInt());
+        verify(ai, times(2)).ask(any(), any(), questions.capture(), anyInt());
         assertThat(questions.getAllValues().getFirst().length()).isLessThan(9_000);
         assertThat(questions.getAllValues().getLast().length()).as("more of the page").isBetween(20_000, 21_000);
 
@@ -373,7 +373,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         assertThat(detail(writer, members, link("shown")).statusCode()).isEqualTo(404);
         assertThat(detail(browser(), members, link("shown")).statusCode()).isIn(401, 403);
         verify(pages, never()).read(any(), any());
-        verify(ai, never()).ask(any(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
     }
 
     @Test

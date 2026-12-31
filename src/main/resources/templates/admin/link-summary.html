@@ -35,6 +35,7 @@
                                 <div th:replace="~{admin/setting-rows :: onOff('detail', '해외 링크는 펼치면 한국어로 더 자세히', ${links.detail()}, '누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.', false)}"></div>
                             </div>
                         </div>
+                        <div th:replace="~{admin/setting-rows :: choose('model', '쓸 모델', ${links.models()}, ${links.model()}, '&quot;AI 설정&quot;의 모델 목록에서 고릅니다. 바꾸기 전에 &quot;프롬프트와 시험&quot;에서 지금 모델과 견주어 보세요. 답하지 않으면 &quot;AI 설정&quot;의 &quot;안 될 때 대신 쓸 모델&quot;이 답합니다.')}"></div>
                         <div th:replace="~{admin/setting-rows :: number('dailyLimit', '하루 한도', '개', 1, 100000, ${links.dailyLimit()}, null)}"></div>
                         <div th:replace="~{admin/setting-rows :: text('link-retry-times', 'retryTimes', '다시 읽는 때', ${links.retryTimes()}, '10분, 1시간', null, '사이트가 답하지 않을 때 다시 읽는 때입니다. 처음 못 읽은 때부터 잽니다. 읽으면 요약을 채우고 끝냅니다. 비우면 다시 읽지 않습니다.')}"></div>
                         <div th:replace="~{admin/setting-rows :: lines('link-excluded', 'excluded', '요약하지 않을 사이트', ${links.excluded()}, 3, null, '한 줄에 하나씩, example.com처럼 적습니다.', ~{})}"></div>
@@ -52,10 +53,10 @@
                                 <div class="opt-name"><label for="try-address">시험할 링크</label> <button th:replace="~{admin/setting-rows :: ask('시험할 링크')}"></button></div>
                                 <div class="opt-with-button"><input id="try-address" name="address" type="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" class="admin-input">
                                     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">시험하기</button></div>
-                                <p class="opt-more">프롬프트 칸에 적힌 그대로 모든 AI에 물어봅니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다. 자세히 보기는 한국어가 아닌 링크에만 묻습니다.</p>
+                                <p class="opt-more">프롬프트 칸에 적힌 그대로 키가 있는 모든 모델에 물어봅니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다. 자세히 보기는 한국어가 아닌 링크에만 묻습니다.</p>
                                 <div th:replace="~{admin/dialogs :: errors('try-errors')}"></div>
                             </div>
-                            <th:block th:replace="~{admin/ai-prompts :: answers(${links.prompts()})}"></th:block>
+                            <th:block th:replace="~{admin/ai-prompts :: answers}"></th:block>
                         </div>
                     </div>
                 </form>

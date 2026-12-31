@@ -1,8 +1,8 @@
 "use strict";
 
 // The prompt boxes of admin/ai-prompts.html, for each screen that asks the AIs something: one AI's are
-// shown at a time and saved with the screen's bar (PUT prompts/{ai}, common-ui/setting-forms.js), and a try asks all of them
-// with the prompts as they stand in their boxes, saved or not (POST try); each AI's answer, or why there is none, comes
+// shown at a time and saved with the screen's bar (PUT prompts/{ai}, common-ui/setting-forms.js), and a try asks every
+// model there is a key for with the prompts as they stand in their boxes, saved or not (POST try); each model's answer, or why there is none, comes
 // under what was tried.
 window.aiPrompts = {
     /**
@@ -39,24 +39,26 @@ window.aiPrompts = {
             });
         }
 
-        const answers = [...trying.querySelectorAll(".try-result")];
+        const answers = trying.querySelector(".try-results");
+        const shape = trying.querySelector(".try-shape");
 
-        function show(result) {
-            const place = answers.find(answer => answer.dataset.ai === result.ai);
+        function answer(result) {
+            const place = shape.content.firstElementChild.cloneNode(true);
             const write = (name, text) => {
                 const line = place.querySelector(`.try-${name}`);
                 line.textContent = text ?? "";
                 line.hidden = !text;
             };
+            write("name", result.by.name);
             write("source", result.source);
-            write("seconds", result.seconds && `${result.seconds}초`);
+            write("took", result.by.took);
             write("title", result.title);
             write("summary", result.summary);
             const lines = place.querySelector(".try-lines");
             lines.replaceChildren(...(result.lines ?? []).map(line => Object.assign(document.createElement("li"), { textContent: line })));
             lines.hidden = !result.lines?.length;
             write("failure", result.failure);
-            place.hidden = false;
+            return place;
         }
 
         const button = trying.querySelector("button[type=submit]");
@@ -68,13 +70,14 @@ window.aiPrompts = {
             button.textContent = "묻는 중...";
             errors.replaceChildren();
             errors.hidden = true;
-            answers.forEach(answer => { answer.hidden = true; });
+            answers.hidden = true;
             try {
                 const results = await request("try", {
                     method: "POST",
                     json: { ...tried(trying.elements), prompts: typed("prompt"), details: typed("detail") }
                 });
-                results.forEach(show);
+                answers.replaceChildren(...results.map(answer));
+                answers.hidden = false;
             } catch (error) {
                 window.adminApi.showErrors(errors, error, labels);
             } finally {

@@ -46,7 +46,7 @@
                         <p class="mt-1.5 text-mark text-slate-500">게시판 이름 옆은 글 수와 처음 준비하는 비용(어림)입니다.</p>
                     </div>
                 </form>
-                <form id="limits-form" aria-label="하루 한도" autocomplete="off">
+                <form id="limits-form" aria-label="쓸 모델과 하루 한도" autocomplete="off">
                     <div th:replace="~{admin/setting-values :: cards(${answers.limits()})}"></div>
                 </form>
                 <p class="opt-under-cards">오늘 <span id="used-today" th:text="${answers.usedToday()}">0</span>번 답했습니다.</p>
@@ -71,7 +71,7 @@
                                 <div class="opt-name"><label for="try-query">검색어</label> <button th:replace="~{admin/setting-rows :: ask('검색어')}"></button></div>
                                 <div class="opt-with-button"><input id="try-query" name="query" maxlength="50" autocomplete="off" class="admin-input">
                                     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">시험하기</button></div>
-                                <p class="opt-more">글을 찾아 저장된 프롬프트로 AI에게 물어봅니다. 회원의 하루 횟수에는 넣지 않습니다. 끈 게시판에서는 낱말로만 찾습니다.</p>
+                                <p class="opt-more">글을 찾아 저장된 프롬프트로 키가 있는 모든 모델에 물어봅니다. 회원의 하루 횟수에는 넣지 않습니다. 끈 게시판에서는 낱말로만 찾습니다.</p>
                                 <div th:replace="~{admin/dialogs :: errors('try-errors')}"></div>
                             </div>
                         </div>
@@ -97,7 +97,7 @@
                     </div>
                     <div class="min-w-0">
                         <h3 class="text-sm font-semibold text-slate-900">AI 답</h3>
-                        <div id="try-answer" class="mt-2 space-y-1 border-l-2 border-slate-200 pl-3 text-sm text-slate-700"></div>
+                        <div id="try-answers" class="mt-2 space-y-4 text-sm text-slate-700"></div>
                     </div>
                 </div></div>
                 </div>
@@ -113,7 +113,7 @@
                         <span th:if="${answers.hasKey()}" class="text-slate-500">주소와 모델은 서버의 .env에서 바꿉니다</span>
                         <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 이 AI의 키가 없어서 만들지 않습니다(INSTALL.md 부록 E).</span></dd>
                     <dt class="font-medium text-slate-700">답하는 AI</dt>
-                    <dd><a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>에서 고른 AI
+                    <dd>"설정" 탭의 "쓸 모델", 처음에는 <a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>의 "먼저 쓸 모델"
                         <span th:unless="${answers.answers()}" class="text-amber-700">키가 없어서 버튼을 보이지 않습니다.</span></dd>
                     <dt class="font-medium text-slate-700">저장한 벡터</dt>
                     <dd class="flex flex-wrap items-center justify-between gap-3">
