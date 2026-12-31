@@ -4,7 +4,7 @@
 // adminNotice.show(message) displays one now, adminNotice.failed(error) why a request came to nothing;
 // adminNotice.reloadWith(message, row) shows it after a reload, which keeps what
 // was typed in the page's other forms (site-ui/stored-forms.js; without a message the page only loads again), and
-// adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row there) the page
+// adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row, or of a card, there) the page
 // opens at that row, marked for a moment; adminNotice.row is that id then, else null.
 (() => {
     const storageKey = "admin-notice";
@@ -38,7 +38,7 @@
     }
 
     function goTo(id) {
-        const found = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        const found = document.querySelector(`:is(tr, section)[data-id="${CSS.escape(id)}"]`);
         found?.classList.add("is-arrived");
         if (found) {
             // The browser puts a page loaded again back to where it was by "load", and once more right after it.

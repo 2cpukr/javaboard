@@ -240,8 +240,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
         assertThat(dialog.locator("[name=write]")).hasValue("11");
         page.unroute("**/api/admin/boards/*/points");
         dialog.locator("[name=write]").fill("12");
-        page.locator("#points-submit").click();
-        expectNotice("'창 시험 첫째' 포인트를 저장했습니다.");
+        saveAndLeave("#points-submit", "'창 시험 첫째' 포인트를 저장했습니다.");
         assertThat(points(first)).isEqualTo(12);
         assertThat(points(second)).isEqualTo(22);
     }
@@ -289,8 +288,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
         assertThat(stored(member.getId())).isEqualTo("이어저장1 2");
         page.unroute("**/api/admin/members/*/level");
         info.locator("[name=nickname]").fill("이어저장2");
-        page.locator("#info-submit").click();
-        expectNotice("회원 '" + this.member + "'의 정보를 수정했습니다.");
+        saveAndClose("#info-submit", "회원 '" + this.member + "'의 정보를 수정했습니다.");
         assertThat(stored(member.getId())).isEqualTo("이어저장2 3");
 
         edit.click();

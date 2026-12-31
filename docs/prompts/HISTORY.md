@@ -1153,4 +1153,4 @@
 - [x] 시스템 상태에 javaboard와 PostgreSQL의 켜진 시각을 따로 보이기 (2026-12-31-admin-start-times.txt)
 - [x] 관리자 2단계 인증의 GitHub 버튼을 눌러도 넘어가지 않던 것 고치기 (2026-12-31-admin-github-button.txt)
 - [x] 글쓴이 줄의 아이콘·닉네임·날짜를 같은 높이, 같은 모양으로 맞추기 (2026-12-31-author-line-align.txt)
-- [x] 게시판 만들기·수정 창을 저장해도 닫히지 않게, 닫으면 목록이 저장한 줄로 가게 (2026-12-31-board-dialog-stays-open.txt)
+- [x] 게시판·게시판 그룹·회원 창을 저장해도 닫히지 않게, 닫으면 목록이 저장한 줄로 가게 (2026-12-31-board-dialog-stays-open.txt)
