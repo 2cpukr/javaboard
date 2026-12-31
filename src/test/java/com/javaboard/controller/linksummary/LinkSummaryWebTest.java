@@ -95,7 +95,7 @@ class LinkSummaryWebTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("linksum-writer", "링크올림", "linksum-reader", "링크봄", "linksum-manager", "링크지기"));
-        adminUserRepository.save(new AdminUser(userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
+        adminUserRepository.save(new AdminUser(userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
         var group = openGroup("linksum_group", "링크 그룹");
         open = board(group, "linksum_open", "링크 공개", true);
         target = board(group, "linksum_target", "링크 옮길 곳", true);
@@ -440,7 +440,7 @@ class LinkSummaryWebTest extends BoardWebTest {
     }
 
     @Test
-    void anAdministratorTakesAWrongSummaryOffEveryPostForGood() throws Exception {
+    void anyAdministratorTakesAWrongSummaryOffEveryPostForGood() throws Exception {
         foreignPages();
         var writer = member("linksum-writer");
         var address = link("wrong?a=1&b=2");
