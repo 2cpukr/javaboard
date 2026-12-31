@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-31 | [외부 서비스 장애와 의존성 격리](2026-12-31-external-service-failures.md) | 구현 완료(PRLINK, E02·E01·E05와 새로 찾은 N1). E03·E04는 현행 유지, E06은 보류, 리뷰 PR [#928](https://github.com/2cpukr/javaboard/pull/928)은 닫음 |
+| 2026-12-31 | [외부 서비스 장애와 의존성 격리](2026-12-31-external-service-failures.md) | 구현 완료([#936](https://github.com/2cpukr/javaboard/pull/936), E02·E01·E05와 새로 찾은 N1). E03·E04는 현행 유지, E06은 보류, 리뷰 PR [#928](https://github.com/2cpukr/javaboard/pull/928)은 닫음 |
 | 2026-12-30 | [업데이트 실패와 백업 복구](2026-12-30-update-recovery.md) | 구현 완료([#902](https://github.com/2cpukr/javaboard/pull/902). U05는 현행 유지, 리뷰 PR [#897](https://github.com/2cpukr/javaboard/pull/897)은 닫음) |
 | 2026-12-29 | [불필요한 기능과 과도한 설계](2026-12-29-feature-simplification.md) | 구현 완료([#864](https://github.com/2cpukr/javaboard/pull/864)). R04는 보류, R03·R06은 현행 유지, 리뷰 PR [#856](https://github.com/2cpukr/javaboard/pull/856)은 닫음 |
 | 2026-12-29 | [D05·D06·D07·D08·D10 포인트와 A vs B 재검토](2026-12-29-points-and-vote-followup.md) | 구현 완료([#841](https://github.com/2cpukr/javaboard/pull/841), D08만. D05·D06은 보류, D07·D09·D10은 문제없음, 리뷰 PR #838) |

@@ -117,6 +117,6 @@
 
 ## 구현·검증 결과
 
-- 개선 PR: PRLINK. 작업 기록: [2026-12-31-external-service-failures.txt](../prompts/2026-12-31-external-service-failures.txt). 스키마·설정·화면은 바뀌지 않았다.
+- 개선 PR: [#936](https://github.com/2cpukr/javaboard/pull/936). 작업 기록: [2026-12-31-external-service-failures.txt](../prompts/2026-12-31-external-service-failures.txt). 스키마·설정·화면은 바뀌지 않았다.
 - 새 테스트: `WholeAnswerTest`(본문이 끝나지 않는 응답을 끊고 연결을 닫음), `AiServiceTest`(본문이 늦으면 `Unavailable`), `AdCheckWebTest`(묻는 사이 고친 글, 이름만 바뀐 게시판, 답하지 않은 검사의 한도), `AppPushRetryTest`(기기 결과의 조합).
 - 교차 검토 때 가짜 AI 서버로 실제 40초 제한에서 끊기고 둘째 AI가 답하는 것을 확인했다. 실제 AI 서비스, Firebase, 운영 서버에서는 확인하지 않았다.
