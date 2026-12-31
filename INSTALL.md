@@ -1474,7 +1474,7 @@ OTP 앱 대신 GitHub 계정으로 2단계를 할 수 있습니다. 관리자마
 
 1. GitHub에서 **Settings → Developer settings → OAuth Apps → New OAuth App**([바로 가기](https://github.com/settings/applications/new))으로 앱을 만듭니다. 넣을 두 주소는 최고 관리자로 로그인해 화면 위의 **GitHub**를 누르면 내 사이트에 맞게 나옵니다.
    - Homepage URL: 사이트 주소(예: `https://example.com`)
-   - Authorization callback URL: `https://example.com/admin/login/github/callback`(관리자 비밀 경로를 쓰면 `https://example.com/<비밀 경로>/admin/login/github/callback`)
+   - Redirect URI(Authorization callback URL): `https://example.com/admin/login/github/callback`(관리자 비밀 경로를 쓰면 `https://example.com/<비밀 경로>/admin/login/github/callback`)
 2. 만든 앱의 Client ID와 새로 만든 Client secret을 `.env`에 넣고 재시작합니다(값은 문서·채팅·커밋에 적지 않음).
    ```sh
    JAVABOARD_ADMIN_GITHUB_CLIENT_ID=여기에_Client_ID
