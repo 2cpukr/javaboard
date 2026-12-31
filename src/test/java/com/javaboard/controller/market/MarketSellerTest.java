@@ -311,6 +311,12 @@ class MarketSellerTest extends BoardWebTest {
                 .as("no empty page at the end").isNotBlank();
         assertThat(page(viewer, "/recent?page=9999")).contains("class=\"article-row\"").doesNotContain("가게의 첫화면 키보드");
 
+        // A post the AI closed as an advertisement is left out of the narrowed lists too (AiHeld).
+        long closed = write(member("mks-seller"), market, "개인의 첫화면 광고", "본문");
+        jdbcTemplate.update("INSERT INTO board_reports (board_id, article_id, target_type, target_id, target_summary, created_at, status, by_ai, holds_post) "
+                + "VALUES (?, ?, 'ARTICLE', ?, '광고', CURRENT_TIMESTAMP, 'OPEN', TRUE, TRUE)", market.getId(), closed, closed);
+        assertThat(page(viewer, "/") + page(viewer, "/recent")).contains("개인의 첫화면 키보드").doesNotContain("개인의 첫화면 광고");
+
         assertThat(page(browser(), "/")).as("a visitor").contains("가게의 첫화면 키보드 21");
         assertThat(page(member("mks-other"), "/recent")).as("another member").contains("가게의 첫화면 키보드 21");
         options(null);
