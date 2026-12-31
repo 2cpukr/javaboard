@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.common.EntityChanges;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.common.KeptValue;
@@ -8,14 +9,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * How much waits on the boards the viewer manages, shown next to each board's name in the menu
- * ({@code fragments/sidebar-parts.html}): every feature's work ({@link BoardTodoSource}) added up. The numbers are the
+ * What waits on the boards the viewer manages, listed under 할 일 at the top of the menu
+ * ({@code fragments/sidebar-parts.html}): a line per board and kind of work ({@link BoardTodoSource}). The numbers are the
  * same for every manager, so they are kept in server memory for {@code javaboard.board.todo-cache-ttl} (30 s) and
  * counted again as soon as this server changes one ({@link #changed}); another server shows it within that time. Who
  * manages no board costs no query.
@@ -25,37 +27,38 @@ public class BoardTodos {
 
     private final List<BoardTodoSource> sources;
     private final BoardAccess access;
-    private final KeptValue<Map<Long, Long>> kept;
+    private final BoardDirectory directory;
+    private final KeptValue<Map<BoardTodoSource, Map<Long, Long>>> kept;
 
-    public BoardTodos(List<BoardTodoSource> sources, BoardAccess access,
+    public BoardTodos(List<BoardTodoSource> sources, BoardAccess access, BoardDirectory directory,
                       @Value("${javaboard.board.todo-cache-ttl:30s}") Duration ttl) {
         this.sources = List.copyOf(sources);
         this.access = access;
+        this.directory = directory;
         this.kept = new KeptValue<>(ttl);
     }
 
-    /**
-     * What waits on the boards the viewer manages, by board code; boards where nothing waits are left out. The map may
-     * be asked for {@code null} (a menu entry that is no board).
-     */
-    public Map<String, Long> mine() {
+    /** What waits on the boards the viewer manages, in the order of the boards; where nothing waits there is no line. */
+    public List<BoardTodo> mine() {
         var viewer = SecurityContextHolder.getContext().getAuthentication();
         if (viewer == null || !(viewer.getPrincipal() instanceof DatabaseUserPrincipal)) {
-            return Collections.emptyMap();
+            return List.of();
         }
         var managed = access.managed(viewer);
         if (managed.isEmpty()) {
-            return Collections.emptyMap();
+            return List.of();
         }
         var waiting = kept.get(this::count);
-        var mine = new HashMap<String, Long>();
-        managed.stream().flatMap(group -> group.boards().stream()).forEach(board -> {
-            long here = waiting.getOrDefault(board.id(), 0L);
-            if (here > 0) {
-                mine.put(board.code(), here);
-            }
-        });
-        return mine;
+        return managed.stream().flatMap(group -> group.boards().stream())
+                .flatMap(item -> directory.byId(item.id()).stream())
+                .flatMap(board -> sources.stream().flatMap(source -> line(source, board, waiting.get(source)))).toList();
+    }
+
+    private static Stream<BoardTodo> line(BoardTodoSource source, BoardEntry board, Map<Long, Long> waiting) {
+        long here = waiting.getOrDefault(board.id(), 0L);
+        // The numbers may be older than the board's skin: where the kind of work is gone there is no page to open.
+        var page = here > 0 ? source.handledAt(board) : null;
+        return page == null ? Stream.empty() : Stream.of(new BoardTodo(board.name(), source.kind(), here, page));
     }
 
     /** Something came in or was done: counted again from now on, and once more when the caller's transaction ends. */
@@ -69,9 +72,7 @@ public class BoardTodos {
         kept.clear();
     }
 
-    private Map<Long, Long> count() {
-        var waiting = new HashMap<Long, Long>();
-        sources.forEach(source -> source.waitingByBoard().forEach((board, count) -> waiting.merge(board, count, Long::sum)));
-        return waiting;
+    private Map<BoardTodoSource, Map<Long, Long>> count() {
+        return sources.stream().collect(Collectors.toMap(Function.identity(), BoardTodoSource::waitingByBoard));
     }
 }
