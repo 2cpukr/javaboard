@@ -122,9 +122,8 @@
 
 /* A post and its comments. */
 @media (max-width: 1023px) {
-    /* Its picture ends where the text does. */
-    #content .to-comment-box { right: 0.3125rem; }
-    .to-comment-box > svg { width: 1.375rem; height: 1.375rem; }
+    /* Its square ends where the text does. */
+    #content .to-comment-box { right: 0.875rem; }
     #content #article-title { font-size: var(--jb-text-size); line-height: 1.375rem; }
     #content article > header { border-bottom: 0; }
     /* Lines as wide as the text part the head, the post and its comments. */
@@ -169,15 +168,13 @@
     #votes button > svg { display: none; }
     #votes button[aria-pressed="true"] > .word-box { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
     .post-end #votes form { gap: 0; }
-    /* A button's word in a small square, two letters to a line ("댓글 닫기" in two lines). is-low: one line high, in a comment. */
-    .word-box {
+    /* A button's word in a small square, two letters to a line ("댓글 닫기" in two lines). */
+    .word-box:not(.is-low) {
         display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 2rem; height: 2rem; border: 1px solid var(--jb-slate-300);
         border-radius: 0.3125rem; font-size: var(--jb-mark-size); font-weight: 400; line-height: 1.1; text-align: center; white-space: normal; word-break: break-all;
         color: var(--jb-slate-600);
     }
     .word-box.is-wide { width: 2.75rem; }
-    .word-box.is-low { height: 1.5rem; }
-    #content .comment-reply-button { width: 2.5rem; }
     #content .more-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; margin: 0; color: var(--jb-slate-500); }
 
     /* A comment: who in bold and when faint, both small, then what it says; lines part them. */
@@ -196,8 +193,7 @@
     /* The stamp is higher than the line of the name: what the comment says starts under it. */
     .comment-actions :is(.qna-choose-button, .qna-stamp) { width: 2rem; height: 2rem; margin-block: 0; }
     #content .comment:has(.qna-choose-button, .qna-stamp) .comment-content { margin-top: 0.5625rem; }
-    #content .comment-actions { margin-right: -0.4375rem; }
-    #content .comment-actions .more-button { width: 1.75rem; height: 2rem; color: var(--jb-faint); }
+    #content .comment-actions .more-button { width: 1.75rem; height: 2rem; margin-right: -0.25rem; color: var(--jb-faint); }
     .comment-actions:has(> .more-button[aria-expanded="false"]:not([hidden])) > :is(.comment-edit-button, .comment-report-link, [data-act]) { display: none; }
     #content #comments-title { padding-top: 1rem; }
     #content .to-comment-box { top: 0.3125rem; right: 0.625rem; }
@@ -216,10 +212,9 @@
     .comment-form:has(> .comment-media) > *, .comment-form:has(> .comment-media) .comment-box { grid-column: 1 / -1; }
     .comment-form:not(.is-folded) > .comment-media, .comment-form:not(.is-folded):has(> .comment-media) > :has(> .comment-box) { display: contents; }
     .comment-form > .comment-media > * { order: 1; grid-column: 1 / -1; }
-    .comment-form > .comment-media > .comment-media-buttons { order: 2; grid-column: 1; gap: 0; margin: 0.5rem 0 0 -0.6875rem; }
+    .comment-form > .comment-media > .comment-media-buttons { order: 2; grid-column: 1; margin: 0.5rem 0 0 -0.6875rem; }
     .comment-form:has(> .comment-media) button[type="submit"] { order: 3; grid-column: 2; margin-top: 0.5rem; }
-    #content .comment-media-buttons > button { width: 2.75rem; height: 2.75rem; border: 0; background: none; box-shadow: none; color: var(--jb-faint); }
-    .comment-media-buttons svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    #content .comment-media-buttons > button { width: 2.75rem; height: 2.75rem; }
 }
 
 /* Page numbers: numbers alone. */
