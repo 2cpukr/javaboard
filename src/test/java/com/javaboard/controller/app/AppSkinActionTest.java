@@ -145,7 +145,7 @@ class AppSkinActionTest extends BoardWebTest {
             assertThat((String) JsonPath.read(appCall("GET", relist, other, null).body(), "$.note")).startsWith("지난 글의");
             assertThat(appCall("GET", relist, writer, null).statusCode()).isEqualTo(403);
 
-            long again = created(appCall("POST", relist, other, "{\"title\":\"앱 다시 올린 글\",\"content\":\"내용\"}"));
+            long again = created(appCall("POST", relist, other, "{\"title\":\"앱 끌어 올린 글\",\"content\":\"내용\"}"));
             assertThat(appCall("POST", relist, other, "{\"title\":\"또\",\"content\":\"내용\"}").statusCode()).isEqualTo(409);
 
             assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/appsk_market", null, null).body(), "$.openState.key"))

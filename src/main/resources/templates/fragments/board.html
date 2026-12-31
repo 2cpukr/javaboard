@@ -85,7 +85,7 @@
             <th:block th:if="${row.number == null}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
             <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><th:block
                     th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
-            <!--/* What is past (중고장터 완료, 보류, 미판매, 다시 올림): its letter in a small square, in place of the mark after the title and of
+            <!--/* What is past (중고장터 완료, 보류, 미판매, 끌어 올림): its letter in a small square, in place of the mark after the title and of
                    a closed trade's lock (RowBadge.letter; user decision 2026-12-30). */--><span
                     th:if="${past}" class="past-box" role="img" th:aria-label="${badge.text()}" th:title="${badge.text()}" th:text="${badge.letter()}">완</span>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Whether a 중고장터 post may be put up again (다시 올리기): once, so its author does not fill the list from one old
+ * Whether a 중고장터 post may be put up again (끌어 올리기): once, so its author does not fill the list from one old
  * post (again when the new post is gone), and no sooner than the board's interval after it was written. Only members of
  * the group the board names may, while the post is on sale too; the others get points back instead ({@link MarketRefunds};
  * user decision 2026-12-30). The number of the new post is kept in the old one's {@link #RELISTED} column.
@@ -54,8 +54,8 @@ public class MarketRelists {
 
         /** Why it cannot be put up again now. */
         String refusal() {
-            return postId != null ? "이미 다시 올린 글입니다."
-                    : from + "부터 다시 올릴 수 있습니다.";
+            return postId != null ? "이미 끌어 올린 글입니다."
+                    : from + "부터 끌어 올릴 수 있습니다.";
         }
     }
 

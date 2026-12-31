@@ -52,7 +52,7 @@ class MyPostStates {
         return summaries.findBy(in(state, memberId, boardId), query -> query.slice(newest)).getContent();
     }
 
-    /** The rows of these posts with their states, and with 다시 올리기 on the author's own that may be put up again. */
+    /** The rows of these posts with their states, and with 끌어 올리기 on the author's own that may be put up again. */
     List<MyBoardActivity.Row> marked(List<MyBoardActivity.Row> rows, List<? extends ArticleHead> posts, boolean own) {
         var relistable = new HashSet<Long>();
         if (own) {
