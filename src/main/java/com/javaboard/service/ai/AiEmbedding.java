@@ -7,13 +7,16 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What texts mean, as {@value #DIMENSIONS} numbers each: texts that say the same in other words get numbers near each other.
  * Made by the service at {@code javaboard.ai.embedding.*} (OpenAI's "embeddings" form, which local servers take too;
- * OpenAI's address and key unless set). Counted in the usage statistics as {@value #NAME}.
+ * OpenAI's address unless set). Without a key of its own it takes the one of {@code javaboard.ai.openai.*}, but only
+ * where both have the same address: a key is never sent to another service than it was given for. Counted in the usage
+ * statistics as {@value #NAME}.
  */
 @Component
 public class AiEmbedding {
@@ -21,6 +24,9 @@ public class AiEmbedding {
     public static final int DIMENSIONS = 1024;
     /** Its name in the usage statistics. */
     public static final String NAME = "글 벡터";
+    /** A search goes on by its words alone when its numbers take longer. */
+    static final Duration SEARCH_LIMIT = Duration.ofSeconds(5);
+    private static final Duration LIMIT = Duration.ofSeconds(AiHttp.TIMEOUT_SECONDS);
     private static final int MAX_BYTES = 8 * 1024 * 1024;
 
     private final AiUsage usage;
@@ -34,12 +40,18 @@ public class AiEmbedding {
     public AiEmbedding(AiUsage usage, @Value("${javaboard.ai.embedding.url:https://api.openai.com/v1}") String url,
                        @Value("${javaboard.ai.embedding.model:text-embedding-3-small}") String model,
                        @Value("${javaboard.ai.embedding.api-key:}") String key,
-                       @Value("${javaboard.ai.embedding.price:0.02}") BigDecimal price) {
+                       @Value("${javaboard.ai.embedding.price:0.02}") BigDecimal price,
+                       @Value("${javaboard.ai.openai.url:https://api.openai.com/v1}") String openAiUrl,
+                       @Value("${javaboard.ai.openai.api-key:}") String openAiKey) {
         this.usage = usage;
-        this.url = url.strip().replaceFirst("/+$", "");
+        this.url = address(url);
         this.model = model.strip();
-        this.key = key.strip();
+        this.key = key.isBlank() && this.url.equals(address(openAiUrl)) ? openAiKey.strip() : key.strip();
         this.price = price;
+    }
+
+    private static String address(String url) {
+        return url.strip().replaceFirst("/+$", "");
     }
 
     /** Numbers of one model are never compared with another's. */
@@ -68,8 +80,17 @@ public class AiEmbedding {
      * @throws AiChat.Refused     the key, the model or a text was refused
      */
     public List<float[]> of(List<String> texts) {
+        return of(texts, LIMIT);
+    }
+
+    /** The numbers of what somebody searches for and waits: as {@link #of}, but {@link #SEARCH_LIMIT} at most. */
+    public float[] ofSearch(String words) {
+        return of(List.of(words), SEARCH_LIMIT).getFirst();
+    }
+
+    private List<float[]> of(List<String> texts, Duration limit) {
         try {
-            var answer = parsed(http.send(request(texts)).body());
+            var answer = parsed(http.send(request(texts), limit).body());
             var tokens = answer.path("usage").path("prompt_tokens").asLong(0);
             usage.counted(NAME, tokens, price.multiply(BigDecimal.valueOf(tokens)).longValue());
             return numbers(answer.path("data"), texts.size());

@@ -71,7 +71,7 @@ class NearPosts {
             var words = search.query();
             var meaning = meanings.get(words).orElse(null);
             if (meaning == null) {
-                meaning = embedding.of(List.of(SentText.withoutPersonalData(words))).getFirst();
+                meaning = embedding.ofSearch(SentText.withoutPersonalData(words));
                 meanings.put(words, meaning);
             }
             var near = vectors.nearest(board.getId(), embedding.model(), meaning, LOOKED_AT);

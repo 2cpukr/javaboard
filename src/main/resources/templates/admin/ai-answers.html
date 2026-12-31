@@ -111,7 +111,7 @@
                 <dt class="font-medium text-slate-700">벡터를 만드는 AI</dt>
                 <dd><span th:text="${answers.model()}">text-embedding-3-small</span>
                     <span th:if="${answers.hasKey()}" class="text-slate-500">주소와 모델은 서버의 .env에서 바꿉니다</span>
-                    <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 JAVABOARD_OPENAI_API_KEY가 없어서 만들지 않습니다.</span></dd>
+                    <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 이 AI의 키가 없어서 만들지 않습니다(INSTALL.md 부록 E).</span></dd>
                 <dt class="font-medium text-slate-700">답하는 AI</dt>
                 <dd><a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>에서 고른 AI
                     <span th:unless="${answers.answers()}" class="text-amber-700">키가 없어서 버튼을 보이지 않습니다.</span></dd>

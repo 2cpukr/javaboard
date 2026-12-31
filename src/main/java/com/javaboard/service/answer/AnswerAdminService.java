@@ -1,5 +1,6 @@
 package com.javaboard.service.answer;
 
+import com.javaboard.domain.answer.ListAnswers;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.dto.answer.AnswerAdminView;
 import com.javaboard.dto.answer.AnswerBoardsRequest;
@@ -11,7 +12,6 @@ import com.javaboard.service.ai.AiEmbedding;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.SettingChanges;
-import com.javaboard.domain.board.ListScope;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,17 +66,17 @@ public class AnswerAdminService {
         boolean ready = vectors.ready();
         var made = ready ? vectors.made(embedding.model()) : Map.<Long, Long>of();
         var readable = vectors.wanted();
-        return new AnswerAdminView(boards.all().stream().filter(AnswerAdminService::offered).map(board -> {
-            long posts = readable.getOrDefault(board.id(), 0L);
+        return new AnswerAdminView(boards.all().stream().filter(this::listed).map(board -> {
+            long posts = AnswerBoards.forAnAi(board) ? readable.getOrDefault(board.id(), 0L) : 0;
             return new AnswerAdminView.Place(board.id(), board.name(), chosen.of(board.id()), made.getOrDefault(board.id(), 0L), posts, cost(posts));
         }).toList(), vectors.version().orElse(null), embedding.model(), embedding.configured(),
                 made.values().stream().mapToLong(Long::longValue).sum(), maker.problem(),
                 settings.memberLimit(), settings.siteLimit(), budget.usedToday(), ai.configured());
     }
 
-    /** Questions only their writer and the managers see are nothing to read to an AI. */
-    private static boolean offered(BoardEntry board) {
-        return board.open() && board.listScope() == ListScope.ALL;
+    /** One chosen before stays, closed or made a board of questions since, so that it can be turned off. */
+    private boolean listed(BoardEntry board) {
+        return board.open() && AnswerBoards.forAnAi(board) || chosen.of(board.id()) != ListAnswers.OFF;
     }
 
     private String cost(long posts) {
@@ -85,7 +85,7 @@ public class AnswerAdminService {
 
     @Transactional
     public void choose(AnswerBoardsRequest request) {
-        var known = boards.all().stream().filter(AnswerAdminService::offered).map(BoardEntry::id).collect(Collectors.toSet());
+        var known = boards.all().stream().filter(this::listed).map(BoardEntry::id).collect(Collectors.toSet());
         if (!known.containsAll(request.boards().keySet()) || request.boards().containsValue(null)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_BOARD);
         }

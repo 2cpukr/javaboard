@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * The posts an AI may read for this member: those the searched list shows and those near it in meaning
  * ({@link NearPosts}), and only what the member would see by opening them as things are ({@link ArticleReading#shown}:
  * not a blocked member's, not one that costs points), never a secret post, not those of members who keep their writing
- * away from AI (마이페이지 "내 글을 AI에게 보이지 않기") nor those searches never find (금지어).
+ * away from AI (마이페이지 "내 글을 AI에게 보이지 않기"), not even for themselves, nor those searches never find (금지어).
  */
 @Component
 class FoundPosts {
@@ -96,7 +96,7 @@ class FoundPosts {
         var byWords = words.stream().map(ArticleRow::id).collect(Collectors.toSet());
         var shown = reading.shown(board, rows.keySet(), memberId, permissions);
         var found = rows.values().stream().filter(row -> !row.secret() && shown.contains(row.id()))
-                .filter(row -> row.mine() || !hidden.hiddenKey(row.authorKey()))
+                .filter(row -> !hidden.hiddenKey(row.authorKey()))
                 .sorted(Comparator.comparing((ArticleRow row) -> points.get(row.id())).thenComparing(ArticleRow::id).reversed())
                 .limit(MAX).map(row -> new Post(row, byWords.contains(row.id()), nearness.get(row.id()))).toList();
         return question(board, listed.list().search().query(), found, badges);
