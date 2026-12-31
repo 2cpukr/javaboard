@@ -206,6 +206,7 @@
 - V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 E)
 - V199: 내 게시판. `user_profiles.my_boards` VARCHAR(255)(고른 것의 키를 순서대로 쉼표로: 게시판 번호나 바로가기·링크의 이름, 20개까지, 없으면 NULL), `user_profiles.my_boards_shape` VARCHAR(10)(넓은 화면의 모양 `TOP`·`FOLD`·`ROW`, NULL이면 `TOP`). 회원 완전 삭제 때 둘 다 비움
 - V201: 글쓴이가 글을 수정·삭제하지 못하게 되는 다른 회원의 댓글 수. `boards.edit_lock_comments` INTEGER NOT NULL DEFAULT 0, `boards.delete_lock_comments` INTEGER NOT NULL DEFAULT 1(0은 막지 않음). `lock_answered_posts`를 켠 게시판은 1로 옮기고 그 칸은 삭제
+- V202: 관리자 메뉴 차단 알림(`block-alerts`)과 시스템 알림(`system-alerts`)의 자리를 이미 쓰는 사이트에 만들고 시스템 상태(`system-status`)의 메뉴 권한을 두 메뉴에도 줌. 표는 그대로
 - V200: 글쓴이가 지운 중고장터 글의 수. `market_deleted_sales`(`user_id`, `board_id`, `posted`·`sold`·`unsold` BIGINT, `uk_market_deleted_sales_user_board`; 회원이나 게시판을 지우면 함께 지워짐). 테이블 1개 추가
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.Comparator;
 import java.util.List;
 
-/** The page to open about an admin alert (system status screen), from every {@link AdminAlertLinkSource}. */
+/** The page to open about an admin alert ({@link AdminAlertLists}), from every {@link AdminAlertLinkSource}. */
 @Component
 public class AdminAlertLinks {
 

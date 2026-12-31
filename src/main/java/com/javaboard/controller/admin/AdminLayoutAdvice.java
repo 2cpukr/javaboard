@@ -4,10 +4,8 @@ import com.javaboard.security.AdminSignInTimes;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.github.GithubAccounts;
-import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuInterceptor;
-import com.javaboard.service.system.AdminAlerts;
-import com.javaboard.service.system.SystemStatusService;
+import com.javaboard.service.system.AdminAlertLists;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,19 +23,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class AdminLayoutAdvice {
 
     private final ServiceTimeZone serviceTimeZone;
-    private final AdminAlerts alerts;
-    private final AdminMenuAccess menuAccess;
+    private final AdminAlertLists alerts;
     private final GithubAccounts github;
     private final DisplayTime displayTime;
 
     private final List<AdminHelpLinks.Link> helpLinks;
 
-    public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlerts alerts, AdminMenuAccess menuAccess,
+    public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlertLists alerts,
                              GithubAccounts github, DisplayTime displayTime,
                              @Value("${javaboard.admin.help-links:}") String helpLinks) {
         this.serviceTimeZone = serviceTimeZone;
         this.alerts = alerts;
-        this.menuAccess = menuAccess;
         this.github = github;
         this.displayTime = displayTime;
         this.helpLinks = AdminHelpLinks.parse(helpLinks);
@@ -49,16 +45,10 @@ public class AdminLayoutAdvice {
         return helpLinks;
     }
 
-    /**
-     * How many admin alerts no administrator has confirmed, for the layout's banner; 0 for an administrator who may not
-     * open the system status screen, where they are confirmed. The count is cached ({@code AdminAlerts.openCount}).
-     */
+    /** For the layout's banner: where this administrator has admin alerts to confirm, and how many (cached). */
     @ModelAttribute("openAdminAlerts")
-    public long openAdminAlerts(Authentication authentication) {
-        if (authentication == null || !menuAccess.canRead(SystemStatusService.MENU)) {
-            return 0;
-        }
-        return alerts.openCount();
+    public List<AdminAlertLists.Open> openAdminAlerts(Authentication authentication) {
+        return authentication == null ? List.of() : alerts.openPlaces();
     }
 
     @ModelAttribute("adminName")

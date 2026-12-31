@@ -16,6 +16,7 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.AdminAlertLink;
 import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.BlockAlertSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,7 @@ import java.util.Set;
  * own records instead ({@link ModuleLogRouter}).
  */
 @Component
-public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, AdminAlertLinkSource {
+public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, AdminAlertLinkSource, BlockAlertSource {
 
     public static final String ALERT_KIND = "RATE_LIMIT";
     /** What the key of an alert starts with, before the limit's name. */
@@ -184,5 +185,10 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(ALERT_KIND, RateLimitLogQueryService.MENU,
                 RateLimitLogQueryService.PATH + "?alert=" + AdminAlertLink.ID, "스로틀링 보기"));
+    }
+
+    @Override
+    public Set<String> blockAlertKinds() {
+        return Set.of(ALERT_KIND);
     }
 }

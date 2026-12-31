@@ -494,17 +494,23 @@
 | `GET /api/admin/settings/warnings` | 설정 값 경고 조회 |
 | `PATCH /api/admin/settings/{key}/place` | 위치 변경 |
 
+### 차단 알림 (`block-alerts`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/block-alerts/{id}/confirm` | 차단 알림 확인 |
+
 ### 스로틀링 (`rate-limits`)
 
 | 주소 | 하는 일 |
 |---|---|
 | `POST /api/admin/rate-limits/{id}/personal` | 가린 개인정보 보기 |
 
-### 시스템 상태 (`system-status`)
+### 시스템 알림 (`system-alerts`)
 
 | 주소 | 하는 일 |
 |---|---|
-| `POST /api/admin/system-status/alerts/{id}/confirm` | 관리자 알림 확인 |
+| `POST /api/admin/system-alerts/{id}/confirm` | 시스템 알림 확인 |
 
 ### 신고 관리 (`reports`)
 

@@ -4,6 +4,7 @@ import com.javaboard.service.block.BotBlockAdminService;
 import com.javaboard.service.system.AdminAlertLink;
 import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.BlockAlertSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +12,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Raises the admin alert {@value #KIND} when Cloudflare cannot say whether visitors are people: at once when it refuses
@@ -19,7 +21,7 @@ import java.util.List;
  * others turn them away ({@link TurnstileGate}), which nobody would tell the administrators.
  */
 @Component
-public class TurnstileTrouble implements AdminAlertLinkSource {
+public class TurnstileTrouble implements AdminAlertLinkSource, BlockAlertSource {
 
     public static final String KIND = "TURNSTILE_DOWN";
     static final int IN_A_ROW = 3;
@@ -78,5 +80,10 @@ public class TurnstileTrouble implements AdminAlertLinkSource {
     @Override
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(KIND, BotBlockAdminService.MENU, "/admin/bot-block", "봇 차단 보기"));
+    }
+
+    @Override
+    public Set<String> blockAlertKinds() {
+        return Set.of(KIND);
     }
 }

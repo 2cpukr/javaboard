@@ -340,7 +340,7 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         assertThat(MESSAGES).singleElement().asString()
                 .contains("\"chat_id\":\"333\"", "긴급 알림: 서버 오류: IllegalStateException", "500 GET /boards/emergency")
                 .doesNotContain("someone@example.com");
-        assertThat(adminAlerts.open()).anySatisfy(alert -> {
+        assertThat(alertRows.findByConfirmedAtIsNullOrderByLastAtDesc()).anySatisfy(alert -> {
             assertThat(alert.getKind()).isEqualTo(ServerErrorAlerts.KIND);
             assertThat(alert.getOccurrences()).isEqualTo(1);
         });

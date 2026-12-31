@@ -208,7 +208,7 @@ class RateLimitRecordsTest extends WebIntegrationTest {
         recorder.wentOver(RateLimitArea.MCP, "192.0.2.82", null, FIVE_MINUTES);
         recorder.wentOver(RateLimitArea.MCP, "192.0.2.82", null, FIVE_MINUTES);
         var app = alertOf("APP");
-        assertThat(html("/admin/system-status")).contains("/admin/rate-limits?alert=" + app).doesNotContain("192.0.2.81");
+        assertThat(html("/admin/block-alerts")).contains("/admin/rate-limits?alert=" + app).doesNotContain("192.0.2.81");
 
         var one = html("/admin/rate-limits?alert=" + app);
         assertThat(one).contains("id=\"from-alert\"", "앱에서 너무 많이 요청한 IP를 5분 동안 막았습니다", "192.0.2.* 기록",
