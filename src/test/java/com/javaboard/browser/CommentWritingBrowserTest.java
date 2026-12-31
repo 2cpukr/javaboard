@@ -285,6 +285,10 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             assertThat(author).hasCSS("font-size", "12px");
             assertThat(author).hasCSS("font-weight", "400");
         }
+        // The whole line is one colour too, the same in the comments as under the title.
+        var looks = page.locator("header dl > div:visible").or(comment(post.comments().getFirst()).locator(".comment-author, .comment-time"))
+                .evaluateAll("all => all.map(one => { const css = getComputedStyle(one); return [css.fontSize, css.fontWeight, css.color].join(' '); })");
+        assertThat((List<?>) looks).hasSizeGreaterThanOrEqualTo(5).containsOnly(((List<?>) looks).getFirst());
         if ("desktop".equals(screen)) { // A phone has it behind "…".
             var share = page.locator("header .post-share").boundingBox();
             var facts = page.locator("header:has(#article-title) dl").boundingBox();

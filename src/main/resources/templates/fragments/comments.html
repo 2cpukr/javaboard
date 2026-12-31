@@ -42,7 +42,7 @@
                         <span class="flex min-w-0 grow flex-wrap items-baseline gap-x-2">
                         <svg th:if="${comment.reply}" class="reply-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v8.5A3.5 3.5 0 0 0 7.5 15H20m-5-5 5 5-5 5"/></svg>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
-                        <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author text-mark font-normal leading-5 text-slate-500"><th:block th:if="${comment.bySite}"><span
+                        <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author text-mark font-normal leading-5 text-faint sm:text-slate-500"><th:block th:if="${comment.bySite}"><span
                             th:replace="~{fragments/member :: site(${comment.author}, ${comment.siteRules})}"></span></th:block><th:block
                             th:unless="${comment.bySite}"><th:block th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block></th:block><th:block
                             th:if="${comment.byWriter and !blockedComment}"><span th:replace="~{fragments/board :: writerMark}"></span></th:block></strong>
@@ -50,8 +50,8 @@
                         <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></span>
                         <!--/* Out of the way of the reading: at the right, before the buttons (user decision 2026-12-27). One piece,
                                so where a name and many buttons leave no room, on a phone, it goes under the name. */-->
-                        <span class="flex items-baseline gap-x-2 whitespace-nowrap"><span th:if="${comment.edited}" class="comment-edited text-mark text-slate-400">수정됨</span>
-                        <span class="comment-time text-mark text-slate-400"><th:block th:replace="~{fragments/post :: when(${comment.writtenAt})}">2026-01-01 10:00</th:block></span></span>
+                        <span class="flex items-baseline gap-x-2 whitespace-nowrap"><span th:if="${comment.edited}" class="comment-edited text-mark text-faint sm:text-slate-500">수정됨</span>
+                        <span class="comment-time text-mark text-faint sm:text-slate-500"><th:block th:replace="~{fragments/post :: when(${comment.writtenAt})}">2026-01-01 10:00</th:block></span></span>
                     </div>
                     <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle}, ${comment.reply and !blockedComment})}"></div>
                 </div>
