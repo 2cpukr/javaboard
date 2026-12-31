@@ -25,6 +25,7 @@ import com.javaboard.service.partition.PartitionedTables;
 import com.javaboard.service.request.RequestKeys;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.system.DatabaseServer;
 import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterAll;
@@ -86,6 +87,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private DbTableService dbTables;
+
+    @Autowired
+    private DatabaseServer databaseServer;
 
     @Autowired
     private UpdateOrInsert updateOrInsert;
@@ -281,6 +285,14 @@ class PostgresFeaturesTest extends BoardWebTest {
         assertThat(retention.removeExpired()).contains("point_histories_p202001");
         assertThat(jdbcTemplate.queryForList("SELECT ref_action FROM point_once WHERE user_id = ? AND ref_type = 'TEST'", String.class, writer))
                 .containsExactly("ARTICLE_READ");
+    }
+
+    @Test
+    void theDatabaseServerTellsItsVersionAndSinceWhenItRuns() {
+        var running = databaseServer.running();
+        assertThat(running.name()).isEqualTo("PostgreSQL");
+        assertThat(running.version()).matches("[0-9.]+");
+        assertThat(running.startedAt()).isBefore(Instant.now());
     }
 
     /** The DB table screen: one line for a table with its partitions, the entities' real fields and indexes, and no rows. */

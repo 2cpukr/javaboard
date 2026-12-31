@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::page-title}, ~{}, ~{::main}, 'google-analytics')}">
+<head>
+    <title th:fragment="page-title" th:text="'구글 애널리틱스 | ' + ${@generalSiteSettings.title()}">구글 애널리틱스 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-4">
+        <header class="admin-head">
+            <h1 class="admin-title">구글 애널리틱스</h1>
+            <button th:replace="~{admin/setting-rows :: ask('구글 애널리틱스')}"></button>
+            <p class="admin-head-note">구글이 센 숫자입니다. 어제까지의 온전한 날만 셉니다. 구글은 광고 차단기를 쓰는 사람을 못 세고 사람을 알아보는 방법도 달라서, 서버가 직접 세는 방문자 통계와 숫자가 다릅니다. 기기, 지역, 들어온 곳의 숫자는 한 사람이 여러 곳에 들어갈 수 있어 더하면 방문자보다 많을 수 있습니다.</p>
+            <div class="admin-head-tools !gap-4">
+                <nav aria-label="기간" class="opt-choice">
+                    <a th:each="period : ${periods}" th:href="@{/admin/google-analytics(days=${period})}" th:text="|${period}일|" th:aria-current="${period == numbers.days()} ? 'page'"
+                       class="period rounded px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-[current]:bg-indigo-50 aria-[current]:font-semibold aria-[current]:text-indigo-700">28일</a>
+                </nav>
+                <a th:href="|https://analytics.google.com/analytics/web/#/p${setup.propertyId()}/reports/intelligenthome|" target="_blank" rel="noopener" class="admin-link">구글에서 열기 ↗</a>
+            </div>
+        </header>
+
+        <p id="problem" th:if="${problem}" role="status" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">새 숫자를 가져오지 못해 지난번에 가져온 숫자를 보입니다. <th:block th:text="${problem}">구글에서 답을 받지 못했습니다.</th:block></p>
+
+        <dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div th:replace="~{admin/google-analytics :: tile('visitors', '방문자', ${numbers.visitors()})}"></div>
+            <div th:replace="~{admin/google-analytics :: tile('new-visitors', '새 방문자', ${numbers.newVisitors()})}"></div>
+            <div th:replace="~{admin/google-analytics :: tile('views', '본 화면 수', ${numbers.views()})}"></div>
+            <div th:replace="~{admin/google-analytics :: tile('stay', '한 사람이 머문 시간', ${numbers.stay()})}"></div>
+        </dl>
+
+        <section class="admin-card" aria-labelledby="days-title">
+            <h2 id="days-title" class="border-b border-slate-200 px-5 py-3 text-base font-semibold text-slate-900">방문자 <span class="ml-1 text-xs font-normal text-slate-500" th:text="|지난 ${numbers.days()}일|">지난 28일</span></h2>
+            <div th:replace="~{admin/stats :: stackedChart(${numbers.chart()}, 'h-44', 'fill-indigo-600', '')}"></div>
+            <table class="sr-only" aria-labelledby="days-title">
+                <tr><th scope="col">날짜</th><th scope="col">방문자</th></tr>
+                <tr th:each="day : ${numbers.byDay()}" class="day-row"><td th:text="${day.day()}">2026-12-01</td><td th:text="${#numbers.formatInteger(day.visitors(), 1, 'COMMA')}">0</td></tr>
+            </table>
+        </section>
+
+        <div class="grid gap-4 md:grid-cols-2">
+            <section id="posts" class="admin-card" aria-labelledby="posts-title">
+                <h2 id="posts-title" class="border-b border-slate-200 px-5 py-3 text-base font-semibold text-slate-900">많이 본 글</h2>
+                <p th:if="${numbers.posts().isEmpty()}" class="px-5 py-6 text-sm text-slate-500">아직 본 글이 없습니다.</p>
+                <div th:unless="${numbers.posts().isEmpty()}" class="px-5 pb-2 pt-3">
+                    <table class="w-full table-fixed text-sm">
+                        <thead class="text-xs text-slate-500">
+                        <tr>
+                            <th scope="col" class="pb-1 text-left font-medium">글</th>
+                            <th scope="col" class="w-16 pb-1 text-right font-medium">조회</th>
+                            <th scope="col" class="hidden w-28 pb-1 text-right font-medium sm:table-cell">평균 머문 시간</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="post : ${numbers.posts()}" class="post-row">
+                            <td class="truncate py-2"><a th:href="@{${post.path()}}" target="_blank" rel="noopener" class="text-slate-900 hover:underline" th:text="${post.title()}">글 제목</a>
+                                <span th:if="${post.board()}" class="ml-1 text-xs text-slate-500" th:text="${post.board()}">자유게시판</span></td>
+                            <td class="py-2 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(post.views(), 1, 'COMMA')}">0</td>
+                            <td class="hidden py-2 text-right tabular-nums text-slate-700 sm:table-cell" th:text="${post.stay()}">3분 12초</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section id="sources" class="admin-card" aria-labelledby="sources-title">
+                <h2 id="sources-title" th:replace="~{admin/google-analytics :: heading('sources-title', '들어온 곳')}"></h2>
+                <div th:replace="~{admin/google-analytics :: shares(${numbers.sources()}, 'sources-title', '들어온 곳')}"></div>
+            </section>
+            <section id="devices" class="admin-card" aria-labelledby="devices-title">
+                <h2 id="devices-title" th:replace="~{admin/google-analytics :: heading('devices-title', '기기')}"></h2>
+                <div th:replace="~{admin/google-analytics :: shares(${numbers.devices()}, 'devices-title', '기기')}"></div>
+                <div id="browsers" th:unless="${numbers.browsers().isEmpty()}" class="border-t border-slate-100">
+                    <h3 id="browsers-title" class="sr-only">브라우저</h3>
+                    <div th:replace="~{admin/google-analytics :: shares(${numbers.browsers()}, 'browsers-title', '브라우저')}"></div>
+                </div>
+            </section>
+            <section id="regions" class="admin-card" aria-labelledby="regions-title">
+                <h2 id="regions-title" th:replace="~{admin/google-analytics :: heading('regions-title', '지역')}"></h2>
+                <div th:replace="~{admin/google-analytics :: shares(${numbers.regions()}, 'regions-title', '지역')}"></div>
+            </section>
+        </div>
+
+        <section id="hours" class="admin-card" aria-labelledby="hours-title">
+            <h2 id="hours-title" th:replace="~{admin/google-analytics :: heading('hours-title', '요일과 시간')}"></h2>
+            <div class="px-4 py-4 sm:px-5">
+                <!--/* One hue, darker for more; the number shows when the mouse rests on an hour. */-->
+                <table class="ga-week" aria-labelledby="hours-title">
+                    <colgroup><col class="ga-day"></colgroup>
+                    <thead class="sr-only"><tr><th scope="col">요일</th><th th:each="hour : ${numbers.week()[0].hours()}" scope="col" th:text="|${hour.hour()}시|">0시</th></tr></thead>
+                    <tbody>
+                    <tr th:each="day : ${numbers.week()}">
+                        <th scope="row" th:text="${day.name()}">월</th>
+                        <td th:each="hour : ${day.hours()}" th:class="|ga-level-${hour.level()}|" th:title="|${day.name()}요일 ${hour.hour()}시 ${#numbers.formatInteger(hour.visitors(), 1, 'COMMA')}|"><span class="sr-only" th:text="${hour.visitors()}">0</span></td>
+                    </tr>
+                    </tbody>
+                    <tfoot aria-hidden="true"><tr><td></td><td th:each="hour : ${ {0, 3, 6, 9, 12, 15, 18, 21} }" colspan="3" th:text="|${hour}시|">0시</td></tr></tfoot>
+                </table>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
+                    <p id="busiest"><th:block th:if="${numbers.busiest()}">가장 붐빌 때 <strong class="font-semibold text-slate-900" th:text="${numbers.busiest()}">수요일 21시</strong></th:block></p>
+                    <p class="ga-scale text-xs text-slate-500" aria-hidden="true">적음 <i th:each="level : ${#numbers.sequence(0, 5)}" th:class="|ga-level-${level}|"></i> 많음</p>
+                </div>
+            </div>
+        </section>
+
+        <p class="text-xs text-slate-500"><span th:text="|1시간마다 구글에서 가져옵니다. 마지막 ${readAt}. 어제 숫자는 조금 더 늘 수 있습니다.|">1시간마다 구글에서 가져옵니다.</span>
+            <a th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + '#setting-analytics.property_id'" class="ml-1 font-medium text-indigo-700 hover:underline">속성 ID 바꾸기</a></p>
+    </div>
+</main>
+
+<!--/* A number and how it changed from as many days before. */-->
+<div th:fragment="tile(id, name, tile)" th:id="${id}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <dt class="text-sm text-slate-500" th:text="${name}">방문자</dt>
+    <dd class="mt-1 text-2xl font-bold tabular-nums text-slate-900" th:text="${tile.value()}">0</dd>
+    <dd class="mt-1 text-xs text-slate-500" th:if="${tile.change() != null}"><th:block th:text="|앞선 ${numbers.days()}일보다 |">앞선 28일보다</th:block>
+        <strong class="change whitespace-nowrap font-semibold" th:classappend="${tile.change() > 0 ? 'text-emerald-700' : tile.change() < 0 ? 'text-red-700' : ''}"
+                th:text="${tile.change() > 0 ? '▲ ' + tile.change() + '%' : tile.change() < 0 ? '▼ ' + (-tile.change()) + '%' : '같음'}">▲ 8%</strong></dd>
+</div>
+
+<h2 th:fragment="heading(id, title)" th:id="${id}" class="border-b border-slate-200 px-5 py-3 text-base font-semibold text-slate-900"><th:block th:text="${title}">기기</th:block> <span class="ml-1 text-xs font-normal text-slate-500">방문자</span></h2>
+
+<!--/* The visitors of each kind: its name, a bar against the longest, their number and share. */-->
+<div th:fragment="shares(rows, titleId, kind)" class="px-5 py-3">
+    <p th:if="${rows.isEmpty()}" class="py-3 text-sm text-slate-500">아직 방문자가 없습니다.</p>
+    <table th:unless="${rows.isEmpty()}" class="w-full text-sm" th:aria-labelledby="${titleId}">
+        <thead class="sr-only"><tr><th scope="col" th:text="${kind}">기기</th><td></td><th scope="col">방문자</th><th scope="col">비율</th></tr></thead>
+        <tr th:each="row : ${rows}" class="share-row">
+            <th scope="row" class="w-28 whitespace-nowrap py-1 pr-3 sm:w-32 text-left font-normal text-slate-700" th:text="${row.name()}">휴대폰</th>
+            <td class="py-1"><svg class="block h-2.5 w-full" aria-hidden="true"><rect class="fill-indigo-600" height="100%" rx="3" th:attr="width=${row.width() + '%'}"/></svg></td>
+            <td class="w-16 py-1 text-right sm:w-20 font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.visitors(), 1, 'COMMA')}">0</td>
+            <td class="w-10 py-1 sm:w-12 text-right text-xs tabular-nums text-slate-500" th:text="|${row.percent()}%|">0%</td>
+        </tr>
+    </table>
+</div>
+</body>
+</html>

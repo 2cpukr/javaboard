@@ -1,0 +1,12 @@
+그리고 이러면 java 서버가 없된 시간인지, postgres가 업된 시간인지 몰라. 각각의 up 시간이 다르쟎아
+(시스템 상태 제목 옆의 javaboard 버전, PostgreSQL 버전, 켜진 시각 한 줄에 표시한 사진)
+
+사용자 결정:
+- 시안 둘(A 제목 옆에 두 줄, B 맨 위에 상자) 중 A.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 시스템 상태 제목 옆에 javaboard 한 줄, PostgreSQL 한 줄로 나누고 줄마다 버전과 켜진 시각을 붙임.
+- PostgreSQL이 켜진 시각은 `pg_postmaster_start_time()`(화면을 열 때 작은 쿼리 하나). DB에 묻는 일은 `service/system/DatabaseServer`로 나눔.
+
+테스트: SystemStatusTest, DatabaseServerTest, PostgresFeaturesTest의 새 테스트(PostgreSQL 16에서), 템플릿 규칙 테스트 PASS. 전체는 PR의 CI.

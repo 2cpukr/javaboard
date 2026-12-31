@@ -6,11 +6,13 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.FakeAnalyticsServer;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.FrameLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -48,6 +52,19 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private static final Path IMAGES = Path.of("manual/assets/images");
     private static final String ADMIN = "manual-admin";
     private static final String PASSWORD = "Manu4l!shot";
+
+    private static final FakeAnalyticsServer GOOGLE = new FakeAnalyticsServer();
+
+    @DynamicPropertySource
+    static void google(DynamicPropertyRegistry registry) {
+        registry.add("javaboard.analytics.google.credentials-file", () -> GOOGLE.credentials().toString());
+        registry.add("javaboard.analytics.google.api-base", GOOGLE::baseUrl);
+    }
+
+    @AfterAll
+    static void stopGoogle() {
+        GOOGLE.stop();
+    }
 
     /** Every admin menu page: file name, then address. */
     private static final List<String[]> MENUS = List.of(
@@ -94,6 +111,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"ip-activity", "/admin/ip-activity/rate-limits/1"},
             new String[]{"bot-block", "/admin/bot-block"},
             new String[]{"visit-stats", "/admin/visit-stats"},
+            new String[]{"google-analytics", "/admin/google-analytics"},
             new String[]{"app-traffic", "/admin/app-traffic"},
             new String[]{"search-stats", "/admin/search-stats"},
             new String[]{"agent-stats", "/admin/agent-stats"},
@@ -355,6 +373,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
     void captureTheAdminScreens() throws Exception {
         visitNow();
         signIn();
+        go("/admin/google-analytics");
+        shoot("google-analytics-setup");
+        siteSettings().set("analytics.property_id", FakeAnalyticsServer.PROPERTY);
         for (var menu : MENUS) {
             go(menu[1]);
             page.waitForLoadState();
@@ -549,7 +570,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
         // The bar at the bottom of the window would lie across the middle of a picture of the whole page.
         page.evaluate("document.querySelectorAll('.admin-page-actions').forEach(bar => bar.style.position = 'static')");
         // The pictures are taken on H2; a site has PostgreSQL there.
-        page.evaluate("document.querySelectorAll('.status-database').forEach(database => database.textContent = 'PostgreSQL 19.0')");
+        page.evaluate("""
+                () => document.querySelectorAll('.status-database').forEach(version => {
+                    version.parentElement.firstChild.textContent = 'PostgreSQL ';
+                    version.textContent = '19.0';
+                    document.querySelector('.status-database-started').textContent = '2026-12-24 09:15:02에 켜짐';
+                })""");
         boolean tall = (Boolean) page.evaluate("document.documentElement.scrollHeight > 2.1 * window.innerHeight");
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")).setFullPage(!tall)
                 .setMask(List.of(page.locator(".otp-qr img, .otp-secret"))).setMaskColor("#cbd5e1"));

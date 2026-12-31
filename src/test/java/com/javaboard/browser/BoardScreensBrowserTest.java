@@ -629,6 +629,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             save.click();
             page.waitForURL("**/my/profile?saved");
             assertThat(page.locator("#row-icon .my-face img")).isVisible();
+            openProfileCard(page);
             assertThat(page.locator("#profile-card .profile-icon")).isVisible();
             // Its words stand in one line at the end of the row, under each other with the ones of the other rows, before and
             // after a file is chosen, and never over the picture or the note.
@@ -655,6 +656,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             page.setViewportSize(1265, 700);
             // The picture on the card leads there from any page.
             page.navigate("/my/points");
+            openProfileCard(page);
             page.locator("#profile-card .profile-icon").click();
             page.waitForURL("**/my/profile?edit=icon");
             assertThat(page.locator("#icon-file")).isFocused();

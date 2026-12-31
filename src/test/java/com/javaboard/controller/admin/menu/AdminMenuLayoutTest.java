@@ -176,6 +176,27 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>").contains(">AI</span>");
     }
 
+    /** An update's menu that names the one it belongs behind joins its group on a site already in use, if that is there. */
+    @Test
+    void aMenuOfAnUpdateThatBelongsBehindAnotherJoinsItsGroup() throws Exception {
+        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key = 'google-analytics'");
+        transactions.executeWithoutResult(status -> placement.placeMissing());
+        events.publishEvent(new AdminMenuLayoutChangedEvent());
+
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>").satisfies(inOrder(">통계</span>",
+                "href=\"/admin/visit-stats\"", "href=\"/admin/google-analytics\"", "href=\"/admin/app-traffic\""));
+
+        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key = 'google-analytics'");
+        jdbcTemplate.update("UPDATE admin_menu_groups SET name = '배치 통계' WHERE name = '통계'");
+        try {
+            transactions.executeWithoutResult(status -> placement.placeMissing());
+            events.publishEvent(new AdminMenuLayoutChangedEvent());
+            assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</span>", "href=\"/admin/google-analytics\""));
+        } finally {
+            jdbcTemplate.update("UPDATE admin_menu_groups SET name = '통계' WHERE name = '배치 통계'");
+        }
+    }
+
     /** A menu that came with an update, on a site already in use: above everything under 미분류 until it is put in a group. */
     @Test
     void aMenuThatComesWithAnUpdateIsShownFirstUnderUngroupedUntilItIsPutInAGroup() throws Exception {

@@ -9,12 +9,18 @@ import java.util.List;
  * Times are shown in the service time zone; numbers count since the server started.
  *
  * @param version   the javaboard version that is running
- * @param database  the database server's name and version, e.g. "PostgreSQL 19.0"
  * @param server    this server's host name
- * @param startedAt when it started
+ * @param startedAt when javaboard started on it
+ * @param database  the database server, which starts and stops on its own
  */
-public record SystemStatusView(String version, String database, String server, String startedAt, List<Queue> queues,
+public record SystemStatusView(String version, String server, String startedAt, Database database, List<Queue> queues,
                                List<Job> jobs, List<StatusGauge.Reading> readings) {
+
+    /**
+     * @param startedAt when it started, or "-" when it cannot be asked
+     */
+    public record Database(String name, String version, String startedAt) {
+    }
 
     /**
      * @param failing the last write failed and none went through since

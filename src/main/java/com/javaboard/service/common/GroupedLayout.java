@@ -63,6 +63,17 @@ public final class GroupedLayout<G extends OrderedGroup, T extends GroupedItem> 
         item.placeIn(groupId, last + 1);
     }
 
+    /** Puts the item in the group right behind the item {@code key}, or last when that one is not there. */
+    public void placeBehind(T item, Long groupId, String key) {
+        var items = new ArrayList<>(itemsIn(groupId));
+        items.remove(item);
+        var keys = items.stream().map(GroupedItem::itemKey).toList();
+        items.add(keys.contains(key) ? keys.indexOf(key) + 1 : items.size(), item);
+        for (int index = 0; index < items.size(); index++) {
+            items.get(index).placeIn(groupId, index);
+        }
+    }
+
     /**
      * Moves the item one place ({@code direction}), or else into {@code groupId} (404 for an unknown group) in front of
      * the item {@code before} (409 when that one is not in the group any more), or last without it.

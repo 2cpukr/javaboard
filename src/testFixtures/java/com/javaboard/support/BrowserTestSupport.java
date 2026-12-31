@@ -156,6 +156,12 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));
     }
 
+    /** Unfolds the profile card of a wide screen: folded it is one line with the nickname, messages and notifications. */
+    protected static void openProfileCard(Page tab) {
+        tab.locator("#profile-card > .profile-toggle").click(new Locator.ClickOptions().setPosition(5, 5));
+        tab.locator("#profile-card > .member-actions form").waitFor();
+    }
+
     /**
      * Opens the menu on a phone, where the sidebar's sign-in or profile card, the shortcut icons and 사이트 정보 are
      * folded into it (게시판 on the bar at the bottom); does nothing on a wide screen, where they are always shown.

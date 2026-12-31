@@ -23,6 +23,7 @@ seo.naver_verification = 네이버 서치어드바이저
 
 []
 analytics.script = 구글 애널리틱스 코드 | lines 12
+analytics.property_id = 속성 ID (통계 화면에서 볼 때)
 analytics.app_enabled = 앱에서도 쓰기
 [글 제목 보내기]
 analytics.public_titles = 공개 게시판

@@ -74,6 +74,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     /** The other forms of a page without an address of their own, and why nothing stored is saved over, or where that is tested. */
     private static final Map<String, String> SAVES_OVER_NOTHING = Map.ofEntries(
             Map.entry("ad-check#try-form", "asks about a text"),
+            Map.entry("google-analytics-setup#property-form", "refused as the others are, by its script"),
             Map.entry("ai-answers#try-form", "asks about a search"),
             Map.entry("ai#choice-form", "refused as the others are: anAiChosenElsewhereStays"),
             Map.entry("link-summary#try-form", "asks about a link"),
