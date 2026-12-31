@@ -337,6 +337,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             assertThat(page.locator(".link-box-ai, .link-box-text")).hasCount(0);
             var inComment = page.locator(".comment-content a, [id^=comment-] a.short-address").first();
             assertThat(inComment.boundingBox().height).as("a long address in a comment is one line, cut short").isLessThan(30);
+            assertThat(inComment.boundingBox().width).as("shorter on a phone, so that a sentence goes on beside it").isBetween(width < 640 ? 200.0 : 300.0, width < 640 ? 224.0 : 384.0);
             expectNoSidewaysScroll("whose posts, " + width);
             screenshot("link-authors-" + width);
         } finally {
