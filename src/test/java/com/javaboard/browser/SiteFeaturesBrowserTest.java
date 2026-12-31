@@ -339,6 +339,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             // The result shows once every snail has reached the line (a few seconds of running).
             var result = page.locator("#snail-result");
             assertThat(result).isHidden();
+            assertThat(fastestSnail()).as("slower on a phone").isGreaterThanOrEqualTo(5000);
             page.waitForTimeout(1500);
             screenshot("snail-running");
             assertThat(page.locator(".snail-pick input:checked")).hasValue("3");
@@ -368,6 +369,13 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         } finally {
             set(Map.of(SnailSettings.ENABLED_KEY, "false"));
         }
+    }
+
+    /** How long the winner of the race on the page takes to the line, in milliseconds. */
+    private double fastestSnail() {
+        return ((Number) page.evaluate("""
+                () => Math.min(...[...document.querySelectorAll(".snail-runner")]
+                    .flatMap(runner => runner.getAnimations()).map(run => run.effect.getTiming().duration))""")).doubleValue();
     }
 
     @Test
