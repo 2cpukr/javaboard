@@ -33,7 +33,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -387,17 +386,17 @@ class AdCheckWebTest extends BoardWebTest {
         when(ai.ask(any(), anyString(), anyInt())).thenThrow(AiChat.Unavailable.class);
         var writer = member("adchk-writer");
         long waiting = write(writer, on, "장애 때 쓴 글", "본문");
+        // The queue's own try comes first (two at once would both want the one question left); its next is in a minute.
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK' AND attempts > 0 AND claimed_at IS NULL") == 0) {
+            assertThat(Instant.now()).as("the failed try is not written down").isBefore(giveUp);
+            Thread.sleep(20);
+        }
         var handler = handlers.stream().filter(each -> each.kind().equals("AD_CHECK")).findFirst().orElseThrow();
         for (int i = 0; i < 3; i++) {
             assertThatThrownBy(() -> handler.send(String.valueOf(waiting))).isInstanceOf(AiChat.Unavailable.class);
         }
-        // The queue tries again in a minute; here it is let go.
-        verify(ai, timeout(10_000).times(4)).ask(any(), anyString(), anyInt());
-        var giveUp = Instant.now().plusSeconds(10);
-        while (jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK' AND attempts > 0") == 0) {
-            assertThat(Instant.now()).as("the failed try is not written down").isBefore(giveUp);
-            Thread.sleep(20);
-        }
+        askedTimes(4);
         assertThat(jdbcTemplate.queryForObject("SELECT asked FROM ad_check_days", Integer.class)).isZero();
         doReturn(JsonMapper.builder().build().readTree(AD)).when(ai).ask(any(), anyString(), anyInt());
         assertThat(reports(post(writer, on, "다시 답할 때 쓴 글", "본문"))).hasSize(1);
