@@ -713,14 +713,14 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             openFromMenu("reports");
             page.waitForURL("**/admin/reports");
             // The reports come before the settings of what members pick from.
-            assertThat(page.locator("main section[aria-labelledby='list-title'] ~ #reasons-form")).hasCount(1);
+            assertThat(page.locator("main section[aria-labelledby='list-title'] ~ .opt-page #reasons-form")).hasCount(1);
             assertThat(page.locator("#reasons")).hasValue(java.util.regex.Pattern.compile("스팸·광고"));
             page.locator("#reasons").fill("가".repeat(51));
-            page.locator("#reasons-form button[type=submit]").click();
-            assertThat(page.locator("#reasons-errors")).containsText("50자 이하");
+            page.locator("#settings-submit").click();
+            assertThat(page.locator("#settings-errors")).containsText("50자 이하");
 
             page.locator("#reasons").fill(" 광고 \n광고\n기타\n허위 사실");
-            page.locator("#reasons-form button[type=submit]").click();
+            page.locator("#settings-submit").click();
             expectNotice("신고 항목을 저장했습니다.");
             assertThat(page.locator("#reasons")).hasValue("광고\n허위 사실");
             assertThat(page.locator("#reason-count")).hasText("2");

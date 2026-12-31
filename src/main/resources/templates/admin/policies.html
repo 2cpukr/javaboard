@@ -167,18 +167,22 @@
         <form id="publish-form" method="dialog" novalidate class="p-6">
             <h2 id="publish-title" class="text-lg font-semibold text-slate-900">게시</h2>
             <p class="mt-2 text-sm text-slate-600">저장된 초안을 공식 문서로 게시해요. 고친 내용은 먼저 저장돼요.</p>
-            <fieldset class="mt-4">
-                <legend class="text-sm font-medium text-slate-700">시행일</legend>
-                <label class="mt-2 flex items-center gap-2 text-sm text-slate-700">
-                    <input type="radio" name="when" value="now" checked class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    바로 (지금 공식본은 바로 이전 버전으로)
-                </label>
-                <label class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-                    <input type="radio" name="when" value="day" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    날짜 지정
-                    <input type="date" name="effectiveDate" aria-label="시행일" class="rounded-md border border-slate-300 px-2 py-1 text-sm">
-                </label>
-            </fieldset>
+            <div class="opt-card mt-4">
+                <div class="opt-part">
+                    <div class="opt-row">
+                        <div class="opt-name"><span id="publish-when-name">시행일</span> <button th:replace="~{admin/setting-rows :: ask('시행일')}"></button></div>
+                        <div class="opt-choice" role="radiogroup" aria-labelledby="publish-when-name">
+                            <label><input type="radio" name="when" value="now" checked class="opt-shuts"><span>바로</span></label>
+                            <label><input type="radio" name="when" value="day"><span>날짜 지정</span></label>
+                        </div>
+                        <p class="opt-more">바로 게시하면 지금 공식본은 이전 버전이 됩니다. 날짜를 정하면 그날부터 바뀝니다.</p>
+                    </div>
+                    <div class="opt-under"><div class="opt-row">
+                        <div class="opt-name"><label for="publish-day">시행할 날</label></div>
+                        <input id="publish-day" type="date" name="effectiveDate" class="admin-input">
+                    </div></div>
+                </div>
+            </div>
             <p id="publish-help" class="mt-3 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-600"></p>
             <div th:replace="~{admin/dialogs :: errors('publish-errors')}"></div>
             <div th:replace="~{admin/dialogs :: formActions('publish-confirm', '게시')}"></div>

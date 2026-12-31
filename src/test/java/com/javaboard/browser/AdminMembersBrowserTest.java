@@ -70,7 +70,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         edit.locator("input[name=active]").uncheck();
         page.locator("#group-submit").click();
         expectNotice("회원그룹 '브라우저VIP2'을(를) 수정했습니다.");
-        assertThat(groupRow("BROWSER_VIP")).containsText("비활성");
+        assertThat(groupRow("BROWSER_VIP")).containsText("꺼짐");
 
         groupRow("BROWSER_VIP").locator(".delete-group").click();
         assertThat(page.locator("#delete-name")).hasText("브라우저VIP2");
@@ -231,7 +231,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         members().member("browser-no-email", PASSWORD, "이메일없는회원");
         page.reload();
         memberRow("browser-no-email").locator(".edit-info").click();
-        var mark = info.locator("label:has(input[name=email]) .required-mark");
+        var mark = info.locator(".opt-row:has(input[name=email]) .required-mark");
         assertThat(info.locator("input[name=email]")).hasValue("");
         assertThat(mark).isHidden();
         assertThat(info.locator("#info-email-verified")).isHidden();

@@ -175,27 +175,23 @@
             <p class="mt-1 break-keep text-sm text-slate-500">이 회원은 로그인할 수 없게 됩니다. 로그인 화면에는 "아이디 또는 비밀번호가 올바르지 않습니다"로 보입니다.</p>
             <div th:replace="~{admin/member-info :: who('block-who')}"></div>
             <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="reason" required maxlength="255" autocomplete="off" class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">관리자에게만 보입니다. 차단을 풀면 지워집니다.</span>
-                </label>
-                <fieldset>
-                    <legend class="text-sm font-medium text-slate-700">기간<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        <label th:each="period : ${ {{'none', '계속'}, {'7', '7일'}, {'30', '30일'}, {'day', '날짜 지정'}} }"
-                               class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
-                            <input type="radio" name="period" required th:value="${period[0]}" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span th:text="${period[1]}">7일</span>
-                        </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="block-reason">이유<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('이유')}"></button></div>
+                    <input id="block-reason" name="reason" required maxlength="255" autocomplete="off" class="admin-input">
+                    <p class="opt-more">관리자에게만 보입니다. 차단을 풀면 지워집니다.</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><span id="period-name">기간<span th:replace="~{fragments/form :: requiredMark}"></span></span></div>
+                    <div class="opt-choice" role="radiogroup" aria-labelledby="period-name">
+                        <label th:each="period : ${ {{'none', '계속'}, {'7', '7일'}, {'30', '30일'}, {'day', '날짜 지정'}} }"><input type="radio" name="period" required th:value="${period[0]}"><span th:text="${period[1]}">7일</span></label>
                     </div>
-                    <div id="block-day" hidden class="mt-2">
-                        <input name="expiresOn" type="date" th:min="${today}" aria-label="차단 종료일"
-                               class="block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    </div>
-                    <p id="block-ends" hidden role="status" class="mt-1 text-xs text-slate-500"></p>
-                </fieldset>
+                    <p id="block-ends" hidden role="status" class="opt-line"></p>
+                </div>
+                <div id="block-day" hidden><div class="opt-row">
+                    <div class="opt-name"><label for="block-expires">막는 마지막 날</label></div>
+                    <input id="block-expires" name="expiresOn" type="date" th:min="${today}" class="admin-input">
+                </div></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('block-submit', '차단')}"></div>
         </form>
@@ -205,26 +201,20 @@
             class="w-full max-w-md admin-dialog">
         <form id="create-form" method="dialog" novalidate class="p-6">
             <h2 id="create-title" class="text-lg font-semibold text-slate-900">신규 회원 등록</h2>
-            <p class="mt-1 text-sm text-slate-500">회원그룹은 선택하지 않아도 됩니다.</p>
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label th:replace="~{admin/account-fields :: username}"></label>
-                <label th:replace="~{admin/account-fields :: nickname(false)}"></label>
-                <label th:replace="~{admin/account-fields :: email}"></label>
-                <label th:replace="~{admin/account-fields :: password}"></label>
-                <fieldset>
-                    <legend class="text-sm font-medium text-slate-700">회원그룹</legend>
-                    <div class="mt-2 grid grid-cols-2 gap-2">
-                        <label th:each="group : ${groups}" class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-                            <input type="checkbox" name="groupCodes" th:value="${group.code}"
-                                   class="admin-checkbox">
-                            <span th:text="${group.name}">기업회원</span>
-                        </label>
+            <div class="opt-card mt-4">
+                <div th:replace="~{admin/account-fields :: username('create')}"></div>
+                <div th:replace="~{admin/account-fields :: nickname('create')}"></div>
+                <div th:replace="~{admin/account-fields :: email('create')}"></div>
+                <div th:replace="~{admin/account-fields :: password('create')}"></div>
+                <div class="opt-row opt-tall" role="group" aria-labelledby="create-groups-name">
+                    <div class="opt-name"><span id="create-groups-name">회원그룹</span></div>
+                    <!--/* The member groups to choose from. */-->
+                    <div th:fragment="groupMarks(groups)" class="opt-marks">
+                        <label th:each="group : ${groups}"><input type="checkbox" name="groupCodes" th:value="${group.code}" class="admin-checkbox"><span th:text="${group.name}">기업회원</span></label>
+                        <p th:if="${#lists.isEmpty(groups)}" class="no-groups">등록된 회원그룹이 없습니다. <a th:href="@{/admin/member-groups}" class="font-medium text-indigo-600 hover:underline">회원그룹 관리</a>에서 먼저 등록하세요.</p>
                     </div>
-                    <p th:if="${#lists.isEmpty(groups)}" class="no-groups mt-2 text-xs text-slate-500">
-                        등록된 회원그룹이 없습니다. <a th:href="@{/admin/member-groups}" class="font-medium text-indigo-600 hover:underline">회원그룹 관리</a>에서 먼저 등록하세요.
-                    </p>
-                </fieldset>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('create-submit', '등록')}"></div>
         </form>
@@ -235,71 +225,63 @@
         <form id="info-form" method="dialog" novalidate class="p-6">
             <h2 id="info-title" class="text-lg font-semibold text-slate-900">회원 정보 수정 <span id="info-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
             <div th:replace="~{admin/dialogs :: errors('info-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label th:replace="~{admin/account-fields :: nickname(false)}"></label>
-                <label th:replace="~{admin/account-fields :: email}"></label>
+            <div class="opt-card mt-4">
+                <div th:replace="~{admin/account-fields :: nickname('info')}"></div>
+                <div th:replace="~{admin/account-fields :: email('info')}"></div>
                 <!--/* Email verified (member-account.js fills it on opening and sends it on saving when changed). A changed
-                       email is saved first and becomes unverified, so the box is sent only when the administrator
-                       changed it. */-->
-                <div id="info-email-verified" hidden><label class="flex items-start gap-2 text-sm text-slate-700">
-                    <input type="checkbox" name="emailVerified" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium">이메일 인증됨</span> <span id="info-email-verified-at" class="text-xs text-slate-500"></span>
-                        <span class="block text-xs text-slate-500">끄면 회원이 다시 인증해야 비밀번호 찾기를 쓸 수 있습니다. 이메일을 바꾸면 인증 안 됨이 됩니다.</span></span>
-                </label></div>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">새 비밀번호</span>
-                    <input name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력"
-                           class="admin-input">
-                    <span class="mt-1 block break-keep text-xs text-slate-500">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상. 저장하면 로그인 막힘도 함께 풀립니다.</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">레벨</span>
-                    <select name="level"
-                            class="admin-input">
+                       email is saved first and becomes unverified, so the switch is sent only when the administrator changed it. */-->
+                <div id="info-email-verified" hidden><div class="opt-row">
+                    <div class="opt-name"><label for="info-verified">이메일 인증됨</label> <span id="info-email-verified-at" class="text-xs text-slate-500"></span> <button th:replace="~{admin/setting-rows :: ask('이메일 인증됨')}"></button></div>
+                    <input id="info-verified" type="checkbox" role="switch" name="emailVerified" class="admin-switch">
+                    <p class="opt-more">끄면 회원이 다시 인증해야 비밀번호 찾기를 쓸 수 있습니다. 이메일을 바꾸면 인증 안 됨이 됩니다.</p>
+                </div></div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="info-password">새 비밀번호</label> <button th:replace="~{admin/setting-rows :: ask('새 비밀번호')}"></button></div>
+                    <input id="info-password" name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력" class="admin-input">
+                    <p class="opt-more">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상. 저장하면 로그인 막힘도 함께 풀립니다.</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="info-level">레벨</label></div>
+                    <select id="info-level" name="level" class="admin-input">
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
-                </label>
+                </div>
                 <!--/* SNS links (member-account.js): each linked provider with "해제" (saved at once, audited); a member
                        without a password keeps their last link. */-->
-                <div id="info-social" hidden>
-                    <span class="text-sm font-medium text-slate-700">연동 SNS</span>
-                    <ul id="info-social-list" class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200 text-sm"></ul>
-                    <p class="mt-1 text-xs text-slate-500">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다.</p>
+                <div id="info-social" hidden><div class="opt-row opt-tall">
+                    <div class="opt-name"><span>연동 SNS</span> <button th:replace="~{admin/setting-rows :: ask('연동 SNS')}"></button></div>
+                    <ul id="info-social-list" class="opt-list"></ul>
+                    <p class="opt-more">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다.</p>
+                </div></div>
+                <div th:if="${@adminMenuAccess.canRead('security-logs')}" class="opt-row">
+                    <div class="opt-name"><span>로그인 기록</span></div>
+                    <a id="info-sign-ins" th:attr="data-base=@{/admin/security-logs(member='')}" href="#" class="text-sm font-medium text-indigo-600 hover:underline">보안 로그에서 보기</a>
                 </div>
-                <a id="info-sign-ins" th:if="${@adminMenuAccess.canRead('security-logs')}" th:attr="data-base=@{/admin/security-logs(member='')}"
-                   href="#" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:underline">로그인 기록 보기 (보안 로그)</a>
-                <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
-                       parts of the profile text or signature, or the whole nickname icon, or takes icons away from the member until
-                       it is unticked. A part the member has none of stays hidden. */-->
-                <div id="info-profile" hidden>
-                    <div class="space-y-4">
-                        <div id="info-bio" hidden>
-                            <label class="block">
-                                <span class="text-sm font-medium text-slate-700">자기소개</span>
-                                <textarea name="bio" rows="3"
-                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
-                            </label>
-                        </div>
-                        <div id="info-signature" hidden>
-                            <label class="block">
-                                <span class="text-sm font-medium text-slate-700">서명 (글 아래에 보임)</span>
-                                <textarea name="signature" rows="2"
-                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
-                            </label>
-                        </div>
-                        <p id="info-profile-hint" class="text-xs text-slate-500">부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
-                        <div id="info-icon" hidden>
-                            <label class="flex items-center gap-2 text-sm text-slate-700">
-                                <input type="checkbox" name="removeIcon" class="admin-checkbox">
-                                <span>닉네임 아이콘 지우기</span>
-                                <img id="info-icon-image" alt="지금 닉네임 아이콘" class="h-5 w-auto rounded border border-slate-200">
-                            </label>
-                        </div>
-                        <label class="flex items-start gap-2 text-sm text-slate-700">
-                            <input type="checkbox" name="iconBanned" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium">닉네임 아이콘 사용 금지</span>
-                                <span class="block text-xs text-slate-500">지금 아이콘은 지워지고, 이 표시를 풀 때까지 새로 올릴 수 없습니다. 글과 댓글에는 닉네임이 보입니다.</span></span>
-                        </label>
+            </div>
+            <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
+                   parts of the profile text or signature, or the whole nickname icon, or takes icons away from the member until
+                   it is switched off again. A part the member has none of stays hidden. */-->
+            <div id="info-profile" hidden class="mt-5">
+                <h3 class="opt-title">프로필</h3>
+                <div class="opt-card">
+                    <div id="info-bio" hidden><div class="opt-row opt-tall">
+                        <div class="opt-name"><label for="info-bio-text">자기소개</label> <button th:replace="~{admin/setting-rows :: ask('자기소개')}"></button></div>
+                        <textarea id="info-bio-text" name="bio" rows="3" class="admin-input"></textarea>
+                        <p class="opt-more">부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
+                    </div></div>
+                    <div id="info-signature" hidden><div class="opt-row opt-tall">
+                        <div class="opt-name"><label for="info-signature-text">서명</label> <button th:replace="~{admin/setting-rows :: ask('서명')}"></button></div>
+                        <textarea id="info-signature-text" name="signature" rows="2" class="admin-input"></textarea>
+                        <p class="opt-more">글 아래에 보입니다. 부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
+                    </div></div>
+                    <div id="info-icon" hidden><div class="opt-row">
+                        <div class="opt-name"><label for="info-remove-icon">닉네임 아이콘 지우기</label> <img id="info-icon-image" alt="지금 닉네임 아이콘" class="inline-block h-5 w-auto rounded border border-slate-200"></div>
+                        <input id="info-remove-icon" type="checkbox" role="switch" name="removeIcon" class="admin-switch">
+                    </div></div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="info-ban-icon">닉네임 아이콘 사용 금지</label> <button th:replace="~{admin/setting-rows :: ask('닉네임 아이콘 사용 금지')}"></button></div>
+                        <input id="info-ban-icon" type="checkbox" role="switch" name="iconBanned" class="admin-switch">
+                        <p class="opt-more">지금 아이콘은 지워지고, 이 스위치를 끌 때까지 새로 올릴 수 없습니다. 글과 댓글에는 닉네임이 보입니다.</p>
                     </div>
                 </div>
             </div>
@@ -311,18 +293,11 @@
             class="w-full max-w-md admin-dialog">
         <form id="groups-form" method="dialog" novalidate class="p-6">
             <h2 id="groups-title" class="text-lg font-semibold text-slate-900">회원그룹 수정</h2>
-            <p class="mt-1 text-sm text-slate-500"><strong id="groups-username" class="font-semibold text-slate-900"></strong> 회원의 그룹을 선택하세요. 모두 해제해도 됩니다. 비활성 그룹은 여기 표시되지 않고 그대로 유지됩니다.</p>
+            <p class="mt-1 text-sm text-slate-500"><strong id="groups-username" class="font-semibold text-slate-900"></strong> 회원의 그룹을 선택하세요. 모두 해제해도 됩니다. 꺼 둔 그룹은 여기 표시되지 않고 그대로 유지됩니다.</p>
             <div th:replace="~{admin/dialogs :: errors('groups-errors')}"></div>
-            <div class="mt-4 grid grid-cols-2 gap-2">
-                <label th:each="group : ${groups}" class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-                    <input type="checkbox" name="groupCodes" th:value="${group.code}"
-                           class="admin-checkbox">
-                    <span th:text="${group.name}">기업회원</span>
-                </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row"><div th:replace="~{::groupMarks(${groups})}"></div></div>
             </div>
-            <p th:if="${#lists.isEmpty(groups)}" class="mt-2 text-xs text-slate-500">
-                등록된 회원그룹이 없습니다. <a th:href="@{/admin/member-groups}" class="font-medium text-indigo-600 hover:underline">회원그룹 관리</a>에서 먼저 등록하세요.
-            </p>
             <div th:replace="~{admin/dialogs :: formActions('groups-submit', '저장')}"></div>
         </form>
     </dialog>
@@ -332,19 +307,21 @@
             <h2 id="bulk-level-title" class="text-lg font-semibold text-slate-900">레벨 일괄 변경</h2>
             <p class="mt-1 break-keep text-sm text-slate-500">고른 레벨 이상인 회원이 모두 바뀝니다. 한 명만 바꾸려면 목록에서 그 회원의 "정보 수정"을 누르세요.</p>
             <div th:replace="~{admin/dialogs :: errors('bulk-level-errors')}"></div>
-            <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-                <select name="from" aria-label="이 레벨 이상"
-                        class="rounded-md border border-slate-300 px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">레벨 선택</option>
-                    <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
-                </select>
-                <span>이상인 회원을</span>
-                <select name="to" aria-label="바꿀 레벨"
-                        class="rounded-md border border-slate-300 px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option value="">레벨 선택</option>
-                    <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
-                </select>
-                <span>(으)로</span>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="bulk-from">이 레벨 이상</label></div>
+                    <select id="bulk-from" name="from" class="admin-input">
+                        <option value="">레벨 선택</option>
+                        <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
+                    </select>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="bulk-to">바꿀 레벨</label></div>
+                    <select id="bulk-to" name="to" class="admin-input">
+                        <option value="">레벨 선택</option>
+                        <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
+                    </select>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('bulk-level-submit', '변경')}"></div>
         </form>

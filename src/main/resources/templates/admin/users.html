@@ -79,8 +79,7 @@
                                 <span class="role-badge inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                       th:classappend="${user.role == 'SUPER_ADMIN'} ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-slate-50 text-slate-600 ring-slate-200'"
                                       th:text="${user.role == 'SUPER_ADMIN' ? '최고 관리자' : '관리자'}">최고 관리자</span>
-                                <span th:if="${user.active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">활성</span>
-                                <span th:unless="${user.active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">비활성</span>
+                                <th:block th:replace="~{admin/badges :: active(${user.active})}"></th:block>
                                 <span th:if="${user.kind == 'APPOINTED'}" class="kind-badge inline-flex whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-200" title="회원에서 지정한 관리자(해제하면 회원으로 돌아감)">지정</span>
                                 <span th:if="${user.kind == 'REGISTERED'}" class="kind-badge inline-flex whitespace-nowrap rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200" title="관리자 관리에서 등록한 관리자(회원으로도 활동)">등록</span>
                                 <span th:if="${user.otpExempt}" class="otp-exempt-badge inline-flex whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200" title="관리자 OTP 필수여도 OTP 없이 로그인">OTP 제외</span>
@@ -104,7 +103,7 @@
                                     th:title="${!canManage} ? '최고 관리자만 수정할 수 있습니다.' : (${user.protectedAccount and user.id != currentAdminId} ? '보호된 계정은 본인만 수정할 수 있습니다.' : null)">수정</button>
                             <button data-manage th:if="${canManage and user.kind != 'APPOINTED' and user.id != currentAdminId}" type="button"
                                     class="edit-standing admin-row-button mr-1"
-                                    th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·활성</button>
+                                    th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·사용</button>
                             <a data-manage th:if="${canManage and user.role != 'SUPER_ADMIN'}"
                                     class="menu-permissions admin-row-button mr-1"
                                     th:attr="data-username=${user.username}" th:href="@{/admin/menus} + '#admin-' + ${user.id}">메뉴 권한</a>
@@ -137,17 +136,12 @@
             <h2 id="create-title" class="text-lg font-semibold text-slate-900">신규 관리자 추가</h2>
             <p class="mt-1 text-sm text-slate-500">새 계정은 일반 관리자로 만들어집니다. 추가한 뒤 "메뉴 권한"에서 맡길 메뉴를 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label th:replace="~{admin/account-fields :: username}"></label>
-                <label th:replace="~{admin/account-fields :: nickname(true)}"></label>
-                <label th:replace="~{admin/account-fields :: email}"></label>
-                <label th:replace="~{admin/account-fields :: password}"></label>
-                <!--/* Shared by the create, edit and appoint dialogs. */-->
-                <div th:fragment="otpExemptBox" class="otp-exempt-box"><label class="flex items-start gap-2">
-                    <input type="checkbox" name="otpExempt" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    <span><span class="text-sm font-medium text-slate-700">OTP 없이 로그인</span>
-                        <span class="block text-xs text-slate-500">"관리자 OTP 필수"가 켜져 있어도 이 관리자는 OTP를 묻지 않습니다. 신고 처리처럼 맡긴 메뉴가 적을 때만 쓰세요.</span></span>
-                </label></div>
+            <div class="opt-card mt-4">
+                <div th:replace="~{admin/account-fields :: username('create')}"></div>
+                <div th:replace="~{admin/account-fields :: nickname('create')}"></div>
+                <div th:replace="~{admin/account-fields :: email('create')}"></div>
+                <div th:replace="~{admin/account-fields :: password('create')}"></div>
+                <div th:replace="~{admin/account-fields :: otpExempt('create')}"></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('create-submit', '추가')}"></div>
         </form>
@@ -157,28 +151,24 @@
             class="w-full max-w-md admin-dialog">
         <form id="edit-form" method="dialog" novalidate class="p-6">
             <h2 id="edit-title" class="text-lg font-semibold text-slate-900">관리자 정보 수정</h2>
-            <p class="mt-1 text-sm text-slate-500">아이디는 바꿀 수 없습니다. 비밀번호를 비워 두면 기존 비밀번호를 유지합니다.</p>
             <div th:replace="~{admin/dialogs :: errors('edit-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">아이디</span>
-                    <input name="username" readonly tabindex="-1"
-                           class="mt-1 block w-full cursor-not-allowed rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600">
-                </label>
-                <label th:replace="~{admin/account-fields :: nickname(true)}"></label>
-                <label th:replace="~{admin/account-fields :: email}"></label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">새 비밀번호</span>
-                    <input name="password" type="password" autocomplete="new-password" maxlength="72"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">바꾸지 않으려면 비워 두세요. 8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">새 비밀번호 확인</span>
-                    <input name="passwordConfirm" type="password" autocomplete="new-password" maxlength="72"
-                           class="admin-input">
-                </label>
-                <div th:replace="~{::otpExemptBox}"></div>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="edit-username">아이디</label></div>
+                    <input id="edit-username" name="username" readonly tabindex="-1" class="admin-input">
+                </div>
+                <div th:replace="~{admin/account-fields :: nickname('edit')}"></div>
+                <div th:replace="~{admin/account-fields :: email('edit')}"></div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="edit-password">새 비밀번호</label> <button th:replace="~{admin/setting-rows :: ask('새 비밀번호')}"></button></div>
+                    <input id="edit-password" name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력" class="admin-input">
+                    <p class="opt-more">바꾸지 않으려면 비워 두세요. 8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="edit-password-again">새 비밀번호 확인</label></div>
+                    <input id="edit-password-again" name="passwordConfirm" type="password" autocomplete="new-password" maxlength="72" class="admin-input">
+                </div>
+                <div th:replace="~{admin/account-fields :: otpExempt('edit')}"></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('edit-submit', '저장')}"></div>
         </form>
@@ -191,12 +181,12 @@
             <p class="mt-1 text-sm text-slate-500">지정한 회원은 일반 관리자가 되고, 회원으로도 그대로 활동합니다. 관리자 화면은 같은 아이디·비밀번호로 관리자 로그인에서 들어옵니다.
                 지정하면 메뉴 관리가 그 사람을 고른 채 열리니 맡길 메뉴(예: 신고)만 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('appoint-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <div>
-                    <label for="appoint-nickname" class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="appoint-nickname">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
                     <th:block th:replace="~{fragments/name-box :: one('appoint-nickname', 'nickname', null, true, 80, @{/api/admin/users/appoint/check}, false, null)}"></th:block>
                 </div>
-                <div th:replace="~{::otpExemptBox}"></div>
+                <div th:replace="~{admin/account-fields :: otpExempt('appoint')}"></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('appoint-submit', '지정')}"></div>
         </form>
@@ -218,27 +208,22 @@
     <dialog th:if="${canManage}" id="standing-dialog" aria-labelledby="standing-title"
             class="w-full max-w-md admin-dialog">
         <form id="standing-form" method="dialog" novalidate class="p-6">
-            <h2 id="standing-title" class="text-lg font-semibold text-slate-900">역할·활성</h2>
-            <p class="mt-1 text-sm text-slate-500"><span id="standing-name" class="font-semibold text-slate-700"></span> 계정의 역할과 활성 여부를 바꿉니다. 바꾸면 그 계정은 다시 로그인해야 합니다.</p>
+            <h2 id="standing-title" class="text-lg font-semibold text-slate-900">역할·사용</h2>
+            <p class="mt-1 text-sm text-slate-500"><span id="standing-name" class="font-semibold text-slate-700"></span> 계정의 역할과 사용 여부를 바꿉니다. 바꾸면 그 계정은 다시 로그인해야 합니다.</p>
             <div th:replace="~{admin/dialogs :: errors('standing-errors')}"></div>
-            <div class="mt-4 space-y-4">
-                <fieldset>
-                    <legend class="text-sm font-medium text-slate-700">역할</legend>
-                    <div class="mt-2 space-y-2">
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="role" value="ADMIN" class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span class="text-sm text-slate-700">관리자<span class="block text-xs text-slate-500">준 메뉴 권한만 씁니다. 회원으로도 로그인합니다.</span></span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="role" value="SUPER_ADMIN" class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span class="text-sm text-slate-700">최고 관리자<span class="block text-xs text-slate-500">모든 메뉴를 씁니다. 관리자 전용이라 회원 로그인·쪽지가 없고, OTP 제외와 메뉴 권한은 없어집니다.</span></span>
-                        </label>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><span id="role-name">역할</span></div>
+                    <div class="opt-boxes" role="radiogroup" aria-labelledby="role-name">
+                        <label><input type="radio" name="role" value="ADMIN"><span><strong>관리자</strong><span>준 메뉴 권한만 씁니다. 회원으로도 로그인합니다.</span></span></label>
+                        <label><input type="radio" name="role" value="SUPER_ADMIN"><span><strong>최고 관리자</strong><span>모든 메뉴를 씁니다. 관리자 전용이라 회원 로그인·쪽지가 없고, OTP 제외와 메뉴 권한은 없어집니다.</span></span></label>
                     </div>
-                </fieldset>
-                <label class="flex items-start gap-2">
-                    <input type="checkbox" name="active" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    <span class="text-sm text-slate-700">활성<span class="block text-xs text-slate-500">끄면 관리자 화면에 로그인할 수 없습니다. 계정·메뉴 권한은 남아 다시 켜면 그대로 씁니다.</span></span>
-                </label>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="standing-active">계정 사용</label> <button th:replace="~{admin/setting-rows :: ask('계정 사용')}"></button></div>
+                    <input id="standing-active" type="checkbox" role="switch" name="active" class="admin-switch">
+                    <p class="opt-more">끄면 관리자 화면에 로그인할 수 없습니다. 계정·메뉴 권한은 남아 다시 켜면 그대로 씁니다.</p>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('standing-submit', '저장')}"></div>
         </form>

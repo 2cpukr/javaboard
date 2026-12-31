@@ -386,8 +386,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("board-edit-collection.png")));
         closeDialog();
         openDialog("tr:has-text('자유게시판') .edit-acl", "board-acl");
-        openDialog(".edit-points", "board-points");
-        openDialog(".edit-write-texts", "board-write-texts");
+        // Turned on for the picture only: what is written there is shown only then.
+        openTurnedOn(".edit-points", "board-points", "#points-enabled");
+        openTurnedOn(".edit-write-texts", "board-write-texts", "#write-template-enabled");
 
         go("/admin/members");
         openDialog(".edit-info", "member-edit");
@@ -502,6 +503,15 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.locator(button).first().click();
         page.locator("dialog[open]").first().waitFor();
         openedDialog(name);
+    }
+
+    private void openTurnedOn(String button, String name, String onOff) {
+        page.locator(button).first().click();
+        page.locator(onOff).check();
+        page.waitForTimeout(300);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")));
+        page.locator(onOff).uncheck();
+        closeDialog();
     }
 
     private void openedDialog(String name) {

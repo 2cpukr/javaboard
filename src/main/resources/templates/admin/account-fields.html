@@ -1,32 +1,33 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The account boxes of the admin create and edit dialogs (admin/members.html, admin/users.html): one copy each, so the
-       rules shown beside them stay the same on both screens. */-->
-<label th:fragment="username" class="block">
-    <span class="text-sm font-medium text-slate-700">아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-    <input name="username" required autocomplete="off" maxlength="50"
-           class="admin-input">
-    <span class="mt-1 block text-xs text-slate-500">영문 소문자·숫자로 시작, 4~50자 (소문자, 숫자, . _ -)</span>
-</label>
-<label th:fragment="nickname(explained)" class="block">
-    <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-    <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
-           class="admin-input">
-    <span th:if="${explained}" class="mt-1 block text-xs text-slate-500"
-          th:text="${@nicknameLengthLimit.hint() + '. 글과 댓글에 보이는 이름이라 아이디와 달라야 합니다.'}">2~30자, 쉼표(,) 제외</span>
-</label>
+<!--/* The account rows of the admin create and edit dialogs (admin/members.html, admin/users.html): one copy each, so the
+       rules behind their question marks stay the same on both screens. form: what the ids of the dialog's boxes begin with. */-->
+<div th:fragment="username(form)" class="opt-row">
+    <div class="opt-name"><label th:for="|${form}-username|">아이디<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('아이디')}"></button></div>
+    <input th:id="|${form}-username|" name="username" required autocomplete="off" maxlength="50" class="admin-input">
+    <p class="opt-more">영문 소문자·숫자로 시작, 4~50자 (소문자, 숫자, . _ -)</p>
+</div>
+<div th:fragment="nickname(form)" class="opt-row">
+    <div class="opt-name"><label th:for="|${form}-nickname|">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('닉네임')}"></button></div>
+    <input th:id="|${form}-nickname|" name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}" class="admin-input">
+    <p class="opt-more" th:text="${@nicknameLengthLimit.hint() + '. 글과 댓글에 보이는 이름이라 아이디와 달라야 합니다.'}">2~30자, 쉼표(,) 제외</p>
+</div>
 <!--/* An edit dialog takes "required" off the box, and the mark goes with it, for an account that never had an email. */-->
-<label th:fragment="email" class="block">
-    <span class="text-sm font-medium text-slate-700">이메일<span class="when-required"><span th:replace="~{fragments/form :: requiredMark}"></span></span></span>
-    <input name="email" type="email" required autocomplete="off" maxlength="120"
-           class="admin-input">
-</label>
-<label th:fragment="password" class="block">
-    <span class="text-sm font-medium text-slate-700">비밀번호<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-    <input name="password" type="password" required autocomplete="new-password" maxlength="72"
-           class="admin-input">
-    <span class="mt-1 block text-xs text-slate-500">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</span>
-</label>
+<div th:fragment="email(form)" class="opt-row">
+    <div class="opt-name"><label th:for="|${form}-email|">이메일<span class="when-required"><span th:replace="~{fragments/form :: requiredMark}"></span></span></label></div>
+    <input th:id="|${form}-email|" name="email" type="email" required autocomplete="off" maxlength="120" class="admin-input">
+</div>
+<div th:fragment="password(form)" class="opt-row">
+    <div class="opt-name"><label th:for="|${form}-password|">비밀번호<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('비밀번호')}"></button></div>
+    <input th:id="|${form}-password|" name="password" type="password" required autocomplete="new-password" maxlength="72" class="admin-input">
+    <p class="opt-more">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</p>
+</div>
+<!--/* May an administrator sign in without a one-time password (admin/users.html: create, edit, appoint). */-->
+<div th:fragment="otpExempt(form)" class="otp-exempt-box"><div class="opt-row">
+    <div class="opt-name"><label th:for="|${form}-otp|">OTP 없이 로그인</label> <button th:replace="~{admin/setting-rows :: ask('OTP 없이 로그인')}"></button></div>
+    <input th:id="|${form}-otp|" type="checkbox" role="switch" name="otpExempt" class="admin-switch">
+    <p class="opt-more">"관리자 OTP 필수"가 켜져 있어도 이 관리자는 OTP를 묻지 않습니다. 신고 처리처럼 맡긴 메뉴가 적을 때만 쓰세요.</p>
+</div></div>
 </body>
 </html>

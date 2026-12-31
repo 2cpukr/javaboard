@@ -72,7 +72,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("관리자 'browser-admin' 계정 정보를 수정했습니다.");
         assertThat(adminRow("browser-admin")).containsText("browser-admin2@example.com");
 
-        // 역할·활성: off, then the row says 비활성.
+        // 역할·사용: off, then the row says 꺼짐.
         screenshot("admin-standing-list-before");
         adminRow("browser-admin").locator(".edit-standing").click();
         var standing = page.locator("#standing-dialog");
@@ -82,8 +82,8 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         standing.locator("input[name=active]").uncheck();
         screenshot("admin-standing-dialog");
         page.locator("#standing-submit").click();
-        expectNotice("관리자 'browser-admin'의 역할·활성을 바꿨습니다.");
-        assertThat(adminRow("browser-admin").locator(".active-badge")).hasText("비활성");
+        expectNotice("관리자 'browser-admin'의 역할·사용을 바꿨습니다.");
+        assertThat(adminRow("browser-admin").locator(".active-badge")).hasText("꺼짐");
         screenshot("admin-standing-list-after");
 
         adminRow("browser-admin").locator(".delete-user").click();

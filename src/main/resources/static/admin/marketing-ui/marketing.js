@@ -26,37 +26,35 @@
     confirmEach("delete", id => request(encodeURIComponent(id), { method: "DELETE" }),
         name => `'${name}' 발송을 삭제했습니다.`);
 
-    // A settings form (#<kind>-form, -errors, -submit) saved with PUT <path>.
-    function saveForm(kind, path, json, labels, done) {
-        const form = document.querySelector(`#${kind}-form`);
-        window.adminApi.saveForm(form, {
-            button: document.querySelector(`#${kind}-submit`),
-            errors: document.querySelector(`#${kind}-errors`),
-            labels,
-            send: () => request(path, { method: "PUT", json: json(form) }),
-            done
-        });
-    }
-    saveForm("footer", "footer", form => ({ footer: form.elements.footer.value }), { footer: "공통 아래 문구" },
-        "공통 아래 문구를 저장했습니다.");
-    const noticeWords = form => ({ subject: form.elements.subject.value, body: form.elements.body.value });
-    const noticeLabels = { subject: "제목", body: "본문" };
-    saveForm("notice", "consent-notice", noticeWords, noticeLabels, "마케팅 동의 2년 안내를 저장했습니다.");
+    // The two settings below the list, saved together by the bar at the bottom.
+    const footer = document.querySelector("#footer-form");
+    window.adminSettingForms.add(footer, {
+        send: () => request("footer", { method: "PUT", json: { footer: footer.elements.footer.value } }),
+        done: "공통 아래 문구를 저장했습니다."
+    });
+    const notice = document.querySelector("#notice-form");
+    const noticeWords = () => ({ subject: notice.elements.subject.value, body: notice.elements.body.value });
+    window.adminSettingForms.add(notice, {
+        send: () => request("consent-notice", { method: "PUT", json: noticeWords() }),
+        done: "마케팅 동의 2년 안내를 저장했습니다."
+    });
 
     // The reminder as its boxes stand, saved or not.
     const preview = document.querySelector("#notice-preview");
     preview.addEventListener("click", async () => {
-        const errors = document.querySelector("#notice-errors");
         const dialog = document.querySelector("#notice-preview-dialog");
         preview.disabled = true;
         try {
-            const notice = await request("consent-notice/preview", { method: "POST", json: noticeWords(preview.form) });
-            errors.hidden = true;
-            dialog.querySelectorAll(".notice-preview-subject").forEach(line => { line.textContent = notice.subject; });
-            document.querySelector("#notice-preview-body").textContent = notice.body;
+            const written = await request("consent-notice/preview", { method: "POST", json: noticeWords() });
+            dialog.querySelectorAll(".notice-preview-subject").forEach(line => { line.textContent = written.subject; });
+            document.querySelector("#notice-preview-body").textContent = written.body;
             dialog.showModal();
         } catch (error) {
-            window.adminApi.showErrors(errors, error, noticeLabels);
+            if (error.fields) { // Only what was just written can be wrong, so the bar is there to tell it.
+                window.adminApi.showErrors(document.querySelector("#settings-errors"), error, { subject: "제목", body: "본문" });
+            } else {
+                window.adminNotice.failed(error);
+            }
         } finally {
             preview.disabled = false;
         }

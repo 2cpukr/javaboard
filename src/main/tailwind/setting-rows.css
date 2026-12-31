@@ -25,7 +25,7 @@
 .opt-row > select { background: var(--jb-page); }
 .opt-row > .opt-wide { flex-basis: 75%; }
 .opt-row > :is([type="date"], [type="time"]).admin-input { flex: none; width: 11rem; }
-.opt-number { display: flex; flex: none; align-items: center; gap: 0.5rem; min-width: 8.625rem; color: var(--jb-slate-600); }
+.opt-number { display: flex; flex: none; margin-left: auto; align-items: center; gap: 0.5rem; min-width: 8.625rem; color: var(--jb-slate-600); }
 .opt-number > input { width: 5rem; padding: 0.3125rem 0.5rem; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background: var(--jb-page); color: var(--jb-slate-900); text-align: right; }
 .opt-number > input:focus { border-color: var(--brand-500); outline: 1px solid var(--brand-500); }
 
@@ -40,6 +40,24 @@
 .opt-choice input:checked + span { background: var(--brand-600); color: #fff; }
 .opt-choice input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: 1px; }
 
+/* What cannot be changed is only shown. */
+.opt-row > .admin-input[readonly] { border-color: transparent; background: none; box-shadow: none; padding-right: 0; color: var(--jb-slate-700); text-align: right; }
+/* What a picture's sending came to; while there is nothing to tell it takes no room. */
+.opt-row > span[role="status"] { flex-basis: 100%; margin: 0; }
+.opt-row > span[role="status"]:empty { position: absolute; }
+/* From a day until a day, and under them the times once asked for (admin/period.html :: line). */
+.opt-period { display: flex; flex-direction: column; align-items: flex-end; gap: 0.375rem; }
+.opt-days { display: flex; align-items: center; gap: 0.375rem; color: var(--jb-slate-500); }
+.opt-days > .admin-input { width: 9.25rem; margin: 0; padding-inline: 0.5rem; }
+.opt-period > button { color: var(--brand-600); font-size: var(--jb-mark-size); font-weight: 500; }
+.opt-period > button:hover { text-decoration: underline; }
+/* Lines of their own inside a row. */
+.opt-list { flex: 1 0 100%; color: var(--jb-slate-700); }
+.opt-list > li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0; }
+.opt-list > li + li { border-top: 1px solid var(--jb-slate-100); }
+.opt-line:not([hidden]) { display: block; flex: 1 0 100%; color: var(--jb-slate-600); font-size: var(--jb-mark-size); word-break: keep-all; }
+.opt-note { margin-top: 0.375rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
+
 /* A picture: how it looks, and beside or under it the button that picks another (the file box lies unseen over it). */
 .opt-file-row { display: flex; flex: 1 0 100%; align-items: center; gap: 0.75rem; }
 .opt-file-wide { flex-wrap: wrap; }
@@ -48,6 +66,9 @@
 .opt-file-tools { display: flex; flex: 1; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
 .opt-file-more:not([hidden]) { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 0.5rem; }
 .opt-file-tools > .opt-file-more:not([hidden]) { display: contents; }
+.opt-file-row.opt-file-right { flex: none; margin-left: auto; }
+.opt-file-right > img { width: auto; height: 1.5rem; border: 0; background: none; }
+.opt-file-tools.opt-file-right { flex: none; }
 .opt-file { position: relative; }
 .opt-file > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .opt-file > input::file-selector-button { cursor: pointer; }
@@ -192,4 +213,24 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
     .limit-length { width: 2.5rem; }
     .limit-max { width: 3.75rem; }
     .limit-remove { padding: 0.375rem 0.125rem; }
+}
+
+/* A logo as the site's header draws it, on a computer and on a phone (admin/site-logos.html). */
+.logo-previews { display: grid; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.logo-previews:has(> figure > img[hidden]) { display: none; }
+.logo-previews > figure { min-width: 0; padding: 0.625rem 0.75rem; border: 1px solid var(--jb-slate-200); border-radius: 0.375rem; }
+.logo-previews figcaption { margin-bottom: 0.375rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
+.logo-previews img { max-width: 100%; object-fit: contain; object-position: left; }
+
+/* The lists of words side by side (admin/word-filter.html). */
+.word-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+.word-lists > * + * { border-top: 0; }
+.word-lists > .word-list { align-content: flex-start; }
+.admin-dialog .opt-marks { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+
+@media (max-width: 639px) {
+    .opt-row > .admin-input[readonly] { flex: 1 1 6rem; }
+    .opt-period { flex: 1 0 100%; align-items: stretch; }
+    .opt-period > button { align-self: flex-end; }
+    .opt-days > .admin-input { flex: 1; width: auto; min-width: 0; padding-inline: 0.375rem; }
 }
