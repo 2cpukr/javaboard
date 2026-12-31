@@ -1,0 +1,12 @@
+지금 이 상태야...
+(2단계 인증 화면의 "GitHub 계정 연결" 버튼과 머리글의 "GitHub 미설정"에 표시한 사진)
+눌러도 아무런 일이 없어
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 버튼은 폼이고 서버가 github.com으로 리다이렉트했는데, CSP `form-action 'self'`는 폼의 리다이렉트가 끝나는 곳까지 막습니다(크롬·엣지·사파리. 파이어폭스는 막지 않음). HTTP 테스트는 리다이렉트 주소만 보아 놓쳤습니다.
+- 고친 것: SNS 연동과 같은 방법으로, 리다이렉트 대신 같은 사이트 화면 `admin/github-continue.html`을 보내고 `follow-link.js`가 GitHub 링크를 따라갑니다. `GithubFlows.start` 한 곳에서 처리해 연결, 다른 계정으로 바꾸기, 해제, OTP로 바꾸기, 로그인 때 확인·처음 연결이 모두 같습니다. CSP는 그대로입니다.
+- 함께 확인: 회원 SNS 로그인은 링크이고, SNS 연동·본인 확인은 이미 `SocialStart`를 써서 문제가 없습니다(`SocialScreensBrowserTest`).
+
+테스트: GithubSecondFactorBrowserTest에 크롬에서 버튼마다 정말 GitHub으로 넘어가는지 보는 테스트 둘(고치기 전 코드에서 실패 확인), GithubSecondFactorTest에 다른 계정으로 바꾸기 하나. 둘과 SocialScreensBrowserTest, AdminOtpTest, 템플릿 규칙 테스트 PASS. 전체는 PR의 CI.
+확인하지 못한 것: 실제 GitHub 계정으로 연결을 끝까지 하는 것.

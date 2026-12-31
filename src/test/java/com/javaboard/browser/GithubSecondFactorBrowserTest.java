@@ -10,6 +10,7 @@ import com.javaboard.security.otp.OtpSecretCipher;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
@@ -83,6 +88,55 @@ class GithubSecondFactorBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#otp-switch button")).hasText("OTP로 바꾸기");
         assertThat(page.locator("#otp-enable")).hasCount(0);
         screenshot("admin-2fa-github");
+    }
+
+    /** A stand-in for github.com, where the buttons must end up: CSP form-action stops a form's redirect there. */
+    private void standInForGithub() {
+        when(github.authorizeUrl(anyString(), anyString(), anyBoolean()))
+                .thenAnswer(call -> "https://github.test/login/oauth/authorize?state=" + call.getArgument(1));
+        page.route("https://github.test/**", route -> route.fulfill(new Route.FulfillOptions()
+                .setContentType("text/html").setBody("<!doctype html><title>GitHub</title><h1>GitHub</h1>")));
+    }
+
+    private void pressAndArriveAtGithub(String button) {
+        page.locator(button).click();
+        page.waitForURL("https://github.test/login/oauth/authorize?state=*");
+        assertThat(page.locator("h1")).hasText("GitHub");
+    }
+
+    @Test
+    void everyGithubButtonReallyLeavesForGithub() {
+        standInForGithub();
+        signIn();
+        page.waitForURL("**/admin/dashboard");
+        page.navigate("/admin/otp");
+        pressAndArriveAtGithub("#github-link .github-button");
+
+        jdbcTemplate.update("UPDATE users SET github_id = 4244, github_login = 'octo-admin' WHERE username = ?", ADMIN);
+        for (var button : List.of("#github-relink button", "#github-unlink button", "#otp-switch button")) {
+            page.navigate("/admin/otp");
+            pressAndArriveAtGithub(button);
+        }
+
+        page.context().clearCookies();
+        signIn();
+        page.waitForURL("**/admin/login/otp");
+        pressAndArriveAtGithub(".github-button");
+    }
+
+    /** Should the script not run, the page in between has a button. */
+    @Test
+    void thePageOnTheWayToGithubAlsoWorksByItsButton() {
+        standInForGithub();
+        page.route("**/site-ui/follow-link*.js*", route -> route.fulfill(new Route.FulfillOptions()
+                .setContentType("text/javascript").setBody("")));
+        signIn();
+        page.waitForURL("**/admin/dashboard");
+        page.navigate("/admin/otp");
+        page.locator("#github-link .github-button").click();
+        assertThat(page.locator("main h1")).hasText("GitHub로 이동합니다");
+        screenshot("admin-github-continue");
+        pressAndArriveAtGithub("#github-continue");
     }
 
     @Test

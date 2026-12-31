@@ -69,7 +69,7 @@
     - "뒤로"에서는 지금 저장된 값: 브라우저가 떠날 때 모습 그대로 되살린 화면은 새로 열고(`javaboard:reopen` 이벤트를 막으면 그대로), 서버에 다시 물은 화면이면 브라우저가 칸마다 옛 값을 되돌려 놓은 것을 지움(크롬은 `load`와 `pageshow` 사이에, 체크 칸과 고르는 칸은 건드리지 않았어도 되돌림).
     - 쓰던 것은 되살림: "뒤로"로 돌아왔을 때, 그리고 폼 하나를 보내거나 스크립트가 `javaboardStoredForms.reload()`로 다시 열 때 다른 폼의 것. 그사이 새로 저장된 칸은 저장된 값. 이 탭에만 두고 로그아웃하면 지움. 두지 않는 것은 비밀번호(눈 단추로 보이는 중이어도)·확인 코드·파일·창 안의 폼·목록 거르기(`method="get"`)·떠나기 전에 묻는 폼(`[data-unsaved]`)·보내는 단추가 없는 폼.
     - 되살린 뒤라 "저장된 값"이 필요한 스크립트는 `value`가 아니라 `defaultValue`를 읽음. 브라우저 테스트는 `BrowserTestSupport.showAgain(탭)`·`comeBack(탭)`,
-  - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`),
+  - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`, 관리자 2단계 인증의 GitHub으로 가기 `admin/github-continue.html` — `security/github/GithubFlows.start`),
   - 고르면 바로 보내는 폼은 `static/site-ui/send-when-picked.js`(폼에 `data-send-when-picked`, 스크립트가 없을 때의 버튼은 `<noscript>`에; 모음 꾸미기·AI 앱에 보이지 않기·구글 광고 하나만 보기),
   - 누른 폼만 보내고 화면의 그 부분만 바꾸기는 `static/site-ui/swap-parts.js`(폼에 `data-in-parts`, 바뀔 부분마다 `data-part`와 `id`(다른 스크립트가 잡고 있는 것은 `data-part="inside"`로 속만), 버튼의 `formaction`도 따름, `data-confirm` 폼도 됨; 서버는 스크립트가 없을 때처럼 저장하고 화면으로 보내면 됨, `data-toast` 문구는 토스트로; 다른 곳에 쓰던 글과 스크롤이 남음; 바뀌는 부분 안의 쓰던 폼은 `data-keep`과 `id`로 남김),
   - 보내기 전에 고른 A·B 사진을 줄이고 미리 보이며 바꾸고 빼기는 `static/site-ui/chosen-photo.js`의 `window.javaboardChosenPhoto`(`byte-size.js`·`photo-turn.js` 뒤에; A vs B 화면과 관리자 "미니 게임"의 질문),
