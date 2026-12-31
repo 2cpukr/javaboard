@@ -1,0 +1,15 @@
+ㅇㅇ. 이거는 2cpu에만 넣으면 되. 일단 만들어줘
+(2cpu 판매자가 돈을 내고 사는 장터 토큰을 포인트와 따로 두는 작업. 규칙과 시안을 승인하신 답)
+
+사용자 결정:
+- 토큰 기능은 2cpu에만 넣음. javaboard에는 사이트가 붙을 자리만.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 확장 지점 둘을 더함. 이것을 쓰는 빈이 없는 사이트는 화면도 동작도 전과 같음.
+  - WritePayment(service/point): 글을 쓸 때 드는 포인트를 다른 것으로 치름. 글쓰기 버튼 옆의 안내 한 줄(WriteCost)도 이 빈이 말함.
+  - MyPageMenu(service/member): 마이페이지 메뉴의 포인트와 내 정보 사이에 낱말을 더함. 회원마다 다르게 할 수 있음.
+- 새로 분리한 공통 코드: WritePoints(글 하나의 값, BoardPointListener에 있던 계산), SignedInMember(지금 로그인한 회원 번호).
+- 템플릿을 custom 폴더에 복사해 쓰는 사이트가 옮길 것: fragments/my.html의 tabs, board/write.html의 post-cost 줄.
+
+테스트: WritePaymentTest(새로 더함), MarketSellerTest, MarketBoardTest, PointTest, AppSkinActionTest, ModuleBoundaryTest, TemplateContentSecurityPolicyTest. 전체는 PR의 검사에서.

@@ -29,7 +29,7 @@
     #content .post-form #title { font-weight: 400; }
     .post-form .rich-input, .post-form .text-box.field-box { min-height: max(12rem, 100dvh - 14rem); }
     .post-form .rich-input { padding-bottom: 0.75rem; }
-    .post-form:has([data-part="giveaway"]) .rich-input { padding-bottom: 34px; }
+    .post-form:has([data-part="giveaway"], .post-cost) .rich-input { padding-bottom: 34px; }
     .post-form .post-foot { gap: 0 1.125rem; align-items: center; min-height: 2.75rem; padding-block: 0; }
     #content .post-form :is(.attachment-add, .post-part-add) { height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
     .post-form :is(.attachment-add, .post-part-add) > svg { width: 1.25rem; height: 1.25rem; color: inherit; }
@@ -40,11 +40,12 @@
     .post-foot > .title-marks { position: relative; }
     .post-foot > .title-marks > .press-note { top: auto; bottom: calc(100% + 0.25rem); right: auto; left: 0; max-width: min(20rem, 100vw - 8rem); }
     .post-foot > .title-marks > .press-note::before { content: none; }
+    .post-foot > .post-cost { order: -1; flex-basis: 100%; margin: 0; padding-top: 0.75rem; }
     .post-foot .attachment-rows { order: 1; flex-basis: 100%; padding-bottom: 0.625rem; }
     /* The count stands at the end of that last line, unless something is said between them or 추첨 takes the room:
        then it stays in the corner of the text. */
     .post-form .text-box.field-box { overflow: visible; }
-    .post-form:not(:has([data-part="giveaway"])) .form-field:not(:has(> [id$="-error"])) > .text-box > .char-count { position: absolute; right: 0; bottom: -2.75rem; display: flex; align-items: center; height: 2.75rem; padding: 0; }
+    .post-form:not(:has([data-part="giveaway"], .post-cost)) .form-field:not(:has(> [id$="-error"])) > .text-box > .char-count { position: absolute; right: 0; bottom: -2.75rem; display: flex; align-items: center; height: 2.75rem; padding: 0; }
 
     /* 마이페이지: its name, then the other pages in one line; who the member is and the points come first. */
     #content.my-page { gap: 0; }

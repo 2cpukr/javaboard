@@ -14,10 +14,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,7 +25,7 @@ import java.util.stream.Collectors;
  * earns nothing, though a negative score is still charged), reading a post once per member (a negative score refused to visitors and
  * to members who cannot pay; the author, board managers and administrators read free, as does a reader who sees the
  * post covered), and authors deleting their own
- * post or comment: the deletion's score alone applies, whatever writing gave or cost (user decision 2026-12-28). A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
+ * post or comment: the deletion's score alone applies, whatever writing gave or cost (user decision 2026-12-28). What writing a post takes is {@link WritePoints}. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */
 @Component
 public class BoardPointListener implements OpeningCharge {
@@ -35,13 +33,13 @@ public class BoardPointListener implements OpeningCharge {
     private final PointLedger ledger;
     private final PointSettings settings;
     private final BoardPointSettingsService boards;
-    private final List<WritePointRule> writeRules;
+    private final WritePoints writePoints;
     private final SiteRestrictions restrictions;
 
     public BoardPointListener(PointLedger ledger, PointSettings settings, BoardPointSettingsService boards,
-                              List<WritePointRule> writeRules, SiteRestrictions restrictions) {
+                              WritePoints writePoints, SiteRestrictions restrictions) {
         this.restrictions = restrictions;
-        this.writeRules = writeRules;
+        this.writePoints = writePoints;
         this.ledger = ledger;
         this.settings = settings;
         this.boards = boards;
@@ -50,15 +48,9 @@ public class BoardPointListener implements OpeningCharge {
     @EventListener
     public void onArticleSaved(ArticleSavedEvent event) {
         if (event.created() && event.memberId() != null) {
-            active(event.board().getId()).ifPresent(rules -> ledger.apply(PointChange.once(event.memberId(),
-                    writePoints(event, rules.write()), PointReason.ARTICLE_WRITE, String.valueOf(event.articleId()), event.board().getId())
-                    .payable()));
+            ledger.apply(PointChange.once(event.memberId(), writePoints.charge(event), PointReason.ARTICLE_WRITE,
+                    String.valueOf(event.articleId()), event.board().getId()).payable());
         }
-    }
-
-    private int writePoints(ArticleSavedEvent event, int write) {
-        return writeRules.stream().map(rule -> rule.points(event.board(), event.form(), write))
-                .filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).findFirst().orElse(write);
     }
 
     @EventListener

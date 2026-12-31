@@ -91,6 +91,8 @@
 /* The line under the text. */
 .post-foot { border-top: var(--line); padding: 10px var(--inset); display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .post-send { display: flex; gap: 8px; margin-left: auto; }
+.post-cost { align-self: center; margin-left: auto; font-size: var(--jb-text-size, 0.875rem); }
+.post-cost + .post-send { margin-left: 6px; }
 .attachment-add, .post-part-add, .post-send > * { display: inline-flex; align-items: center; justify-content: center; height: 44px; white-space: nowrap; }
 .post-send > * { padding: 0 14px; }
 .post-send > button { padding: 0 16px; }
