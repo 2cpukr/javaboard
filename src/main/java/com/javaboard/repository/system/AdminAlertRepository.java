@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,10 +24,21 @@ public interface AdminAlertRepository extends JpaRepository<AdminAlert, Long> {
     /** Open alerts, the latest first. */
     List<AdminAlert> findByConfirmedAtIsNullOrderByLastAtDesc();
 
-    /** Confirmed alerts, the latest first (a few, for the record). */
-    List<AdminAlert> findByConfirmedAtIsNotNullOrderByConfirmedAtDesc(Pageable page);
+    /** Confirmed alerts of these kinds, the latest first (a few, for the record). */
+    List<AdminAlert> findByConfirmedAtIsNotNullAndKindInOrderByConfirmedAtDesc(Collection<String> kinds, Pageable page);
 
-    long countByConfirmedAtIsNull();
+    /** Confirmed alerts of every other kind, the latest first. */
+    List<AdminAlert> findByConfirmedAtIsNotNullAndKindNotInOrderByConfirmedAtDesc(Collection<String> kinds, Pageable page);
+
+    interface KindCount {
+
+        String getKind();
+
+        long getAlerts();
+    }
+
+    @Query("SELECT alert.kind AS kind, COUNT(alert) AS alerts FROM AdminAlert alert WHERE alert.confirmedAt IS NULL GROUP BY alert.kind")
+    List<KindCount> countOpenByKind();
 
     @Modifying
     @Query("DELETE FROM AdminAlert alert WHERE alert.confirmedAt < :before")

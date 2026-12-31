@@ -1,7 +1,7 @@
 "use strict";
 
-// The system status page's admin alerts: "확인" marks one as seen after the confirm dialog (data-id is its id).
-const request = window.adminApi.client("../api/admin/system-status/alerts");
+// The 차단 알림 and 시스템 알림 pages (admin/alerts): "확인" marks one as seen after the confirm dialog (data-id is its id).
+const request = window.adminApi.client(`../api/admin/${document.querySelector("#admin-alerts").dataset.menu}`);
 
 window.adminDialogs.confirmEach({
     buttons: ".confirm-alert",

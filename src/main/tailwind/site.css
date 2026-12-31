@@ -216,7 +216,8 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* On a phone a board's list looks like the home page's 최근 게시글 (index.html postList): a row as high as its title needs, and
    the author, date and views small and faint under it (user decision 2026-12-27). */
 @media (max-width: 767px) {
-    .row-facts .member-icon { max-height: 18px; }
+    .row-facts .member-icon { @apply relative -top-[0.125em]; max-height: 18px; }
+    @supports (overflow: clip) { .row-facts .member-nick { overflow: clip; vertical-align: baseline; } }
     /* A row's badge, or a question's state, stands in one line after the author and date, left of the count of comments, and leaves
        the title its room. */
     .article-row > :is(.with-badge, .with-state) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
@@ -228,7 +229,13 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* The icon of a post's author and of a comment's is as small and faint as the date beside it: many are a name in thick
    letters (user decision 2026-12-31). Such a wide picture fills only 70% of its file's height, the rest is a clear band
    (MemberIconSettings.drawnHeight), so 17px shows it 12px high; other pictures are 17px high. */
-:is(dd.article-author, .comment-author) .member-icon { max-height: 17px; opacity: 0.6; }
+:is(dd.article-author, .comment-author) .member-icon { @apply relative -top-[0.125em]; max-height: 17px; opacity: 0.6; }
+/* On one line with the date and the views beside them (user decision 2026-12-31): align-middle puts a picture's middle at
+   half an x, lower than the middle of Korean letters and digits; and a name cut with overflow: hidden stands on the bottom
+   of the line, which a picture beside it moves, where one cut with clip stands on the letters' own line. */
+@supports (overflow: clip) {
+    :is(dd.article-author, .comment-author) .member-nick { overflow: clip; vertical-align: baseline; }
+}
 /* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
 .article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
 /* On a phone the page links stand close together in the middle of one line, 이전 and 다음 as arrows (Heroicons (MIT) chevrons)

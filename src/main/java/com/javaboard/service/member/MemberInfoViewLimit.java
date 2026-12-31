@@ -8,12 +8,14 @@ import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.system.AdminAlertLink;
 import com.javaboard.service.system.AdminAlertLinkSource;
+import com.javaboard.service.system.BlockAlertSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * How many members one administrator may see whole, on the member lists ({@link MemberInfoViewService}) and the log
@@ -24,7 +26,7 @@ import java.util.List;
  * administrator's account could loosen a site setting first.
  */
 @Component
-public class MemberInfoViewLimit implements AppliedLimits, AdminAlertLinkSource {
+public class MemberInfoViewLimit implements AppliedLimits, AdminAlertLinkSource, BlockAlertSource {
 
     private static final List<String> ACTIONS =
             List.of(AuditAction.MEMBER_INFO_VIEW.name(), AuditAction.WITHDRAWN_MEMBER_INFO_VIEW.name(),
@@ -68,5 +70,10 @@ public class MemberInfoViewLimit implements AppliedLimits, AdminAlertLinkSource 
     @Override
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(PersonalViewPace.KIND, "audit-logs", "/admin/audit-logs", "관리자 감사 로그 보기"));
+    }
+
+    @Override
+    public Set<String> blockAlertKinds() {
+        return Set.of(PersonalViewPace.KIND);
     }
 }

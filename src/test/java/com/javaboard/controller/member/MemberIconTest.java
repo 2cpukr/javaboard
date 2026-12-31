@@ -18,6 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -209,6 +210,31 @@ class MemberIconTest extends BoardWebTest {
         } finally {
             set(MemberIconSettings.HEIGHT_KEY, "20");
             set(MemberIconSettings.MAX_WIDTH_KEY, "80");
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    /** An icon shown with a white margin, from before margins were cut off, loses it without being uploaded again, and only once. */
+    @Test
+    void anIconKeptWithAMarginLosesIt() throws Exception {
+        var writer = Long.valueOf(userId("icon-writer"));
+        try {
+            upload(picture(300, 100, "png"), "image/png");
+            var name = icons.url(writer).substring(LevelIconStore.URL_PREFIX.length());
+            var kept = new BufferedImage(240, 60, BufferedImage.TYPE_INT_RGB);
+            var graphics = kept.createGraphics();
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, 240, 60);
+            graphics.setColor(Color.BLACK);
+            graphics.fillRect(30, 5, 180, 50);
+            graphics.dispose();
+            ImageIO.write(kept, "png", files.find(LevelIconStore.nameBeside(name)).orElseThrow().path().toFile());
+            assertThat(resize.resizeAll()).isEqualTo(1);
+            var large = served(icons.largeUrlOf(icons.url(writer)));
+            assertThat(List.of(large.getWidth(), large.getHeight())).as("the picture itself is kept as it was").containsExactly(240, 60);
+            assertThat(served(icons.url(writer)).getWidth()).as("3.6:1, 14px high").isEqualTo(101);
+            assertThat(resize.resizeAll()).isZero();
+        } finally {
             submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
         }
     }

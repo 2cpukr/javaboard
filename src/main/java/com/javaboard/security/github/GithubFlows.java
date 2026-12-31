@@ -3,6 +3,7 @@ package com.javaboard.security.github;
 import com.javaboard.security.admin.AdminAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.ui.Model;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.Serial;
@@ -26,6 +27,9 @@ public class GithubFlows {
     public static final String START = "/admin/login/github";
     public static final String CALLBACK = "/admin/login/github/callback";
     public static final int MINUTES = 10;
+
+    /** The page that moves on to GitHub. */
+    static final String VIEW = "admin/github-continue";
 
     /** What a trip to GitHub is for. */
     public enum Purpose {
@@ -66,14 +70,18 @@ public class GithubFlows {
         this.access = access;
     }
 
-    /** Starts a trip for {@code userId}; the address to send the browser to. */
-    public String start(HttpServletRequest request, Purpose purpose, long userId) {
+    /**
+     * Starts a trip for {@code userId}: the page that moves on to GitHub. Not a redirect, because CSP
+     * {@code form-action 'self'} also covers where a form's redirects end, so the browser would stay where it is.
+     */
+    public String start(HttpServletRequest request, Purpose purpose, long userId, Model model) {
         var bytes = new byte[24];
         random.nextBytes(bytes);
         var state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         request.getSession().setAttribute(FLOW_ATTRIBUTE, new Flow(state, purpose, userId, Instant.now()));
         boolean choose = purpose == Purpose.LINK || purpose == Purpose.RELINK || purpose == Purpose.SET_UP_AT_SIGN_IN;
-        return accounts.authorizeUrl(callback(request), state, choose);
+        model.addAttribute("githubStart", accounts.authorizeUrl(callback(request), state, choose));
+        return VIEW;
     }
 
     /** The trip this browser started, when {@code state} is its own and it is recent; it can be finished only once. */

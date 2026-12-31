@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /** The results of scheduled jobs: every run, the failed ones, or the jobs that did not run when due (read only). */
-@AdminMenu(value = JobRunQueryService.MENU, label = "정기 작업 결과", group = "관리자", order = 74,
+@AdminMenu(value = JobRunQueryService.MENU, label = "정기 작업 결과", group = "관리자", order = 75,
         icon = "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z")
 @AdminPage
 public class JobRunPageController {
