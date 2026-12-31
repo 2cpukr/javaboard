@@ -27,9 +27,9 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
 
     /**
      * A menu: its key, label, sidebar icon (path data separated by {@code |}), starting group (empty = above every
-     * group) and starting order.
+     * group), the menu it goes behind on a site already in use (empty = none) and starting order.
      */
-    public record Menu(String key, String label, String icon, String startingGroup, int order) {
+    public record Menu(String key, String label, String icon, String startingGroup, String after, int order) {
     }
 
     private final ApplicationContext context;
@@ -77,7 +77,7 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
             if (menu.icon().isBlank()) {
                 throw new IllegalStateException("Admin menu '" + menu.value() + "' has no icon");
             }
-            var declared = new Menu(menu.value(), menu.label(), menu.icon(), menu.group(), menu.order());
+            var declared = new Menu(menu.value(), menu.label(), menu.icon(), menu.group(), menu.after(), menu.order());
             if (found.put(menu.value(), declared) != null) {
                 throw new IllegalStateException("Admin menu '" + menu.value() + "' has more than one label");
             }
