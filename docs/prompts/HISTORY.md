@@ -1173,3 +1173,4 @@
 - [x] 주소의 공격 흔적을 IP마다 모아 보는 "공격 시도" 메뉴 (2027-01-01-attack-logs.txt)
 - [x] 틀린 링크 요약을 관리자가 모든 글에서 지우기 (2027-01-01-link-summary-remove.txt)
 - [x] AI 광고 글 찾기: 못 본 글을 나중에 보기, 댓글과 사진도 보기 (2027-01-01-ad-comments-photos.txt)
+- [x] 문서: 비싼 장비 없이 서버 지키기(SSH, iptables), AI 광고 글 찾기와 링크 요약 안내 (2027-01-01-server-ai-guides.txt)
