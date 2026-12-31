@@ -113,7 +113,8 @@
 
     <!--/* What administrators and the site's own rules say of the member: nothing to change here. */-->
     <th:block th:with="mark=${@memberLevels.mark(siteMember?.level)}"><th:block th:if="${mark != null}"><p th:replace="~{fragments/my :: plain('my-level', '레벨', ${mark.shortName()})}"></p></th:block></th:block>
-    <th:block th:unless="${#lists.isEmpty(siteMember?.groups)}"><p th:replace="~{fragments/my :: plain('my-groups', '회원그룹', ${#strings.listJoin(siteMember.groups.![name], ', ')})}"></p></th:block>
+    <p th:unless="${#lists.isEmpty(siteMember?.groups)}" id="my-groups" class="my-fact my-plain"><span class="my-fact-name">회원그룹</span>
+        <span class="my-fact-now"><span th:each="group : ${siteMember.groups}" class="my-who-group"><th:block th:replace="~{fragments/my :: groupName(${group})}"></th:block></span></span></p>
     <th:block th:each="line : ${profileLines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
     </section>
 

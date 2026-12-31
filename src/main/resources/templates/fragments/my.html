@@ -49,6 +49,10 @@
     <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span></span>
     <span th:replace="~{fragments/my :: face}"></span>
 </th:block>
+<!--/* A group's name, a link in the same look when a site has a page about the group (MemberGroupPage). */-->
+<th:block th:fragment="groupName(group)" th:with="path=${@memberGroupPages.path(group)}"><!--/*
+    */--><a th:if="${path != null}" th:href="@{${path}}" class="hover:text-indigo-700" th:text="${group.name}">회원그룹</a><!--/*
+    */--><th:block th:unless="${path != null}" th:text="${group.name}">회원그룹</th:block></th:block>
 <span th:fragment="face" class="my-face" aria-hidden="true"><img th:if="${siteMember?.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt=""><span
         th:unless="${siteMember?.iconUrl != null}" class="my-face-letter bg-indigo-100 font-bold text-indigo-700" th:text="${siteMember?.initial()}">자</span></span>
 

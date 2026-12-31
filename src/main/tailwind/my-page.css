@@ -28,6 +28,7 @@
 .my-fact:hover > .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
 .my-plain { cursor: default; }
 .my-plain > .my-fact-now { padding: 0.5rem 0; white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+.my-plain .my-who-group { margin-right: 0.5rem; }
 .my-boxes .my-fact { grid-template-columns: 5.25rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 0; padding: 0.375rem 0; }
 .my-boxes .my-fact-now { color: var(--jb-slate-700); }
 
