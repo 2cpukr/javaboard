@@ -27,16 +27,19 @@
                 : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
-    <!--/* Who the member is to others: the picture, the texts. The picture (MyIconController, MemberIconService) is large here and
-           on the sidebar's card, and small instead of the nickname next to posts and comments; while administrators have icons
-           off there is only the first letter, and for a member they took icons away from a note says so. Its form has every
-           button beside the picture, where the name was (user decision 2026-12-26; under it on phones), and what was chosen shows
-           at once (site-ui/my-icon.js). */-->
+    <!--/* Who the member is, and beside it their picture in a box of its own (user decision 2026-12-31). The picture (MyIconController,
+           MemberIconService) is large here and on the sidebar's card, and small instead of the nickname next to posts and
+           comments; for a member administrators took icons away from a note says so, and while icons are off there is one box
+           with the first letter. Its form has every button beside the picture (user decision 2026-12-26; on phones under both,
+           which stand in one row there), and what was chosen shows at once (site-ui/my-icon.js). */-->
+    <div class="my-who-boxes" th:with="icons=${@memberIconSettings.enabled()}">
     <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
-    <div th:unless="${@memberIconSettings.enabled() and !profile.iconBanned}" class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span
-            th:if="${@memberIconSettings.enabled()}" id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
-    <details th:if="${@memberIconSettings.enabled() and !profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
-        <summary class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
+        <div class="my-who"><th:block th:replace="${icons} ? ~{fragments/my :: whoText} : ~{fragments/my :: who}"></th:block></div>
+    </section>
+    <section th:if="${icons}" id="my-picture" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="아이콘">
+    <div th:if="${profile.iconBanned}" class="my-who"><span th:replace="~{fragments/my :: face}"></span><span id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
+    <details th:unless="${profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
+        <summary class="my-who"><span th:replace="~{fragments/my :: face}"></span><span class="my-fact-word">아이콘 변경</span></summary>
         <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
               th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, shape=${@memberIconSettings.wideShape()}">
             <span th:replace="~{fragments/my :: face}"></span>
@@ -55,6 +58,37 @@
             <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
         </form>
     </details>
+    </section>
+    </div>
+
+    <div class="my-info-boxes">
+    <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
+    <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
+    <!--/* A username made at SNS sign-up may be changed once; the others are at the foot. */-->
+    <th:block th:if="${profile.usernameChangeable}"><th:block th:replace="~{fragments/my :: row('username', '아이디', ~{::usernameNow}, ~{::usernameBoxes}, true)}">
+        <th:block th:fragment="usernameNow" th:text="${profile.username}">naver-1a2b</th:block>
+        <form th:fragment="usernameBoxes" th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="my-row-form"
+              th:with="hint=${@accountBoxRules.hint('username')}">
+            <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, ${'한 번만 바꿀 수 있습니다. ' + hint})}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('username')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('username')}"></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* While the wait after the last change runs (NicknameChangeLimit), the hint says from when. */-->
+    <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, true)}">
+        <th:block th:fragment="nicknameNow" th:text="${profile.nickname}">닉네임</th:block>
+        <form th:fragment="nicknameBoxes" th:action="@{/my/nickname}" th:object="${nicknameForm}" method="post" novalidate class="my-row-form"
+              th:with="hint=${@nicknameLengthLimit.hint() + (profile.nicknameChangeableAt == null ? '' : '. ' + profile.nicknameChangeableAt + '부터 바꿀 수 있습니다.')}">
+            <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${hint})}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('nickname')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('nickname')}"></div>
+        </form>
+    </th:block>
 
     <!--/* The profile text others see (MemberBioService): in the "프로필 보기" popup of their name only, while 공개 is
            checked and the text is not empty. Plain text; web addresses become links. */-->
@@ -95,36 +129,6 @@
                 <p th:replace="~{fragments/form :: charCount(${id}, ${most})}"></p>
             </div>
         </div>
-    </th:block>
-    </section>
-
-    <div class="my-info-boxes">
-    <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
-    <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
-    <!--/* A username made at SNS sign-up may be changed once; the others are at the foot. */-->
-    <th:block th:if="${profile.usernameChangeable}"><th:block th:replace="~{fragments/my :: row('username', '아이디', ~{::usernameNow}, ~{::usernameBoxes}, true)}">
-        <th:block th:fragment="usernameNow" th:text="${profile.username}">naver-1a2b</th:block>
-        <form th:fragment="usernameBoxes" th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="my-row-form"
-              th:with="hint=${@accountBoxRules.hint('username')}">
-            <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
-            <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, ${'한 번만 바꿀 수 있습니다. ' + hint})}"></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('username')}"></th:block>
-            <div th:replace="~{fragments/my :: rowButtons('username')}"></div>
-        </form>
-    </th:block></th:block>
-
-    <!--/* While the wait after the last change runs (NicknameChangeLimit), the hint says from when. */-->
-    <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, true)}">
-        <th:block th:fragment="nicknameNow" th:text="${profile.nickname}">닉네임</th:block>
-        <form th:fragment="nicknameBoxes" th:action="@{/my/nickname}" th:object="${nicknameForm}" method="post" novalidate class="my-row-form"
-              th:with="hint=${@nicknameLengthLimit.hint() + (profile.nicknameChangeableAt == null ? '' : '. ' + profile.nicknameChangeableAt + '부터 바꿀 수 있습니다.')}">
-            <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
-            <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${hint})}"></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('nickname')}"></th:block>
-            <div th:replace="~{fragments/my :: rowButtons('nickname')}"></div>
-        </form>
     </th:block>
 
     <th:block th:replace="~{fragments/my :: row('email', '이메일', ~{::emailNow}, ~{::emailBoxes}, true)}">
