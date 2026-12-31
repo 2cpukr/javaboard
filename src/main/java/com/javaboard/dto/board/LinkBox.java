@@ -19,7 +19,7 @@ public record LinkBox(String address, String source, String title, String summar
      * What a reader may take off.
      *
      * @param own        the reader's own post: a × takes all of it off that post
-     * @param everywhere an administrator of the summaries: "요약 지우기" at the end of an opened one takes it off every post with the link
+     * @param everywhere an administrator: "요약 지우기" at the end of an opened one takes it off every post with the link
      */
     public record Removal(boolean own, boolean everywhere) {
     }

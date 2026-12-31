@@ -47,9 +47,9 @@
         th:if="${#strings.startsWith(time, year)}" th:text="${year}">2026-</span><th:block
         th:text="${#strings.startsWith(time, year)} ? ${#strings.substring(time, 5)} : ${time}">01-01 00:00</th:block></th:block>
 
-<!--/* The text with its pictures, the board's notice and the attached files. summariesOff: whoever looks after the AI summaries of
-       links may take one off every post (LinkBox.Removal). */-->
-<th:block th:fragment="text" th:with="summariesOff=${!#lists.isEmpty(article.links) and @adminMenuAccess.canManage('link-summary')}">
+<!--/* The text with its pictures, the board's notice and the attached files. summariesOff: administrators may take the AI
+       summary of a link off every post (LinkBox.Removal). */-->
+<th:block th:fragment="text" th:with="summariesOff=${!#lists.isEmpty(article.links) and siteMember != null and siteMember.admin}">
 <th:block th:if="${postNotice != null and postNotice.top()}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'top')}"></div></th:block>
 <th:block th:if="${attachments.imagesAt('TOP')}"><div th:replace="~{fragments/attachment :: images(${attachments}, true)}"></div></th:block>
 <div th:if="${article.contentHtml == null}" class="article-content sm:min-h-[8rem] whitespace-pre-wrap break-words px-4 pb-2 pt-3.5 text-base leading-relaxed text-slate-800 sm:px-5 sm:py-6"

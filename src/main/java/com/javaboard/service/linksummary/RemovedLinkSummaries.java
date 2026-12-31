@@ -4,12 +4,11 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.link.LinkSummaryRemoval;
-import com.javaboard.domain.security.AclPermission;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.link.LinkDetailRepository;
 import com.javaboard.repository.link.LinkSummaryRemovalRepository;
 import com.javaboard.repository.link.LinkSummaryRepository;
-import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.ArticleCopiedEvent;
 import com.javaboard.service.board.ArticleDeletingEvent;
@@ -36,16 +35,16 @@ public class RemovedLinkSummaries {
     private final ArticleQueryService posts;
     private final LinkSummaryRepository summaries;
     private final LinkDetailRepository details;
-    private final AdminMenuAccess menus;
+    private final CurrentAdmin currentAdmin;
     private final AuditRecorder audit;
 
     public RemovedLinkSummaries(LinkSummaryRemovalRepository removals, ArticleQueryService posts, LinkSummaryRepository summaries,
-                                LinkDetailRepository details, AdminMenuAccess menus, AuditRecorder audit) {
+                                LinkDetailRepository details, CurrentAdmin currentAdmin, AuditRecorder audit) {
         this.removals = removals;
         this.posts = posts;
         this.summaries = summaries;
         this.details = details;
-        this.menus = menus;
+        this.currentAdmin = currentAdmin;
         this.audit = audit;
     }
 
@@ -63,12 +62,12 @@ public class RemovedLinkSummaries {
     }
 
     /**
-     * An administrator takes what an AI told of a link's page off every post with that link, for good (user decision
+     * An administrator, whatever menus they have, takes what an AI told of a link's page off every post with that link, for good (user decision
      * 2026-12-31: a wrong one is not made again); where it is from and its title stay.
      */
     @Transactional
     public void removeEverywhere(Board board, Long articleId, String address) {
-        menus.require(LinkSummaryAdminService.MENU, AclPermission.MANAGE);
+        currentAdmin.require();
         var page = page(posts.find(board, articleId), address);
         var key = LinkSummaries.key(page);
         summaries.findByAddressKey(key).filter(link -> link.getSummary() != null).ifPresent(link -> {
