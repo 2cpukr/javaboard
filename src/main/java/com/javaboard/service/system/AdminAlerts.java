@@ -1,31 +1,22 @@
 package com.javaboard.service.system;
 
-import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.system.AdminAlert;
-import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.system.AdminAlertRepository;
-import com.javaboard.service.audit.AuditRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
  * Alerts for administrators (V80 {@code admin_alerts}). {@link #raise} writes in its own transaction and never throws,
  * so raising cannot stop the work that raised it; a repeat of an open alert of the same kind and key is counted on it.
- * Administrators who may read the system status menu see how many are open on every admin page (layout banner, the
- * count cached {@value #COUNT_CACHE_SECONDS} seconds) and the alerts on the system status screen until one confirms
- * them ({@code ADMIN_ALERT_CONFIRM} in the admin audit log). Scheduled jobs raise {@link #JOB_MISSED} and
+ * Administrators see and confirm them on two screens ({@link AdminAlertLists}). Scheduled jobs raise {@link #JOB_MISSED} and
  * {@link #JOB_FAILED} ({@link ScheduledJobWatch} watches every {@code @Scheduled} method). Each raise is published as
  * {@link AdminAlertRaised} (긴급 알림 send some kinds on Telegram).
  * Confirmed alerts are deleted after {@value #KEEP_DAYS} days.
@@ -39,8 +30,6 @@ public class AdminAlerts {
     public static final String JOB_FAILED = "JOB_FAILED";
     /** What the title of a {@link #JOB_FAILED} alert starts with, before the job's label. */
     public static final String JOB_FAILED_TITLE = "예약 작업 실패: ";
-    static final long COUNT_CACHE_SECONDS = 30;
-    private static final int CONFIRMED_SHOWN = 20;
     private static final int MISSED_KEPT = 100;
     /** A repeat after this long is a new incident, not the same one going on. */
     static final Duration QUIET = Duration.ofHours(2);
@@ -50,18 +39,13 @@ public class AdminAlerts {
 
     private final AdminAlertRepository alerts;
     private final NewTransaction transaction;
-    private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final Set<String> missed = new LinkedHashSet<>();
-    private volatile long openCount = -1;
-    private volatile Instant countedAt = Instant.EPOCH;
 
-    public AdminAlerts(AdminAlertRepository alerts, NewTransaction transaction, AuditRecorder auditRecorder,
-                       ApplicationEventPublisher events) {
+    public AdminAlerts(AdminAlertRepository alerts, NewTransaction transaction, ApplicationEventPublisher events) {
         this.alerts = alerts;
         this.events = events;
         this.transaction = transaction;
-        this.auditRecorder = auditRecorder;
     }
 
     /**
@@ -92,8 +76,6 @@ public class AdminAlerts {
             log.error("Admin alert {} {} not recorded: {}", kind, key, e.getMessage());
             missed(title);
             return false;
-        } finally {
-            openCount = -1;
         }
     }
 
@@ -119,40 +101,5 @@ public class AdminAlerts {
             missed.clear();
             return taken;
         }
-    }
-
-    /** How many alerts no administrator has confirmed; 0 when it cannot be read. */
-    public long openCount() {
-        var now = Instant.now();
-        if (openCount < 0 || Duration.between(countedAt, now).getSeconds() >= COUNT_CACHE_SECONDS) {
-            try {
-                openCount = alerts.countByConfirmedAtIsNull();
-                countedAt = now;
-            } catch (RuntimeException e) {
-                return 0;
-            }
-        }
-        return openCount;
-    }
-
-    @Transactional(readOnly = true)
-    public List<AdminAlert> open() {
-        return alerts.findByConfirmedAtIsNullOrderByLastAtDesc();
-    }
-
-    /** The latest confirmed alerts, for the record. */
-    @Transactional(readOnly = true)
-    public List<AdminAlert> confirmed() {
-        return alerts.findByConfirmedAtIsNotNullOrderByConfirmedAtDesc(PageRequest.of(0, CONFIRMED_SHOWN));
-    }
-
-    /** An administrator has seen the alert (and dealt with it); 404 when there is no open one. */
-    @Transactional
-    public void confirm(Long id) {
-        var alert = alerts.findById(id).filter(found -> found.getConfirmedAt() == null)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "확인할 알림이 없습니다."));
-        alert.confirm(Instant.now());
-        auditRecorder.recordAdminAction(AuditAction.ADMIN_ALERT_CONFIRM, String.valueOf(id), "kind=" + alert.getKind());
-        openCount = -1;
     }
 }

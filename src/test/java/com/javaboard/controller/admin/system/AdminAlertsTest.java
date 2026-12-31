@@ -2,13 +2,18 @@ package com.javaboard.controller.admin.system;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.domain.system.AdminAlert;
 import com.javaboard.domain.system.JobRun;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuRegistry;
 import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.poll.PollCloseNotices;
@@ -34,8 +39,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Admin alerts: raised once and counted on repeat, shown on every admin page to administrators with the system status
- * menu and listed there until one confirms it (audited). A failing scheduled job raises one. Usernames start "alert-".
+ * Admin alerts: raised once and counted on repeat, told on every admin page to administrators with the menu that lists
+ * it until one confirms it (audited): 차단 알림 for those about blocking, 시스템 알림 for the rest. A failing scheduled job
+ * raises one. Usernames start "alert-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AdminAlertsTest extends WebIntegrationTest {
@@ -47,6 +53,9 @@ class AdminAlertsTest extends WebIntegrationTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private AclPolicyRepository policies;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -81,6 +90,11 @@ class AdminAlertsTest extends WebIntegrationTest {
                 userRepository.save(new User("alert-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("alert-super", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
+        var blocks = String.valueOf(adminUserRepository.save(new AdminUser(userRepository.save(
+                new User("alert-blocks-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)).getId());
+        for (var action : List.of(AclPermission.READ, AclPermission.MANAGE)) {
+            policies.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "block-alerts", action, AclSubjectType.ADMIN, blocks));
+        }
         adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("alert-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
     }
@@ -94,20 +108,44 @@ class AdminAlertsTest extends WebIntegrationTest {
         assertThat(alert.getMessage()).isEqualTo("두 번째");
 
         var dashboard = html("/admin/dashboard", "alert-admin");
-        assertThat(dashboard).contains("admin-alerts-banner", "확인하지 않은 관리자 알림이");
-        assertThat(html("/admin/system-status", "alert-admin")).contains("관리자 알림", "시험 알림 반복", "두 번째");
+        assertThat(dashboard).contains("admin-alerts-banner", "확인하지 않은 알림", "시스템 알림 ");
+        assertThat(html("/admin/system-alerts", "alert-admin")).contains("시스템 알림", "시험 알림 반복", "두 번째");
 
-        var confirmed = sendJson("POST", "/api/admin/system-status/alerts/" + alert.getId() + "/confirm", "alert-admin", PASSWORD, "{}");
+        var confirmed = sendJson("POST", "/api/admin/system-alerts/" + alert.getId() + "/confirm", "alert-admin", PASSWORD, "{}");
         assertThat(confirmed.statusCode()).as(confirmed.body()).isEqualTo(204);
         assertThat(repository.findById(alert.getId()).orElseThrow().getConfirmedAt()).isNotNull();
         assertThat(lastAudit(AuditAction.ADMIN_ALERT_CONFIRM.name())).containsEntry("target_id", String.valueOf(alert.getId()));
 
-        var again = sendJson("POST", "/api/admin/system-status/alerts/" + alert.getId() + "/confirm", "alert-admin", PASSWORD, "{}");
+        var again = sendJson("POST", "/api/admin/system-alerts/" + alert.getId() + "/confirm", "alert-admin", PASSWORD, "{}");
         assertThat(again.statusCode()).isEqualTo(404);
 
         alerts.raise("TEST", "test:repeat", "시험 알림 반복", "확인 뒤 다시");
         assertThat(repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("TEST", "test:repeat").orElseThrow()
                 .getOccurrences()).isEqualTo(1);
+    }
+
+    /** Those about blocking are many: they have a list, a menu and a permission of their own. */
+    @Test
+    void anAlertAboutBlockingIsListedAndConfirmedOnItsOwnScreen() throws Exception {
+        alerts.raise("RATE_LIMIT", "test:block", "시험 알림 차단", "IP 1개");
+        alerts.raise("TEST", "test:server", "시험 알림 서버", "디스크");
+        assertThat(html("/admin/block-alerts", "alert-admin")).contains("시험 알림 차단").doesNotContain("시험 알림 서버");
+        assertThat(html("/admin/system-alerts", "alert-admin")).contains("시험 알림 서버").doesNotContain("시험 알림 차단");
+        assertThat(html("/admin/dashboard", "alert-admin")).contains("href=\"/admin/block-alerts\"", "차단 알림 ",
+                "href=\"/admin/system-alerts\"");
+        assertThat(html("/admin/dashboard", "alert-blocks-admin")).contains("차단 알림 ").doesNotContain("시스템 알림 ");
+
+        var id = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("RATE_LIMIT", "test:block").orElseThrow().getId();
+        var server = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("TEST", "test:server").orElseThrow().getId();
+        assertThat(confirm("system-alerts/" + id, "alert-admin")).as("another screen's alert").isEqualTo(404);
+        assertThat(confirm("block-alerts/" + server, "alert-blocks-admin")).as("not of this menu").isEqualTo(404);
+        assertThat(confirm("block-alerts/" + id, "alert-blocks-admin")).isEqualTo(204);
+        assertThat(lastAudit(AuditAction.BLOCK_ALERT_CONFIRM.name())).containsEntry("target_id", String.valueOf(id));
+        assertThat(html("/admin/block-alerts", "alert-admin")).contains("시험 알림 차단", ">확인함<");
+    }
+
+    private int confirm(String alert, String username) throws Exception {
+        return sendJson("POST", "/api/admin/" + alert + "/confirm", username, PASSWORD, "{}").statusCode();
     }
 
     @Test
@@ -118,9 +156,9 @@ class AdminAlertsTest extends WebIntegrationTest {
         assertThat(row("시험 알림 링크 없음")).doesNotContain("admin-alert-link");
 
         var id = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED, "test:link").orElseThrow().getId();
-        sendJson("POST", "/api/admin/system-status/alerts/" + id + "/confirm", "alert-admin", PASSWORD, "{}");
+        sendJson("POST", "/api/admin/system-alerts/" + id + "/confirm", "alert-admin", PASSWORD, "{}");
         assertThat(row("예약 작업 실패: 링크 시험")).contains("예약 작업 보기", ">확인함<").doesNotContain("confirm-alert");
-        assertThat(html("/admin/system-status", "alert-admin")).contains("id=\"scheduled-jobs\"").doesNotContain("확인할 알림이 없습니다.");
+        assertThat(html("/admin/system-alerts", "alert-admin")).doesNotContain("확인할 알림이 없습니다.");
     }
 
     /** Each link a source declares opens for a super administrator's menus: its menu exists and its page answers. */
@@ -135,9 +173,9 @@ class AdminAlertsTest extends WebIntegrationTest {
         }
     }
 
-    /** The system status screen's table row of the alert with the title. */
+    /** The 시스템 알림 screen's table row of the alert with the title. */
     private String row(String title) throws Exception {
-        var page = html("/admin/system-status", "alert-admin");
+        var page = html("/admin/system-alerts", "alert-admin");
         var from = page.indexOf(">" + title + "<");
         assertThat(from).as(title).isPositive();
         return page.substring(from, page.indexOf("</tr>", from));
@@ -171,7 +209,7 @@ class AdminAlertsTest extends WebIntegrationTest {
         alerts.raise("TEST", "test:hidden", "시험 알림 숨김", null);
         assertThat(html("/admin/dashboard", "alert-plain-admin")).doesNotContain("admin-alerts-banner");
         var alert = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("TEST", "test:hidden").orElseThrow();
-        var refused = sendJson("POST", "/api/admin/system-status/alerts/" + alert.getId() + "/confirm", "alert-plain-admin", PASSWORD, "{}");
+        var refused = sendJson("POST", "/api/admin/system-alerts/" + alert.getId() + "/confirm", "alert-plain-admin", PASSWORD, "{}");
         assertThat(refused.statusCode()).isEqualTo(403);
     }
 

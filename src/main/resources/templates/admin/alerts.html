@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, ${place.menu()})}">
+<head>
+    <title th:text="${place.label()} + ' | ' + ${@generalSiteSettings.title()}">시스템 알림 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/alerts-ui/alerts.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* 차단 알림 and 시스템 알림 (place, an AdminAlertPlace): openAlerts to confirm, then the latest confirmedAlerts. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="admin-head">
+            <h1 class="admin-title" th:text="${place.label()}">시스템 알림</h1>
+            <button th:replace="~{admin/setting-rows :: ask(${place.label()})}"></button>
+            <p class="admin-head-note"><th:block th:text="${place.about()}">알림의 종류</th:block> 확인을 누를 때까지 모든 관리자 화면 위에 보입니다.</p>
+        </header>
+
+        <section id="admin-alerts" class="admin-card" th:aria-label="${place.label()}" th:data-menu="${place.menu()}">
+            <p th:if="${openAlerts.isEmpty() and confirmedAlerts.isEmpty()}" class="px-5 py-6 text-sm text-slate-500">확인할 알림이 없습니다.</p>
+            <div th:unless="${openAlerts.isEmpty() and confirmedAlerts.isEmpty()}" class="overflow-x-auto" tabindex="0" role="region" th:aria-label="|${place.label()} 표|">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">알림</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">횟수</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">처음</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">확인</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="alert : ${openAlerts}" class="admin-alert bg-rose-50">
+                        <td class="min-w-[16rem] px-4 py-3">
+                            <span class="admin-alert-title font-medium text-slate-900" th:text="${alert.title}">예약 작업 실패</span>
+                            <span class="admin-alert-message block break-all text-xs text-rose-700">
+                                <th:block th:text="${alert.message}">내용</th:block>
+                                <th:block th:replace="~{admin/alerts :: alertLink(${alert})}"></th:block>
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${alert.occurrences}">1</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.firstAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.lastAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <button data-manage type="button"
+                                    class="confirm-alert admin-row-button"
+                                    th:attr="data-id=${alert.id},data-name=${alert.title}">확인</button>
+                        </td>
+                    </tr>
+                    <tr th:each="alert : ${confirmedAlerts}" class="admin-alert-confirmed text-slate-500">
+                        <td class="min-w-[16rem] px-4 py-3">
+                            <span class="font-medium text-slate-700" th:text="${alert.title}">예약 작업 안 돎</span>
+                            <span class="block break-all text-xs">
+                                <th:block th:text="${alert.message}">내용</th:block>
+                                <th:block th:replace="~{admin/alerts :: alertLink(${alert})}"></th:block>
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" th:text="${alert.occurrences}">1</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.firstAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.lastAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">확인함</span>
+                            <span class="admin-alert-confirmed-at mt-1 block text-xs tabular-nums" th:text="${@displayTime.formatMinutes(alert.confirmedAt)}">-</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!--/* The page to open about an alert (AdminAlertLinks); nothing when there is none. */-->
+    <th:block th:if="false">
+        <th:block th:fragment="alertLink(alert)" th:with="link=${@adminAlertLinks.of(alert)}">
+            <a th:if="${link != null}" class="admin-alert-link text-xs font-semibold text-indigo-600 underline"
+               th:href="@{${link.path()}}" th:text="${link.label()}">예약 작업 보기</a>
+        </th:block>
+    </th:block>
+
+    <dialog id="alert-dialog" aria-labelledby="alert-dialog-title"
+            class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="alert-dialog-title" class="text-lg font-semibold text-slate-900">알림 확인</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="alert-name" class="font-semibold text-slate-900"></strong> 알림을 확인했다고 표시할까요? 화면 위 알림에서 빠집니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('alert-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('alert-confirm', '확인')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>
