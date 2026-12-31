@@ -1,0 +1,17 @@
+2번은 어쩔 수 없어. 하지만 그동안 못 본글들은 나중에라도 보게 해줘. 댓글 광고와 사진광고도 만들어주고, 사용할지 여부를 관리자가 체크하게 해줘.
+("2번": AI가 답하지 않거나 하루 한도를 넘은 동안 올라온 광고 글은 나중에도 보지 않는 것)
+
+사용자 결정:
+- 댓글과 사진을 볼지는 "AI 광고 글 찾기" 화면에서 한꺼번에 켬(시안 "2안. 한꺼번에 켜기", 게시판마다 켜는 1안은 고르지 않음). 기본 끔.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 못 본 글과 댓글: 하루 한도를 넘었거나 AI가 끝내 답하지 않은 것은 번호만 ad_check_waiting(V203 또는 그 뒤)에 남기고 10분마다 최근 것부터 이어서 봄. 새 글이 먼저이도록 밀린 것은 그날 지난 시간만큼의 한도만 씀. 30일이 지나면 지움. 한도를 처음 넘은 때에 관리자에게 하루 한 번 알림.
+- 댓글도 보기: 켠 게시판의 새 댓글과 고친 댓글. 점수가 높으면 신고 관리에 올리고 비밀 댓글로 바꾸며, 쓴이에게 알림과 안내, "광고가 아닙니다". "조치 불필요"면 다시 공개.
+- 사진도 보기: 글은 앞의 사진 3장, 댓글은 1장. 사진을 못 읽는 모델이면 글자만으로 다시 물음. 사진 속 전화번호와 얼굴은 가리지 못한다고 화면과 처리방침 예시에 적음.
+- 다시 쓴 공통 코드: AiChat, Outbox, AiHeldPosts, SecretHold, PendingCounts와 같은 방식의 표, setting-rows 조각.
+- 새로 나눈 코드: AdSource(PostSource, CommentSource), PhotosToCheck, AdCheckBacklog, AdCheckLater, AiHold, HeldComments.
+
+더한 테스트: AdCheckCommentsTest, AdCheckLaterTest(각각 새로), AdCheckWebTest, AdCheckAdminTest, PostToCheckTest, AiServiceTest, AiChatTest에 추가.
+
+남은 것: 실제 AI로 사진 광고를 얼마나 잘 가리는지는 서버에서 확인. 쓴이가 비밀로 올렸다가 나중에 공개한 글은 고치지 않는 한 AI가 보지 않음(전부터 그랬음, 댓글은 봄).

@@ -1166,3 +1166,4 @@
 - [x] AI가 광고로 보고 비밀글로 바꾼 글을 최근글에서 빼기 (2027-01-01-ad-posts-out-of-newest.txt)
 - [x] X와 스레드 링크는 누구 글인지만 보이기 (2027-01-01-link-post-authors.txt)
 - [x] 글쓰기에서 링크를 넣으면 AI 요약이 언제 나오는지 잠깐 알리기 (2027-01-01-link-note.txt)
+- [x] AI 광고 글 찾기: 못 본 글을 나중에 보기, 댓글과 사진도 보기 (2027-01-01-ad-comments-photos.txt)

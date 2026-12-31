@@ -56,7 +56,11 @@ public enum NotificationType {
     /** The site's AI took the member's post for an advertisement and closed it as secret (V190; target: the post). */
     POST_CLOSED("안내", "내 글", "을 AI가 광고로 보고 비밀글로 바꿨습니다. AI의 평가라 틀릴 수 있으니, 광고가 아니면 글에서 알려 주세요."),
     /** A post closed that way was looked at and opened again (V190; target: the post). */
-    POST_REOPENED("안내", "내 글", "을 관리자가 확인하고 다시 공개했습니다.");
+    POST_REOPENED("안내", "내 글", "을 관리자가 확인하고 다시 공개했습니다."),
+    /** The site's AI took the member's comment for an advertisement and closed it as secret (V203; target: the comment). */
+    COMMENT_CLOSED("안내", "내 댓글", "을 AI가 광고로 보고 비밀 댓글로 바꿨습니다. AI의 평가라 틀릴 수 있으니, 광고가 아니면 댓글에서 알려 주세요."),
+    /** A comment closed that way was looked at and opened again (V203; target: the comment). */
+    COMMENT_REOPENED("안내", "내 댓글", "을 관리자가 확인하고 다시 공개했습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {
@@ -116,7 +120,7 @@ public enum NotificationType {
 
     /** The kinds about a comment ({@code target_id}), which is seen on its post's page. */
     public static Set<NotificationType> aboutComments() {
-        return EnumSet.of(COMMENT, COMMENT_REPLY, ANSWER_CHOSEN);
+        return EnumSet.of(COMMENT, COMMENT_REPLY, ANSWER_CHOSEN, COMMENT_CLOSED, COMMENT_REOPENED);
     }
 
     /** Opens in the message window rather than the page. */

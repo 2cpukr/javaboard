@@ -36,10 +36,17 @@
                             </div>
                             <p class="opt-more"><a th:href="@{/admin/boards}" class="font-medium text-indigo-700 hover:underline">게시판 관리</a>의 게시판 설정에서 "AI로 광고 글 찾기"로 켜고 끕니다. 켠 게시판에 올리거나 고친 글에 AI가 광고 점수(0~100)를 매깁니다. 글을 지우지는 않습니다.</p>
                         </div>
+                        <div th:replace="~{admin/setting-rows :: onOff('photos', '사진도 보기', ${ads.photos()}, '글은 앞의 사진 3장까지, 댓글은 사진 1장을 글과 함께 바깥 AI로 보냅니다. 사진 속 전화번호나 얼굴은 가리지 못하고 그대로 갑니다. AI 비용이 조금 늘어납니다.', false)}"></div>
+                        <div th:replace="~{admin/setting-rows :: onOff('comments', '댓글도 보기', ${ads.comments()}, '위 게시판의 새 댓글과 고친 댓글도 봅니다. 점수가 높으면 글처럼 신고 관리에 올리고 비밀 댓글로 바꿉니다. 비밀 댓글과 비밀글의 댓글은 보지 않습니다.', false)}"></div>
                         <div class="opt-row">
                             <div class="opt-name"><label for="setting-dailyLimit">하루 한도</label> <button th:replace="~{admin/setting-rows :: ask('하루 한도')}"></button></div>
                             <div th:replace="~{admin/setting-rows :: numberBox('dailyLimit', '개', 1, 100000, ${ads.dailyLimit()})}"></div>
-                            <p class="opt-more">오늘 <span id="used-today" th:text="${ads.usedToday()}">0</span>개를 물었습니다. 한도를 넘으면 그날 올린 글은 보지 않습니다.</p>
+                            <p class="opt-more">오늘 <span id="used-today" th:text="${ads.usedToday()}">0</span>개를 물었습니다. 글과 댓글을 함께 셉니다. 한도를 넘어 못 본 것은 남겨 두었다가 나중에 봅니다.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><span>못 본 글과 댓글</span> <button th:replace="~{admin/setting-rows :: ask('못 본 글과 댓글')}"></button></div>
+                            <span id="waiting" th:text="${ads.waiting() == 0 ? '없음' : #numbers.formatInteger(ads.waiting(), 1, 'COMMA') + '개, 새 글을 본 뒤 이어서 봄'}">없음</span>
+                            <p class="opt-more">한도를 넘었거나 AI가 답하지 않아 아직 못 본 것입니다. AI가 답하고 그날 한도에 여유가 있으면 최근 것부터 봅니다. 30일이 지나면 보지 않습니다.</p>
                         </div>
                     </div>
                 </div>
@@ -49,9 +56,9 @@
                         <div class="opt-row">
                             <div class="opt-name"><label for="setting-reportScore">신고 관리에 올리기</label> <button th:replace="~{admin/setting-rows :: ask('신고 관리에 올리기')}"></button></div>
                             <div th:replace="~{admin/setting-rows :: numberBox('reportScore', '점', 1, 100, ${ads.reportScore()})}"></div>
-                            <p class="opt-more">이 점수 이상이면 <a th:href="@{/admin/reports}" class="font-medium text-indigo-700 hover:underline">신고 관리</a>에 올립니다. 글은 그대로 보입니다.</p>
+                            <p class="opt-more">이 점수 이상이면 <a th:href="@{/admin/reports}" class="font-medium text-indigo-700 hover:underline">신고 관리</a>에 올립니다. 글과 댓글은 그대로 보입니다.</p>
                         </div>
-                        <div th:replace="~{admin/setting-rows :: number('secretScore', '비밀글로 바꾸기', '점', 0, 100, ${ads.secretScore()}, '이 점수 이상이면 신고 관리에 올리고 글쓴이와 관리자만 보게 바꿉니다. 신고 관리에서 조치 불필요를 누르면 다시 공개됩니다. 0은 바꾸지 않음.')}"></div>
+                        <div th:replace="~{admin/setting-rows :: number('secretScore', '비밀글로 바꾸기', '점', 0, 100, ${ads.secretScore()}, '이 점수 이상이면 신고 관리에 올리고 글쓴이와 관리자만 보게 바꿉니다. 댓글은 비밀 댓글로 바꿉니다. 신고 관리에서 조치 불필요를 누르면 다시 공개됩니다. 0은 바꾸지 않음.')}"></div>
                     </div>
                 </div>
             </form>

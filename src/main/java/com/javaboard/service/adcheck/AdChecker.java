@@ -1,49 +1,54 @@
 package com.javaboard.service.adcheck;
 
-import com.javaboard.domain.board.Article;
-import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.service.admin.AdministratorKeys;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.service.ai.AiChat;
-import com.javaboard.service.board.BoardManagers;
 import com.javaboard.service.outbox.OutboxHandler;
 import com.javaboard.service.report.AiReports;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
+import com.javaboard.service.system.AdminAlerts;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Has the AI look at one queued post and score how much it looks like an advertisement: from one score on it is reported
- * ({@link AiReports}), from a higher one closed as secret too, and people decide what happens to it. Not looked at: secret posts, posts of administrators and of the board's managers, and a
- * post the AI reported before. A post is a stranger's text and may try to give the AI orders, so the AI has nothing to
- * use but its answer, and that is only a number and a short reason shown as plain text.
+ * Has the AI look at one queued post or comment ({@link AdSource}) and score how much it looks like an advertisement:
+ * from one score on it is reported ({@link AiReports}), from a higher one closed as secret too, and people decide what
+ * happens to it. What it could not look at is kept for later ({@link AdCheckBacklog}). A post is a stranger's text and
+ * may try to give the AI orders, so the AI has nothing to use but its answer, and that is only a number and a short
+ * reason shown as plain text.
  */
 @Component
-class AdChecker implements OutboxHandler {
+class AdChecker implements OutboxHandler, AdminAlertLinkSource {
 
     static final String KIND = "AD_CHECK";
+    static final String LIMIT_ALERT = "AD_CHECK_LIMIT";
 
-    private final ArticleRepository articles;
-    private final AiReports reports;
-    private final AdministratorKeys administrators;
-    private final BoardManagers managers;
+    private final Map<ReportTarget, AdSource> sources;
+    private final PhotosToCheck photos;
     private final AiChat ai;
     private final AdCheckPrompts prompts;
     private final AdCheckBudget budget;
     private final AdCheckSettings settings;
+    private final AdCheckBacklog backlog;
+    private final AdminAlerts alerts;
     private final TransactionTemplate transaction;
 
-    AdChecker(ArticleRepository articles, AiReports reports, AdministratorKeys administrators, BoardManagers managers,
-              AiChat ai, AdCheckPrompts prompts, AdCheckBudget budget, AdCheckSettings settings,
-              TransactionTemplate transaction) {
-        this.settings = settings;
-        this.articles = articles;
-        this.reports = reports;
-        this.administrators = administrators;
-        this.managers = managers;
+    AdChecker(List<AdSource> sources, PhotosToCheck photos, AiChat ai, AdCheckPrompts prompts, AdCheckBudget budget,
+              AdCheckSettings settings, AdCheckBacklog backlog, AdminAlerts alerts, TransactionTemplate transaction) {
+        this.sources = sources.stream().collect(Collectors.toMap(AdSource::target, Function.identity()));
+        this.photos = photos;
         this.ai = ai;
         this.prompts = prompts;
         this.budget = budget;
+        this.settings = settings;
+        this.backlog = backlog;
+        this.alerts = alerts;
         this.transaction = transaction;
     }
 
@@ -54,47 +59,65 @@ class AdChecker implements OutboxHandler {
 
     @Override
     public String advice() {
-        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요.";
+        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요. 못 본 글은 남겨 두었다가 AI가 답하면 봅니다.";
     }
 
-    /** What the AI is asked about, and where it stands. */
-    private record Asked(Long boardId, PostToCheck post) {
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(LIMIT_ALERT, AdCheckAdminService.MENU, AdCheckSettings.PAGE, "AI 광고 글 찾기 보기"));
     }
 
     /** No transaction while the AI is waited for. */
     @Override
     public void send(String payload) {
-        var articleId = Long.valueOf(payload);
-        Optional<Asked> asked = transaction.execute(status -> articles.findById(articleId).filter(this::looksAt)
-                .map(article -> new Asked(article.getBoard().getId(), PostToCheck.of(article))));
-        if (asked == null || asked.isEmpty() || !ai.configured() || !budget.take()) {
+        var what = LookedAt.of(payload);
+        var asked = read(what);
+        if (asked.isEmpty() || !ai.configured()) {
+            return;
+        }
+        if (!budget.take()) {
+            backlog.keep(what);
+            if (budget.firstRefusalToday()) {
+                alerts.raise(LIMIT_ALERT, "ad-check", "AI 광고 글 찾기 하루 한도를 다 씀", "오늘 한도 " + settings.dailyLimit()
+                        + "개를 다 썼습니다. 못 본 글은 남겨 두었다가 한도가 남을 때 봅니다. 자주 그러면 한도를 늘리세요.");
+            }
             return;
         }
         try {
-            AdVerdict.of(ai.ask(prompts::rules, asked.get().post().question(), AdVerdict.MAX_ANSWER_TOKENS))
-                    .filter(found -> settings.reports(found.score())).ifPresent(found -> report(articleId, asked.get(), found));
+            look(what, asked.get());
         } catch (AiChat.Unavailable e) {
             budget.giveBack();
             throw e;
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; asking again changes nothing until they act.
-            return;
+            budget.giveBack();
+            backlog.keep(what);
         }
     }
 
-    /**
-     * Reports the post if it still says what the AI read; an edit meanwhile has queued it again. Locked as an edit locks
-     * it, so that none comes in between.
-     */
-    private void report(Long articleId, Asked asked, AdVerdict found) {
-        transaction.executeWithoutResult(status -> articles.lockOnBoard(asked.boardId(), articleId)
-                .filter(now -> looksAt(now) && PostToCheck.of(now).sameWords(asked.post()))
-                .ifPresent(now -> reports.advertisement(articleId, found.score(), found.reason(), settings.closes(found.score()))));
+    /** No AI answered for a quarter of an hour. */
+    @Override
+    public void dropped(String payload) {
+        backlog.keep(LookedAt.of(payload));
     }
 
-    private boolean looksAt(Article article) {
-        var board = article.getBoard();
-        return board.findsAds() && !article.isSecret() && !administrators.isAdministrator(article.getAuthorId())
-                && !reports.has(article.getId()) && !managers.of(board.getId()).contains(article.getAuthorId());
+    /** What the AI is asked about; empty when it is gone or not to be looked at. */
+    Optional<AdSource.Asked> read(LookedAt what) {
+        return transaction.execute(status -> sources.get(what.target()).read(what.id()));
+    }
+
+    /** Asks and reports what the AI takes for an advertisement; it does not wait any more then. */
+    void look(LookedAt what, AdSource.Asked asked) {
+        var shown = photos.read(asked.photos());
+        var answer = ai.ask(prompts::rules, asked.words().question(), shown, AdVerdict.MAX_ANSWER_TOKENS);
+        AdVerdict.of(answer).filter(found -> settings.reports(found.score())).ifPresent(found -> report(what, asked, found));
+        backlog.forget(what);
+    }
+
+    /** Reports it if it still says what the AI read; an edit meanwhile has queued it again. */
+    private void report(LookedAt what, AdSource.Asked asked, AdVerdict found) {
+        var source = sources.get(what.target());
+        transaction.executeWithoutResult(status -> source.lock(what.id(), asked).filter(asked::same)
+                .ifPresent(now -> source.report(what.id(), found, settings.closes(found.score()))));
     }
 }

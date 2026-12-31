@@ -37,8 +37,16 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
 
     /** Every AI refuses the site itself (key, balance, model name): asking again changes nothing until someone acts. */
     public static class Refused extends RuntimeException {
+        private final int status;
+
         Refused(int status) {
             super("HTTP " + status);
+            this.status = status;
+        }
+
+        /** What was sent may be the reason (400, 413, 415, 422), rather than the key or the balance. */
+        boolean aboutTheQuestion() {
+            return status == 400 || status == 413 || status == 415 || status == 422;
         }
     }
 
@@ -124,11 +132,16 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
      * @param maxTokens the longest answer paid for
      */
     public JsonNode ask(UnaryOperator<String> rules, String question, int maxTokens) {
+        return ask(rules, question, List.of(), maxTokens);
+    }
+
+    /** {@link #ask(UnaryOperator, String, int)} with pictures; an AI that does not take them is asked without. */
+    public JsonNode ask(UnaryOperator<String> rules, String question, List<AiImage> images, int maxTokens) {
         RuntimeException failure = new Unavailable("no AI is set");
         boolean busy = false;
         for (var service : chosen()) {
             try {
-                return counted(service, rules.apply(service.id()), question, maxTokens).json();
+                return withOrWithout(service, rules.apply(service.id()), question, images, maxTokens).json();
             } catch (Unavailable e) {
                 busy = true;
                 failure = e;
@@ -149,12 +162,23 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
     public AiAnswer askOne(String id, String rules, String question, int maxTokens) {
         var service = named(id).filter(AiService::configured).findFirst()
                 .orElseThrow(() -> new Unavailable("no key"));
-        return counted(service, rules, question, maxTokens);
+        return counted(service, rules, question, List.of(), maxTokens);
     }
 
-    private AiAnswer counted(AiService service, String rules, String question, int maxTokens) {
+    private AiAnswer withOrWithout(AiService service, String rules, String question, List<AiImage> images, int maxTokens) {
         try {
-            var answer = service.ask(rules, question, maxTokens);
+            return counted(service, rules, question, images, maxTokens);
+        } catch (Refused e) {
+            if (images.isEmpty() || !e.aboutTheQuestion()) {
+                throw e;
+            }
+            return counted(service, rules, question, List.of(), maxTokens);
+        }
+    }
+
+    private AiAnswer counted(AiService service, String rules, String question, List<AiImage> images, int maxTokens) {
+        try {
+            var answer = service.ask(rules, question, images, maxTokens);
             usage.answered(service.id(), answer);
             return answer;
         } catch (Unavailable | Refused e) {

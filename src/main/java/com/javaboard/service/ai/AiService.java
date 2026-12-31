@@ -3,8 +3,11 @@ package com.javaboard.service.ai;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.http.HttpResponse;
+import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -62,8 +65,8 @@ class AiService {
      *
      * @param maxTokens the longest answer paid for
      */
-    AiAnswer ask(String rules, String question, int maxTokens) {
-        var response = send(body(rules, question, maxTokens));
+    AiAnswer ask(String rules, String question, List<AiImage> images, int maxTokens) {
+        var response = send(body(rules, question, images, maxTokens));
         var body = parsed(response.body());
         var used = body.path("usage");
         return new AiAnswer(parsed(object(written(body))), used.path(claude() ? "input_tokens" : "prompt_tokens").asLong(0),
@@ -100,7 +103,7 @@ class AiService {
         return start < 0 || end < start ? "null" : text.substring(start, end + 1);
     }
 
-    private String body(String rules, String question, int maxTokens) {
+    private String body(String rules, String question, List<AiImage> images, int maxTokens) {
         var body = json.createObjectNode();
         body.put("model", model);
         var messages = body.putArray("messages");
@@ -110,7 +113,14 @@ class AiService {
             messages.addObject().put("role", "system").put("content", rules);
             body.putObject("response_format").put("type", "json_object");
         }
-        messages.addObject().put("role", "user").put("content", question);
+        var asked = messages.addObject().put("role", "user");
+        if (images.isEmpty()) {
+            asked.put("content", question);
+        } else {
+            var parts = asked.putArray("content");
+            images.forEach(image -> put(image, parts.addObject()));
+            parts.addObject().put("type", "text").put("text", question);
+        }
         // They think (and are paid for it, out of the same limit) unless told not to, each in its own words.
         if (id.equals("openai")) {
             body.put("max_completion_tokens", maxTokens);
@@ -122,6 +132,15 @@ class AiService {
             body.putObject("thinking").put("type", "disabled");
         }
         return json.writeValueAsString(body);
+    }
+
+    private void put(AiImage image, ObjectNode part) {
+        var data = Base64.getEncoder().encodeToString(image.bytes());
+        if (claude()) {
+            part.put("type", "image").putObject("source").put("type", "base64").put("media_type", image.mediaType()).put("data", data);
+        } else {
+            part.put("type", "image_url").putObject("image_url").put("url", "data:" + image.mediaType() + ";base64," + data);
+        }
     }
 
     private HttpResponse<String> send(String body) {

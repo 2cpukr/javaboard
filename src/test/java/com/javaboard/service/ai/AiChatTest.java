@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -46,7 +47,7 @@ class AiChatTest {
         for (var service : List.of(openAi, deepSeek)) {
             when(service.configured()).thenReturn(true);
             var answer = JsonMapper.builder().build().createObjectNode().put("by", service.id());
-            when(service.ask(any(), any(), anyInt())).thenReturn(new AiAnswer(answer, 10, 2));
+            when(service.ask(any(), any(), any(), anyInt())).thenReturn(new AiAnswer(answer, 10, 2));
         }
     }
 
@@ -65,12 +66,12 @@ class AiChatTest {
         assertThat(answeredBy("openai", "deepseek")).isEqualTo("openai");
         assertThat(answeredBy("deepseek", "openai")).isEqualTo("deepseek");
         assertThat(answeredBy("deepseek", "none")).isEqualTo("deepseek");
-        verify(openAi, times(1)).ask(any(), any(), anyInt());
+        verify(openAi, times(1)).ask(any(), any(), any(), anyInt());
     }
 
     @Test
     void theOtherStandsInOnlyWhereItIsAllowed() {
-        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
+        when(openAi.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
         assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
         assertThatThrownBy(() -> answeredBy("openai", "none")).isInstanceOf(AiChat.Unavailable.class);
         verify(alerts, never()).raise(any(), any(), any(), any());
@@ -78,10 +79,10 @@ class AiChatTest {
 
     @Test
     void eachIsToldItsOwnRulesAndEveryCallIsCounted() {
-        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
+        when(openAi.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
         answeredBy("openai", "deepseek");
-        verify(openAi).ask("규칙 openai", "질문", 100);
-        verify(deepSeek).ask("규칙 deepseek", "질문", 100);
+        verify(openAi).ask("규칙 openai", "질문", List.of(), 100);
+        verify(deepSeek).ask("규칙 deepseek", "질문", List.of(), 100);
         verify(usage).failed("openai");
         verify(usage).answered(eq("deepseek"), any());
     }
@@ -90,27 +91,42 @@ class AiChatTest {
     void tryingOneAsksOnlyThatOneAndAlertsNobody() {
         choose("deepseek", "none");
         assertThat(ai.askOne("openai", "시험", "질문", 100).json().path("by").asString()).isEqualTo("openai");
-        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
+        when(openAi.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
         assertThatThrownBy(() -> ai.askOne("openai", "시험", "질문", 100)).isInstanceOf(AiChat.Refused.class);
         when(openAi.configured()).thenReturn(false);
         assertThatThrownBy(() -> ai.askOne("openai", "시험", "질문", 100)).isInstanceOf(AiChat.Unavailable.class);
-        verify(deepSeek, never()).ask(any(), any(), anyInt());
+        verify(deepSeek, never()).ask(any(), any(), any(), anyInt());
         verify(alerts, never()).raise(any(), any(), any(), any());
         verify(usage, times(1)).failed("openai");
     }
 
     @Test
     void aRefusalIsReportedEvenWhenTheOtherAnswered() {
-        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
+        when(openAi.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
         assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
         verify(alerts).raise(eq(AiChat.ALERT), eq("openai"), any(), contains("KEY_OF_openai"));
         assertThatThrownBy(() -> answeredBy("openai", "none")).isInstanceOf(AiChat.Refused.class);
     }
 
+    /** A model that takes no pictures refuses with 400: the words alone are asked about. A bad key is no such reason. */
+    @Test
+    void anAiThatTakesNoPicturesIsAskedWithout() {
+        var pictures = List.of(new AiImage("image/png", new byte[] {1}));
+        choose("openai", "none");
+        when(openAi.ask(any(), any(), eq(pictures), anyInt())).thenThrow(new AiChat.Refused(400));
+        assertThat(ai.ask(id -> "규칙", "질문", pictures, 100).path("by").asString()).isEqualTo("openai");
+        verify(openAi).ask("규칙", "질문", List.of(), 100);
+        verify(alerts, never()).raise(any(), any(), any(), any());
+
+        doThrow(new AiChat.Refused(401)).when(openAi).ask(any(), any(), eq(pictures), anyInt());
+        assertThatThrownBy(() -> ai.ask(id -> "규칙", "질문", pictures, 100)).isInstanceOf(AiChat.Refused.class);
+        verify(openAi, times(1)).ask("규칙", "질문", List.of(), 100);
+    }
+
     @Test
     void itIsAskedAgainLaterWhenOneOfThemWasOnlyBusy() {
-        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(402));
-        when(deepSeek.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 429"));
+        when(openAi.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Refused(402));
+        when(deepSeek.ask(any(), any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 429"));
         assertThatThrownBy(() -> answeredBy("openai", "deepseek")).isInstanceOf(AiChat.Unavailable.class);
         assertThatThrownBy(() -> answeredBy("deepseek", "openai")).isInstanceOf(AiChat.Unavailable.class);
     }

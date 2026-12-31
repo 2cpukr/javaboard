@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,24 +63,24 @@ class AiServiceTest {
 
     @Test
     void deepseekIsToldNotToThinkAndOthersAreAskedTheirWay() {
-        assertThat(ai("/deepseek/").ask("규칙", "질문", 300).json().path("title").asString()).isEqualTo("제목");
+        assertThat(ai("/deepseek/").ask("규칙", "질문", List.of(), 300).json().path("title").asString()).isEqualTo("제목");
         assertThat(key).isEqualTo("Bearer test-key");
         assertThat(asked.path("model").asString()).isEqualTo("small-model");
         assertThat(asked.path("messages").path(1).path("content").asString()).isEqualTo("질문");
         assertThat(asked.path("thinking").path("type").asString()).isEqualTo("disabled");
         assertThat(asked.path("max_tokens").asInt()).isEqualTo(300);
-        ai("/v1").ask("규칙", "질문", 300);
+        ai("/v1").ask("규칙", "질문", List.of(), 300);
         assertThat(asked.has("thinking")).isFalse();
         assertThat(asked.path("max_completion_tokens").asInt()).isEqualTo(300);
         assertThat(asked.has("reasoning_effort")).isFalse();
-        ai("/api.openai.com/v1").ask("규칙", "질문", 300);
+        ai("/api.openai.com/v1").ask("규칙", "질문", List.of(), 300);
         assertThat(asked.path("reasoning_effort").asString()).isEqualTo("none");
     }
 
     @Test
     void claudeIsAskedInItsOwnForm() {
         content = "```json\n{\"title\":\"제목\"}\n```";
-        assertThat(ai("/claude/v1").ask("규칙", "질문", 300).json().path("title").asString()).isEqualTo("제목");
+        assertThat(ai("/claude/v1").ask("규칙", "질문", List.of(), 300).json().path("title").asString()).isEqualTo("제목");
         assertThat(claudeKey).isEqualTo("test-key");
         assertThat(key).isNull();
         assertThat(version).isNotBlank();
@@ -91,17 +92,36 @@ class AiServiceTest {
         assertThat(asked.has("response_format")).isFalse();
     }
 
+    /** The picture comes before the words, each AI's own way; the bytes are 1, 2, 3. */
+    @Test
+    void picturesAreSentWithTheQuestion() {
+        var pictures = List.of(new AiImage("image/webp", new byte[] {1, 2, 3}));
+        ai("/v1").ask("규칙", "질문", pictures, 300);
+        var parts = asked.path("messages").path(1).path("content");
+        assertThat(parts.size()).isEqualTo(2);
+        assertThat(parts.path(0).path("type").asString()).isEqualTo("image_url");
+        assertThat(parts.path(0).path("image_url").path("url").asString()).isEqualTo("data:image/webp;base64,AQID");
+        assertThat(parts.path(1).path("text").asString()).isEqualTo("질문");
+        ai("/claude/v1").ask("규칙", "질문", pictures, 300);
+        parts = asked.path("messages").path(0).path("content");
+        assertThat(parts.path(0).path("type").asString()).isEqualTo("image");
+        assertThat(parts.path(0).path("source").path("type").asString()).isEqualTo("base64");
+        assertThat(parts.path(0).path("source").path("media_type").asString()).isEqualTo("image/webp");
+        assertThat(parts.path(0).path("source").path("data").asString()).isEqualTo("AQID");
+        assertThat(parts.path(1).path("type").asString()).isEqualTo("text");
+    }
+
     @Test
     void theTokensAreThoseTheAiCounted() {
-        assertThat(ai("/v1").ask("규칙", "질문", 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(31L, 7L);
-        assertThat(ai("/claude/v1").ask("규칙", "질문", 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(41L, 9L);
+        assertThat(ai("/v1").ask("규칙", "질문", List.of(), 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(31L, 7L);
+        assertThat(ai("/claude/v1").ask("규칙", "질문", List.of(), 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(41L, 9L);
     }
 
     @Test
     void anAnswerThatIsNoObjectIsEmpty() {
         for (var written : new String[]{"미안하지만", "[1]", "", "   "}) {
             content = written;
-            assertThat(ai("/v1").ask("규칙", "질문", 300).json().isEmpty()).as(written).isTrue();
+            assertThat(ai("/v1").ask("규칙", "질문", List.of(), 300).json().isEmpty()).as(written).isTrue();
         }
     }
 
@@ -109,14 +129,14 @@ class AiServiceTest {
     void askingAgainLaterOnlyHelpsWhenTheAiIsBusy() {
         for (int busy : new int[]{429, 500, 503}) {
             status = busy;
-            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Unavailable.class);
+            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", List.of(), 300)).isInstanceOf(AiChat.Unavailable.class);
         }
         for (int refused : new int[]{400, 401, 402}) {
             status = refused;
-            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Refused.class);
+            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", List.of(), 300)).isInstanceOf(AiChat.Refused.class);
         }
         server.stop(0);
-        assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Unavailable.class);
+        assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", List.of(), 300)).isInstanceOf(AiChat.Unavailable.class);
     }
 
     /** DeepSeek sends its headers at once and empty lines while it is busy; {@link AiChat} then asks the other AI. */

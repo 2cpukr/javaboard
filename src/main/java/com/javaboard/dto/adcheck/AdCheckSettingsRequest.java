@@ -1,4 +1,4 @@
 package com.javaboard.dto.adcheck;
 
-public record AdCheckSettingsRequest(String dailyLimit, String reportScore, String secretScore) {
+public record AdCheckSettingsRequest(Boolean comments, Boolean photos, String dailyLimit, String reportScore, String secretScore) {
 }

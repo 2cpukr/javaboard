@@ -62,12 +62,12 @@ public class BoardReport {
     @Column(name = "by_ai", nullable = false, updatable = false)
     private boolean byAi;
 
-    /** The AI closed the post as secret with this report, and its author may not open it until somebody who decides does. */
+    /** The AI closed the post or comment as secret with this report, and its author may not open it until somebody who decides does. */
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "holds_post", nullable = false)
     private boolean holdsPost;
 
-    /** When the author said that the post the AI closed is no advertisement. */
+    /** When the author said that what the AI closed is no advertisement. */
     @Column(name = "objected_at")
     private Instant objectedAt;
 
@@ -109,10 +109,18 @@ public class BoardReport {
 
     /** The AI's report of a post, with its own words for why; {@code holds}: it closes the post too. */
     public static BoardReport byAi(Article article, String reason, String why, boolean holds) {
-        var report = of(article, null, reason, why);
-        report.byAi = true;
-        report.holdsPost = holds;
-        return report;
+        return of(article, null, reason, why).byAi(holds);
+    }
+
+    /** {@link #byAi(Article, String, String, boolean)} of a comment. */
+    public static BoardReport byAi(ArticleComment comment, String reason, String why, boolean holds) {
+        return of(comment, null, reason, why).byAi(holds);
+    }
+
+    private BoardReport byAi(boolean holds) {
+        this.byAi = true;
+        this.holdsPost = holds;
+        return this;
     }
 
     /** A report of a comment. */
