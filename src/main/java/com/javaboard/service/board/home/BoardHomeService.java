@@ -2,6 +2,7 @@ package com.javaboard.service.board.home;
 
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.GeneralPosts;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ArticleRow;
@@ -34,7 +35,8 @@ import java.util.stream.Stream;
  * Each board's newest posts are kept once for both ({@link HomeCache}, R02), so a changed board is read again alone;
  * the newest-post list is those of the visitor's boards merged in memory. Boards not kept are read together (their
  * newest posts, then the authors of all of them at once; comment counts are kept on the posts). Every board is read
- * with the most posts any place shows, so one kept list serves them all.
+ * with the most posts any place shows, so one kept list serves them all. A 중고장터 a member narrowed to "일반판매" shows
+ * without its sellers' posts here too ({@link GeneralPosts}).
  */
 @Service
 public class BoardHomeService {
@@ -53,9 +55,12 @@ public class BoardHomeService {
     private final HomeCache cache;
     private final HomeLayout layout;
     private final HomePopularPosts popular;
+    private final GeneralPosts generalPosts;
 
     public BoardHomeService(BoardAccess access, ArticleQueryService articles, BoardRepository boards, LatestSkins skins,
-                            HomeCache cache, HomeLayout layout, HomePopularPosts popular) {
+                            HomeCache cache, HomeLayout layout, HomePopularPosts popular,
+                            GeneralPosts generalPosts) {
+        this.generalPosts = generalPosts;
         this.cache = cache;
         this.access = access;
         this.articles = articles;
@@ -116,7 +121,7 @@ public class BoardHomeService {
         var generation = cache.generation();
         var listed = listed(access.menu(authentication));
         var ids = listed.stream().map(BoardMenu.Item::id).toList();
-        var posts = posts(ids, new Entities(), generation);
+        var posts = posts(ids, generalPosts.narrowed(authentication, ids), new Entities(), generation);
         return new AppHome(newest(listed, posts, RECENT), popular.on(ids, RECENT),
                 kept(listed, posts).flatMap(board -> board.posts().stream().limit(1)).map(RecentPost::post).toList());
     }
@@ -154,8 +159,9 @@ public class BoardHomeService {
             listed.forEach(board -> needed.add(board.id()));
         }
         var entities = new Entities();
-        var posts = posts(needed, entities, generation);
-        var widgets = widgets(widgetPosts, posts, entities, authentication, generation);
+        var narrowed = generalPosts.narrowed(authentication, needed);
+        var posts = posts(needed, narrowed, entities, generation);
+        var widgets = widgets(widgetPosts, posts, narrowed, entities, authentication, generation);
         var groups = new ArrayList<GroupWidgets>();
         for (var group : menu) {
             var shown = group.boards().stream().filter(board -> widgets.containsKey(board.id()))
@@ -175,11 +181,13 @@ public class BoardHomeService {
 
     /**
      * Each board's newest posts: kept ones as they are, the others read together and kept (a board another home page
-     * is reading at the same time is waited for, {@link HomeCache#posts(Collection, int, long, java.util.function.Function)}).
+     * is reading at the same time is waited for, {@link HomeCache#posts(Collection, int, long, java.util.function.Function)}); the {@code narrowed} ones without their sellers'.
      */
-    private Map<Long, HomeCache.BoardPosts> posts(Collection<Long> ids, Entities entities, long generation) {
+    private Map<Long, HomeCache.BoardPosts> posts(Collection<Long> ids, Set<Long> narrowed, Entities entities, long generation) {
         int asked = mostPosts();
-        return cache.posts(ids, asked, generation, missing -> read(missing, asked, entities));
+        var posts = cache.posts(ids, asked, generation, missing -> read(missing, asked, entities));
+        narrowed.forEach(id -> posts.computeIfPresent(id, (board, kept) -> kept.narrowed()));
+        return posts;
     }
 
     /**
@@ -207,8 +215,11 @@ public class BoardHomeService {
         for (var id : missing) {
             var board = entities.get(id);
             if (board != null) {
+                var newest = read.getOrDefault(id, List.<RecentPost>of());
+                var general = limits.containsKey(id) && generalPosts.hasSellers(board)
+                        ? articles.recentPosts(generalPosts.newest(board, limits.get(id))) : newest;
                 var kept = new HomeCache.BoardPosts(board.getListScope() == ListScope.ALL, board.getLatestSkin(),
-                        asked, read.getOrDefault(id, List.of()));
+                        asked, newest, general);
                 posts.put(id, kept);
             }
         }
@@ -217,9 +228,9 @@ public class BoardHomeService {
 
     /**
      * The widgets of these boards with how many posts each shows (0: as many as its skin), with what their skins add
-     * (kept per board, number of posts and whether the visitor may read it).
+     * (kept per board, number of posts, whether the visitor may read it and whether it is narrowed).
      */
-    private Map<Long, Built> widgets(Map<Long, Integer> boardPosts, Map<Long, HomeCache.BoardPosts> posts, Entities entities,
+    private Map<Long, Built> widgets(Map<Long, Integer> boardPosts, Map<Long, HomeCache.BoardPosts> posts, Set<Long> narrowed, Entities entities,
                                       Authentication authentication, long generation) {
         var widgets = new HashMap<Long, Built>();
         var shown = boardPosts.keySet().stream().filter(id -> posts.containsKey(id) && posts.get(id).everyone()).toList();
@@ -232,7 +243,7 @@ public class BoardHomeService {
             var skin = skins.of(kept.latestSkin());
             int count = boardPosts.get(id) == 0 ? skin.posts() : boardPosts.get(id);
             var rows = kept.posts().stream().limit(count).map(post -> post.post().article()).toList();
-            var key = new HomeCache.ExtrasKey(id, readable.contains(id), count);
+            var key = new HomeCache.ExtrasKey(id, readable.contains(id), count, narrowed.contains(id));
             var extras = cache.extras(key).orElse(null);
             if (extras == null) {
                 var board = entities.of(shown).get(id);

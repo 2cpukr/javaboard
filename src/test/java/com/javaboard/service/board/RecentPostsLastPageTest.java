@@ -38,7 +38,7 @@ class RecentPostsLastPageTest {
         when(access.menu(null)).thenReturn(List.of(new BoardMenu(1L, "그룹", List.of(new BoardMenu.Item(1L, "b", "게시판", true)))));
         var recent = new RecentPosts(access, mock(BoardDirectory.class), summaries, mock(ArticleQueryService.class),
                 mock(VisitorCache.class), new RecentPages(mock(BusyTimes.class), false),
-                new BoardPostCounts(new SettingCache(mock(SiteSettingRepository.class), Duration.ZERO)));
+                new BoardPostCounts(new SettingCache(mock(SiteSettingRepository.class), Duration.ZERO)), mock(GeneralPosts.class));
 
         assertThat(recent.page(null, 5L, 1).navigation().total()).isEqualTo(pages);
         assertThat(recent.page(null, 5L, 9999).navigation().current()).isEqualTo(pages);

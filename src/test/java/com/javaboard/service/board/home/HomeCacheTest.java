@@ -34,9 +34,9 @@ class HomeCacheTest {
         return new HomeCache(new SettingCache(settings, Duration.ZERO));
     }
 
-    private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true, 5);
+    private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true, 5, false);
     private static final Map<String, Object> EXTRAS = Map.of("thumbnails", Map.of());
-    private static final HomeCache.BoardPosts POSTS = new HomeCache.BoardPosts(true, "basic", 10, List.of());
+    private static final HomeCache.BoardPosts POSTS = new HomeCache.BoardPosts(true, "basic", 10, List.of(), List.of());
 
     @Test
     void whatWasReadBeforeABoardChangedIsNotKept() {
@@ -74,7 +74,7 @@ class HomeCacheTest {
             throw new AssertionError("kept with enough posts");
         })).containsEntry(1L, POSTS);
 
-        var more = new HomeCache.BoardPosts(true, "basic", 20, List.of());
+        var more = new HomeCache.BoardPosts(true, "basic", 20, List.of(), List.of());
         assertThat(cache.posts(List.of(1L), 20, cache.generation(), missing -> Map.of(1L, more))).containsEntry(1L, more);
         assertThat(cache.posts(1L)).contains(more);
     }

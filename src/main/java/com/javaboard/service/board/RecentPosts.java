@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
  * is new without opening board after board. The home page's box shows the first of them ({@code BoardHomeService}).
  * Boards that list only one's own posts (1:1 문의) are left out, as there. It goes {@value #PAGES} pages back; older
  * posts are on their boards' lists. What visitors see is kept a few seconds ({@link VisitorCache}), and so is what
- * members who may list the same boards see ({@link RecentPages}).
+ * members who may list the same boards see ({@link RecentPages}). A 중고장터 a member narrowed to "일반판매" is here without its sellers' posts too
+ * ({@link GeneralPosts}).
  */
 @Service
 public class RecentPosts {
@@ -39,10 +40,12 @@ public class RecentPosts {
     private final VisitorCache visitorCache;
     private final RecentPages pages;
     private final BoardPostCounts counts;
+    private final GeneralPosts generalPosts;
 
     public RecentPosts(BoardAccess access, BoardDirectory directory, ArticleSummaryRepository summaries,
                        ArticleQueryService articles, VisitorCache visitorCache, RecentPages pages,
-                       BoardPostCounts counts) {
+                       BoardPostCounts counts, GeneralPosts generalPosts) {
+        this.generalPosts = generalPosts;
         this.pages = pages;
         this.counts = counts;
         this.access = access;
@@ -87,8 +90,9 @@ public class RecentPosts {
             return Listed.NONE;
         }
         int asked = Math.clamp(page, 1, PAGES);
-        var kept = viewerId == null ? visitorCache.get("recent", () -> read(boards, asked), boards, asked)
-                : pages.get(boards, asked, () -> read(boards, asked));
+        var narrowed = generalPosts.narrowed(authentication, boards);
+        var kept = viewerId == null ? visitorCache.get("recent", () -> read(boards, narrowed, asked), boards, asked)
+                : pages.get(boards, narrowed, asked, () -> read(boards, narrowed, asked));
         return kept.forViewer(viewerId);
     }
 
@@ -96,7 +100,13 @@ public class RecentPosts {
     @Transactional(readOnly = true)
     public PageNavigation navigation(Authentication authentication) {
         var boards = boards(authentication);
-        return boards.isEmpty() ? Listed.NONE.navigation() : PageNavigation.of(1, lastPage(boards));
+        if (boards.isEmpty()) {
+            return Listed.NONE.navigation();
+        }
+        var narrowed = generalPosts.narrowed(authentication, boards);
+        // The posts of narrowed boards are counted in the database: kept like the pages, as page 0.
+        return PageNavigation.of(1, narrowed.isEmpty() ? lastPage(boards, narrowed)
+                : pages.get(boards, narrowed, 0, () -> lastPage(boards, narrowed)));
     }
 
     private List<Long> boards(Authentication authentication) {
@@ -104,18 +114,18 @@ public class RecentPosts {
                 .filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
     }
 
-    private Kept read(List<Long> boards, int page) {
+    private Kept read(List<Long> boards, Set<Long> narrowed, int page) {
         // The first page is read first: when it is not full it holds every post, so they need no count.
-        var first = page == 1 ? summaries.findNewest(boards, PageRequest.of(0, ROWS)) : null;
-        int last = first != null && first.size() < ROWS ? 1 : lastPage(boards);
+        var first = page == 1 ? newest(boards, narrowed, 1) : null;
+        int last = first != null && first.size() < ROWS ? 1 : lastPage(boards, narrowed);
         int current = Math.min(page, last);
-        var found = first != null ? first : summaries.findNewest(boards, PageRequest.of(current - 1, ROWS));
+        var found = first != null ? first : newest(boards, narrowed, current);
         if (found.isEmpty() && current > 1) {
             // The kept counts were too high: past the end the last page is shown, so they are counted again.
             boards.forEach(counts::forget);
-            last = lastPage(boards);
+            last = lastPage(boards, narrowed);
             current = Math.min(page, last);
-            found = summaries.findNewest(boards, PageRequest.of(current - 1, ROWS));
+            found = newest(boards, narrowed, current);
         }
         var listed = new Listed(articles.withBoards(found), PageNavigation.of(current, last),
                 boards.stream().map(directory::byId).flatMap(Optional::stream).filter(BoardEntry::listsRecommends)
@@ -123,9 +133,21 @@ public class RecentPosts {
         return new Kept(listed, found.stream().map(ArticleSummary::getAuthorId).toList());
     }
 
-    /** From the boards' kept post counts: PostgreSQL plans a count over all boards for far longer than it runs. */
-    private int lastPage(List<Long> boards) {
-        int total = counts.together(boards, MOST, (some, most) -> summaries.findBoardOfPosts(some, Limit.of(most)));
+    private List<ArticleSummary> newest(List<Long> boards, Set<Long> narrowed, int page) {
+        var request = PageRequest.of(page - 1, ROWS);
+        return narrowed.isEmpty() ? summaries.findNewest(boards, request) : generalPosts.page(boards, narrowed, request);
+    }
+
+    /**
+     * From the boards' kept post counts: PostgreSQL plans a count over all boards for far longer than it runs. Narrowed
+     * boards are counted only when the others do not fill every page.
+     */
+    private int lastPage(List<Long> boards, Set<Long> narrowed) {
+        var whole = boards.stream().filter(id -> !narrowed.contains(id)).toList();
+        int total = counts.together(whole, MOST, (some, most) -> summaries.findBoardOfPosts(some, Limit.of(most)));
+        if (total < MOST && !narrowed.isEmpty()) {
+            total = (int) Math.min(MOST, total + generalPosts.count(narrowed));
+        }
         return Math.max(1, (total + ROWS - 1) / ROWS);
     }
 }

@@ -1118,3 +1118,4 @@
 - [x] 댓글의 버튼을 PC에서도 네모 칸 안의 이름으로, 사진과 동영상 버튼은 테두리 없이 (2026-12-31-comment-word-buttons.txt)
 - [x] 게시판 목록의 "내 게시판" 별을 글 수 뒤로 옮기기 (2026-12-31-my-board-star-place.txt)
 - [x] 가위바위보 출석체크를 열면 손 하나를 무작위로 골라 두기 (2026-12-31-rps-starting-hand.txt)
+- [x] 중고장터: "일반판매"를 켠 회원의 첫 화면 최근 게시글도 일반판매만 (2026-12-31-home-follows-general-choice.txt)
