@@ -4,6 +4,8 @@ import com.javaboard.domain.app.AppSession;
 import com.javaboard.domain.attachment.AccessType;
 import com.javaboard.domain.attachment.ArticleAttachment;
 import com.javaboard.domain.attachment.AttachmentDownload;
+import com.javaboard.domain.attacklog.AttackKind;
+import com.javaboard.domain.attacklog.AttackLog;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.errorlog.NotFoundLog;
 import com.javaboard.domain.errorlog.ServerError;
@@ -69,7 +71,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
     private static final Map<String, Object> NAMED = Map.of("nickname", NICKNAME);
     private static final Map<String, Object> NAMED_FROM = Map.of("nickname", NICKNAME, "ip", IP);
     private static final Map<String, Object> FROM = Map.of("ip", IP);
-    private static final List<String> MENUS = List.of("points", "mail-requests", "rate-limits", "error-logs",
+    private static final List<String> MENUS = List.of("points", "mail-requests", "rate-limits", "error-logs", "attack-logs",
             "attachment-downloads", "mcp");
 
     /** One masked row: the screen, where "개인정보 보기" asks, what it answers and what the audit log says of the row. */
@@ -106,6 +108,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
             var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member, Duration.ZERO, AgentKind.PROGRAM, "curl", null, null)).getId();
             var error = save(new ServerError(500, "GET", "/recmask", "java.lang.IllegalStateException", "m", null, member, IP, "agent")).getId();
             var notFound = save(new NotFoundLog(IP, month, 404, false, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
+            var attack = save(new AttackLog(IP, month, AttackKind.SQL, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
             var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();
             var strangerDownload = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, null, IP, "agent")).getId();
             var client = save(new McpClient("recmask-client", "가림 앱", List.of("https://example.test/callback"), IP)).getId();
@@ -124,6 +127,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     new Case("rate-limits", "rate-limits/" + limit, NAMED_FROM, "rate-limits:" + limit),
                     new Case("error-logs", "error-logs/" + error, NAMED_FROM, "error-logs:" + error),
                     new Case("error-logs?view=not-found&from=" + month + "&to=" + month + "", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),
+                    new Case("attack-logs?from=" + month + "&to=" + month, "attack-logs/" + attack, FROM, "attack-logs:" + attack),
                     new Case("attachment-downloads", "attachment-downloads/" + download, NAMED_FROM, "attachment-downloads:" + download),
                     new Case("attachment-downloads", "attachment-downloads/" + strangerDownload, FROM, "attachment-downloads:" + strangerDownload),
                     new Case("mcp", "mcp/connections/" + connection, NAMED, "mcp-connections:" + connection),

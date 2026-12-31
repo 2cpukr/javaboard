@@ -5,7 +5,7 @@ import java.time.Instant;
 /**
  * Keeps the records of a module of its own (a shop, for one) apart from the site's: declared as a bean by the module,
  * it receives what the core would otherwise write to its own logs about the module's addresses and jobs (server errors,
- * unknown addresses, sign-ins at the module's admin door, refusals, request limits, slow queries, job runs), and the
+ * unknown addresses, attacks, sign-ins at the module's admin door, refusals, request limits, slow queries, job runs), and the
  * core writes nothing of them. The core's admin alerts of single records (a server error, a request limit, a failed
  * job) are not raised either: telling its administrators is the module's. See {@link ModuleLogRouter}.
  */

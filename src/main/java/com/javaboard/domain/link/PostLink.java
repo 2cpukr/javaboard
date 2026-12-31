@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 /**
- * A link and a post it stands in (V205 {@code post_links}), for "오늘의 링크". Only links of posts every visitor may read
+ * A link and a post it stands in (V207 {@code post_links}), for "오늘의 링크". Only links of posts every visitor may read
  * are here, without those whose summary the author took off; {@link LinkSummary} with the same key says what it leads to.
  */
 @Entity
