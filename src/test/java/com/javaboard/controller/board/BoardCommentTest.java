@@ -173,7 +173,8 @@ class BoardCommentTest extends BoardWebTest {
         var page = page(writer, post(shown, article));
         assertThat(page).as("a reply's 답글 form names whom it answers, a comment's does not")
                 .contains("data-toggle=\"reply-form-" + reply + "\"", "data-toggle=\"reply-form-" + parent + "\"",
-                        "data-reply-to=\"" + reply + "\" data-reply-start=\"@다른댓글러 \"", "data-reply-to=\"" + parent + "\" title=")
+                        "data-reply-to=\"" + reply + "\" data-reply-start=\"@다른댓글러 \"", "data-reply-to=\"" + parent + "\"")
+                .doesNotContain("data-reply-to=\"" + parent + "\" data-reply-start")
                 .as("one form for every comment's answer, made where 답글 is pressed (site-ui/board.js)")
                 .containsOnlyOnce("<template id=\"reply-form\"").containsOnlyOnce("name=\"parentId\"")
                 .satisfies(inOrder("<template id=\"reply-form\"", "id=\"reply-form-new\"", "name=\"_csrf\"", "name=\"parentId\"", "</template>"));

@@ -1115,6 +1115,7 @@
 - [x] cron으로 새 코드를 스스로 받아 빌드까지 해 두는 auto-build.sh와 설치 문서 (2026-12-31-auto-build.txt)
 - [x] 댓글의 닉네임과 내용 사이를 휴대폰과 PC 모두 6px로 넓히기 (2026-12-31-comment-name-gap.txt)
 - [x] 중고장터: 판매자 그룹의 글에서 "판매자" 글자 빼기 (2026-12-31-market-no-seller-word.txt)
+- [x] 댓글의 버튼을 PC에서도 네모 칸 안의 이름으로, 사진과 동영상 버튼은 테두리 없이 (2026-12-31-comment-word-buttons.txt)
 - [x] 게시판 목록의 "내 게시판" 별을 글 수 뒤로 옮기기 (2026-12-31-my-board-star-place.txt)
 - [x] 마이페이지의 "내 게시판"을 내 정보의 줄에서 맨 위 탭으로 옮기기 (2026-12-31-my-boards-tab.txt)
 - [x] 가위바위보 출석체크를 열면 손 하나를 무작위로 골라 두기 (2026-12-31-rps-starting-hand.txt)

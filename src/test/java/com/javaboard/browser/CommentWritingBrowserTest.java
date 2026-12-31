@@ -357,8 +357,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.waitForURL("**?c=*");
         var last = page.locator(".comment").last();
         assertThat(last.locator(".secret-mark")).isVisible();
-        // The lock and the comment's own icons share the one faint tone.
-        assertThat(last.locator(".secret-mark")).hasCSS("color", style(last.locator(".comment-delete-button"), "color"));
+        // The lock and the word of the tick that made it secret share the one faint tone.
+        assertThat(last.locator(".secret-mark")).hasCSS("color", style(page.locator("#comment-form .faint-choice"), "color"));
         assertThat(secret).not().isChecked();
     }
 
