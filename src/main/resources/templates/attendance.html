@@ -50,7 +50,7 @@
                         <form th:if="${removes and !row.mine()}" th:action="@{/attendance/{id}/remove(id=${row.id()})}" method="post"
                               th:attr="data-confirm=|${row.nickname()}님의 덕담을 삭제할까요? 받은 포인트는 그대로 둡니다.|">
                             <input type="hidden" name="page" th:value="${nav.current}">
-                            <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-mark text-slate-400 hover:bg-slate-100">삭제</button>
+                            <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-mark text-slate-400 hover:bg-slate-100">관리자 삭제</button>
                         </form>
                     </div>
                 </div>

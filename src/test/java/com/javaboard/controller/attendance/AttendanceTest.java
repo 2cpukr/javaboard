@@ -251,7 +251,7 @@ class AttendanceTest extends BoardWebTest {
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
-        assertThat(page(admin, "/attendance")).contains(remove);
+        assertThat(page(admin, "/attendance")).contains(remove, "관리자 삭제");
         assertThat(location(submitForm(admin, "/attendance", remove, Map.of("page", "1"))))
                 .isEqualTo("/attendance?removed&date=" + today() + "&page=1");
         assertThat(page(admin, "/attendance?removed")).contains("받은 포인트는 그대로입니다").doesNotContain(remove);

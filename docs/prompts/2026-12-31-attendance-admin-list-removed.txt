@@ -5,7 +5,7 @@
 --- 답변, Claude Opus 5.6 (Claude Code)
 
 - 관리자 "출석체크"의 "출석한 회원" 탭을 없앰. 설정만 남아 탭 줄도 없음. 닉네임을 보는 "개인정보 보기" API와 목록 쿼리도 지움.
-- 관리자의 덕담 삭제는 회원이 보는 출석체크 화면의 출석 목록으로 옮김(POST /attendance/{id}/remove). 출석체크 메뉴의 관리 권한이 있는 관리자에게만 보이고, 회원의 포인트는 그대로, 감사 로그도 전과 같음.
+- 관리자의 덕담 삭제는 회원이 보는 출석체크 화면의 출석 목록으로 옮김(POST /attendance/{id}/remove). 출석체크 메뉴의 관리 권한이 있는 관리자에게만 보이고, 회원의 포인트는 그대로, 감사 로그도 전과 같음. 단추 이름은 "관리자 삭제"(시안 둘 가운데 고르심).
 - 회원이 자기 덕담을 지우는 것, 출석 기록과 보관 기간은 그대로.
 
 테스트: AttendanceTest, RecordPersonalSecurityTest, V11SplitAuditLogsTest, AdminSettingsBrowserTest. 전체는 PR의 검사에서.
