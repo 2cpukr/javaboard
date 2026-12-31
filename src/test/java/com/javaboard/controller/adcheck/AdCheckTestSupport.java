@@ -45,13 +45,13 @@ public abstract class AdCheckTestSupport extends BoardWebTest {
         jdbcTemplate.update("DELETE FROM ad_check_days");
         jdbcTemplate.update("DELETE FROM ad_check_waiting");
         jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK'");
-        when(ai.configured()).thenReturn(true);
+        when(ai.configured(any())).thenReturn(true);
         answer(AD);
         clearInvocations(ai);
     }
 
     protected void answer(String json) {
-        doReturn(JsonMapper.builder().build().readTree(json)).when(ai).ask(any(), anyString(), anyList(), anyInt());
+        doReturn(JsonMapper.builder().build().readTree(json)).when(ai).ask(any(), any(), anyString(), anyList(), anyInt());
     }
 
     /** Waits for what was queued so far: it is looked at in the background. */
@@ -69,7 +69,7 @@ public abstract class AdCheckTestSupport extends BoardWebTest {
     }
 
     protected void askedTimes(int times) {
-        verify(ai, times(times)).ask(any(), anyString(), anyList(), anyInt());
+        verify(ai, times(times)).ask(any(), any(), anyString(), anyList(), anyInt());
     }
 
     protected int told(String type, String username, long target) {

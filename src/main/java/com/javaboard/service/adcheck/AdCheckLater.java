@@ -18,12 +18,14 @@ class AdCheckLater {
     private final AdCheckBacklog backlog;
     private final AdChecker checker;
     private final AdCheckBudget budget;
+    private final AdCheckSettings settings;
     private final AiChat ai;
 
-    AdCheckLater(AdCheckBacklog backlog, AdChecker checker, AdCheckBudget budget, AiChat ai) {
+    AdCheckLater(AdCheckBacklog backlog, AdChecker checker, AdCheckBudget budget, AdCheckSettings settings, AiChat ai) {
         this.backlog = backlog;
         this.checker = checker;
         this.budget = budget;
+        this.settings = settings;
         this.ai = ai;
     }
 
@@ -31,7 +33,7 @@ class AdCheckLater {
     @Scheduled(fixedDelayString = "${javaboard.ad-check.later-interval:10m}")
     public void work() {
         backlog.forgetOld();
-        for (int i = 0; i < BATCH && ai.configured(); i++) {
+        for (int i = 0; i < BATCH && ai.configured(settings.model()); i++) {
             var next = backlog.next();
             if (next.isEmpty()) {
                 return;

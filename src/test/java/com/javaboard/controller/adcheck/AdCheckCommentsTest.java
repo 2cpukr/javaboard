@@ -190,7 +190,7 @@ class AdCheckCommentsTest extends AdCheckTestSupport {
     @SuppressWarnings("unchecked")
     private List<AiImage> shown() {
         ArgumentCaptor<List<AiImage>> images = ArgumentCaptor.captor();
-        verify(ai).ask(any(), anyString(), images.capture(), anyInt());
+        verify(ai).ask(any(), any(), anyString(), images.capture(), anyInt());
         return images.getValue();
     }
 

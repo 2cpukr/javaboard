@@ -71,12 +71,12 @@ public class LinkDetails {
     }
 
     private LinkDetailView make(String key, URI address) {
-        if (!ai.configured() || budget.usedUp()) {
+        if (!ai.configured(settings.model()) || budget.usedUp()) {
             return LinkDetailView.none(LATER);
         }
         try {
             var lines = pages.read(address, settings::excludes).map(html -> PageText.of(html, PageText.MAX_DETAIL_TEXT))
-                    .filter(PageText::readable).map(page -> WrittenDetail.of(ai.ask(prompts::rules, WrittenSummary.question(page),
+                    .filter(PageText::readable).map(page -> WrittenDetail.of(ai.ask(settings.model(), prompts::rules, WrittenSummary.question(page),
                             WrittenDetail.MAX_ANSWER_TOKENS))).orElse(List.of());
             save(key, lines);
             return shown(lines);

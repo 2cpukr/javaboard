@@ -48,7 +48,7 @@ class AdCheckLaterTest extends AdCheckTestSupport {
     }
 
     private void noAiAnswers(Class<? extends RuntimeException> how) {
-        doThrow(mock(how)).when(ai).ask(any(), anyString(), anyList(), anyInt());
+        doThrow(mock(how)).when(ai).ask(any(), any(), anyString(), anyList(), anyInt());
     }
 
     private int usedToday() {
@@ -79,7 +79,7 @@ class AdCheckLaterTest extends AdCheckTestSupport {
         assertThat(reports("ARTICLE", first)).hasSize(1);
         assertThat(reports("ARTICLE", second)).hasSize(1);
         var asked = ArgumentCaptor.forClass(String.class);
-        verify(ai, times(3)).ask(any(), asked.capture(), anyList(), anyInt());
+        verify(ai, times(3)).ask(any(), any(), asked.capture(), anyList(), anyInt());
         assertThat(asked.getAllValues().get(1)).as("the newest first").contains("한도 밖의 글 2");
     }
 

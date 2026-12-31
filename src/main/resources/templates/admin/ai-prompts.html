@@ -31,18 +31,21 @@
 </div>
 <div th:fragment="first" class="opt-foot"><button type="button" data-manage data-first-prompt class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">처음 값으로</button></div>
 
-<!--/* What each AI answered to a try, under what was tried. */-->
-<th:block th:fragment="answers(prompts)">
-    <div th:each="one : ${prompts}" class="try-result opt-row opt-tall" th:attr="data-ai=${one.ai()}" aria-live="polite" hidden>
-        <div class="opt-name" th:text="${one.name()}">OpenAI</div>
-        <p class="text-xs text-slate-500"><span class="try-source"></span> <span class="try-seconds"></span></p>
-        <div class="w-full">
-            <p class="try-title font-semibold text-slate-900"></p>
-            <p class="try-summary text-slate-700"></p>
-            <ul class="try-lines mt-1 list-disc space-y-0.5 pl-4 text-slate-700"></ul>
-            <p class="try-failure text-red-700"></p>
+<!--/* What each model answered to a try, under what was tried: ai-prompts.js puts one of these there for each. */-->
+<th:block th:fragment="answers">
+    <div class="try-results opt-part" aria-live="polite" hidden></div>
+    <template class="try-shape">
+        <div class="try-result opt-row opt-tall">
+            <div class="try-name opt-name"></div>
+            <p class="text-xs text-slate-500"><span class="try-source"></span> <span class="try-took"></span></p>
+            <div class="w-full">
+                <p class="try-title font-semibold text-slate-900"></p>
+                <p class="try-summary text-slate-700"></p>
+                <ul class="try-lines mt-1 list-disc space-y-0.5 pl-4 text-slate-700"></ul>
+                <p class="try-failure text-red-700"></p>
+            </div>
         </div>
-    </div>
+    </template>
 </th:block>
 </body>
 </html>

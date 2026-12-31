@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 
 /**
- * How often each AI was asked, the tokens and the estimated cost ({@link AiPrices}, at the price of that moment), added up
+ * How often each AI was asked, the tokens and the estimated cost (its model's price of that moment, {@link AiModels}), added up
  * by day ({@code ai_usage_days}); a day has a row for each AI asked, so the sums are kept for good. Shown on the admin
  * screen AI 사용 통계 (menu {@value #MENU}).
  */
@@ -29,22 +29,20 @@ public class AiUsage {
     private static final Logger log = LoggerFactory.getLogger(AiUsage.class);
 
     private final AiUsageDayRepository days;
-    private final AiPrices prices;
     private final NewTransaction transaction;
     private final StorageTimeZone storageTimeZone;
 
-    public AiUsage(AiUsageDayRepository days, AiPrices prices, NewTransaction transaction, StorageTimeZone storageTimeZone) {
+    public AiUsage(AiUsageDayRepository days, NewTransaction transaction, StorageTimeZone storageTimeZone) {
         this.days = days;
-        this.prices = prices;
         this.transaction = transaction;
         this.storageTimeZone = storageTimeZone;
     }
 
-    void answered(String ai, AiAnswer answer) {
-        add(ai, 0, answer.inputTokens(), answer.outputTokens(), prices.micros(ai, answer.inputTokens(), answer.outputTokens()));
+    void answered(AiModels.Model model, AiAnswer answer) {
+        add(model.ai(), 0, answer.inputTokens(), answer.outputTokens(), model.micros(answer.inputTokens(), answer.outputTokens()));
     }
 
-    /** A call to an AI whose price {@link AiPrices} does not keep. */
+    /** A call to an AI that is none of the {@link AiModels}. */
     void counted(String ai, long inputTokens, long costMicros) {
         add(ai, 0, inputTokens, 0, costMicros);
     }
@@ -82,6 +80,6 @@ public class AiUsage {
 
     @Transactional(readOnly = true)
     public AiUsageView view(DateRange period) {
-        return AiUsageView.of(days.findByUsageDateBetweenOrderByUsageDateDescIdAsc(period.from(), period.to()), AiChat::nameOf);
+        return AiUsageView.of(days.findByUsageDateBetweenOrderByUsageDateDescIdAsc(period.from(), period.to()), AiServices::nameOf);
     }
 }

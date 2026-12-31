@@ -38,7 +38,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     private static final List<Form> PAGE_FORMS = List.of(
             form("ad-check", "settings-form", "[name=dailyLimit]", "499"),
             form("ad-check", "prompt-openai", "[name=prompt]", "- 다른 탭 기준").in("ai-prompts").openedBy(tab("prompts")),
-            form("ai", "prices-form", "[name=openai-input]", "0.7"),
+            form("ai", "choice-form", "[name=second]", "claude/claude-haiku-5-5"),
+            form("ai", "prices-form", "[name='openai/gpt-6-luna-input']", "0.7"),
             form("ai-answers", "boards-form", "select", "ADMINS"),
             form("ai-answers", "limits-form", "[name='ai_answer.member_daily_limit']", "6"),
             form("ai-answers", "prompts-form", "[name='ai_answer.prompt.openai']", "- 다른 탭 프롬프트").openedBy(tab("prompts")),
@@ -76,7 +77,6 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             Map.entry("ad-check#try-form", "asks about a text"),
             Map.entry("google-analytics-setup#property-form", "refused as the others are, by its script"),
             Map.entry("ai-answers#try-form", "asks about a search"),
-            Map.entry("ai#choice-form", "refused as the others are: anAiChosenElsewhereStays"),
             Map.entry("link-summary#try-form", "asks about a link"),
             Map.entry("mail#test-form", "sends a mail"),
             Map.entry("marketing-edit#marketing-form", "adds a sending"),
@@ -239,16 +239,18 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
 
     /** Of radio buttons, taking one leaves the others: more than one box changes. */
     @Test
-    void anAiChosenElsewhereStays() throws Exception {
-        siteSettings().keep("ai.first", "ai.second");
-        page.navigate("/admin/ai");
-        page.locator("#choice-form label:has([name=second][value=claude])").click();
-        call("PUT", "ai/choice", "{\"first\":\"openai\",\"second\":\"none\"}");
+    void aChoiceMadeElsewhereStays() {
+        var choice = "#server-form [name=security][value=%s]";
+        siteSettings().keep("mail.security");
+        siteSettings().set("mail.security", "STARTTLS");
+        page.navigate("/admin/mail");
+        page.locator(choice.formatted("SSL")).check();
+        siteSettings().set("mail.security", "NONE");
         page.locator("#settings-submit").click();
         assertThat(page.getByText(REFUSED)).isVisible();
         page.locator("#settings-bar [type=reset]").click();
         leaveAndLoadAgain(page::reload);
-        assertThat(page.locator("#choice-form [name=second][value=none]")).isChecked();
+        assertThat(page.locator(choice.formatted("NONE"))).isChecked();
     }
 
     /** Its days are chosen with buttons over the boxes that are saved (site-ui/when-pick.js). */

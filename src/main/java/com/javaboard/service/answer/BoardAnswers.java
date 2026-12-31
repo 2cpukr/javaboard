@@ -52,6 +52,7 @@ public class BoardAnswers {
     private final FoundPosts posts;
     private final AnswerBudget budget;
     private final AnswerPrompts prompts;
+    private final AnswerSettings settings;
     private final AiChat ai;
     private final AdministratorKeys administrators;
     private final BoardSkins skins;
@@ -59,12 +60,13 @@ public class BoardAnswers {
     private final RecentCache<String, WrittenAnswer> kept = new RecentCache<>(200, KEPT);
     private final SharedReads<String> asking = new SharedReads<>(Duration.ofSeconds(100));
 
-    BoardAnswers(AnswerBoards boards, FoundPosts posts, AnswerBudget budget, AnswerPrompts prompts, AiChat ai, AdministratorKeys administrators,
-                 BoardSkins skins) {
+    BoardAnswers(AnswerBoards boards, FoundPosts posts, AnswerBudget budget, AnswerPrompts prompts, AnswerSettings settings, AiChat ai,
+                 AdministratorKeys administrators, BoardSkins skins) {
         this.boards = boards;
         this.posts = posts;
         this.budget = budget;
         this.prompts = prompts;
+        this.settings = settings;
         this.ai = ai;
         this.administrators = administrators;
         this.skins = skins;
@@ -86,7 +88,7 @@ public class BoardAnswers {
         var to = boards.of(board.getId());
         // Questions only their writer and the managers see are nothing to read to an AI.
         return to != ListAnswers.OFF && memberId != null && permissions.read() && board.getListScope() == ListScope.ALL
-                && ai.configured() && (to == ListAnswers.MEMBERS || administrators.isAdministrator(memberId));
+                && ai.configured(settings.model()) && (to == ListAnswers.MEMBERS || administrators.isAdministrator(memberId));
     }
 
     /** @throws BusinessException 404 where the button is not offered */
@@ -116,7 +118,7 @@ public class BoardAnswers {
             throw new NoAnswer(NONE_LEFT);
         }
         try {
-            var written = WrittenAnswer.of(ai.ask(prompts::rules, read.question(), WrittenAnswer.MAX_ANSWER_TOKENS), read.posts().size());
+            var written = WrittenAnswer.of(ai.ask(settings.model(), prompts::rules, read.question(), WrittenAnswer.MAX_ANSWER_TOKENS), read.posts().size());
             kept.put(read.question(), written);
             return written;
         } catch (AiChat.Unavailable | AiChat.Refused e) {

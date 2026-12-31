@@ -348,8 +348,10 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ai/choice` | 먼저 쓸 AI와 대신 쓸 AI 저장 |
-| `PUT /api/admin/ai/prices` | AI별 단가 저장 |
+| `PUT /api/admin/ai/choice` | 먼저 쓸 모델과 대신 쓸 모델 저장 |
+| `PUT /api/admin/ai/prices` | 모델별 단가 저장 |
+| `POST /api/admin/ai/models` | 모델 더하기(한 번 불러 답하는 것만) |
+| `DELETE /api/admin/ai/models` | 쓰지 않는 모델(`?id=`)을 목록에서 빼기 |
 
 ### AI 링크 요약 (`link-summary`, 최고 관리자만)
 
@@ -363,7 +365,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수 저장 |
+| `PUT /api/admin/ad-check/settings` | 댓글도 보기, 사진도 보기, 하루 한도, 신고 관리에 올릴 점수, 비밀글로 바꿀 점수, 글쓰기 정지 저장 |
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 
@@ -526,6 +528,7 @@
 | `PUT /api/admin/reports/reasons` | 신고 항목 수정 |
 | `PUT /api/admin/reports/{id}/closed` | 신고된 것을 비밀로 닫기, 다시 열기 |
 | `PUT /api/admin/reports/{id}/false` | 허위신고 표시 |
+| `POST /api/admin/reports/{id}/personal` | 신고된 글을 쓴 IP 보기(감사 로그) |
 | `PUT /api/admin/reports/{id}/status` | 신고 처리 상태 변경 |
 
 ### 약관·방침 (`policies`)
@@ -703,7 +706,6 @@
 | `POST /boards/{code}/{id}/comments` | 댓글 쓰기 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/delete` | 댓글 삭제 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/edit` | 댓글 수정 | 로그인 |
-| `POST /boards/{code}/{id}/comments/{commentId}/not-ad` | AI가 닫은 내 댓글: 광고가 아닙니다 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/secret` | 댓글 비밀 지정·해제 | 로그인 |
 | `POST /boards/{code}/{id}/copy` | 글 이동·복사 | 로그인 |
 | `POST /boards/{code}/{id}/delete` | 글 삭제 | 로그인 |

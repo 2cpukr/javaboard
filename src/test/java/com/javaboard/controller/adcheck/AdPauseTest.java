@@ -3,6 +3,7 @@ package com.javaboard.controller.adcheck;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.adcheck.AdCheckSettings;
 import com.javaboard.service.report.AdPauseSettings;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -130,11 +131,45 @@ class AdPauseTest extends AdCheckTestSupport {
     }
 
     @Test
+    void aCommentClosedAsAnAdvertisementCountsToo() throws Exception {
+        var writer = member("adpse-writer");
+        siteSettings().put(AdCheckSettings.COMMENTS_KEY, true);
+        try {
+            comment(writer);
+            looked();
+        } finally {
+            siteSettings().put(AdCheckSettings.COMMENTS_KEY, false);
+        }
+        assertThat(mayWrite(writer)).isFalse();
+        earlier(Duration.ofMinutes(61));
+        caught(writer);
+        earlier(Duration.ofHours(2));
+        assertThat(mayWrite(writer)).as("the second time").isFalse();
+    }
+
+    @Test
+    void theAppIsToldWhyAndUntilWhen() throws Exception {
+        caught(member("adpse-writer"));
+        var token = appToken("adpse-writer", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/boards/adpse_on/post-wait", token, null).body()).contains(WHY, "\"millis\":");
+        assertThat(appCall("GET", "/api/v1/boards/adpse_on/articles/" + other, token, null).body()).containsPattern("\"commentWait\":\\{[^}]*" + WHY);
+    }
+
+    @Test
     void turnedOffNobodyIsStopped() throws Exception {
         siteSettings().put(AdPauseSettings.ON_KEY, false);
         var writer = member("adpse-writer");
         caught(writer);
         assertThat(mayWrite(writer)).isTrue();
+        siteSettings().put(AdPauseSettings.ON_KEY, true);
+        assertThat(mayWrite(writer)).isFalse();
+        var looked = jdbcTemplate.queryForList("SELECT id FROM boards WHERE find_ads = TRUE", Long.class);
+        jdbcTemplate.update("UPDATE boards SET find_ads = FALSE");
+        try {
+            assertThat(mayWrite(writer)).as("no board is looked at any more").isTrue();
+        } finally {
+            looked.forEach(id -> jdbcTemplate.update("UPDATE boards SET find_ads = TRUE WHERE id = ?", id));
+        }
     }
 
     @Test

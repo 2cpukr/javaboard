@@ -1,6 +1,8 @@
 package com.javaboard.service.linksummary;
 
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.ai.AiModelChoice;
+import com.javaboard.service.ai.AiModels;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.NumberSetting;
@@ -25,13 +27,14 @@ import java.util.stream.Stream;
 public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingChangeWarning {
 
     public static final String ENABLED_KEY = "link_summary.enabled";
+    public static final String MODEL_KEY = "link_summary.model";
     public static final String DETAIL_KEY = "link_summary.detail_enabled";
     public static final String LIMIT_KEY = "link_summary.daily_limit";
     public static final String EXCLUDED_KEY = "link_summary.excluded_hosts";
     public static final String RETRY_KEY = "link_summary.retry_times";
     /** The admin screen where these are changed. */
     static final String PAGE = "/admin/link-summary";
-    static final String NO_KEY = "서버 .env에 고른 AI(ai.first, ai.second)의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
+    static final String NO_KEY = "서버 .env에 고른 AI의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처와 제목을 보여 주고 짧은 요약은 펼쳐서 봄. 켠 뒤에 올리거나 고친 글부터, "
                     + "비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
@@ -43,14 +46,16 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     private static final List<List<String>> TWO_NAMES = List.of(List.of("x.com", "twitter.com"), List.of("threads.com", "threads.net"));
 
     private final AiChat ai;
+    private final AiModelChoice model;
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Boolean> detail;
     private final CachedSetting<Integer> limit;
     private final CachedSetting<List<String>> excluded;
     private final CachedSetting<RetryTimes> retryTimes;
 
-    public LinkSummarySettings(SettingCache settings, AiChat ai) {
+    public LinkSummarySettings(SettingCache settings, AiModels models, AiChat ai) {
         this.ai = ai;
+        this.model = models.ofFeature(settings, MODEL_KEY, "AI 링크 요약");
         this.enabled = settings.flag(ENABLED);
         this.detail = settings.flag(DETAIL);
         this.limit = settings.number(LIMIT);
@@ -70,7 +75,7 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(ENABLED, DETAIL,
+        return List.of(ENABLED, model.definition(), DETAIL,
                 LIMIT.definition("링크 AI 요약 하루 한도(개) (1~100000, 기본 300, 요약과 자세히 보기를 함께 셈. 넘으면 그날은 주소만 보임)",
                         "링크 AI 요약 하루 한도는 1~100000 사이의 정수로 입력하세요."),
                 new SiteSettingDefinition(EXCLUDED_KEY, "STRING", "",
@@ -85,11 +90,16 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
 
     @Override
     public Optional<String> warning(String key, String value) {
-        return ENABLED_KEY.equals(key) && "true".equals(value) && !ai.configured() ? Optional.of(NO_KEY) : Optional.empty();
+        return ENABLED_KEY.equals(key) && "true".equals(value) && !ai.configured(model) ? Optional.of(NO_KEY) : Optional.empty();
     }
 
     public boolean enabled() {
         return enabled.get();
+    }
+
+    /** Which AI model writes the summaries. */
+    AiModelChoice model() {
+        return model;
     }
 
     /** Whether a link to a page in another language opens for more in Korean. */

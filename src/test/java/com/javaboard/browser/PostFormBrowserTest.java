@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
@@ -119,7 +120,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
     @ParameterizedTest
     @CsvSource({"brf_files_rich, 1215", "brf_files_rich, 360", "brf_files_text, 360"})
     void aLinkAloneOnALineSaysWhenItsSummaryComes(String board, int width) {
-        when(ai.configured()).thenReturn(true);
+        when(ai.configured(any())).thenReturn(true);
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
         try {
             open(width < 640 ? "mobile" : "desktop", width < 640 ? "browser-form-mobile" : "browser-form-desktop");

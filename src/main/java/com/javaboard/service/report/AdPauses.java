@@ -1,6 +1,8 @@
 package com.javaboard.service.report;
 
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.report.BoardReportRepository;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.posting.WritingStop;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,14 +44,26 @@ public class AdPauses implements WritingStop {
     private final BoardReportRepository reports;
     private final AdPauseSettings settings;
 
-    AdPauses(BoardReportRepository reports, AdPauseSettings settings) {
+    private final BoardDirectory boards;
+
+    AdPauses(BoardReportRepository reports, AdPauseSettings settings, BoardDirectory boards) {
+        this.boards = boards;
         this.reports = reports;
         this.settings = settings;
     }
 
+    /** Whether anybody is stopped at all: not once it is turned off or no board has its posts looked at. */
+    private boolean stops() {
+        return settings.view().on() && boards.all().stream().anyMatch(BoardEntry::findsAds);
+    }
+
+    /** Asked on every post a member opens (the comment box), so without a query on a site that does not use it. */
     @Override
     @Transactional(readOnly = true)
     public Optional<Stop> of(Long memberId) {
+        if (!stops()) {
+            return Optional.empty();
+        }
         var now = Instant.now();
         return Optional.ofNullable(standings(List.of(memberId)).get(memberId)).filter(found -> found.paused(now))
                 .map(found -> new Stop(found.until(), REASON));
@@ -78,6 +92,7 @@ public class AdPauses implements WritingStop {
      */
     private Optional<Standing> standing(List<Instant> caught, Instant now) {
         var counted = new ArrayList<Instant>();
+        boolean stops = stops();
         var last = new Standing(0, Duration.ZERO, Instant.EPOCH);
         for (var at : caught) {
             if (at.isBefore(last.until())) {
@@ -85,7 +100,7 @@ public class AdPauses implements WritingStop {
             }
             counted.removeIf(earlier -> earlier.isBefore(at.minus(settings.counted())));
             counted.add(at);
-            var pause = settings.pauseOf(counted.size());
+            var pause = stops ? settings.pauseOf(counted.size()) : Duration.ZERO;
             last = new Standing(counted.size(), pause, at.plus(pause));
         }
         counted.removeIf(earlier -> earlier.isBefore(now.minus(settings.counted())));

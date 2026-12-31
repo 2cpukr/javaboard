@@ -1,6 +1,6 @@
 "use strict";
 
-// AI 답 보기: the boards that offer it (PUT boards), the day's limits and what each AI is told (PUT settings), a try of a search (POST try), and
+// AI 답 보기: the boards that offer it (PUT boards), the model that answers, the day's limits and what each AI is told (PUT settings), a try of a search (POST try), and
 // making every vector again (POST rebuild).
 (() => {
     const request = window.adminApi.client("../api/admin/ai-answers");
@@ -12,7 +12,7 @@
         done: "쓸 게시판을 저장했습니다. 글은 1분마다 조금씩 준비합니다."
     });
 
-    for (const [id, done] of [["#limits-form", "하루 한도를 저장했습니다."], ["#prompts-form", "프롬프트를 저장했습니다."]]) {
+    for (const [id, done] of [["#limits-form", "AI 답 보기 설정을 저장했습니다."], ["#prompts-form", "프롬프트를 저장했습니다."]]) {
         window.adminSettingForms.add(document.querySelector(id), {
             send: values => request("settings", { method: "PUT", json: values }), done
         });
@@ -49,6 +49,14 @@
         return line;
     }
 
+    function answer({ by, sentences, problem }) {
+        const one = make("div", "try-answer");
+        const lines = make("div", "mt-1 space-y-1 border-l-2 border-slate-200 pl-3");
+        lines.append(...(problem ? [make("p", "text-slate-500", problem)] : sentences.map(answerLine)));
+        one.append(make("p", "font-medium text-slate-900", by.name), make("p", "text-xs text-slate-500", by.took), lines);
+        return one;
+    }
+
     trying.addEventListener("submit", async event => {
         event.preventDefault();
         const label = button.textContent;
@@ -58,12 +66,12 @@
         errors.hidden = true;
         result.hidden = true;
         try {
-            const { found, sentences, problem } = await request("try", {
+            const { found, answers, problem } = await request("try", {
                 method: "POST", json: { boardId: Number(trying.elements.boardId.value), query: trying.elements.query.value }
             });
             result.querySelector("tbody").replaceChildren(...found.map(foundRow));
             document.querySelector("#try-found").hidden = !found.length;
-            document.querySelector("#try-answer").replaceChildren(...(problem ? [make("p", "text-slate-500", problem)] : sentences.map(answerLine)));
+            document.querySelector("#try-answers").replaceChildren(...(problem ? [make("p", "text-slate-500", problem)] : answers.map(answer)));
             result.hidden = false;
         } catch (error) {
             window.adminApi.showErrors(errors, error, { query: "검색어", boardId: "게시판" });

@@ -1,5 +1,5 @@
 package com.javaboard.dto.ai;
 
-/** Which AI is asked first and which stands in ("none": no other). */
+/** Which model is asked first and which stands in ("none": no other), by their ids. */
 public record AiChoiceRequest(String first, String second) {
 }

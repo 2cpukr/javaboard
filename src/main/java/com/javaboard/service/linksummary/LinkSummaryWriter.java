@@ -60,7 +60,7 @@ class LinkSummaryWriter implements OutboxHandler {
 
     @Override
     public String advice() {
-        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요.";
+        return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 쓸 모델과 앱 로그를 확인하세요.";
     }
 
     /**
@@ -73,7 +73,7 @@ class LinkSummaryWriter implements OutboxHandler {
         int putOff = space < 0 ? 0 : Integer.parseInt(payload.substring(0, space));
         var address = URI.create(payload.substring(space + 1));
         var key = LinkSummaries.key(address);
-        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0)) {
+        if (!settings.enabled() || !ai.configured(settings.model()) || settings.excludes(address.getHost()) || known(key, putOff > 0)) {
             return;
         }
         Optional<LinkPage> page;
@@ -97,7 +97,7 @@ class LinkSummaryWriter implements OutboxHandler {
         }
         try {
             var asked = Instant.now();
-            save(key, asked, page.get().more().isPresent(), WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get().text()),
+            save(key, asked, page.get().more().isPresent(), WrittenSummary.of(ai.ask(settings.model(), prompts::rules, WrittenSummary.question(page.get().text()),
                     WrittenSummary.MAX_ANSWER_TOKENS), page.get().source()));
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; the link is read again when someone posts it again.
@@ -113,7 +113,7 @@ class LinkSummaryWriter implements OutboxHandler {
     private void save(String key, Instant asked, boolean foreign, Optional<WrittenSummary> written) {
         transaction.executeWithoutResult(status -> {
             var link = summaries.findByAddressKey(key).orElseGet(() -> new LinkSummary(key));
-            link.tried(Instant.now(), asked, foreign, written.map(WrittenSummary::source).orElse(null),
+            link.tried(Instant.now(), asked, foreign && written.map(WrittenSummary::summary).isPresent(), written.map(WrittenSummary::source).orElse(null),
                     written.map(WrittenSummary::title).orElse(null), written.map(WrittenSummary::summary).orElse(null));
             summaries.save(link);
         });

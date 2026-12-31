@@ -70,9 +70,9 @@ public class AdPauseSettings implements SiteSettingDefinitions {
         return new AdPauseView(on.get(), first.get(), second.get(), third.get(), days.get());
     }
 
-    /** How long the {@code time}-th time stops writing (from 1); nothing while it is turned off. */
+    /** How long the {@code time}-th time stops writing (from 1). */
     Duration pauseOf(int time) {
-        return !on.get() ? Duration.ZERO : Duration.ofHours(time <= 1 ? first.get() : time == 2 ? second.get() : third.get());
+        return Duration.ofHours(time <= 1 ? first.get() : time == 2 ? second.get() : third.get());
     }
 
     Duration counted() {
