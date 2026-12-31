@@ -3,8 +3,10 @@ package com.javaboard.controller.member;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
@@ -32,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -53,6 +56,9 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
 
     @Autowired
     private UserGroupRepository groupRepository;
+
+    @Autowired
+    private UserGroupMemberRepository membershipRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -279,6 +285,20 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(info.body()).contains("아이디 self-landing<", "가입일 ", "value=\"self-landing-nick\"",
                 "value=\"self-landing@example.com\"", "id=\"withdraw-link\"");
         assertThat(location(get(client, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
+    }
+
+    /** The member's groups stand beside the level on 마이페이지 and 내 정보, the username on a line of its own, the picture after them. */
+    @Test
+    void theGroupsAreShownBesideTheLevel() throws Exception {
+        registered("self-group");
+        assertThat(get(signedIn("self-group", PASSWORD), "/my/profile").body()).doesNotContain("my-who-group");
+        membershipRepository.save(new UserGroupMember(userRepository.findByUsername("self-group").orElseThrow(),
+                groupRepository.save(new UserGroup("SELF_SHOWN", "보이는그룹", null))));
+        var client = signedIn("self-group", PASSWORD);
+        for (var path : List.of("/my", "/my/profile")) {
+            assertThat(get(client, path).body()).satisfies(inOrder("class=\"my-who-name\">self-group-nick<", ">Lv ",
+                    "class=\"my-who-group\">보이는그룹<", ">아이디 self-group<", ">가입일 ", "class=\"my-face\""));
+        }
     }
 
     /** 내 정보 opens its rows without a question; the first change carries the password, the ones after it do not. */

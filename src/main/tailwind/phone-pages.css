@@ -69,7 +69,8 @@
     #my-info .my-face > * { height: 2.25rem; }
     #my-info .my-face-letter { width: 2.25rem; font-size: var(--jb-text-size); }
     #my-info .my-who-name { font-weight: 400; }
-    #my-info .my-who-text > :not(.my-who-name) { font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    #my-info .my-who-line > * { display: block; }
+    #my-info .my-who-marks { margin: 0; line-height: 1.125rem; color: var(--jb-slate-400); }
     #my-info > .my-who-points { display: flex; align-items: center; min-height: 2.75rem; }
 }
 /* 내 글 and 스크랩: rows like any list's; the date goes with the board under the title. */

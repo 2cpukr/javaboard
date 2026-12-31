@@ -16,11 +16,10 @@
    changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
 .my-info { overflow: hidden; padding-bottom: 0.5rem; }
 .my-info > .box-title { margin: 0 1.25rem 0.5rem; padding: 1rem 0 0.625rem; }
-#my-profile { padding-bottom: 0; }
-#my-profile > .my-row:not(#row-icon) { border-top: 1px solid var(--jb-slate-100); }
+:is(#my-profile, #my-picture) { padding-bottom: 0; }
 /* Two boxes beside each other, as high as each other; its rows are as on a phone. */
-.my-info-boxes { display: grid; gap: 1rem; }
-.my-info-boxes > * { min-width: 0; }
+:is(.my-info-boxes, .my-who-boxes) { display: grid; gap: 1rem; }
+:is(.my-info-boxes, .my-who-boxes) > * { min-width: 0; }
 .my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
 .my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
@@ -36,7 +35,7 @@
 .my-row[open] > summary { display: none; }
 .my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: var(--jb-text-size, 0.875rem); }
 
-/* The member's picture, name and how long they are here. A picture keeps its shape: a wide logo is as wide as fits. */
+/* The member's name and how long they are here, then the picture. A picture keeps its shape: a wide logo is as wide as fits. */
 .my-who { display: flex; align-items: center; gap: 1rem; padding: 1.125rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.5rem; list-style: none; color: var(--jb-slate-500); }
 summary.my-who { cursor: pointer; }
 .my-who::-webkit-details-marker { display: none; }
@@ -48,20 +47,23 @@ summary.my-who { cursor: pointer; }
 .my-face-letter { width: 60px; align-items: center; justify-content: center; font-size: 22px; }
 .my-who-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .my-who-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-who-text > .my-who-line { white-space: normal; overflow-wrap: anywhere; }
 .my-who-name { font-weight: 600; color: var(--jb-slate-900); }
-.my-who > .my-fact-word { flex: none; }
+.my-who-marks { margin-left: 0.25rem; font-size: var(--jb-mark-size, 0.75rem); }
+.my-who-marks > * { margin-right: 0.25rem; }
+.my-who > .my-fact-word { flex: none; margin-left: auto; }
 /* Why the member has no icon to change (an administrator took it away). */
 .my-who-note { word-break: keep-all; }
-@media (max-width: 639px) {
-    .my-who:has(.my-who-note) { flex-wrap: wrap; row-gap: 0.5rem; }
-    .my-who-note { flex-basis: 100%; }
-}
 .my-boxes .my-who { padding: 0.875rem 0 0.5rem; }
 /* Its form takes the row's place: the picture stays, every button is beside it and the card keeps its height. */
-.my-icon-form { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0.25rem 1rem; min-height: 6.75rem; margin: 0; border: 0; padding: 1.125rem 1.25rem; background: none; }
+/* In a narrow box the picture gives way, so that the buttons stay in one line. */
+.my-icon-form { grid-template-columns: minmax(0, auto) max-content; justify-content: start; align-content: center; align-items: center; gap: 0.25rem 0.75rem; min-height: 6.75rem; margin: 0; border: 0; padding: 1.125rem 1.25rem; background: none; }
 .my-icon-form > .my-face { grid-row: 1 / span 2; }
-.my-icon-form > p { grid-column: 2; }
-.my-icon-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.my-icon-form > .my-face { max-width: 120px; }
+.my-icon-form > .my-face > img { max-width: 100%; }
+.my-icon-form > p { grid-column: 2; width: 0; min-width: 100%; }
+.my-icon-buttons { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.my-icon-buttons .my-button { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
 .my-icon-choose { position: relative; }
 /* The label is its button; the box itself stays there for the keyboard, screen readers and the browser's own messages. */
 .my-icon-choose > input { position: absolute; inset: 0; width: 100%; height: 100% !important; opacity: 0; cursor: pointer; font-size: 0; }
@@ -70,6 +72,7 @@ summary.my-who { cursor: pointer; }
 .my-icon-choose > input:focus-visible + label { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .my-icon-form .my-row-end { display: contents; }
 .my-icon-form .my-row-end > .my-row-quiet { margin-left: 0; }
+.my-icon-form .my-row-end > :is(a, .my-row-quiet) { padding: 0 0.375rem; }
 /* Which picture fits, a small note under the buttons (user decision 2026-12-27). */
 .my-icon-hint { margin-top: 0.125rem; font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; color: var(--jb-slate-500); }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
@@ -240,11 +243,8 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
     .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: var(--jb-text-size, 0.875rem); }
 }
-@media (min-width: 640px) {
-    #my-profile > .my-row > .my-fact { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
-}
 @media (min-width: 768px) {
-    .my-info-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .my-info-boxes, .my-who-boxes:has(> #my-picture) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .my-ai-parts:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .my-ai-part + .my-ai-part { border-top: 0; border-left: 1px solid var(--jb-slate-100); }
 }
@@ -275,18 +275,20 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
     .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
     .my-ai-part { padding: 0.75rem 1rem; }
-    /* The word that changes the picture stands on the line of the name, so that the login name and the joined date under it
-       have their lines to themselves beside a wide picture; what is too long goes on to a second line and is never cut. */
-    .my-who { position: relative; padding: 1rem; }
-    .my-who > .my-fact-word { position: absolute; top: 1rem; right: 1rem; }
-    .my-row:not([open]) > .my-who .my-who-name { padding-right: 5rem; }
+    /* Name and picture in one row, what changes it under the picture; what is too long goes on to a second line and is never cut. */
+    .my-who { padding: 1rem; }
     .my-who-text > * { white-space: normal; overflow-wrap: anywhere; }
-    /* No room beside the picture: the name stays, the buttons are under it in one line. */
-    .my-row[open] > summary.my-who { display: flex; }
-    .my-row[open] > .my-who > .my-fact-word { display: none; }
-    .my-icon-form { display: block; min-height: 0; padding: 0 1rem 0.875rem; }
-    .my-icon-form > .my-face { display: none; }
-    .my-icon-form > p { margin-top: 0.5rem; }
+    .my-who-boxes { position: relative; gap: 0; }
+    .my-who-boxes:has(#row-icon:not([open])) { grid-template-columns: minmax(0, 1fr) auto; }
+    .my-who-boxes:has(#row-icon:not([open])) > #my-profile { margin-right: 0; }
+    #row-icon > .my-who { flex-direction: column; align-items: flex-end; gap: 0.125rem; padding-left: 0; }
+    #row-icon > .my-who > .my-fact-word { font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; }
+    /* While it is changed the picture stays there and the buttons are under both in one line. */
+    .my-who-boxes:has(#row-icon[open]) > #my-profile { min-height: 5.75rem; margin-bottom: -0.375rem; padding-right: calc(max(24vw, 60px) + 1rem); }
+    .my-icon-form { display: block; min-height: 0; padding: 0.375rem 1rem 0.875rem; }
+    .my-icon-form > .my-face { position: absolute; top: 1rem; right: 0; }
+    .my-icon-form > .my-face > img { max-width: 24vw; }
+    .my-icon-form > p { width: auto; margin-top: 0.5rem; }
     .my-points-head { padding-left: 1rem; padding-right: 1rem; }
     /* What it was for has the whole line but for the points; the day alone is small under it. No names over them, and what
        was left each time is left out. */

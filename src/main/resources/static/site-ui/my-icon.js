@@ -4,8 +4,8 @@
 // A picture this browser cannot read shows nothing; the server says what is wrong.
 (() => {
     const box = document.getElementById("icon-file");
-    // The largest it is shown, and each place with what it showed when the page came: in the row and in its form, one of the two
-    // is in sight, by the width of the page (my-page.css).
+    // The largest it is shown, and each place with what it showed when the page came: in its box and in its form, one of the two
+    // is in sight.
     const width = 120, height = 60;
     const places = [...document.querySelectorAll("#row-icon .my-face")].map(at => ({ at, stored: [...at.childNodes] }));
     let chosen = 0;
