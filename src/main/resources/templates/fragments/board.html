@@ -218,16 +218,16 @@
        them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen, and
        makes a photo fit data-max-bytes). While a comment is edited, what it has ({@code photo}, its small copy's
        address, or {@code video}, the link) with "✕", and the buttons once there is none (user decision 2026-12-29). */-->
-<div th:fragment="commentMediaInput(formId, photos, videos, photo, video)" class="comment-media mt-2" data-comment-media
+<div th:fragment="commentMediaInput(formId, photos, videos, photo, video)" class="comment-media mt-1" data-comment-media
      th:with="maxBytes=${photos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}, has=${photo != null or video != null}"
      th:data-max-bytes="${maxBytes}" th:data-video="${video}">
     <input th:if="${photo != null}" type="hidden" name="removePhoto" value="false" class="comment-media-removal">
     <input th:if="${video != null}" type="hidden" name="removeVideo" value="false" class="comment-media-removal">
-    <div class="comment-media-buttons flex items-center gap-1.5" th:hidden="${has}">
-        <button th:if="${photos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+    <div class="comment-media-buttons -ml-2.5 flex items-center" th:hidden="${has}">
+        <button th:if="${photos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg faint-icon disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="사진 넣기" title="사진"><svg th:replace="~{fragments/message :: camera}"></svg></button>
         <button th:if="${videos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
-                class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg faint-icon disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
     </div>
     <input th:if="${photos}" type="file" name="photo" th:id="${formId + '-photo'}" tabindex="-1" aria-hidden="true"

@@ -597,25 +597,45 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         screenshot("phone-post-buttons-" + width);
     }
 
-    /** What answers a comment says 댓글 on a phone and is an arrow on a wide screen (user decision 2026-12-31). */
+    /** What can be done with a comment is its word in a small square, 댓글 for answering it, on every screen (user decisions 2026-12-31). */
     @ParameterizedTest
-    @ValueSource(ints = {360, 1280})
-    void theButtonThatAnswersACommentSaysSo(int width) {
+    @ValueSource(ints = {320, 800, 1280})
+    void theButtonsOfACommentAreWordsInSquares(int width) {
         openPhone(width);
         signInAs(READER, PASSWORD);
-        page.navigate(TALK + "/" + posts.get(6));
-        if (page.locator(".comment-reply-button").count() == 0) {
-            page.locator("#comment-write textarea").fill("버튼을 볼 댓글입니다");
-            page.locator("#comment-write button[type=submit]").click();
+        page.navigate(TALK + "/" + posts.get(7));
+        page.locator("#comment-write textarea").fill("버튼을 볼 댓글입니다 " + width);
+        page.locator("#comment-write button[type=submit]").click();
+        var mine = page.locator(".comment").filter(new Locator.FilterOptions().setHasText("버튼을 볼 댓글입니다 " + width));
+        assertThat(mine.locator(".comment-reply-button")).hasAccessibleName("댓글");
+        if (width < 640) {
+            mine.locator(".more-button").click();
         }
-        var answer = page.locator(".comment-reply-button").first();
-        assertThat(answer).hasAccessibleName("댓글");
-        boolean phone = width < 640;
-        assertThat(answer.locator("svg")).isVisible(new LocatorAssertions.IsVisibleOptions().setVisible(!phone));
-        assertThat(answer.locator(".word-box")).isVisible(new LocatorAssertions.IsVisibleOptions().setVisible(phone));
-        if (phone) {
-            expectWordInside(answer.locator(".word-box"));
+        var buttons = mine.locator(".comment-actions :is(button, a):not(.more-button):visible");
+        assertThat(buttons.first()).hasText("댓글");
+        assertThat(buttons.last()).hasText("삭제");
+        assertThat(buttons.locator("svg")).hasCount(0);
+        expectOneLine("a comment's buttons", buttons);
+        for (var square : buttons.locator(".word-box").all()) {
+            assertThat(square).hasCSS("border-top-width", "1px");
+            expectWordInside(square);
         }
+        expectNoSidewaysScroll("a comment's buttons");
+        screenshot("comment-buttons-" + width);
+    }
+
+    /** On a wide screen too 사진 and 동영상 are icons without a box, starting where the box for the text does (user decision 2026-12-31). */
+    @Test
+    void theIconsForAPhotoAndAVideoHaveNoBoxOnAWideScreen() {
+        jdbcTemplate.update("UPDATE boards SET comment_photos = TRUE, comment_videos = TRUE WHERE code = 'bpl_talk'");
+        openPhone(1280);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK + "/" + posts.getFirst());
+        for (var name : List.of("photo", "video")) {
+            assertThat(page.locator("#comment-write .comment-media-" + name)).hasCSS("border-top-width", "0px");
+        }
+        var icon = page.locator("#comment-write .comment-media-photo svg").boundingBox();
+        assertThat(icon.x).isCloseTo(page.locator("#comment-write .comment-box").boundingBox().x, within(3.0));
     }
 
     private static void expectWordInside(Locator square) {
