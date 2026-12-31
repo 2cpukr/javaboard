@@ -6,7 +6,7 @@
     #site-sidebar:has(#board-menu:not(.hidden)) { display: flex; flex-direction: column; }
     #site-columns #board-menu:not(.hidden) { display: contents; }
     #site-sidebar:has(#board-menu:not(.hidden)) > * { margin-top: 0; }
-    #site-sidebar > :is(#profile-card, #login-card) { display: none; }
+    #site-sidebar > #login-card { display: none; }
     #board-menu > .menu-name { order: -2; display: flex; align-items: center; min-height: 2.75rem; font-size: var(--jb-text-size); font-weight: 700; color: var(--brand-800); }
     #site-columns #site-sidebar > #quick-icons { order: -1; display: flex; gap: 0.5rem; margin: 0 0 0 -0.6875rem; padding: 0 0 1rem; border: 0; }
     #site-columns #site-sidebar > #quick-icons > .quick-icon { justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }

@@ -200,6 +200,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         signIn("/login", "browser-site-member", ":" + port + "/"); // May earn the points of a day's first one.
         jdbcTemplate.update("UPDATE users SET points = 1234567 WHERE username = 'browser-site-member'");
         page.reload();
+        openProfileCard(page);
         var link = page.locator("#profile-card .point-link");
         var username = page.locator("#profile-card .profile-username");
         assertThat(link).hasText("1,234,567");

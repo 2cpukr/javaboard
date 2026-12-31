@@ -217,6 +217,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
     }
 
     private static void signOut(Page tab) {
+        openProfileCard(tab);
         tab.locator("#profile-card form[action='/logout'] button").click();
     }
 

@@ -410,6 +410,32 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     position: absolute; top: 0.125rem; left: calc(50% + 0.125rem); min-width: 1rem; height: 1rem; padding: 0 0.25rem;
     font-size: var(--jb-tiny-size); line-height: 1rem;
 }
+/* The profile card (fragments/sidebar-parts :: profileCard): folded (class "hidden") one line with the nickname, messages,
+   notifications and an arrow; unfolded over what is below it, so the menu never moves. The button's ::after takes the
+   presses on the whole card and the links lie above it. The place's and the card's ids together win over a site's own
+   padding for #profile-card, which is for the unfolded card. */
+@media (min-width: 1024px) {
+    #profile-place { position: relative; height: 42px; }
+    #profile-place > #profile-card { position: absolute; inset: 0 0 auto; z-index: 20; }
+    #profile-place > #profile-card:not(.hidden) { filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16)); }
+    #profile-place > #profile-card.hidden { display: flex; align-items: center; gap: 0.75rem; height: 100%; padding: 0 0.875rem; z-index: auto; }
+    #profile-card.hidden > .profile-who { display: none; }
+    #profile-place > #profile-card > .profile-toggle {
+        flex: 1 1 0; min-width: 0; padding: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap;
+        font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-600, #475569);
+    }
+    .profile-toggle::after { content: ""; position: absolute; inset: 0; border-radius: var(--rounded-box, 1rem); }
+    .profile-toggle:focus-visible { outline: none; }
+    .profile-toggle:focus-visible::after { outline: 2px solid var(--brand-500, #6366f1); outline-offset: -2px; }
+    .profile-toggle svg { position: absolute; top: calc(50% - 0.5rem); right: 0.875rem; width: 1rem; height: 1rem; color: var(--jb-slate-400, #94a3b8); }
+    #profile-place > #profile-card:not(.hidden) > .profile-toggle { position: absolute; inset: 0; }
+    #profile-card:not(.hidden) > .profile-toggle > * { display: none; }
+    #profile-card :is(a, form) { position: relative; } /* Above the button, which comes first; a z-index would keep the icon from blending with the card. */
+    #site-sidebar > #profile-place > #profile-card.hidden > .member-actions { display: flex; gap: 0; margin: 0 1.25rem 0 0; }
+    #profile-card.hidden > .member-actions > :not(.message-link, .notification-link) { display: none; }
+    #profile-card.hidden > .member-actions > a { width: 2.125rem; }
+    #profile-card.hidden > .member-actions svg { width: 1.25rem; height: 1.25rem; }
+}
 /* The bar at the bottom of a phone and an upright tablet (fragments/phone-bar): equal places, each an icon over its
    name, an unread count on the icon's corner. The page keeps its height free at the end. It slides away while the
    reader reads on (is-away, site-ui/phone-bar.js), is not there where a post or a message is written, and leaves while
@@ -458,32 +484,20 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
 }
 
 /* Phones: the page starts right under the header. The sidebar comes before the page (layouts/default) but is folded:
-   the sign-in or profile card, the shortcut icons and 사이트 정보 show only while the menu (#board-menu) is open, and
+   the sign-in card, the shortcut icons and 사이트 정보 show only while the menu (#board-menu) is open, and
    the page itself is hidden meanwhile, so the open menu is a screen of its own (site-ui/common.js switches only the
-   menu's "hidden" class; a page without a menu keeps its cards). Messages and notifications are on the bar at the
-   bottom and scraps are in 마이페이지, so the card leaves them out and names its account buttons (마이페이지, 로그아웃). Member groups, the visitor counts
-   and the sidebar banner are for wide screens. Sized by the cards' fixed ids, so a site's own name lines
-   (fragments/profile-name) fit as well. */
+   menu's "hidden" class; a page without a menu keeps its cards). The profile card, the visitor
+   counts and the sidebar banner are for wide screens: messages, notifications and 마이페이지 are on the bar at the bottom. */
 @media (max-width: 1023px) {
     #site-columns { row-gap: 0; }
     #site-sidebar > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
     #site-sidebar > * { margin-bottom: 1rem; }
-    #site-sidebar:has(#board-menu.hidden) :is(#login-card, #profile-card, #quick-icons, #site-info) { display: none; }
+    #site-sidebar:has(#board-menu.hidden) :is(#login-card, #quick-icons, #site-info) { display: none; }
     #site-columns:has(#board-menu:not(.hidden)) #site-main-column { display: none; }
-    #login-card, #profile-card { padding: 0.75rem; }
+    #login-card { padding: 0.75rem; }
     #login-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
     #login-card > a { flex: 1 1 auto; padding-top: 0.5rem; padding-bottom: 0.5rem; white-space: nowrap; }
     #login-card > div { margin-top: 0; gap: 0.75rem; flex: 0 0 auto; }
-    #profile-card .profile-groups, #profile-card > .member-actions > :is(.message-link, .notification-link, .scrap-link) { display: none; }
-    #profile-card > .member-actions { margin-top: 0.75rem; width: max-content; }
-    #profile-card > .member-actions :is(a, button) { gap: 0.375rem; padding: 0.5rem 0.75rem; font-size: var(--jb-text-size, 0.8125rem); }
-    #profile-card > .member-actions .sr-only {
-        position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: nowrap;
-        color: var(--jb-slate-500, #64748b);
-    }
-    /* The points are only a number (fragments/point): its link takes taps in the empty space around it as well. */
-    #profile-card .point-link { position: relative; }
-    #profile-card .point-link::before { content: ""; position: absolute; inset: -0.25rem -0.5rem -0.25rem -1.5rem; }
     #site-stats, #site-sidebar > .site-slot { display: none; }
 }
 /* 사이트 정보 at the bottom of the menu (fragments/sidebar-parts :: siteInfo): one row; pressed, the footer's contents
