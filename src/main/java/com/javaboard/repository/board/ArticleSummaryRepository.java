@@ -65,22 +65,27 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     List<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("ids") Collection<Long> ids);
 
     /**
-     * The newest posts of one board, with their board; none on a board that lists only one's own posts. One board at a
+     * The newest posts of one board, with their board, without those the AI keeps closed ({@link AiHeld}); none on a board that lists only one's own posts. One board at a
      * time, so PostgreSQL reads its partition's newest index entries; for several boards at once it sorted all their
      * posts (load test: 0.1~0.5 s for 300,000 posts on every home page after a new post).
      */
     @Query("select a from ArticleSummary a join fetch a.board where a.board.id = :boardId "
-            + "and a.board.listScope = com.javaboard.domain.board.ListScope.ALL order by a.createdAt desc, a.id desc")
+            + "and a.board.listScope = com.javaboard.domain.board.ListScope.ALL and" + AiHeld.NOT_HELD
+            + "order by a.createdAt desc, a.id desc")
     List<ArticleSummary> findRecent(Long boardId, Pageable limit);
 
     /**
-     * A page of the posts of these boards together, newest first, with their boards. PostgreSQL merges the newest entries
+     * A page of the posts of these boards together, newest first, with their boards, without those the AI keeps closed ({@link AiHeld}). PostgreSQL merges the newest entries
      * of each board's own index (V74 {@code idx_articles_created}) and stops at the page's end, so it is for the first
      * pages only ({@code RecentPosts}): 1~3 ms up to the 1,000th of 400,000 posts on 40 boards.
      */
-    @Query("select a from ArticleSummary a join fetch a.board where a.board.id in :boardIds "
+    @Query("select a from ArticleSummary a join fetch a.board where a.board.id in :boardIds and" + AiHeld.NOT_HELD
             + "order by a.createdAt desc, a.id desc")
     List<ArticleSummary> findNewest(Collection<Long> boardIds, Pageable page);
+
+    /** How many posts of these boards {@link #findNewest} leaves out. */
+    @Query("select count(a) from ArticleSummary a where a.board.id in :boardIds and" + AiHeld.HELD)
+    long countHeld(Collection<Long> boardIds);
 
     /**
      * The board id of each post of these boards, in no particular order: as many as {@code most} is enough to count up to

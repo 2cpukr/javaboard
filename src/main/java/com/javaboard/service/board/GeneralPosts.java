@@ -3,6 +3,7 @@ package com.javaboard.service.board;
 import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.SellerGroup;
+import com.javaboard.repository.board.AiHeld;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.BoardListChoiceRepository;
 import com.javaboard.repository.board.BoardRepository;
@@ -99,6 +100,7 @@ public class GeneralPosts {
 
     private static Specification<ArticleSummary> on(Collection<Long> boardIds, Map<Long, SellerGroup> sellers) {
         Specification<ArticleSummary> found = (root, query, cb) -> root.get("board").get("id").in(boardIds);
+        found = found.and(AiHeld.leftOut());
         for (var seller : sellers.entrySet()) {
             Specification<ArticleSummary> elsewhere = (root, query, cb) ->
                     cb.notEqual(root.get("board").get("id"), seller.getKey());
