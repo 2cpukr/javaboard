@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /**
  * The AI 링크 요약 screen (menu {@value #MENU}, super administrators only): the settings, each AI's prompts, and trying a link.
@@ -41,6 +42,8 @@ public class LinkSummaryAdminService {
             super(LEFT_OUT.formatted(host), null, false, false);
         }
     }
+
+    static final String AUTHOR_ONLY = "이 사이트는 AI에 묻지 않고 누구 글인지만 보여 줍니다: %s";
 
     private static final String NOT_AS_TOLD = "읽을 글이 없다고 하거나 정해진 형식으로 답하지 않았습니다.";
 
@@ -95,16 +98,21 @@ public class LinkSummaryAdminService {
         var address = PageReader.checked(request.address() == null ? null : request.address().strip())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", INVALID_ADDRESS));
         try {
-            return tryOut(address, request);
+            return pages.posts(address) ? unasked(AUTHOR_ONLY.formatted(read(() -> pages.author(address, this::refused)))) : tryOut(address, request);
         } catch (LeftOut e) {
-            return ai.known().stream().map(known -> new LinkSummaryTry(known.id(), null, null, null, null, List.of(), e.getMessage())).toList();
+            return unasked(e.getMessage());
         }
+    }
+
+    /** No AI was asked, and why. */
+    private List<LinkSummaryTry> unasked(String why) {
+        return ai.known().stream().map(known -> new LinkSummaryTry(known.id(), null, null, null, null, List.of(), why)).toList();
     }
 
     private List<LinkSummaryTry> tryOut(URI address, LinkSummaryTryRequest request) {
         var opened = new AtomicReference<LinkPage>();
         var summaries = tryOut.ask(prompts, request.prompts(), () -> {
-            opened.set(read(address));
+            opened.set(read(() -> pages.read(address, this::refused)));
             return WrittenSummary.question(opened.get().text());
         }, WrittenSummary.MAX_ANSWER_TOKENS);
         var page = opened.get();
@@ -114,11 +122,10 @@ public class LinkSummaryAdminService {
                 .filter(detail -> detail.ai().equals(summary.ai())).findFirst().orElse(null))).toList();
     }
 
-    /** The page, when there is something in it to summarise. */
-    private LinkPage read(URI address) {
+    /** What is behind the link, when there is something to show. */
+    private static <T> T read(Supplier<Optional<T>> page) {
         try {
-            return pages.read(address, this::refused)
-                    .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", UNREADABLE));
+            return page.get().orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", UNREADABLE));
         } catch (PageReader.NoAnswer e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "address", NO_ANSWER);
         }

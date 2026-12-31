@@ -276,21 +276,40 @@ class LinkSummaryWebTest extends BoardWebTest {
     }
 
     @Test
-    void aPostOnXIsAskedForWhereXOffersItAndEitherNameLeavesItOut() throws Exception {
-        when(pages.readJson(any(), any())).thenReturn(Optional.of("""
-                {"author_name":"홍길동","html":"<blockquote class=\\"twitter-tweet\\"><p lang=\\"en\\">The new card draws less power than the old one<\\/p>&mdash; 홍길동<\\/blockquote>"}"""));
+    void aPostOnXOrThreadsSaysOnlyWhoseItIs() throws Exception {
+        when(pages.readJson(any(), any())).thenReturn(Optional.of("{\"author_name\":\"홍길동\",\"html\":\"<p>글 내용은 쓰지 않는다</p>\"}"));
+        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 1);
         var writer = member("linksum-writer");
-        var post = post(writer, open, "엑스 링크", "https://x.com/linksum/status/20261231?s=20");
-        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "X, 홍길동", "AI 요약", "메모리 &lt;값&gt; 오름"))
-                .as("short only, also in another language").doesNotContain(MORE);
+        var x = "https://x.com/linksum/status/20261231";
+        var threads = "https://www.threads.com/@linksum.kr/post/DAbc-1_x";
+        var post = post(writer, open, "누구 글", x + "?s=20\n" + threads);
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "X, 홍길동", BOX, "스레드, @linksum.kr"))
+                .doesNotContain("link-box-ai", "link-box-title", "글 내용은");
         verify(pages, never()).read(any(), any());
-        for (var name : List.of("x.com", "twitter.com")) {
-            siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, name);
-            assertThat(page(browser(), post)).as(name).doesNotContain(BOX);
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+        for (var left : Map.of("x.com", x, "twitter.com", x, "threads.com", threads, "threads.net", threads).entrySet()) {
+            siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, left.getKey());
+            assertThat(page(browser(), post).split(BOX, -1)).as(left.getKey()).hasSize(2);
         }
-        clearInvocations(pages, ai);
-        post(writer, open, "엑스 링크 둘", "https://x.com/linksum/status/20261232");
-        verify(pages, never()).readJson(any(), any());
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
+        submitForm(writer, post, post + "/link-summary/remove", Map.of("address", threads));
+        assertThat(page(writer, post)).contains("X, 홍길동").doesNotContain("스레드, @linksum.kr");
+    }
+
+    @Test
+    void aSummaryWithoutASourceSaysItsAddress() throws Exception {
+        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+                "{\"readable\":true,\"source\":\"\",\"title\":\"이름 없는 곳\",\"summary\":\"짧은 요약\"}"));
+        var post = post(member("linksum-writer"), open, "출처 없음", "https://www.nameless.linksum.example/1");
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "<span>nameless.linksum.example</span>", "이름 없는 곳"));
+    }
+
+    @Test
+    void whatAnAiOnceWroteOfAPostOnXIsNotShown() throws Exception {
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "예전 요약", "https://x.com/linksum/status/20261299");
+        jdbcTemplate.update("UPDATE link_summaries SET title = '예전 제목', summary = '예전 내용' WHERE source = 'X, @linksum'");
+        assertThat(page(browser(), post)).contains("X, @linksum").doesNotContain("예전 제목", "예전 내용", "link-box-ai");
     }
 
     @Test

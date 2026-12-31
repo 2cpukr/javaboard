@@ -1163,3 +1163,4 @@
 - [x] X(x.com) 글 링크도 짧게 요약하기 (2026-12-31-link-x-posts.txt)
 - [x] 댓글 봇의 댓글이 달린 글도 글쓴이가 지울 수 있게 하고 봇이 준 포인트 회수하기 (2027-01-01-delete-post-with-bot-comment.txt)
 - [x] 주소창에서 복사한 링크를 제목 대신 주소로 넣기 (2027-01-01-paste-address.txt)
+- [x] X와 스레드 링크는 누구 글인지만 보이기 (2027-01-01-link-post-authors.txt)

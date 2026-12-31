@@ -42,6 +42,14 @@ class PageSourceTest {
     }
 
     @Test
+    void aPageNobodyKnowsTheNameOfIsCalledByItsAddress() {
+        assertThat(PageSource.named("n.news.naver.com")).isEqualTo("네이버 뉴스");
+        assertThat(PageSource.named("www.Example.com")).isEqualTo("example.com");
+        assertThat(PageSource.named("m.shop.example.com")).isEqualTo("shop.example.com");
+        assertThat(PageSource.named("m.com")).isEqualTo("m.com");
+    }
+
+    @Test
     void thePageGoesBeforeTheAi() {
         var answer = JsonMapper.builder().build().readTree("{\"source\":\"연합뉴스\",\"title\":\"제목\",\"summary\":\"요약\"}");
         assertThat(WrittenSummary.of(answer, "매일경제")).get().extracting(WrittenSummary::source).isEqualTo("매일경제");
