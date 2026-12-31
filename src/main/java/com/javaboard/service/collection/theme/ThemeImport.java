@@ -1,6 +1,7 @@
 package com.javaboard.service.collection.theme;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.web.WholeAnswer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -8,6 +9,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -18,9 +20,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -84,18 +83,15 @@ public class ThemeImport {
     private Optional<String> fetch(String address) {
         var request = HttpRequest.newBuilder(URI.create(address)).timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
                 .header("Accept", "application/json").GET().build();
-        var answer = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_BYTES));
         try {
-            var response = answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            var response = WholeAnswer.of(http, request, HttpResponse.BodyHandlers.limiting(
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_BYTES), Duration.ofSeconds(TIMEOUT_SECONDS));
             return response.statusCode() == 200 ? Optional.of(response.body()) : Optional.empty();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (IOException e) {
             return Optional.empty();
-        } finally {
-            answer.cancel(true);
         }
     }
 

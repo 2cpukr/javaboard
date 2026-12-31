@@ -33,6 +33,11 @@ record PostToCheck(String board, String title, String text, List<String> links) 
         return new PostToCheck(article.getBoard().getName(), article.getTitle(), text, new ArrayList<>(links));
     }
 
+    /** Whether the author's words are the same; the board's name may change without an edit. */
+    boolean sameWords(PostToCheck other) {
+        return title.equals(other.title) && text.equals(other.text) && links.equals(other.links);
+    }
+
     String question() {
         var question = "게시판: " + board + "\n제목: " + title + "\n\n본문:\n" + shortened(text);
         return SentText.withoutPersonalData(links.isEmpty() ? question : question + "\n\n본문의 낱말에 걸린 링크:\n" + String.join("\n", links));
