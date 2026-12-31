@@ -92,6 +92,10 @@
                         @{/boards/{code}/write/giveaway(code=${board.code})}, ~{fragments/giveaway :: icon})}"></button></th:block>
                 </th:block>
                 <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
+                <!--/* What writing takes, where a site has another payment than points (WritePayment). */-->
+                <p th:if="${writeCost != null}" class="post-cost text-slate-600"><th:block th:text="${writeCost.before()}"></th:block><strong
+                        class="font-semibold text-slate-900" th:text="${writeCost.what()}">토큰 1개</strong><th:block th:text="${writeCost.after()}">를 씁니다.</th:block>
+                    <a th:if="${writeCost.linkName() != null}" th:href="@{${writeCost.linkPath()}}" class="text-indigo-700 underline" th:text="${writeCost.linkName()}">토큰 사기</a></p>
                 <div class="post-send at-name">
                     <a th:href="${cancel}" class="rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                     <button type="submit" class="rounded-lg bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-500"

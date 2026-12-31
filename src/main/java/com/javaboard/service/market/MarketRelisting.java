@@ -5,14 +5,19 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryField;
+import com.javaboard.dto.point.WriteCost;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardCategories;
+import com.javaboard.service.point.WritePayment;
+import com.javaboard.service.point.WritePoints;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 /**
  * Puts a 중고장터 post up again (다시 올리기): its author gets the new post form with the old post's title, text,
@@ -29,9 +34,12 @@ public class MarketRelisting {
     private final BoardCategories categories;
     private final MarketRelistPoints points;
     private final MarketTrades trades;
+    private final WritePoints writePoints;
 
     public MarketRelisting(ArticleQueryService articles, ArticleService writing, MarketBoardSkin skin,
-                           BoardCategories categories, MarketRelistPoints points, MarketTrades trades) {
+                           BoardCategories categories, MarketRelistPoints points, MarketTrades trades,
+                           WritePoints writePoints) {
+        this.writePoints = writePoints;
         this.trades = trades;
         this.articles = articles;
         this.writing = writing;
@@ -52,13 +60,29 @@ public class MarketRelisting {
         return form;
     }
 
-    /** What the form page says above the form. */
+    /** What the web's form says above it; what it takes stands beside its button when a {@link WritePayment} says so. */
     @Transactional(readOnly = true)
-    public String note(Board board, Long articleId) {
+    public String note(Board board, Long articleId, Long memberId) {
+        return about(board, articleId) + (cost(board, articleId, memberId).isPresent() ? "" : points.note(board));
+    }
+
+    /** What the app's form says above it, with what it takes. */
+    @Transactional(readOnly = true)
+    public String fullNote(Board board, Long articleId, Long memberId) {
+        return about(board, articleId) + cost(board, articleId, memberId).map(cost -> " " + cost.text())
+                .orElseGet(() -> points.note(board));
+    }
+
+    private Optional<WriteCost> cost(Board board, Long articleId, Long memberId) {
+        var form = new ArticleForm();
+        form.startFrom(articleId);
+        return writePoints.note(board, memberId, form);
+    }
+
+    private String about(Board board, Long articleId) {
         return "지난 글의 제목·내용·사진을 가져왔습니다. 고칠 것만 고쳐 올리세요."
                 + (MarketBoardSkin.status(articles.find(board, articleId)).closed() ? ""
-                : " 올리면 지난 글은 비밀글이 되어 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있고, 되돌릴 수 없습니다.")
-                + points.note(board);
+                : " 올리면 지난 글은 비밀글이 되어 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있고, 되돌릴 수 없습니다.");
     }
 
     /** Writes the new post and notes it on the old one, which is locked so it is put up again once. Returns its id. */

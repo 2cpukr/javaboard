@@ -42,7 +42,7 @@
   - 판매중·보류인 글은 새 글이 저장될 때 같은 트랜잭션에서 `RELISTED`로 닫혀 비밀글이 됩니다(`MarketTrades.relisted`). 팔린 것이 아니라서 완료한 거래로 세지 않고 "거래를 마쳤습니다" 알림도 없습니다. 감사는 `MARKET_STATUS_CHANGE`.
   - 닫힌 글을 볼 수 있는 사람(댓글을 단 회원 포함)에게는 "다시 올린 글 보기"가 보입니다. 여러 번 올렸으면 가장 새 글로 갑니다(30번까지 따라감).
   - 지난 글 하나는 한 번만(`MarketRelists`; 새 글을 지우면 다시 할 수 있음). 옛 글의 행을 잠가 두 번 눌러도 하나만 올라갑니다. 아직 안 되면 409와 까닭.
-  - 포인트는 스킨 설정 재등록 포인트(새 글의 %) `relistPercent`(0~1000, 기본 100)로 새 글 포인트의 그만큼(`MarketRelistPoints`, `WritePointRule`), 재등록 간격(일) `relistDays`(0~365, 기본 0)는 글을 쓴 때부터. 화면 위에 "올리면 N점을 씁니다."
+  - 포인트는 스킨 설정 재등록 포인트(새 글의 %) `relistPercent`(0~1000, 기본 100)로 새 글 포인트의 그만큼(`MarketRelistPoints`, `WritePointRule`), 재등록 간격(일) `relistDays`(0~365, 기본 0)는 글을 쓴 때부터. 화면 위에 "올리면 N점을 씁니다."(사이트의 다른 결제 수단이 말하면 그 말, [포인트](07-points.md) "다른 결제 수단")
   - 사진과 첨부는 새 글의 사본입니다(`AttachmentService`, `EditorContentService`). 옛 글을 지워도 새 글에 남습니다.
 - 목록 위의 체크 버튼(사용자 결정 2026-12-30, `board/list-box.html`의 `check`): 넓은 화면은 게시판 이름 줄, 휴대폰은 목록 바로 위 줄에 늘 보입니다. 둘을 함께 켜거나 사진 글만·검색과 함께 쓸 수 있고, 공지는 그대로 보입니다.
   - 판매중만: `BoardSkin.states`의 첫 상태(`?state=selling`). 색인 `idx_articles_state`(V158).

@@ -65,7 +65,7 @@ public class AppMarketRelistController {
         var board = writable(code, authentication);
         waits.requirePostOpen(access.permissions(authentication, board));
         relisting.form(board, id, principal.getUserId());
-        return new RelistNote(relisting.note(board, id));
+        return new RelistNote(relisting.fullNote(board, id, principal.getUserId()));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

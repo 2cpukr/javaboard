@@ -6,12 +6,15 @@ import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.PostNotice;
+import com.javaboard.dto.point.WriteCost;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.security.SignedInMember;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.editor.EditorContentService;
+import com.javaboard.service.point.WritePoints;
 import com.javaboard.service.web.ProductLinks;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
@@ -34,9 +37,11 @@ class PostFormPage {
     private final SkinFields skinFields;
     private final BoardCategories categories;
     private final ProductLinks products;
+    private final WritePoints writePoints;
 
     PostFormPage(AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                 BoardCategories categories, ProductLinks products) {
+                 BoardCategories categories, ProductLinks products, WritePoints writePoints) {
+        this.writePoints = writePoints;
         this.products = products;
         this.attachments = attachments;
         this.editor = editor;
@@ -86,7 +91,17 @@ class PostFormPage {
         model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
         model.addAttribute("postNotice", PostNotice.of(board));
+        if (mode != Mode.EDIT) {
+            model.addAttribute("writeCost", writeCost(board, mode == Mode.RELIST ? id : null));
+        }
         return VIEW;
+    }
+
+    /** The line beside the button where another payment than points says one, {@code null} otherwise. */
+    private WriteCost writeCost(Board board, Long startedFrom) {
+        var form = new ArticleForm();
+        form.startFrom(startedFrom);
+        return SignedInMember.id().flatMap(member -> writePoints.note(board, member, form)).orElse(null);
     }
 
     /** Saves and goes to the post, or shows the form again with what was entered and why it was refused. */
