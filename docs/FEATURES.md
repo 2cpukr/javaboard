@@ -74,6 +74,7 @@
 - [구글 애널리틱스 화면 (Google Analytics)](features/04-google-analytics.md)
 - [검색어 통계 (Search statistics)](features/04-search-statistics.md)
 - [IP 차단 (IP blocks)](features/04-ip-blocks.md)
+- [공격 시도 (Attack logs)](features/04-attack-logs.md)
 - [이메일 도메인 차단 (Email domain blocks)](features/04-email-domain-blocks.md)
 - [봇 차단 (Bot block)](features/04-bot-block.md)
 - [사이트맵 (Sitemap)](features/04-sitemap.md)
