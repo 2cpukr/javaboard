@@ -1,7 +1,0 @@
-/* A row filled from the left by its share: a <progress class="share-bar"> behind the row's words (a post's poll, A vs B).
-   The row is position: relative with overflow: hidden and may name the fill's colour, --share. */
-.share-bar { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; border: 0; background: none; color: var(--share, var(--jb-slate-200)); }
-.share-bar::-webkit-progress-bar { background: none; }
-.share-bar::-webkit-progress-value { background-color: var(--share, var(--jb-slate-200)); }
-.share-bar::-moz-progress-bar { background-color: var(--share, var(--jb-slate-200)); }
-.share-bar ~ * { position: relative; }

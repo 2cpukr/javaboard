@@ -123,7 +123,7 @@
     <p th:if="${rows.isEmpty()}" class="py-3 text-sm text-slate-500">아직 방문자가 없습니다.</p>
     <table th:unless="${rows.isEmpty()}" class="w-full text-sm" th:aria-labelledby="${titleId}">
         <thead class="sr-only"><tr><th scope="col" th:text="${kind}">기기</th><td></td><th scope="col">방문자</th><th scope="col">비율</th></tr></thead>
-        <tr th:each="row : ${rows}" class="share-row">
+        <tr th:each="row : ${rows}" class="ratio-row">
             <th scope="row" class="w-28 whitespace-nowrap py-1 pr-3 sm:w-32 text-left font-normal text-slate-700" th:text="${row.name()}">휴대폰</th>
             <td class="py-1"><svg class="block h-2.5 w-full" aria-hidden="true"><rect class="fill-indigo-600" height="100%" rx="3" th:attr="width=${row.width() + '%'}"/></svg></td>
             <td class="w-16 py-1 text-right sm:w-20 font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.visitors(), 1, 'COMMA')}">0</td>

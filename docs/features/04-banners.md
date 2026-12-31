@@ -49,7 +49,7 @@
   - 그래서 화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 로봇은 세지 않고, 304로 받은 화면은 셉니다.
   - 애드센스 칸도 보일 때만 채웁니다(숨은 칸은 구글이 크기를 알 수 없음).
   - `GET /go/{배너-위치}`가 클릭을 세고 링크로 보냅니다.
-  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 그림의 너비·높이는 앞에 0을 붙여 적음(`width="0728"`): 브레이브·uBlock의 `img[width="728"][height="90"]`, AdGuard의 468×60 같은 규칙이 배너를 테두리 줄만 남기고 숨기던 것(2026-12-27), 브라우저가 읽는 크기는 같음.
+  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 그림의 너비·높이는 앞에 0을 붙여 적음(`width="0728"`): 브레이브·uBlock의 `img[width="728"][height="90"]`, AdGuard의 468×60 같은 규칙이 배너를 테두리 줄만 남기고 숨기던 것(2026-12-27), 브라우저가 읽는 크기는 같음. 배너가 아닌 화면도 `id`·`class`를 `ad-`로 시작하거나 목록에 있는 이름(`permission-bar`, `share-bar`)으로 짓지 않습니다(`TemplateBlockedNamesTest`).
   - 애드센스는 구글 주소라 차단을 피할 수 없습니다.
   - 애드센스가 막힌 자리(사용자 결정 2026-12-27): 같은 자리의 이미지 배너가 있으면 그것(`ShownBanner.instead`, 그 요청에 나올 수 있는 이미지 배너 가운데 같은 방법으로 고름, `<ins>` 뒤 `<template>`이라 막혔을 때만 그림을 받음), 없으면 부탁 한 줄. 부탁은 애드센스가 여러 개여도 한 화면에 한 번이고 상자 없이 글만. 문구는 설정 `banner.blocked_notice`(`BlockedAdNotice`, 100자, 비우면 없음), 배너 위치 관리에서 바꿈(`PUT /api/admin/banner-slots/blocked-notice`, 감사 `SITE_SETTING_UPDATE`).
     - "해제 방법"을 누르면 `site-ui/slot-help.js`를 그때 받아 브라우저별 방법을 보임(방문자의 브라우저 먼저). 만든 곳의 안내나 화면에서 확인한 것만 적음.
