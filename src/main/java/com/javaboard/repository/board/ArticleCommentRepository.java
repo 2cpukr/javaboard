@@ -110,11 +110,6 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.deleted = false and c.note = false and c.siteWriter is null and (c.author is null or c.author.id <> :memberId)")
     long countLiveByOthers(Long boardId, Long articleId, Long memberId);
 
-    /** Whether the site itself commented on the post ({@code SiteCommentWriter}) and the comment is not deleted. */
-    @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.deleted = false and c.siteWriter is not null")
-    boolean hasSiteComment(Long boardId, Long articleId);
-
     /** Replies first, then comments, so no row is removed while a reply still points at it (on any database). */
     @Modifying
     @Query("delete from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
