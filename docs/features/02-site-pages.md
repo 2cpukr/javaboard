@@ -9,7 +9,7 @@
     - 넓은 화면의 모양은 회원이 고름(`MyBoardsShape`): `TOP`(처음 값, 메뉴 맨 위에 "내 게시판" 묶음, 아래는 그대로), `FOLD`(나머지는 "전체 게시판"을 눌러 펼침, 스크립트 없음), `ROW`(로고 아래에 이름을 넣은 바 한 줄, 사용자 결정 2026-12-31, 색은 `--my-boards-bar`, 없으면 테마의 대표 색, 바로가기는 그림과 이름).
     - 마이페이지의 "내 게시판" 탭(`/my/boards`, `my/boards.html`, 사용자 결정 2026-12-31: 늘어날 수 있고 바로 가야 해서 내 정보의 줄이 아님): 메뉴의 모든 항목(게시판, 메뉴바에 적은 링크)과 바로가기 아이콘마다 스위치(`MyBoards.groups`), 켠 것의 순서·빼기, 메뉴 모양. 꺼도 메뉴와 아이콘은 그대로 보임. `POST /my/boards/{key}/on·off·up·down`, `/my/boards-shape`. 누른 자리에서 바뀌고(`swap-parts.js`) 오른쪽 메뉴도 함께 바뀜.
     - 값은 `user_profiles.my_boards`에 키를 쉼표로(게시판은 번호, 바로가기는 `QuickIcon.key`, 링크는 `link-`와 주소의 해시, `MenuPick`), 한 줄에 두어 세션 확인 쿼리가 함께 읽음(`MemberCardView.myBoards`), 화면마다 쿼리가 늘지 않음. 지금 볼 수 없는 게시판과 꺼진 기능은 보일 때 빠짐.
-  - 사이드바의 바로가기 아이콘 줄(`fragments/quick-icons`, 무엇을 어떤 순서로는 `QuickIcons`: A vs B, 출석체크, 켜진 게임마다 하나, 회원순위)은 메뉴바에 무엇을 적든 그대로 보임(메뉴바에 다시 적지 않아도 됨).
+  - 사이드바의 바로가기 아이콘 줄(`fragments/quick-icons`, 무엇을 어떤 순서로는 `QuickIcons`, 기능마다 `QuickIconSource` 빈으로 더함: A vs B, 출석체크, 켜진 게임마다 하나, 회원순위)은 메뉴바에 무엇을 적든 그대로 보임(메뉴바에 다시 적지 않아도 됨).
   - 넓은 화면은 메뉴가 늘 보이고, 휴대폰은 게시판 화면([휴대폰 화면](02-phone-pages.md))으로 처음부터 접혀 있다가(화면 흔들림 없음) 아래 막대의 "게시판"(`#board-menu-toggle`, `aria-controls="board-menu"`·`aria-expanded`)으로 엶 — `site-ui/common.js`가 버튼을 보이고 `hidden` 클래스만 바꾸므로 휴대폰에서 닫은 뒤 넓혀도 보임.
   - 스크립트가 돌지 않으면 휴대폰은 예전처럼 메뉴 없음(사용자 결정 2026-12-19, docs/review 01 R05).
   - 휴대폰과 세운 태블릿(1024px 미만)의 아래 막대(사용자 결정 2026-12-28, `fragments/phone-bar :: bar(menu)`, 모든 레이아웃이 그림): 홈, 게시판, 알림, 쪽지, 마이페이지(앱의 아래 메뉴와 같은 순서). 비회원은 홈, 게시판, 로그인, 관리자는 마이페이지 대신 관리자 포털. 지금 있는 곳은 주소로 정함(`PhoneBar`, 빈 `phoneBar`).

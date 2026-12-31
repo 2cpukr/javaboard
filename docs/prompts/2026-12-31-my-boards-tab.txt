@@ -26,6 +26,6 @@
 --- 답변, Claude Opus 5.6 (Claude Code)
 
 탭의 왼쪽에 메뉴의 모든 항목과 바로가기 아이콘을 스위치로 늘어놓았다. 별과 같은 값을 바꾸고, 20개까지 넣을 수 있다. 누른 자리에서 바뀌고 오른쪽 메뉴에 바로 보인다.
-바로가기의 목록과 순서는 QuickIcons 한 곳에서 정하고, 아이콘 줄과 스위치가 함께 쓴다.
+바로가기는 기능마다 QuickIconSource 빈으로 내고 QuickIcons가 순서대로 모아, 아이콘 줄과 스위치가 함께 쓴다.
 위쪽 한 줄은 바가 되었고, 바로가기는 그림과 이름으로 나온다. 바의 색은 테마의 대표 색이고 2cpu는 #336699(2cpu-custom).
 앱용으로 GET·PUT /api/v1/me/menu, PUT·DELETE /api/v1/me/menu/{key}를 더했다. 앞의 /api/v1/me/boards는 게시판만 그대로 답한다.
