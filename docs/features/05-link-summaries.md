@@ -7,7 +7,7 @@
 - 바꾼 주소는 게시판 감사 로그 `ARTICLE_LINK_CHANGE`·`COMMENT_LINK_CHANGE`에 `쓴 주소 → 저장한 주소`로 남습니다(`LinkChangeLog`, 10개까지). 비밀글·비밀 댓글과 "본인 글만" 게시판은 개수만 남깁니다.
 
 ## 긴 주소
-- 화면에서만 "…"으로 줄입니다(`.short-address`, CSS). 복사하거나 누르면 주소 전체입니다. 글자 글·댓글·소개는 `fragments/linked-text`, 편집기 글은 `LinkBoxes.shortAddresses`.
+- 화면에서만 "…"으로 줄입니다(`.short-address`, CSS). PC는 24rem, 휴대폰 폭은 문장 속 링크가 줄을 끊지 않게 14rem까지(사용자 결정 2027-01-01). 복사하거나 누르면 주소 전체입니다. 글자 글·댓글·소개는 `fragments/linked-text`, 편집기 글은 `LinkBoxes.shortAddresses`.
 
 ## AI 요약 (`service/linksummary`)
 - 설정 `link_summary.enabled`(그룹 AI, **기본 끔**, 최고 관리자만)를 켜고 서버에 AI 키가 있으면, 한 줄에 홀로 있는 링크 아래에 세로줄과 함께 출처와 제목을 보입니다. 짧은 요약은 접어 두고, 출처 줄 오른쪽의 "AI 요약"을 누르면 제목 아래에 펼칩니다(사용자 결정 2026-12-31, 내용에 따라 문제가 될 수 있어 찾는 사람에게만, `site-ui/link-box.js`). 요약은 제목과 함께 미리 만듭니다. 문장 속 링크와 동영상, 우리 사이트 주소에는 붙이지 않습니다. 글 하나에 3개까지.
