@@ -23,6 +23,7 @@
     /* Writing a post: the title, the tools and the text parted by lines, the rest in the last line, and the text as tall as the
        screen lets it be. 취소 and 글쓰기 are at the end of the board's name. */
     #content .post-form { --inset: 0rem; margin-inline: 1rem; }
+    #content .form-note { margin-inline: -1rem; padding-inline: 1rem; }
     #content .post-form .rich-toolbar { padding-inline: 0; margin-inline: -0.5rem; border: 0; background: none; }
     #content .post-form .rich-tools { border-bottom: 1px solid var(--jb-slate-200); background: none; }
     .post-form .rich-logo-youtube { fill: none; stroke: currentColor; stroke-width: 1.8; }
