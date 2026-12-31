@@ -18,6 +18,7 @@ import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.market.MarketBoardSkin;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,8 @@ class MarketSellerTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("mks-shop", "단골가게", "mks-viewer", "단골손님", "mks-counted", "세는판매자"));
+        members(Map.of("mks-shop", "단골가게", "mks-viewer", "단골손님", "mks-counted", "세는판매자",
+                "mks-homeshop", "첫화면가게", "mks-homeviewer", "첫화면손님"));
         members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
                 "mks-other", "단골구경꾼", "mks-manager", "단골지기", "mks-dealer", "단골업자"));
         menuAdmin(ADMIN, PASSWORD);
@@ -280,6 +282,39 @@ class MarketSellerTest extends BoardWebTest {
         options(null);
         assertThat(page(viewer, LIST)).as("a board without a group").contains("가게의 모니터").doesNotContain("일반판매");
         jdbcTemplate.update("DELETE FROM board_list_choices WHERE user_id = ?", Long.valueOf(userId("mks-viewer")));
+    }
+
+    /** The home page, its box of the board, 최근 게시글 and the app's follow "일반판매", for who left it on alone. */
+    @Test
+    void theNewestPostsFollowTheMembersGeneralChoice() throws Exception {
+        var sellers = userGroups.save(new UserGroup("MKS_HOME", "단골 첫 화면 가게", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("mks-homeshop"))).orElseThrow(), sellers));
+        options("relistGroup=" + sellers.getId());
+        write(member("mks-seller"), market, "개인의 첫화면 키보드", "한 대");
+        for (int i = 1; i <= 21; i++) {
+            write(member("mks-homeshop"), market, "가게의 첫화면 키보드 " + i, "열 대");
+        }
+        write(member("mks-manager"), market, "첫화면 장터 공지", "꼭 읽어 주세요", true);
+        var viewer = member("mks-homeviewer");
+        assertThat(page(viewer, "/")).contains("가게의 첫화면 키보드 21").doesNotContain("개인의 첫화면 키보드");
+        assertThat(page(viewer, "/recent")).contains("가게의 첫화면 키보드 21").doesNotContain("개인의 첫화면 키보드");
+
+        submitForm(viewer, LIST, LIST + "/list-choice", Map.of("general", "true"));
+        var token = appToken("mks-homeviewer", PASSWORD);
+        for (var shown : List.of(page(viewer, "/"), page(viewer, "/recent"), appCall("GET", "/api/v1/home", token, null).body(),
+                appCall("GET", "/api/v1/recent", token, null).body())) {
+            assertThat(shown).as("at once, others' posts in the freed rows, notices too")
+                    .contains("개인의 첫화면 키보드", "첫화면 장터 공지").doesNotContain("가게의 첫화면 키보드");
+        }
+        int pages = JsonPath.read(appCall("GET", "/api/v1/recent", token, null).body(), "$.totalPages");
+        assertThat((String) JsonPath.read(appCall("GET", "/api/v1/recent?page=" + pages, token, null).body(), "$.rows[0].boardCode"))
+                .as("no empty page at the end").isNotBlank();
+        assertThat(page(viewer, "/recent?page=9999")).contains("class=\"article-row\"").doesNotContain("가게의 첫화면 키보드");
+
+        assertThat(page(browser(), "/")).as("a visitor").contains("가게의 첫화면 키보드 21");
+        assertThat(page(member("mks-other"), "/recent")).as("another member").contains("가게의 첫화면 키보드 21");
+        options(null);
+        assertThat(page(viewer, "/recent")).as("a board without a group").contains("가게의 첫화면 키보드 21");
     }
 
     /** One press of the "i" tells what the seller posted here since the board became a market, an item put up again once. */

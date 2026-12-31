@@ -156,6 +156,11 @@ public class MarketBoardSkin implements BoardSkin {
     }
 
     @Override
+    public boolean hasSellers() {
+        return true;
+    }
+
+    @Override
     public AnswerNotes answerNotes() {
         return new AnswerNotes("찾은 판매글의 값과 상태를 AI가 읽고 견주어 줍니다.", "틀릴 수 있으니 사기 전에 판매글을 확인하세요.");
     }
