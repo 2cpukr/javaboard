@@ -35,6 +35,7 @@ import java.util.Optional;
 public class McpAdminService {
 
     public static final String MENU = "mcp";
+    public static final String PAGE = "/admin/" + MENU;
     /** Rows shown in the member and address tables. */
     public static final int TOP = 100;
     private static final int MONTHS = 24;

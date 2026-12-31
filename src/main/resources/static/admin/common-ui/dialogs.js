@@ -36,9 +36,9 @@
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
 // is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, unsaved(box)
 // whether it holds what is not saved, and tell(box) looks at it again after a change that no event told of.
-// adminDialogs.leaving({ unsaved, question, save }) asks over what a page holds unsaved, by the pressed link, before one
+// adminDialogs.leaving({ unsaved, question, save, kept }) asks over what a page holds unsaved, by the pressed link, before one
 // leads away: save it and go, go without, or stay. save resolves to what the next page says, or to "" when it was not
-// saved (and then the page stays). It returns mayLeave(button), the same question before the page itself puts it away.
+// saved (and then the page stays); kept: that is in forms which outlive a reload by the page itself. It returns mayLeave(button), the same question before the page itself puts it away.
 // Only closing or reloading the tab is left to the browser's own warning. adminDialogs.page(box, state, save) does so too.
 // adminDialogs.confirmDelete({ buttons, action, doneMessage }) is confirmEach with the screen's standard delete
 // dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
@@ -123,6 +123,10 @@
         }
     });
     window.addEventListener("pageshow", () => { going = false; });
+    // Something else of the page was saved: what comes back by itself after that is not asked about (site-ui/stored-forms.js).
+    window.addEventListener("javaboard:reload", () => {
+        going ||= holders.every(holder => holder.kept || !holder.unsaved());
+    });
     // Shown again on Back as it was left, with something unsaved: it stays (site-ui/stored-forms.js).
     window.addEventListener("javaboard:reopen", event => {
         if (holders.some(holder => holder.unsaved())) {

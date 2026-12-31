@@ -4,7 +4,8 @@
 // shown a tab at a time, and one bar at the bottom (setting-rows :: bar) saves all that was changed in any of its forms.
 // Parts of the screen that belong to a tab carry data-section, its id; the tabs are the .opt-tabs of the .opt-page. A screen
 // without tabs has none of both. data-shown of the tabs is the one an address without a mark opens.
-// adminSettingForms.add(form, { send, done }): send() saves the form, done tells so. What is saved elsewhere meanwhile is not
+// adminSettingForms.add(form, { send, done }): send(values) saves the form, values being what its fields hold by name ("true" or
+// "false" of a switch), done tells so. What is saved elsewhere meanwhile is not
 // saved over (adminApi.requireDrawn). Forms saved one after the other: one refused keeps what is typed in it, and the ones
 // before it are saved.
 // A form that is one of several in its tab is told by the event "setting-wanted" that one of its boxes is to be seen.
@@ -61,7 +62,12 @@ window.adminSettingForms = (() => {
         }
         field.form.dispatchEvent(new Event("setting-wanted"));
         tell();
-        field.focus({ preventScroll: true });
+        const limits = field.closest("[data-limits]");
+        if (limits) {
+            window.adminRequestLimits.focus(limits);
+        } else {
+            field.focus({ preventScroll: true });
+        }
         (field.closest(".opt-row") ?? field).scrollIntoView({ block: "center" });
     }
 
@@ -76,6 +82,17 @@ window.adminSettingForms = (() => {
                 field.defaultValue = field.value;
             }
         }
+    }
+
+    /** What the fields hold, by name. */
+    function valuesOf(form) {
+        const values = {};
+        for (const field of form.elements) {
+            if (field.name && (field.type !== "radio" || field.checked)) {
+                values[field.name] = field.type === "checkbox" ? String(field.checked) : field.value;
+            }
+        }
+        return values;
     }
 
     /** Resolves to what to tell once all is saved, or to "" when something was not. */
@@ -94,7 +111,7 @@ window.adminSettingForms = (() => {
         try {
             for (current of changed) {
                 await window.adminApi.requireDrawn(current.form);
-                await current.send();
+                await current.send(valuesOf(current.form));
                 store(current.form);
                 await window.adminApi.drawnAnew(current.form);
             }
@@ -119,6 +136,7 @@ window.adminSettingForms = (() => {
 
     function add(form, { send, done }) {
         forms.push({ form, send, done });
+        form.dataset.kept = ""; // Something else saved on the screen loads it again (site-ui/stored-forms.js).
         form.noValidate = true; // The browser could not point at a box of a tab that is not shown: go() shows it first.
         form.addEventListener("submit", async event => {
             event.preventDefault();
@@ -132,7 +150,10 @@ window.adminSettingForms = (() => {
             // One press puts back every form of the screen.
             changedForms().filter(other => other.form !== form).forEach(other => other.form.reset());
             // Once the boxes hold what they did: counts, and rows that depend on others.
-            setTimeout(() => form.dispatchEvent(new Event("input", { bubbles: true })));
+            setTimeout(() => {
+                window.adminRequestLimits?.draw();
+                form.dispatchEvent(new Event("input", { bubbles: true }));
+            });
         });
         tell();
     }
@@ -143,6 +164,7 @@ window.adminSettingForms = (() => {
     window.addEventListener("pageshow", tell);
 
     window.adminDialogs.leaving({
+        kept: true,
         unsaved: () => !saved && changedForms().length > 0,
         question: () => "바꾼 설정을 저장할까요?",
         save

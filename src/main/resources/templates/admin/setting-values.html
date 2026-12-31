@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The settings of a group on the settings screen, or of a mini game (SettingRows): a card for each title, a row for each setting, changed
-       where it stands and saved by settings.js. Looks: setting-rows.css, as the board dialog's (admin/setting-rows). */-->
+<!--/* The settings of a group on the settings screen, or of a feature on its own (ScreenSettings): a card for each title, a row for each
+       setting, changed where it stands and saved by settings.js, or common-ui/setting-forms.js. What only counts while another setting
+       holds a value (data-only-when, data-only-is) shows then: common-ui/setting-rows.js. Looks: setting-rows.css, as the board dialog's (admin/setting-rows). */-->
 <div th:fragment="cards(cards)" class="opt-cards">
-    <div th:each="card : ${cards}" class="setting-card">
+    <div th:each="card : ${cards}" class="setting-card" th:attr="data-only-when=${card.when()?.key()},data-only-is=${card.when()?.value()}" th:hidden="${card.when() != null and !card.when().met()}">
         <h3 th:if="${card.page()}" class="opt-title"><span th:text="|${card.title()} 화면의 설정|">메일 설정 화면의 설정</span>
             <a th:href="@{${card.page()}}" class="setting-page" th:aria-label="|${card.title()} 화면에서 바꾸기|">그 화면에서 바꾸기 ↗</a></h3>
         <h3 th:unless="${card.page() != null or card.title().isEmpty()}" class="opt-title" th:text="${card.title()}">사진</h3>
@@ -24,7 +25,8 @@
 </div>
 
 <div th:fragment="row(row, opens)" class="opt-row setting-row" th:classappend="${row.kind().name() == 'LINES' ? 'opt-tall' : ''}"
-     th:attr="data-key=${row.key()},data-place=${row.place()}" th:with="kind=${row.kind().name()},id=|value-${row.key()}|">
+     th:attr="data-key=${row.key()},data-place=${row.place()},data-only-when=${row.when()?.key()},data-only-is=${row.when()?.value()}"
+     th:hidden="${row.when() != null and !row.when().met()}" th:with="kind=${row.kind().name()},id=|value-${row.key()}|">
     <div class="opt-name">
         <th:block th:if="${kind == 'CHOICE' or kind == 'LIMITS' or kind == 'ELSEWHERE' or kind == 'PICTURE'}"><span th:id="|${id}-name|" th:text="${row.name()}">이름</span></th:block>
         <th:block th:unless="${kind == 'CHOICE' or kind == 'LIMITS' or kind == 'ELSEWHERE' or kind == 'PICTURE'}"><label th:for="${id}" th:text="${row.name()}">이름</label></th:block>
@@ -44,10 +46,13 @@
         </select>
         <div th:case="'NUMBER'" class="opt-number">
             <input inputmode="decimal" maxlength="20" data-value th:id="${id}" th:name="${row.key()}" th:value="${row.value()}">
+            <!--/* The other end of a range. */-->
+            <th:block th:if="${row.upTo() != null}"><span aria-hidden="true">~</span>
+                <input inputmode="decimal" maxlength="20" th:name="${row.upTo().key()}" th:value="${row.upTo().value()}" th:aria-label="${row.upTo().name()}"></th:block>
             <span th:text="${row.unit()}">개</span>
         </div>
         <!--/* The lines as they are saved are in the text box, which shows only when it holds something that is no limit. */-->
-        <div th:case="'LIMITS'" class="opt-limits" role="group" data-limits th:aria-labelledby="|${id}-name|">
+        <div th:case="'LIMITS'" class="opt-limits" role="group" th:attr="data-limits=${row.tellsLimits() ? 'told' : 'plain'}" th:aria-labelledby="|${id}-name|">
             <textarea class="admin-input" rows="3" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:aria-labelledby="|${id}-name|" th:text="${row.value()}"></textarea>
         </div>
         <textarea th:case="'LINES'" class="admin-input" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:rows="${row.lines()}" th:text="${row.value()}"></textarea>

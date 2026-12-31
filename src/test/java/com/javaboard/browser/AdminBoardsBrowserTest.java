@@ -821,21 +821,21 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void aBoardOpensToAiAppsForWritingOnlyWhileTheyMayReadIt() {
         boardForVisitors("bmcp_board", "에이아이 쓰기");
-        page.navigate("/admin/mcp");
+        page.navigate("/admin/mcp#tab-boards");
         var row = page.locator("tr.mcp-board", new Page.LocatorOptions().setHasText("에이아이 쓰기"));
         var read = row.locator("input[name=open]");
         var write = row.locator("input[name=writable]");
         assertThat(read).isChecked();
         assertThat(write).not().isChecked();
         write.check();
-        page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator(".site-toast")).containsText("쓰기 1개");
+        page.locator("#settings-submit").click();
+        expectNotice("AI를 허용할 게시판을 저장했습니다.");
         page.reload();
         assertThat(write).isChecked();
         read.uncheck();
         assertThat(write).isDisabled();
-        page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator(".site-toast")).containsText("쓰기 0개");
+        page.locator("#settings-submit").click();
+        expectNotice("AI를 허용할 게시판을 저장했습니다.");
         page.reload();
         assertThat(write).isDisabled();
         assertThat(write).not().isChecked();

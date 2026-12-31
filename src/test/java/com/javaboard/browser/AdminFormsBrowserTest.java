@@ -103,80 +103,101 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
     /** Saving one thing loads the page again; what was typed in its other forms is still there, and not saved. */
     @Test
     void whatIsTypedInAnotherFormOutlivesASave() {
-        page.navigate("/admin/emergency-alerts");
-        var rules = page.locator("#rules-form [name=rules]");
-        var minutes = page.locator("#rules-form [name=repeatMinutes]");
-        var stored = rules.inputValue();
-        var storedMinutes = minutes.inputValue();
-        rules.fill("3분 77");
+        page.navigate("/admin/emergency-alerts#tab-settings");
+        var stored = rules().inputValue();
+        var storedMinutes = minutes().inputValue();
+        type(3, 77);
         rename("쓰던 글 지키기");
-        assertThat(rules).hasValue("3분 77");
-        assertThat(minutes).hasValue(storedMinutes);
+        assertThat(rules()).hasValue("3분 77");
+        assertThat(minutes()).hasValue(storedMinutes);
+        assertThat(page.locator(".limit-max")).hasValue("77");
 
         // It is typed, not stored: another page starts from what is stored.
-        page.navigate("/admin/emergency-alerts");
-        assertThat(rules).hasValue(stored);
-        rules.fill("3분 77");
-        page.locator("#rules-form button[type=submit]").click();
-        expectNotice("스로틀링 급증 조건을 저장했습니다.");
-        assertThat(rules).hasValue("3분 77");
-        rules.fill("4분 88");
+        page.navigate("/admin/dashboard");
+        expectTheBrowserAsked();
+        page.navigate("/admin/emergency-alerts#tab-settings");
+        assertThat(rules()).hasValue(stored);
+        type(3, 77);
+        page.locator("#settings-submit").click();
+        expectNotice("알리는 기준을 저장했습니다.");
+        assertThat(rules()).hasValue("3분 77");
+        type(4, 88);
         rename("한 번 더 지키기");
-        assertThat(rules).hasValue("4분 88");
+        assertThat(rules()).hasValue("4분 88");
+    }
+
+    /** The lines as they are saved; what is typed in is the row of boxes that stands for one. */
+    private Locator rules() {
+        return page.locator("[name='" + RULES + "']");
+    }
+
+    private Locator minutes() {
+        return page.locator("[name='alert.rate_limit_repeat_minutes']");
+    }
+
+    private void type(int minutes, int times) {
+        page.locator(".opt-tabs [data-tab=settings]").click();
+        page.locator(".limit-length").fill(String.valueOf(minutes));
+        page.locator(".limit-max").fill(String.valueOf(times));
     }
 
     private void rename(String recipient) {
+        page.locator(".opt-tabs [data-tab=recipients]").click();
         page.locator(".edit-recipient").first().click();
         page.locator("#recipient-dialog [name=name]").fill(recipient);
         page.locator("#recipient-submit").click();
         expectNotice(recipient + "을(를) 수정했습니다.");
     }
 
-    /** Back shows what is stored by then, not what the page showed when it was left; what was typed is still there. */
+    /** Back shows what is stored by then, not what the page showed when it was left; with something unsaved the page stays. */
     @Test
     void aPageShownAgainShowsWhatIsStored() {
-        page.navigate("/admin/emergency-alerts");
-        var rules = page.locator("#rules-form [name=rules]");
-        var minutes = page.locator("#rules-form [name=repeatMinutes]");
-        minutes.fill("33");
+        page.navigate("/admin/emergency-alerts#tab-settings");
         siteSettings().set(RULES, "5분 55");
         showAgain(page);
-        assertThat(rules).hasValue("5분 55");
-        assertThat(minutes).hasValue("33");
+        assertThat(rules()).hasValue("5분 55");
+        assertThat(page.locator(".limit-max")).hasValue("55");
+        siteSettings().set(RULES, "6분 66");
+        var stored = minutes().inputValue();
+        minutes().fill("33");
+        assertThat(opensAnew(page)).isFalse();
+        assertThat(rules()).hasValue("5분 55");
+        minutes().fill(stored);
 
         // A dialog with something in it stays as it was left.
         page.locator("#open-create").click();
         page.locator("#recipient-dialog [name=name]").fill("쓰던 이름");
-        siteSettings().set(RULES, "6분 66");
         assertThat(opensAnew(page)).isFalse();
         assertThat(page.locator("#recipient-dialog [name=name]")).hasValue("쓰던 이름");
-        assertThat(rules).hasValue("5분 55");
+        assertThat(rules()).hasValue("5분 55");
         page.keyboard().press("Escape");
         agree();
         showAgain(page);
-        assertThat(rules).hasValue("6분 66");
+        assertThat(rules()).hasValue("6분 66");
     }
 
-    /** The same when the server is asked again: then the browser itself puts back what every box held, touched or not. */
+    /**
+     * The same when the server is asked again: then the browser itself puts back what every box held, touched or not. The
+     * browser asked before what was typed was left behind, so nothing of it waits (what does: MyPagesBrowserTest).
+     */
     @Test
     void aPageComeBackToShowsWhatIsStored() {
         siteSettings().set("ai_answer.member_daily_limit", "7");
         page.navigate("/admin/ai-answers");
-        var member = page.locator("#limits-form [name=memberLimit]");
-        var site = page.locator("#limits-form [name=siteLimit]");
+        var member = page.locator("#limits-form [name='ai_answer.member_daily_limit']");
+        var site = page.locator("#limits-form [name='ai_answer.daily_limit']");
+        var stored = site.inputValue();
         assertThat(member).hasValue("7");
         member.fill("9");
         site.fill("77");
         page.navigate("/admin/dashboard");
-        assertThat(typedAndWaiting(page)).contains("siteLimit");
+        expectTheBrowserAsked();
+        assertThat(typedAndWaiting(page)).doesNotContain("ai_answer.daily_limit");
         siteSettings().set("ai_answer.member_daily_limit", "8");
         comeBack(page);
-        assertThat(member).hasValue("8"); // Stored anew since it was typed in.
-        assertThat(site).hasValue("77");
-
-        page.locator("form.logout button[type=submit]").click();
-        page.waitForURL("**/admin/login?logout");
-        assertThat(typedAndWaiting(page)).doesNotContain("siteLimit");
+        assertThat(member).hasValue("8");
+        assertThat(site).hasValue(stored);
+        assertThat(page.locator("#settings-bar")).isHidden();
     }
 
     /** A filter says what the list below it is of; one sent as soon as something is picked must not send the reader on again. */

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** How each AI answers from the posts a search found; changed on the settings screen and tried on a board set to 관리자만. */
+/** How each AI answers from the posts a search found; changed and tried on the admin screen AI 답 보기. */
 @Component
 class AnswerPrompts extends AiPrompts {
 
@@ -25,8 +25,7 @@ class AnswerPrompts extends AiPrompts {
             """;
 
     AnswerPrompts(SettingCache settings) {
-        // Edited among the site settings; tried on the screen AI 답 보기.
-        super(settings, "ai_answer.prompt.", null, "AI 답 보기 프롬프트: %s가 찾은 글로 답하는 방법 (관리자 \"AI 답 보기\" 화면에서 시험)",
+        super(settings, "ai_answer.prompt.", AnswerAdminService.PAGE, "%s 프롬프트 (찾은 글로 답하는 방법, 1~2000자)",
                 FIXED, firsts());
     }
 

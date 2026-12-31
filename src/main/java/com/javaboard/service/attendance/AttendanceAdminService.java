@@ -1,9 +1,9 @@
 package com.javaboard.service.attendance;
 
 import com.javaboard.dto.attendance.AttendanceAdminView;
-import com.javaboard.dto.attendance.AttendanceSettingsRequest;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attendance.AttendanceCheckRepository;
 import com.javaboard.service.member.FormerMemberAlias;
@@ -11,7 +11,8 @@ import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.settings.SettingChanges;
+import com.javaboard.service.settings.ScreenSettings;
+import com.javaboard.service.settings.SiteSettingDefinition;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -21,16 +22,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * The attendance admin screen (menu {@value #MENU}): its settings, saved through {@link SettingChanges} (audited by
+ * The attendance admin screen (menu {@value #MENU}): its settings, saved through {@link ScreenSettings} (audited by
  * key), and one day's attendance, deleted greetings too.
  */
 @Service
 public class AttendanceAdminService {
 
     public static final String MENU = "attendance";
+    static final String PAGE = "/admin/" + MENU;
 
     private final AttendanceSettings settings;
     private final AttendanceRpsSettings lengths;
@@ -40,11 +43,11 @@ public class AttendanceAdminService {
     private final MemberRecords members;
     private final AdminListSettings listSettings;
     private final DisplayTime displayTime;
-    private final SettingChanges changes;
+    private final ScreenSettings screens;
 
     public AttendanceAdminService(AttendanceSettings settings, AttendanceRpsSettings lengths,
                                   AttendanceService attendance, AttendanceCheckRepository checks, MemberDisplayNames names, MemberRecords members,
-                                  AdminListSettings listSettings, DisplayTime displayTime, SettingChanges changes) {
+                                  AdminListSettings listSettings, DisplayTime displayTime, ScreenSettings screens) {
         this.settings = settings;
         this.lengths = lengths;
         this.attendance = attendance;
@@ -53,15 +56,15 @@ public class AttendanceAdminService {
         this.members = members;
         this.listSettings = listSettings;
         this.displayTime = displayTime;
-        this.changes = changes;
+        this.screens = screens;
     }
 
-    /** The settings and the day {@code date} asks for ({@code yyyy-MM-dd}; today when missing, unreadable or to come). */
+    /** The day {@code date} asks for ({@code yyyy-MM-dd}; today when missing, unreadable or to come). */
     @Transactional(readOnly = true)
     public AttendanceAdminView view(String date) {
         var today = attendance.today();
         var day = date(date).filter(value -> !value.isAfter(today)).orElse(today);
-        return new AttendanceAdminView(current(), day.toString(), day.minusDays(1).toString(),
+        return new AttendanceAdminView(day.toString(), day.minusDays(1).toString(),
                 day.isBefore(today) ? day.plusDays(1).toString() : null);
     }
 
@@ -88,59 +91,31 @@ public class AttendanceAdminService {
                 names.known(member), members.usernames(List.of(member)).get(member), null));
     }
 
-    /** Saves what changed; nothing when a value is invalid (400 on its field). */
+    /** Its settings, those of every game too, as the screen's rows. */
+    @Transactional(readOnly = true)
+    public List<SiteSettingRow.Card> cards() {
+        return screens.cards(PAGE);
+    }
+
+    /** Saves what changed; nothing when a value is invalid (400 on its key). */
     @Transactional
-    public AttendanceSettingsRequest update(AttendanceSettingsRequest request) {
-        check(request.minPoints(), 0, AttendanceSettings.MAX_POINTS, "minPoints", AttendanceSettings.INVALID_POINTS);
-        check(request.maxPoints(), 0, AttendanceSettings.MAX_POINTS, "maxPoints", AttendanceSettings.INVALID_POINTS);
-        if (request.minPoints() > request.maxPoints()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "minPoints", AttendanceSettings.INVALID_RANGE);
-        }
-        check(request.minLength(), 1, AttendanceSettings.MAX_GREETING_LENGTH, "minLength",
-                AttendanceSettings.INVALID_GREETING_LENGTH);
-        check(request.maxLength(), 1, AttendanceSettings.MAX_GREETING_LENGTH, "maxLength",
-                AttendanceSettings.INVALID_GREETING_LENGTH);
-        if (request.minLength() > request.maxLength()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "minLength", AttendanceSettings.INVALID_LENGTH_RANGE);
-        }
-        check(request.multiplier(), 1, AttendanceSettings.MAX_MULTIPLIER, "multiplier", AttendanceSettings.INVALID_MULTIPLIER);
-        var bonuses = AttendanceSettings.parseBonuses(request.arrivalBonuses()).orElseThrow(() ->
-                new BusinessException(HttpStatus.BAD_REQUEST, "arrivalBonuses", AttendanceSettings.INVALID_ARRIVAL_BONUSES));
-        check(request.streakDays(), 0, AttendanceSettings.MAX_STREAK_DAYS, "streakDays", AttendanceSettings.INVALID_STREAK_DAYS);
-        check(request.streakBonus(), 0, AttendanceSettings.MAX_POINTS, "streakBonus", AttendanceSettings.INVALID_POINTS);
-        check(request.pageSize(), 1, AttendanceSettings.MAX_PAGE_SIZE, "pageSize", AttendanceSettings.INVALID_PAGE_SIZE);
-        var now = current();
-        number(AttendanceSettings.MIN_POINTS_KEY, now.minPoints(), request.minPoints());
-        number(AttendanceSettings.MAX_POINTS_KEY, now.maxPoints(), request.maxPoints());
-        number(AttendanceRpsSettings.MIN_LENGTH_KEY, now.minLength(), request.minLength());
-        number(AttendanceRpsSettings.MAX_LENGTH_KEY, now.maxLength(), request.maxLength());
-        number(AttendanceSettings.MULTIPLIER_KEY, now.multiplier(), request.multiplier());
-        changes.saveIfChanged(AttendanceSettings.ARRIVAL_BONUSES_KEY, now.arrivalBonuses(),
-                AttendanceSettings.joinBonuses(bonuses));
-        number(AttendanceSettings.STREAK_DAYS_KEY, now.streakDays(), request.streakDays());
-        number(AttendanceSettings.STREAK_BONUS_KEY, now.streakBonus(), request.streakBonus());
-        number(AttendanceSettings.PAGE_SIZE_KEY, now.pageSize(), request.pageSize());
-        changes.saveIfChanged(AttendanceSettings.ENABLED_KEY, String.valueOf(now.enabled()),
-                String.valueOf(request.enabled()));
-        return new AttendanceSettingsRequest(request.enabled(), request.minPoints(), request.maxPoints(),
-                request.minLength(), request.maxLength(), request.multiplier(), AttendanceSettings.joinBonuses(bonuses),
-                request.streakDays(), request.streakBonus(), request.pageSize());
+    public void update(Map<String, String> values) {
+        requireRange(values, AttendanceSettings.MIN_POINTS_KEY, settings.minPoints(), AttendanceSettings.MAX_POINTS_KEY,
+                settings.maxPoints(), AttendanceSettings.INVALID_RANGE);
+        requireRange(values, AttendanceRpsSettings.MIN_LENGTH_KEY, lengths.minLength(), AttendanceRpsSettings.MAX_LENGTH_KEY,
+                lengths.maxLength(), AttendanceSettings.INVALID_LENGTH_RANGE);
+        screens.save(PAGE, values);
     }
 
-    private AttendanceSettingsRequest current() {
-        return new AttendanceSettingsRequest(settings.enabled(), settings.minPoints(), settings.maxPoints(),
-                lengths.minLength(), lengths.maxLength(), settings.multiplier(),
-                AttendanceSettings.joinBonuses(settings.arrivalBonuses()), settings.streakDays(), settings.streakBonus(), settings.pageSize());
-    }
-
-    private void number(String key, int current, int value) {
-        changes.saveIfChanged(key, String.valueOf(current), String.valueOf(value));
-    }
-
-    private static void check(int value, int min, int max, String field, String message) {
-        if (value < min || value > max) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, field, message);
+    /** The two ends as they would stand; one that is no number is refused by its own definition. */
+    private static void requireRange(Map<String, String> values, String minKey, int min, String maxKey, int max, String message) {
+        if (number(values.get(minKey), min) > number(values.get(maxKey), max)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, minKey, message);
         }
+    }
+
+    private static int number(String typed, int now) {
+        return typed == null ? now : SiteSettingDefinition.wholeNumber(typed, 0, Integer.MAX_VALUE).map(Integer::parseInt).orElse(now);
     }
 
     private static java.util.Optional<LocalDate> date(String value) {

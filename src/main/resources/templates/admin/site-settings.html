@@ -6,7 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/groups.js}"></script>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
-        <script defer th:src="@{/admin/settings-ui/request-limits.js}"></script>
+        <script defer th:src="@{/admin/common-ui/request-limits.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings-order.js}"></script>
         <script defer th:src="@{/admin/settings-ui/site-pictures.js}"></script>
@@ -69,23 +69,7 @@
         <noscript><p class="mt-6 text-sm text-red-700">설정 관리 화면을 사용하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 
-    <!--/* One condition of a request limit (request-limits.js). */-->
-    <template id="limit-row">
-        <div class="limit-row">
-            <input class="limit-length" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="기간">
-            <select class="limit-unit" aria-label="기간의 단위">
-                <option>초</option>
-                <option selected>분</option>
-                <option>시간</option>
-                <option>일</option>
-            </select>
-            <input class="limit-max" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="횟수">
-            <span>번</span>
-            <!--/* Right after the condition, before its alert: whether it stays is judged by the condition (user decision 2026-12-28). */-->
-            <button type="button" title="조건 지우기" aria-label="조건 지우기" class="limit-remove"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>
-            <label><input type="checkbox" checked class="limit-alerts"> 알림</label>
-        </div>
-    </template>
+    <template th:replace="~{admin/setting-rows :: limitRow}"></template>
 
     <!--/* A setting while groups and their order are changed (settings-order.js). */-->
     <template id="order-row">

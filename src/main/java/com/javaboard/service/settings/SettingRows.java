@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -28,24 +31,29 @@ public class SettingRows {
     }
 
     public List<Card> cards(List<SiteSettingResponse> settings) {
-        var here = settings.stream().map(SiteSettingResponse::settingKey).collect(Collectors.toSet());
         var rows = new LinkedHashMap<String, SiteSettingRow>();
+        var byKey = settings.stream().collect(Collectors.toMap(SiteSettingResponse::settingKey, Function.identity()));
+        var ends = settings.stream().filter(SettingRows::changedHere).map(setting -> names.of(setting.settingKey())
+                .map(SettingNames.Name::upTo).orElse(null)).filter(Objects::nonNull).collect(Collectors.toSet());
         for (var setting : settings) {
-            rows.put(setting.settingKey(), row(setting, rows.size()));
+            if (!ends.contains(setting.settingKey())) {
+                rows.put(setting.settingKey(), row(setting, rows.size(), byKey));
+            }
         }
         var cards = new LinkedHashMap<String, Card>();
         var elsewhere = new LinkedHashMap<String, Card>();
         rows.forEach((key, row) -> {
             var name = names.of(key);
-            var parent = name.map(SettingNames.Name::under).filter(here::contains);
+            var parent = name.map(SettingNames.Name::under).filter(rows::containsKey);
             if (row.kind() == SiteSettingRow.Kind.ELSEWHERE) {
                 var page = row.setting().page();
-                elsewhere.computeIfAbsent(page, address -> new Card(screen(address), address, new ArrayList<>())).rows().add(row);
+                elsewhere.computeIfAbsent(page, address -> new Card(screen(address), address, new ArrayList<>(), null)).rows().add(row);
             } else if (parent.isPresent()) {
                 rows.get(parent.get()).under().add(row);
             } else {
                 var title = name.map(SettingNames.Name::title).orElse("");
-                cards.computeIfAbsent(title, words -> new Card(words, null, new ArrayList<>())).rows().add(row);
+                cards.computeIfAbsent(title, words -> new Card(words, null, new ArrayList<>(),
+                        when(name.map(SettingNames.Name::titleWhen).orElse(null), byKey))).rows().add(row);
             }
         });
         var all = new ArrayList<>(cards.values());
@@ -53,13 +61,25 @@ public class SettingRows {
         return all;
     }
 
-    private SiteSettingRow row(SiteSettingResponse setting, int place) {
+    private SiteSettingRow row(SiteSettingResponse setting, int place, Map<String, SiteSettingResponse> all) {
         var name = names.of(setting.settingKey());
         var unit = name.filter(known -> !known.lines()).map(SettingNames.Name::unit).orElse("");
         // One that is changed on another screen is called by its description, which says what of that screen it is.
         var here = name.filter(known -> setting.page() == null || setting.page().startsWith("/admin/settings#"));
+        var upTo = here.map(SettingNames.Name::upTo).map(all::get).map(end -> row(end, place, all)).orElse(null);
         return new SiteSettingRow(setting, here.map(SettingNames.Name::name).orElseGet(() -> firstWords(setting)), unit,
-                SiteSettingRow.kindOf(setting, name.map(SettingNames.Name::lines).orElse(true)), place, new ArrayList<>());
+                SiteSettingRow.kindOf(setting, name.map(SettingNames.Name::lines).orElse(true)), place, new ArrayList<>(),
+                upTo, when(here.map(SettingNames.Name::when).orElse(null), all));
+    }
+
+    private static boolean changedHere(SiteSettingResponse setting) {
+        return setting.page() == null;
+    }
+
+    /** The condition as it stands now; none when the setting it is about is not on the screen. */
+    private static SiteSettingRow.When when(SettingNames.When when, Map<String, SiteSettingResponse> all) {
+        return when == null || !all.containsKey(when.key()) ? null
+                : new SiteSettingRow.When(when.key(), when.value(), when.value().equals(all.get(when.key()).settingValue()));
     }
 
     /** What the description starts with, for a setting that has no short name. */

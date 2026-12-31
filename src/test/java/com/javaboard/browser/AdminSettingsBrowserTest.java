@@ -51,8 +51,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         }
         assertThat(page.locator("#stat-online .stat-value")).isVisible();
         assertThat(page.locator("#stat-mcp")).isVisible();
-        assertThat(page.locator("#stat-mcp-members-state")).hasText("닫힘");
-        assertThat(page.locator("#stat-mcp-visitors-state")).hasText("닫힘");
+        assertThat(page.locator("#stat-mcp-members-state")).hasText("꺼짐");
+        assertThat(page.locator("#stat-mcp-visitors-state")).hasText("꺼짐");
         assertThat(((Number) page.locator("#visit-chart").evaluate("box => box.getBoundingClientRect().height")).doubleValue())
                 .as("as tall as the box beside it").isEqualTo(((Number) page.locator("#stat-online")
                         .evaluate("box => box.getBoundingClientRect().height")).doubleValue());
@@ -62,21 +62,24 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.goBack();
         page.locator("#stat-mcp").click();
         page.waitForURL("**/admin/mcp");
-        assertThat(page.locator("#mcp-active-members")).hasText("닫힘");
+        assertThat(page.locator("[name='mcp.member_write_enabled']")).isHidden(); // Only while members may read.
+        page.locator("[name='mcp.member_enabled']").check();
+        assertThat(page.locator("[name='mcp.member_write_enabled']")).isVisible();
+        page.locator("[name='mcp.member_enabled']").uncheck();
+        page.locator(".opt-tabs [data-tab=calls]").click();
+        assertThat(page.locator("#mcp-active-members")).hasText("꺼짐");
+        page.locator(".opt-tabs [data-tab=boards]").click();
         var box = page.locator("#mcp-boards-form tr:has-text('browser_mcp') input[name=open]");
         assertThat(box).isChecked();
         box.uncheck();
-        page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator(".site-toast")).containsText("AI 허용 게시판을 저장했습니다");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".site-toast")).containsText("AI를 허용할 게시판을 저장했습니다");
         page.reload();
         assertThat(box).not().isChecked();
         box.check();
-        page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator(".site-toast")).containsText("AI 허용 게시판을 저장했습니다");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".site-toast")).containsText("AI를 허용할 게시판을 저장했습니다");
         screenshot("admin-mcp");
-        page.locator(".mcp-settings-link").first().click();
-        page.waitForURL("**/admin/settings#tab-*");
-        assertThat(page.locator("#setting-tabs [data-tab][aria-pressed=true]")).containsText("MCP");
     }
 
     @Test
@@ -216,21 +219,30 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#attendance-settings")).isHidden();
     }
 
+    /** What only counts with the other way of checking in is not shown; the one chosen shows its own. */
     @Test
     void attendanceSettingsAreSavedFromTheirScreen() {
-        siteSettings().keep("attendance.arrival_bonuses");
+        siteSettings().keep("attendance.mode", "attendance.min_points", "attendance.max_points", "attendance.arrival_bonuses");
+        siteSettings().set("attendance.mode", "rps");
         page.navigate("/admin/attendance");
-        var form = page.locator("#attendance-settings");
-        form.locator("[name=minPoints]").fill("20");
-        form.locator("[name=maxPoints]").fill("10");
+        var least = page.locator("[name='attendance.min_points']");
+        var bonuses = page.locator("[name='attendance.arrival_bonuses']");
+        var win = page.locator("[name='attendance.rps.win_points']");
+        assertThat(win).isVisible();
+        assertThat(bonuses).isHidden();
+        page.locator("label:has([name='attendance.mode'][value=greeting])").click();
+        assertThat(win).isHidden();
+        least.fill("20");
+        page.locator("[name='attendance.max_points']").fill("10");
         page.locator("#settings-submit").click();
         assertThat(page.locator("#settings-errors")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
-        form.locator("[name=minPoints]").fill("1");
-        form.locator("#attendance-arrival-bonuses").fill("30, 20, 10");
+        least.fill("1");
+        bonuses.fill("30, 20, 10");
         screenshot("admin-attendance");
         page.locator("#settings-submit").click();
         expectNotice("출석체크 설정을 저장했습니다.");
-        assertThat(page.locator("#attendance-arrival-bonuses")).hasValue("30,20,10");
+        assertThat(bonuses).isVisible();
+        assertThat(bonuses).hasValue("30,20,10");
     }
 
     @Test
@@ -430,15 +442,19 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("브라우저 운영자을(를) 수정했습니다.");
         assertThat(row.locator(".recipient-kinds")).containsText("정기 작업 실패");
 
-        var rules = page.locator("#rules-form");
-        rules.locator("textarea[name=rules]").fill("1분 7");
-        rules.locator("button[type=submit]").click();
-        expectNotice("스로틀링 급증 조건을 저장했습니다.");
-        assertThat(page.locator("#rules-form textarea[name=rules]")).hasValue("1분 7");
-        page.locator("#rules-form textarea[name=rules]").fill("1분 5\n10분 20");
-        saveAgain("#rules-form button[type=submit]");
-        expectNotice("스로틀링 급증 조건을 저장했습니다.");
+        page.locator(".opt-tabs [data-tab=settings]").click();
+        var rules = page.locator("[name='alert.rate_limit_rules']");
+        assertThat(rules).isHidden(); // Edited line by line; no box about alerts, which these all are.
+        assertThat(page.locator(".limit-alerts")).hasCount(0);
+        page.locator(".limit-max").first().fill("7");
+        page.locator("#settings-submit").click();
+        expectNotice("알리는 기준을 저장했습니다.");
+        assertThat(rules).hasValue(Pattern.compile("^1분 7\\b"));
+        page.locator(".limit-max").first().fill("5");
+        saveAgain("#settings-submit");
+        expectNotice("알리는 기준을 저장했습니다.");
 
+        page.locator(".opt-tabs [data-tab=recipients]").click();
         row.locator(".delete-recipient").click();
         page.locator("#delete-confirm").click();
         expectNotice("브라우저 운영자을(를) 삭제했습니다.");

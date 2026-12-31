@@ -68,6 +68,11 @@ public class McpSettings implements SiteSettingDefinitions {
         return SettingGroups.MCP;
     }
 
+    @Override
+    public String settingsPage() {
+        return McpAdminService.PAGE;
+    }
+
     /** The switches first, then the limits, then the app lists (user decision 2026-12-22). */
     @Override
     public List<String> startingOrder() {

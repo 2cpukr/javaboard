@@ -30,7 +30,7 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String STREAK_BONUS_KEY = "attendance.streak_bonus";
     public static final String PAGE_SIZE_KEY = "attendance.page_size";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
-            "출석체크 사용 (포인트가 켜져 있어야 함, 관리자 > 출석체크 화면에서 수정)");
+            "출석체크 사용 (포인트 시스템도 켜져 있어야 회원이 출석할 수 있음)");
 
     public static final int MAX_POINTS = 100_000;
     public static final int MAX_GREETING_LENGTH = 200;
@@ -85,14 +85,14 @@ public class AttendanceSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingsPage() {
-        return "/admin/attendance";
+        return AttendanceAdminService.PAGE;
     }
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                MIN_POINTS.definition("출석 랜덤 포인트 최소 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
+                MIN_POINTS.definition("출석 랜덤 포인트 최소 (글자수 맞히기 방식에서만 씀, 출석하면 최소와 최대 사이에서 무작위로 받음)", INVALID_POINTS),
                 MAX_POINTS_SETTING.definition("출석 랜덤 포인트 최대 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
                 MULTIPLIER.definition(
                         "덕담 글자수가 예상 글자수와 같을 때 랜덤 포인트에 곱하는 배수 (글자수 맞히기 방식에서만 씀)", INVALID_MULTIPLIER),
@@ -102,7 +102,7 @@ public class AttendanceSettings implements SiteSettingDefinitions {
                 STREAK_DAYS.definition(
                         "연속 출석 보너스를 주는 일수 (글자수 맞히기 방식에서만 씀, 이 일수마다, 0은 없음)", INVALID_STREAK_DAYS),
                 STREAK_BONUS.definition("연속 출석 보너스 포인트 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
-                PAGE_SIZE.definition("출석 목록 한 쪽에 보이는 덕담 수", INVALID_PAGE_SIZE));
+                PAGE_SIZE.definition("출석 목록 한 쪽 (출석체크 화면의 덕담 목록에 한 번에 보이는 회원 수)", INVALID_PAGE_SIZE));
     }
 
     public boolean enabled() {

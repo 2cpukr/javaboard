@@ -11,7 +11,7 @@
     </th:block>
 </head>
 <body>
-<!--/* Attendance (AttendanceAdminService): the settings, saved through PUT /api/admin/attendance/settings, and one day's
+<!--/* Attendance (AttendanceAdminService): the settings, every game's too, saved through PUT /api/admin/attendance/settings, and one day's
        greetings in arrival order; deleting one (DELETE /api/admin/attendance/{id}) leaves the member's points. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
@@ -26,36 +26,8 @@
                 <button th:replace="~{admin/tabs :: word('members', '출석한 회원')}"></button>
             </nav>
 
-            <form id="attendance-settings" data-section="settings" aria-label="설정" class="opt-cards" autocomplete="off">
-                <div class="setting-card">
-                    <div class="opt-card">
-                        <div th:replace="~{admin/setting-rows :: onOff('enabled', '출석체크 사용', ${attendance.settings().enabled()}, null, false)}"></div>
-                        <div th:replace="~{admin/setting-rows :: number('pageSize', '목록 한 쪽', '명', 1, 100, ${attendance.settings().pageSize()}, '출석체크 화면의 덕담 목록에 한 번에 보이는 회원 수입니다.')}"></div>
-                    </div>
-                </div>
-                <div class="setting-card">
-                    <h2 class="opt-title">포인트</h2>
-                    <div class="opt-card">
-                        <div th:replace="~{admin/setting-rows :: number('minPoints', '가장 적게', '점', 0, 100000, ${attendance.settings().minPoints()}, '출석하면 가장 적게와 가장 많이 사이에서 무작위로 받습니다.')}"></div>
-                        <div th:replace="~{admin/setting-rows :: number('maxPoints', '가장 많이', '점', 0, 100000, ${attendance.settings().maxPoints()}, null)}"></div>
-                        <div th:replace="~{admin/setting-rows :: number('multiplier', '글자 수를 맞히면', '배', 1, 100, ${attendance.settings().multiplier()}, '덕담의 글자 수가 뽑힌 글자 수와 같으면 포인트를 이만큼 곱해 줍니다.')}"></div>
-                        <div th:replace="~{admin/setting-rows :: text('attendance-arrival-bonuses', 'arrivalBonuses', '선착순 보너스', ${attendance.settings().arrivalBonuses()}, '100,50,30,10,10', 800, '1등부터 쉼표로 나눠 적습니다. 비우면 없습니다.')}"></div>
-                    </div>
-                </div>
-                <div class="setting-card">
-                    <h2 class="opt-title">연속 출석</h2>
-                    <div class="opt-card">
-                        <div th:replace="~{admin/setting-rows :: number('streakDays', '며칠마다', '일', 0, 365, ${attendance.settings().streakDays()}, '이만큼 이어서 출석할 때마다 보너스를 줍니다. 0이면 주지 않습니다.')}"></div>
-                        <div th:replace="~{admin/setting-rows :: number('streakBonus', '보너스', '점', 0, 100000, ${attendance.settings().streakBonus()}, null)}"></div>
-                    </div>
-                </div>
-                <div class="setting-card">
-                    <h2 class="opt-title">덕담 글자 수</h2>
-                    <div class="opt-card">
-                        <div th:replace="~{admin/setting-rows :: number('minLength', '최소', '자', 1, 200, ${attendance.settings().minLength()}, null)}"></div>
-                        <div th:replace="~{admin/setting-rows :: number('maxLength', '최대', '자', 1, 200, ${attendance.settings().maxLength()}, null)}"></div>
-                    </div>
-                </div>
+            <form id="attendance-settings" data-section="settings" aria-label="설정" autocomplete="off">
+                <div th:replace="~{admin/setting-values :: cards(${cards})}"></div>
             </form>
 
             <section data-section="members" aria-labelledby="attendance-day-title">

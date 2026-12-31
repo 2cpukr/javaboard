@@ -29,15 +29,7 @@
             showPayback(form, payback);
         }
         window.adminSettingForms.add(form, {
-            send: () => {
-                const values = {};
-                for (const field of form.elements) {
-                    if (field.name && (field.type !== "radio" || field.checked)) {
-                        values[field.name] = field.type === "checkbox" ? String(field.checked) : field.value;
-                    }
-                }
-                return request(encodeURIComponent(form.dataset.game), { method: "PUT", json: values });
-            },
+            send: values => request(encodeURIComponent(form.dataset.game), { method: "PUT", json: values }),
             done: `${form.dataset.label} 설정을 저장했습니다.`
         });
     }

@@ -1,25 +1,22 @@
 "use strict";
 
-// AI 답 보기: the boards that offer it (PUT boards), a try of a search (POST try), making every vector again (POST rebuild)
-// and the day's limits (PUT limits).
+// AI 답 보기: the boards that offer it (PUT boards), the day's limits and what each AI is told (PUT settings), a try of a search (POST try), and
+// making every vector again (POST rebuild).
 (() => {
     const request = window.adminApi.client("../api/admin/ai-answers");
     const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? "" });
 
     const boards = document.querySelector("#boards-form");
-    window.adminApi.saveForm(boards, {
-        errors: boards.querySelector("[role=alert]"),
-        send: () => request("boards", { method: "PUT", json: { boards: Object.fromEntries([...boards.querySelectorAll("select")].map(box => [box.name, box.value])) } }),
+    window.adminSettingForms.add(boards, {
+        send: values => request("boards", { method: "PUT", json: { boards: values } }),
         done: "쓸 게시판을 저장했습니다. 글은 1분마다 조금씩 준비합니다."
     });
 
-    const limits = document.querySelector("#limits-form");
-    window.adminApi.saveForm(limits, {
-        errors: limits.querySelector("[role=alert]"),
-        labels: { memberLimit: "회원마다", siteLimit: "사이트 전체" },
-        send: () => request("limits", { method: "PUT", json: { memberLimit: limits.elements.memberLimit.value, siteLimit: limits.elements.siteLimit.value } }),
-        done: "하루 한도를 저장했습니다."
-    });
+    for (const [id, done] of [["#limits-form", "하루 한도를 저장했습니다."], ["#prompts-form", "프롬프트를 저장했습니다."]]) {
+        window.adminSettingForms.add(document.querySelector(id), {
+            send: values => request("settings", { method: "PUT", json: values }), done
+        });
+    }
 
     window.adminDialogs.confirmEach({
         buttons: "#rebuild", dialog: document.querySelector("#rebuild-dialog"), nameKey: "id",
