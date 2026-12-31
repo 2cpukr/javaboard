@@ -5,7 +5,7 @@
 - 바닥글 내용만 받기: `GET /site-footer`(`SiteFooterController`, 누구나) — `fragments/footer :: content`. 휴대폰 요청(`PhoneRequest`, 빈 `phoneRequest`)의 쪽에는 바닥글이 없고(`fragments/footer`), 메뉴 안 "사이트 정보"(`sidebar-parts :: siteInfo`)를 누를 때 받아 펼침(`common.js`의 `data-fold-src`). `@SitePage`가 아니라 회원 카드·메뉴를 읽지 않고 방문으로 세지 않음. 넓은 화면의 쪽에는 바닥글이 늘 들어 있음.
 - 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음.
   - 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본).
-  - 내 게시판(사용자 결정 2026-12-30: 안 쓰는 메뉴를 숨기지 않고 자주 쓰는 것을 따로 모음, `MyBoards`, `POST /boards/{code}/my-board`): 회원이 게시판 목록의 이름 옆 별(휴대폰은 검색 왼쪽)로 10개까지 고름. 하나도 없으면 메뉴는 그대로.
+  - 내 게시판(사용자 결정 2026-12-30: 안 쓰는 메뉴를 숨기지 않고 자주 쓰는 것을 따로 모음, `MyBoards`, `POST /boards/{code}/my-board`): 회원이 게시판 목록의 글 수 뒤의 별(사용자 결정 2026-12-31, 휴대폰은 검색 왼쪽)로 10개까지 고름. 하나도 없으면 메뉴는 그대로.
     - 넓은 화면의 모양은 회원이 고름(`MyBoardsShape`): `TOP`(처음 값, 메뉴 맨 위에 "내 게시판" 묶음, 아래는 그대로), `FOLD`(나머지는 "전체 게시판"을 눌러 펼침, 스크립트 없음), `ROW`(화면 위에 이름 한 줄).
     - 순서·빼기·모양은 마이페이지 내 정보의 "내 게시판" 줄(`/my/boards/{code}/up·down·drop`, `/my/boards-shape`). 고른 것이 있을 때만 나옴.
     - 값은 `user_profiles` 한 줄에 두어 세션 확인 쿼리가 함께 읽음(`MemberCardView.myBoards`), 화면마다 쿼리가 늘지 않음. 지금 볼 수 없는 게시판은 보일 때 빠짐.
