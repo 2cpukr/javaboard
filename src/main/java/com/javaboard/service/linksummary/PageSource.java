@@ -60,6 +60,13 @@ final class PageSource {
         return paper.isEmpty() || portal(paper) ? portal.get().shown() : portal.get().shown() + ", " + paper;
     }
 
+    /** What to say of a page nobody knows the name of: its portal's, else its host. */
+    static String named(String host) {
+        var plain = host.toLowerCase(Locale.ROOT);
+        return PORTALS.stream().filter(one -> one.host().matcher(plain).matches()).map(Portal::shown).findFirst()
+                .orElseGet(() -> plain.replaceFirst("^(?:www|m)\\.(?=[^.]+\\.)", ""));
+    }
+
     private static boolean portal(String name) {
         return PORTALS.stream().anyMatch(one -> one.name().matcher(name).matches());
     }

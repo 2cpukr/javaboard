@@ -143,7 +143,9 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             detail.tried(Instant.now(), List.of("새 카드는 3월에 나온다.", "전력은 600W로 <b>줄었다</b>. " + "공기로 식히는 서버에도 들어간다. ".repeat(4)));
             entityManager.persist(detail);
 
-            authorsPost = save(Article.post(board, writer, "누구 글인지", "관련 글 모았습니다.\n" + ON_X + "\n" + ON_THREADS + "\n다들 어떻게 보시나요?", false));
+            var authors = Article.post(board, writer, "누구 글인지", "관련 글 모았습니다.\n" + ON_X + "\n" + ON_THREADS + "\n다들 어떻게 보시나요?", false);
+            authorsPost = save(authors);
+            entityManager.persist(ArticleComment.on(authors, writer, "여기도 보세요\n" + ON_THREADS + "?" + "igshid=abcdefghij&".repeat(12)));
             for (var author : List.of(List.of(ON_X, "X, 홍길동"), List.of(ON_THREADS, "스레드, @hong.gildong"))) {
                 var post = new LinkSummary(Sha256.hex(author.getFirst()));
                 post.tried(Instant.now(), null, false, author.getLast(), null, null);
@@ -328,6 +330,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             page.navigate(BOARD + "/" + authorsPost);
             assertThat(page.locator(".link-box-about")).hasText(new String[]{"X, 홍길동", "스레드, @hong.gildong"});
             assertThat(page.locator(".link-box-ai, .link-box-title")).hasCount(0);
+            var inComment = page.locator(".comment-content a, [id^=comment-] a.short-address").first();
+            assertThat(inComment.boundingBox().height).as("a long address in a comment is one line, cut short").isLessThan(30);
             expectNoSidewaysScroll("whose posts, " + width);
             screenshot("link-authors-" + width);
         } finally {

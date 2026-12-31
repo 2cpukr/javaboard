@@ -91,7 +91,7 @@ public class LinkSummaries implements PostLinks {
             if (pages.posts(link.address())) {
                 return LinkBox.author(link.written(), summary.getSource());
             }
-            return new LinkBox(link.written(), summary.getSource(), summary.getTitle(), summary.getSummary(),
+            return new LinkBox(link.written(), Optional.ofNullable(summary.getSource()).orElseGet(() -> PageSource.named(link.address().getHost())), summary.getTitle(), summary.getSummary(),
                     settings.detail() && summary.isForeignPage());
         }).toList();
     }

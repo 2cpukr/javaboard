@@ -297,6 +297,14 @@ class LinkSummaryWebTest extends BoardWebTest {
     }
 
     @Test
+    void aSummaryWithoutASourceSaysItsAddress() throws Exception {
+        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+                "{\"readable\":true,\"source\":\"\",\"title\":\"이름 없는 곳\",\"summary\":\"짧은 요약\"}"));
+        var post = post(member("linksum-writer"), open, "출처 없음", "https://www.nameless.linksum.example/1");
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "<span>nameless.linksum.example</span>", "이름 없는 곳"));
+    }
+
+    @Test
     void whatAnAiOnceWroteOfAPostOnXIsNotShown() throws Exception {
         var writer = member("linksum-writer");
         var post = post(writer, open, "예전 요약", "https://x.com/linksum/status/20261299");
