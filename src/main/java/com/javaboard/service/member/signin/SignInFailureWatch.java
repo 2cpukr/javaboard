@@ -6,6 +6,7 @@ import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.system.AdminAlertLink;
 import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.BlockAlertSource;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.OperationsAlertSettings;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Raises the admin alert {@value #KIND} when at least the site setting
@@ -23,7 +25,7 @@ import java.util.List;
  * no address or account is in the alert.
  */
 @Component
-public class SignInFailureWatch implements AdminAlertLinkSource {
+public class SignInFailureWatch implements AdminAlertLinkSource, BlockAlertSource {
 
     public static final String KIND = "SIGN_IN_FAILURES";
     static final Duration WINDOW = Duration.ofMinutes(10);
@@ -69,5 +71,10 @@ public class SignInFailureWatch implements AdminAlertLinkSource {
     @Override
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(KIND, "security-logs", "/admin/security-logs?outcome=failure&hours=24", "보안 로그 보기"));
+    }
+
+    @Override
+    public Set<String> blockAlertKinds() {
+        return Set.of(KIND);
     }
 }

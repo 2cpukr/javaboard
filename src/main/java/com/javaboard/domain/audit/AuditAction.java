@@ -237,7 +237,9 @@ public enum AuditAction implements AuditActionType {
     PARTITION_DROP("DELETE", "/api/admin/partitions/{table}/{month}", "PARTITION"),
 
     /** An administrator confirmed an admin alert (target: its id; detail {@code kind=}). */
-    ADMIN_ALERT_CONFIRM("POST", "/api/admin/system-status/alerts/{id}/confirm", "ADMIN_ALERT"),
+    /** The same for an alert about blocking, on 차단 알림. */
+    BLOCK_ALERT_CONFIRM("POST", "/api/admin/block-alerts/{id}/confirm", "ADMIN_ALERT"),
+    ADMIN_ALERT_CONFIRM("POST", "/api/admin/system-alerts/{id}/confirm", "ADMIN_ALERT"),
 
     /** 긴급 알림 Telegram recipients (target: the recipient id; detail {@code kinds=}, never the chat id). */
     TELEGRAM_RECIPIENT_CREATE("POST", "/api/admin/emergency-alerts/recipients", "TELEGRAM_RECIPIENT"),

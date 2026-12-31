@@ -146,7 +146,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(keysIn(null)).containsExactly("dashboard", "menus");
         assertThat(keysIn(groupOf("settings"))).containsExactly("settings", "settings-file", "policies", "word-filter", "site-logos", "mail",
                 "restrictions");
-        assertThat(keysIn(groupOf("ip-blocks"))).containsExactly("ip-blocks", "bot-block", "email-domain-blocks",
+        assertThat(keysIn(groupOf("ip-blocks"))).containsExactly("block-alerts", "ip-blocks", "bot-block", "email-domain-blocks",
                 "rate-limits", "reports", "error-logs");
         assertThat(groups.findById(groupOf("settings")).orElseThrow().getName()).isEqualTo("사이트");
         assertThat(keysIn(groupOf("members"))).containsExactly("member-groups", "members", "member-levels", "acl", "member-blocks", "current-visitors", "withdrawn-members", "points", "attendance", "marketing", "minigames");
@@ -154,7 +154,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 "upload-usage", "mcp", "popular-articles", "polls", "site-collections");
         assertThat(keysIn(groupOf("popups"))).containsExactly("popups", "popup-stats");
         assertThat(keysIn(groupOf("banners"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats");
-        assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "db-tables", "system-status", "job-runs", "emergency-alerts");
+        assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "db-tables", "system-status", "system-alerts", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "AI", "팝업", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());

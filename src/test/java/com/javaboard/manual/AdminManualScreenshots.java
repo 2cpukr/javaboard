@@ -104,6 +104,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"banner-groups", "/admin/banner-groups"},
             new String[]{"banners", "/admin/banners"},
             new String[]{"banner-stats", "/admin/banner-stats"},
+            new String[]{"block-alerts", "/admin/block-alerts"},
             new String[]{"ip-blocks", "/admin/ip-blocks"},
             new String[]{"email-domain-blocks", "/admin/email-domain-blocks"},
             new String[]{"rate-limits", "/admin/rate-limits"},
@@ -129,6 +130,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"partitions", "/admin/partitions"},
             // db-tables.png is not here: H2 has no catalog to show.
             new String[]{"system-status", "/admin/system-status"},
+            new String[]{"system-alerts", "/admin/system-alerts"},
             new String[]{"emergency-alerts", "/admin/emergency-alerts#tab-settings"},
             new String[]{"otp", "/admin/otp"});
 
@@ -237,6 +239,14 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"code":"sidebar","name":"사이드바 광고","description":"오른쪽 메뉴 아래","slots":["SIDEBAR_BOTTOM"]}""");
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
         var now = java.time.LocalDateTime.now(storageTimeZone.zone());
+        var alerted = LocalDate.now(storageTimeZone.zone()).minusDays(1);
+        for (var alert : List.of(
+                List.of("RATE_LIMIT", "없는 주소를 훑던 IP를 5분 동안 막았습니다", "IP 1개. 저절로 풀리니 지금 할 일은 없습니다."),
+                List.of("SEND_DROPPED", "보내기 포기: MAIL", "메일을 5번 보내지 못해 버렸습니다."))) {
+            jdbc.update("INSERT INTO admin_alerts (kind, alert_key, title, message, occurrences, first_at, last_at, confirmed_at) "
+                    + "VALUES (?, 'manual', ?, ?, 1, ?, ?, ?)", alert.get(0), alert.get(1), alert.get(2),
+                    alerted.atTime(13, 35), alerted.atTime(13, 35), alerted.atTime(14, 2));
+        }
         jdbc.update("""
                 INSERT INTO error_logs (status, method, path, exception_type, message, stack_trace, ip_address,
                                         user_agent, created_at)
