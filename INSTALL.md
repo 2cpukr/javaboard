@@ -1002,6 +1002,79 @@ sudo ufw enable && sudo ufw status
 sudo ufw delete allow from 192.168.0.0/16 to any port 8080 proto tcp
 ```
 
+#### SSH 지키기
+
+> 실행 계정: **[관리자]**
+
+비밀번호로 SSH에 들어올 수 있으면 봇이 하루 종일 비밀번호를 맞혀 봅니다. 키로만 들어오게 바꿉니다.
+
+1. **내 PC에서** 키를 만들고 서버에 넣습니다(이미 키로 들어가고 있으면 건너뜀).
+
+   ```bash
+   ssh-keygen -t ed25519
+   ssh-copy-id <관리자 계정>@<서버 IP>
+   ```
+
+2. 새 창에서 비밀번호를 묻지 않고 들어가지는지 확인합니다. **안 되면 3번을 하지 않습니다**(서버에 못 들어가게 됩니다).
+3. 서버에서 비밀번호 로그인과 root 로그인을 끕니다. 같은 설정이 여러 파일에 있으면 먼저 읽은 값을 쓰므로 파일 이름을 `00-`으로 시작합니다(클라우드 서버의 `50-cloud-init.conf`보다 먼저 읽힘).
+
+   ```bash
+   printf 'PasswordAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+   sudo sshd -t && sudo systemctl restart ssh.service
+   sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'
+   ```
+
+   마지막 명령에 둘 다 `no`가 나와야 합니다. 지금 창은 열어 둔 채 새 창으로 한 번 더 들어가 봅니다.
+4. 한 IP가 30초에 6번 넘게 SSH를 두드리면 잠시 막습니다.
+
+   ```bash
+   sudo ufw limit OpenSSH
+   ```
+
+   내 IP가 바뀌지 않는 곳이면 그 IP에만 열어도 됩니다. **허용을 먼저 넣고** 나머지를 지웁니다.
+
+   ```bash
+   sudo ufw allow proto tcp from <내 IP> to any port 22
+   sudo ufw delete limit OpenSSH
+   ```
+
+#### 공격하는 IP 막기 (iptables)
+
+> 실행 계정: **[관리자]**
+
+javaboard는 공격을 **기록**하고, 서버에서 막는 것은 사람이 합니다. 먼저 관리자 화면에서 어느 IP가 무엇을 했는지 봅니다([매뉴얼 공격 시도](manual/blocks.md#공격-시도)). 몇 번 찔러 본 정도면 관리자 **IP 차단**으로 충분합니다. 서버에 들어올 필요가 없고, 마지막 날을 정할 수 있습니다. 요청이 아주 많아 앱이나 nginx까지 오지 않게 하고 싶을 때 서버에서 막습니다.
+
+아래 명령은 웹(80·443)만 막습니다. SSH는 그대로라서 내 IP를 잘못 넣어도 서버에 들어와 풀 수 있습니다. `203.0.113.7`은 예시입니다.
+
+| 하려는 것 | 명령 |
+|---|---|
+| 바로 막기(재시작하면 풀림) | `sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -s 203.0.113.7 -j DROP` |
+| 막은 것과 막힌 횟수 보기 | `sudo iptables -nvL INPUT --line-numbers` |
+| 풀기 | 막을 때 쓴 명령의 `-I`를 `-D`로 바꿔 실행 |
+| 계속 막기(재시작해도 남음) | `sudo ufw insert 1 deny proto tcp from 203.0.113.7 to any port 80,443` |
+| 계속 막은 것 보기 | `sudo ufw status numbered` |
+| 계속 막은 것 풀기 | `sudo ufw delete deny proto tcp from 203.0.113.7 to any port 80,443` |
+
+- `ufw`는 iptables 규칙을 대신 만들고 저장해 주는 도구입니다. 재시작 뒤에도 남기려면 `ufw`로 넣습니다. **`iptables-persistent`는 설치하지 않습니다.** Ubuntu 26.04에서는 `ufw`와 함께 쓸 수 없어 `ufw`가 지워질 수 있습니다.
+- `insert 1`을 꼭 넣습니다. 규칙은 위에서부터 보므로, 그냥 `ufw deny`로 넣으면 앞에 있는 "80·443 열기"가 먼저 맞아 막히지 않습니다.
+- `ufw`로 막아도 이미 맺은 연결은 끊길 때까지 이어집니다. 바로 끊으려면 `iptables` 명령도 함께 씁니다.
+- **대역으로 막기**: IP 자리에 `203.0.113.0/24`를 넣으면 256개를 한꺼번에 막습니다. 휴대폰 통신사와 회사는 여러 사람이 IP를 함께 쓰므로 회원까지 막힐 수 있습니다. `whois 203.0.113.7`(`sudo apt install whois`)로 어디 것인지 먼저 보고, 해외 호스팅 업체처럼 회원이 들어올 일이 없는 대역만 막습니다.
+- **Cloudflare 같은 프록시를 앞에 두면 이 방법을 쓰지 않습니다.** 서버에 들어오는 연결이 모두 Cloudflare의 IP라서 iptables에는 방문자 IP가 보이지 않습니다. 관리자 화면에 보이는 IP를 넣어도 막히지 않고, Cloudflare의 IP를 막으면 회원들이 못 들어옵니다. Cloudflare 화면이나 관리자 **IP 차단**에서 막습니다(부록 D).
+
+방화벽 규칙을 크게 바꿀 때는 갇히지 않게, 10분 뒤 방화벽이 저절로 꺼지도록 걸어 두고 시작합니다.
+
+```bash
+sudo systemd-run --on-active=10m --unit=ufw-rescue /usr/sbin/ufw disable
+```
+
+새 창으로 SSH가 되는지 확인했으면 취소합니다.
+
+```bash
+sudo systemctl stop ufw-rescue.timer
+```
+
+그래도 갇혔으면 호스팅 업체의 웹 콘솔이나 서버에 붙인 모니터로 들어가 `sudo ufw disable`을 합니다.
+
 ### 8.6 로그
 
 앱 로그는 파일이 아니라 표준 출력으로 나가고, systemd(journald)가 모읍니다.
@@ -1165,6 +1238,7 @@ sudo systemctl start javaboard
 ### 9.3 보안 점검표
 
 - [ ] HTTPS로만 접속되고, 8080·5432 포트가 밖에서 열리지 않음(8.5, 시험 때 연 8080도 닫음)
+- [ ] SSH는 키로만 들어오고 비밀번호·root 로그인이 꺼짐(8.5)
 - [ ] 여러 사람이 계정을 쓰는 서버면 `JAVABOARD_PROXY_SECRET`을 넣음(8.4)
 - [ ] `prod` 프로필로 실행 중
 - [ ] `/opt/javaboard/.env` 권한 600, 소유자 `javaboard`
