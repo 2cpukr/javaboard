@@ -65,7 +65,7 @@ class LinkBoxesTest {
     @Test
     void theAuthorsOwnBoxCanBeTakenOff() {
         assertThat(BOX.html(NONE)).doesNotContain("submit").contains("aria-label=\"AI 요약: 제목\"", "<span class=\"link-box-text\" hidden>요약</span>");
-        assertThat(BOX.html(OWN)).startsWith("<span class=\"link-box is-own\"><a ").contains("</span></span><button type=\"submit\" form=\"link-remove\"",
+        assertThat(BOX.html(OWN)).contains(">AI 요약</button><button type=\"submit\" form=\"link-remove\"",
                 "value=\"https://news.example.com/a?x=1&amp;y=2\"", "aria-label=\"요약 지우기: 제목\"");
         assertThat(LinkBoxes.in(TextBlocks.of(A), List.of(BOX), OWN).getFirst().parts().getFirst().box()).isEqualTo(BOX.html(OWN));
     }
