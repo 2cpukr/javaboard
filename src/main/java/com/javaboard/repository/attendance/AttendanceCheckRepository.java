@@ -29,9 +29,6 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
             + "and c.checkDate between :from and :to order by c.checkDate")
     List<LocalDate> findDays(@Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    /** A page of one day for administrators, deleted ones too, in arrival order (the names are read apart, by id). */
-    Page<AttendanceCheck> findByCheckDateOrderByArrivalRankAsc(LocalDate checkDate, Pageable pageable);
-
     /**
      * The week's ranking: user id, attendance points, days attended and the first attendance's id (earlier first on a
      * tie), best first.

@@ -10,7 +10,6 @@ import com.javaboard.service.attendance.AttendanceRpsSettings;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.board.home.SiteMenu;
 import com.javaboard.service.member.MemberPurgeService;
-import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -212,7 +211,7 @@ class AttendanceTest extends BoardWebTest {
     }
 
     @Test
-    void administratorsSetItUpAndDeleteGreetingsWithoutTakingPoints() throws Exception {
+    void administratorsSetItUpButDoNotSeeWhoAttended() throws Exception {
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/attendance")).contains("attendance-settings", "선착순 보너스");
@@ -228,17 +227,37 @@ class AttendanceTest extends BoardWebTest {
         assertThat(stored("attendance.page_size")).isEqualTo("15");
         assertThat(stored("attendance.arrival_bonuses").replace(" ", "")).isEqualTo("100,50");
 
-        assertThat(attend(member("attend-admin-deleted"), "관")).isEqualTo("/attendance?attended");
-        long id = checkId("attend-admin-deleted");
-        long earned = points("attend-admin-deleted");
-        assertThat(sendJson("DELETE", "/api/admin/attendance/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
-        assertThat(points("attend-admin-deleted")).isEqualTo(earned);
-        assertThat(lastAudit("ATTENDANCE_ADMIN_DELETE")).containsEntry("target_id", String.valueOf(id));
-        assertThat(page(admin, "/admin/attendance")).contains("(삭제됨)");
+        assertThat(page(admin, "/admin/attendance?date=" + today())).as("only the settings, not who attended")
+                .contains("attendance-settings").doesNotContain("출석한 회원", "opt-tabs", "/personal");
 
         set(AttendanceSettings.ENABLED_KEY, "false");
         assertThat(get(browser(), "/attendance").statusCode()).isEqualTo(404);
         assertThat(page(browser(), "/")).doesNotContain("id=\"attendance-link\"");
+    }
+
+    @Test
+    void administratorsDeleteAGreetingOnThePageAndTheMemberKeepsThePoints() throws Exception {
+        var member = member("attend-admin-deleted");
+        assertThat(attend(member, "관")).isEqualTo("/attendance?attended");
+        long id = checkId("attend-admin-deleted");
+        long earned = points("attend-admin-deleted");
+        assertThat(earned).isPositive();
+        var remove = "/attendance/" + id + "/remove";
+        var other = member("attend-other");
+        for (var reader : List.of(member, other, browser())) {
+            assertThat(page(reader, "/attendance")).as("only for administrators").doesNotContain("/remove");
+        }
+        assertThat(submitForm(other, "/attendance", remove, Map.of()).statusCode()).isEqualTo(403);
+
+        var admin = browser();
+        login(admin, ADMIN, PASSWORD);
+        assertThat(page(admin, "/attendance")).contains(remove);
+        assertThat(location(submitForm(admin, "/attendance", remove, Map.of("page", "1"))))
+                .isEqualTo("/attendance?removed&date=" + today() + "&page=1");
+        assertThat(page(admin, "/attendance?removed")).contains("받은 포인트는 그대로입니다").doesNotContain(remove);
+        assertThat(points("attend-admin-deleted")).isEqualTo(earned);
+        assertThat(lastAudit("ATTENDANCE_ADMIN_DELETE")).containsEntry("target_id", String.valueOf(id));
+        assertThat(submitForm(admin, "/attendance", remove, Map.of()).statusCode()).as("already gone").isEqualTo(404);
     }
 
     private HttpResponse<String> settings(String values) throws Exception {
@@ -247,31 +266,6 @@ class AttendanceTest extends BoardWebTest {
 
     private String stored(String key) {
         return jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, key);
-    }
-
-    @Test
-    void administratorsReadADayAPageAtATime() throws Exception {
-        var day = today().minusDays(40);
-        var names = Map.of(1, "attend-first", 2, "attend-second", 3, "attend-third");
-        names.forEach((rank, username) -> attended(username, day, "덕담", rank, false));
-        set(AdminListSettings.PAGE_SIZE_KEY, "2");
-        try {
-            var admin = browser();
-            login(admin, ADMIN, PASSWORD);
-            assertThat(page(admin, "/admin/attendance?date=" + day)).contains("출석 3명", "출***", "at**********", "at***********",
-                    "href=\"/admin/attendance?date=" + day + "&amp;page=2\"").doesNotContain("attend-first", "attend-second", "출석일등")
-                    .satisfies(inOrder("/api/admin/attendance/" + checkId("attend-first", day) + "/personal",
-                            "/api/admin/attendance/" + checkId("attend-second", day) + "/personal"));
-            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=2")).contains("/" + checkId("attend-third", day) + "/personal")
-                    .doesNotContain("/" + checkId("attend-first", day) + "/personal");
-            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=9")).as("past the end: the last page")
-                    .contains("/" + checkId("attend-third", day) + "/personal");
-            assertThat(page(admin, "/admin/attendance?date=" + day.minusDays(1))).contains("출석 0명", "출석이 없습니다.")
-                    .doesNotContain("class=\"pagination");
-        } finally {
-            set(AdminListSettings.PAGE_SIZE_KEY, String.valueOf(AdminListSettings.DEFAULT_PAGE_SIZE));
-            jdbcTemplate.update("DELETE FROM attendance_checks WHERE check_date = ?", day);
-        }
     }
 
     @Test

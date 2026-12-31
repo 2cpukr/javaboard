@@ -4,15 +4,12 @@
 <head>
     <title th:text="'출석체크 | ' + ${@generalSiteSettings.title()}">출석체크 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/attendance-ui/attendance.js}"></script>
-        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* Attendance (AttendanceAdminService): the settings, every game's too, saved through PUT /api/admin/attendance/settings, and one day's
-       greetings in arrival order; deleting one (DELETE /api/admin/attendance/{id}) leaves the member's points. */-->
+<!--/* The settings of attendance, every game's too (AttendanceAdminService), saved through PUT /api/admin/attendance/settings. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="flex flex-wrap items-center justify-between gap-3">
@@ -21,79 +18,14 @@
         </header>
 
         <div class="admin-card opt-page mt-6">
-            <nav hidden aria-label="설정 묶음" class="opt-tabs" th:with="day=${param.date != null or param.page != null}" th:attr="data-shown=${day ? 'members' : null}">
-                <button th:replace="~{admin/tabs :: word('settings', '설정')}"></button>
-                <button th:replace="~{admin/tabs :: word('members', '출석한 회원')}"></button>
-            </nav>
-
-            <form id="attendance-settings" data-section="settings" aria-label="설정" autocomplete="off">
+            <form id="attendance-settings" aria-label="설정" autocomplete="off">
                 <div th:replace="~{admin/setting-values :: cards(${cards})}"></div>
             </form>
-
-            <section data-section="members" aria-labelledby="attendance-day-title">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                    <div>
-                        <h2 id="attendance-day-title" class="text-base font-semibold text-slate-900" th:text="${attendance.date()}">2026-12-07</h2>
-                        <p class="attendance-total mt-0.5 text-sm text-slate-500" th:text="|출석 ${#numbers.formatInteger(rows.totalElements, 1, 'COMMA')}명|">출석 0명</p>
-                    </div>
-                    <div class="flex gap-2 text-sm">
-                        <a th:href="@{/admin/attendance(date=${attendance.previous()})}" class="day-previous rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">이전 날</a>
-                        <a th:if="${attendance.next() != null}" th:href="@{/admin/attendance(date=${attendance.next()})}" class="day-next rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">다음 날</a>
-                    </div>
-                </div>
-                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="출석 목록">
-                    <table class="admin-table">
-                        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th scope="col" class="px-4 py-2 text-right">순서</th>
-                            <th scope="col" class="px-4 py-2">회원</th>
-                            <th scope="col" class="px-4 py-2">덕담</th>
-                            <th scope="col" class="px-4 py-2 text-right">입력/예상</th>
-                            <th scope="col" class="px-4 py-2 text-right">연속</th>
-                            <th scope="col" class="px-4 py-2 text-right">포인트</th>
-                            <th scope="col" class="px-4 py-2">시각</th>
-                            <th scope="col" class="px-4 py-2"><span class="sr-only">삭제</span></th>
-                        </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                        <tr th:each="row : ${rows}" class="attendance-row align-top" data-personal-row th:classappend="${row.deleted()} ? 'text-slate-400' : 'text-slate-800'">
-                            <td class="px-4 py-2 text-right tabular-nums" th:text="${row.arrivalRank()}">1</td>
-                            <td class="whitespace-nowrap px-4 py-2"><span data-personal="nickname" th:text="${row.nickname()}">닉네임</span> <span class="text-xs text-slate-500">(<span data-personal="username" th:text="${row.username()}">member</span>)</span>
-                                <th:block th:if="${row.hides()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attendance/' + ${row.id()} + '/personal'})}"></button></th:block>
-                            </td>
-                            <td class="break-all px-4 py-2"><span th:text="${row.greeting()}">덕담</span><span th:if="${row.deleted()}" class="ml-1 text-xs">(삭제됨)</span></td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="|${row.typedLength()}/${row.drawnLength()}|">7/7</td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="|${row.streakDays()}일|">1일</td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${row.points()}">10</td>
-                            <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">09:00</td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right">
-                                <button data-manage th:unless="${row.deleted()}" type="button" class="delete-greeting rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
-                                        th:data-id="${row.id()}" th:data-name="${row.nickname()}">삭제</button>
-                            </td>
-                        </tr>
-                        <tr th:if="${rows.isEmpty()}"><td colspan="8" class="px-4 py-8 text-center text-slate-500">출석이 없습니다.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
-                    <nav th:replace="~{admin/pagination :: pagination(${nav}, |/admin/attendance?date=${attendance.date()}|)}"></nav>
-                </div>
-            </section>
 
             <div th:replace="~{admin/setting-rows :: bar('attendance-settings')}"></div>
         </div>
         <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
-
-    <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm admin-dialog">
-        <div class="p-6">
-            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">덕담 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong>님의 덕담을 삭제할까요? 받은 포인트는 그대로 둡니다.</p>
-            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
-            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
-        </div>
-    </dialog>
 </main>
 </body>
 </html>

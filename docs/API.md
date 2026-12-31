@@ -564,8 +564,6 @@
 | 주소 | 하는 일 |
 |---|---|
 | `PUT /api/admin/attendance/settings` | 출석체크 설정 저장(`attendance.*`, `{"키":"값"}`) |
-| `DELETE /api/admin/attendance/{id}` | 덕담 삭제 |
-| `POST /api/admin/attendance/{id}/personal` | 가린 개인정보 보기 |
 
 ### 탈퇴 회원 (`withdrawn-members`)
 
