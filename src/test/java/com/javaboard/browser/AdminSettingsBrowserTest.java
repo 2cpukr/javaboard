@@ -590,6 +590,17 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat((Boolean) code.evaluate("box => box.scrollHeight <= box.clientHeight")).as("no line out of sight").isTrue();
     }
 
+    /** The save button stands under the settings, not at the far end, so a window narrower than the screen shows it too. */
+    @Test
+    void theSaveButtonEndsWhereTheSettingsEnd() {
+        page.setViewportSize(1200, 800);
+        page.navigate("/admin/settings#setting-site.title");
+        page.locator("[name='site.title']").press("!");
+        var save = page.locator("#settings-submit").boundingBox();
+        var card = page.locator(".opt-card:has([name='site.title'])").boundingBox();
+        assertThat(save.x + save.width).isCloseTo(card.x + card.width, within(1.0)).isLessThan(1200);
+    }
+
     /** What was changed in any group is saved at once, or nothing: the ones refused say why and the others wait. */
     @Test
     void changesInSeveralGroupsAreSavedTogetherOrNotAtAll() {
