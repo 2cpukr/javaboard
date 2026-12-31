@@ -113,7 +113,7 @@ class LinkSummaryWriter implements OutboxHandler {
     private void save(String key, Instant asked, boolean foreign, Optional<WrittenSummary> written) {
         transaction.executeWithoutResult(status -> {
             var link = summaries.findByAddressKey(key).orElseGet(() -> new LinkSummary(key));
-            link.tried(Instant.now(), asked, foreign, written.map(WrittenSummary::source).orElse(null),
+            link.tried(Instant.now(), asked, foreign && written.map(WrittenSummary::summary).isPresent(), written.map(WrittenSummary::source).orElse(null),
                     written.map(WrittenSummary::title).orElse(null), written.map(WrittenSummary::summary).orElse(null));
             summaries.save(link);
         });

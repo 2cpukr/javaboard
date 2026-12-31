@@ -6,7 +6,8 @@ import org.springframework.web.util.HtmlUtils;
  * What a link in a post leads to, shown under its address: where it is from and its title. An AI's short summary opens under
  * them (site-ui/link-box.js): it may be wrong or unwelcome, so nobody sees it unasked (user decision 2026-12-31).
  *
- * <p>Somebody's post on X or Threads has only whose it is as its source, and neither title nor summary (user decision 2027-01-01).
+ * <p>Somebody's post on X or Threads has only whose it is as its source, and neither title nor summary, and a page the
+ * administrator's prompt says not to summarise (politics...) has its title but no summary (user decisions 2027-01-01).
  *
  * @param address the link as the member wrote it; it stays above, so what the page calls itself can be checked against it
  * @param source  the newspaper, the blog...; {@code null} when the page does not say
@@ -30,8 +31,9 @@ public record LinkBox(String address, String source, String title, String summar
     public String html(boolean own) {
         return "<span class=\"link-box" + (own ? " is-own" : "") + "\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
                 + escape(address) + "\" href=\"" + escape(address) + NEW_TAB + ">" + escape(address) + "</a><span class=\"link-box-about\"><span class=\"link-box-head\"><span>"
-                + (source == null ? "" : escape(source)) + "</span>" + (title == null ? "</span>" : open() + "</span><span class=\"link-box-title\">"
-                + escape(title) + "</span><span class=\"link-box-text\" hidden>" + escape(summary) + "</span>") + "</span>" + (own ? remove() : "") + "</span>";
+                + (source == null ? "" : escape(source)) + "</span>" + (summary == null ? "" : open()) + "</span>"
+                + (title == null ? "" : "<span class=\"link-box-title\">" + escape(title) + "</span>")
+                + (summary == null ? "" : "<span class=\"link-box-text\" hidden>" + escape(summary) + "</span>") + "</span>" + (own ? remove() : "") + "</span>";
     }
 
     private String open() {
