@@ -59,7 +59,8 @@ public class SystemStatusService {
         var jobRows = schedules.orderedStream().flatMap(holder -> holder.getScheduledTasks().stream()).map(this::job)
                 .sorted(Comparator.comparing(SystemStatusView.Job::label)).toList();
         var readings = gauges.stream().flatMap(gauge -> gauge.readings().stream()).toList();
-        return new SystemStatusView(hostName(), time(Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime())),
+        return new SystemStatusView(JavaboardVersion.current(), hostName(),
+                time(Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime())),
                 queueRows, jobRows, readings);
     }
 

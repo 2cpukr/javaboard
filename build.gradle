@@ -130,6 +130,16 @@ tasks.named('processResources') {
     slimAssets(it, 'static/site-ui/**', 'editor.js', 'code-view.js', 'site.css', 'themes.css')
 }
 
+// The version above goes into the jar, for the system status screen (service/system/JavaboardVersion). A site's jar holds this
+// jar, so it shows javaboard's version too, not the site's.
+tasks.named('processResources') {
+    def values = [version: project.version.toString()]
+    inputs.properties(values)
+    filesMatching('com/javaboard/version.txt') {
+        expand(values)
+    }
+}
+
 // processAot starts the app far enough to know its beans, without a database, and writes them as code into the jar. What a
 // condition (@ConditionalOn..., @Profile) decides is fixed then, so the shell's own settings must not take part;
 // values (@Value, *Properties, .env) are still read at every start.

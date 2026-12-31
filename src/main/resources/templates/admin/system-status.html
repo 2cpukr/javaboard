@@ -15,6 +15,10 @@
             <button th:replace="~{admin/setting-rows :: ask('시스템 상태')}"></button>
             <p class="admin-head-note">이 서버(<span class="status-server font-mono" th:text="${status.server()}">web-1</span>)가
                 <span class="status-started" th:text="${status.startedAt()}">2026-01-01 00:00:00</span>에 시작한 뒤부터 센 숫자입니다. 서버가 여러 대면 서버마다 다르고, 새로 고치면 다시 읽습니다.</p>
+            <p class="admin-head-tools text-sm text-slate-600">
+                <span>javaboard <strong class="status-version font-semibold tabular-nums text-slate-900" th:text="${status.version()}">0.1.01-beta</strong></span>
+                <span class="tabular-nums" th:text="${status.startedAt()} + '에 켜짐'">2026-01-01 00:00:00에 켜짐</span>
+            </p>
         </header>
 
         <section id="admin-alerts" class="admin-card" aria-labelledby="alerts-title">
