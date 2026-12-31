@@ -8,11 +8,13 @@ import java.util.List;
  * The system status screen: what this server keeps in memory to write later, its scheduled jobs and how busy it is.
  * Times are shown in the service time zone; numbers count since the server started.
  *
+ * @param version   the javaboard version that is running
+ * @param database  the database server's name and version, e.g. "PostgreSQL 19.0"
  * @param server    this server's host name
  * @param startedAt when it started
  */
-public record SystemStatusView(String server, String startedAt, List<Queue> queues, List<Job> jobs,
-                               List<StatusGauge.Reading> readings) {
+public record SystemStatusView(String version, String database, String server, String startedAt, List<Queue> queues,
+                               List<Job> jobs, List<StatusGauge.Reading> readings) {
 
     /**
      * @param failing the last write failed and none went through since

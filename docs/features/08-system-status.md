@@ -1,6 +1,7 @@
 # 시스템 상태 (System status)
 
 - 관리자 "시스템 상태"(`/admin/system-status`, 메뉴 `system-status`, 그룹 관리자; `controller/admin/system/SystemStatusPageController`, `service/system/SystemStatusService`, `dto/system/SystemStatusView`): 이 서버 메모리에서 읽기만 하고 저장하는 것은 없습니다. 서버 여러 대면 서버마다 다릅니다(화면에 호스트 이름).
+- 지금 버전: 제목 줄 오른쪽에 켜져 있는 javaboard 버전, DB 서버 버전(`SystemStatusService.databaseName`, 드라이버가 접속할 때 받은 값이라 쿼리 없음), 켜진 시각이 보입니다. `build.gradle`의 `version`을 빌드가 `com/javaboard/version.txt`에 넣고(`processResources`) `service/system/JavaboardVersion`이 읽습니다. 사이트 저장소의 jar로 켜도 사이트 버전이 아니라 그 안의 javaboard 버전입니다. 회원 화면·로그인 화면·공개 API에는 보이지 않습니다.
 - 메모리 큐: `MemoryQueue` 빈(조회수 `ArticleViews`, 배너 `BannerCounter`, 팝업 `PopupCounter`, `DailyVisitors`, `UserAgentCounter`, `NotFoundCounter`, `BoardSearchLogs`, `McpUsageCounter`, `CollectionVisits`)이 `QueueActivity`로 대기·저장·버림·마지막 저장·마지막 실패(오류 300자)를 셉니다. 세는 일은 공통 `PendingCounts`가 하고(저장·실패도 `QueueActivity`에 알림), `DailyCounter`를 쓰는 곳은 `DailyCounter.status(label)`.
 - 예약 작업: Spring이 `@Scheduled`마다 남기는 마지막 실행·결과·다음 실행(`ScheduledTaskHolder`, `TaskExecutionOutcome`)을 보여 줍니다. 이름은 메서드의 `@JobLabel`(모든 `@Scheduled`에 필수, `JobLabelTest`). 실패가 보이게, 기록 정리 작업은 예외를 삼키지 않습니다(Spring이 ERROR 로그를 남기고 다음 주기에 다시 실행).
 - 바쁜 정도: `StatusGauge` 빈(DB 연결 `DatabasePoolGauge`(Hikari, 대기에는 아래 차례를 기다리는 요청도 셈), 보낼 메일·푸시 수 `OutboxQueue`, 썸네일 `ThumbnailSlots`, 미뤄 둔 사진 사본 `ThumbnailQueue`, 트래픽 대응 [`BusyTimes`](01-busy-times.md)).

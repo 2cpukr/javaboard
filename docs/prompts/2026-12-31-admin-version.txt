@@ -1,0 +1,19 @@
+지금 사용중인 javaboard의 버젼을 알 수 있는 방법?
+(서버에서 jar 안의 파일 이름을 보는 명령을 답하고, 관리자 화면에 보이기를 제안함)
+
+관리자에 넣어줘
+
+(시안 A 시스템 상태 화면 오른쪽 위에 켜진 시각과 함께, B 왼쪽 메뉴 맨 아래)
+시스템 상태에 넣어줘. postgres 버젼도
+
+사용자 결정:
+- 버전은 시스템 상태 화면에(카드에서 B를 고른 뒤 말로 바꿈), PostgreSQL 버전도 함께.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 시스템 상태 제목 줄 오른쪽에 "javaboard 0.8.03-beta", "PostgreSQL 19.0", 서버가 켜진 시각이 나란히 보임. 휴대폰에서는 제목 아래.
+- 빌드가 `build.gradle`의 `version`을 `com/javaboard/version.txt`에 넣고 `service/system/JavaboardVersion`이 읽음. 사이트 저장소의 jar에도 javaboard의 jar가 통째로 들어가므로 사이트 버전이 아니라 javaboard 버전이 나옴.
+- DB 버전은 드라이버가 접속할 때 받은 값이라 쿼리가 늘지 않음. 배포판이 붙인 패키지 번호는 뺌.
+- 첫 화면·로그인 화면에는 javaboard 버전이 없음을 테스트로 확인.
+
+테스트: SystemStatusTest, SystemStatusServiceTest PASS. 전체는 PR의 CI.

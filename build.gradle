@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.8.03-beta'
+version = '0.8.04-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -128,6 +128,16 @@ licenseReport {
 apply from: 'gradle/slim-assets.gradle'
 tasks.named('processResources') {
     slimAssets(it, 'static/site-ui/**', 'editor.js', 'code-view.js', 'site.css', 'themes.css')
+}
+
+// The version above goes into the jar, for the system status screen (service/system/JavaboardVersion). A site's jar holds this
+// jar, so it shows javaboard's version too, not the site's.
+tasks.named('processResources') {
+    def values = [version: project.version.toString()]
+    inputs.properties(values)
+    filesMatching('com/javaboard/version.txt') {
+        expand(values)
+    }
 }
 
 // processAot starts the app far enough to know its beans, without a database, and writes them as code into the jar. What a
