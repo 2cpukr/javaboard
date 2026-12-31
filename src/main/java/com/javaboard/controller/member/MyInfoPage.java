@@ -28,8 +28,8 @@ import java.util.function.Supplier;
 
 /**
  * 내 정보 ({@code /my/profile}, {@code templates/my/info.html}): one row for each thing of the account. "변경" opens the row's
- * form in its place ({@code ?edit=<row>}, {@code site-ui/my-info.js}) and saves it alone; the first save asks for the
- * password, and for a while the next ones do not ({@link ReauthRequiredInterceptor}). An account without a password is
+ * form in its place ({@code ?edit=<row>}, {@code site-ui/my-info.js}) and saves it alone; the first save of what
+ * signs in (username, email, password, SNS) asks for the password, and for a while the next ones do not ({@link ReauthRequiredInterceptor}). An account without a password is
  * asked on a page of its own before the form opens ({@link MyReauthPage}). The lines among them lead to other pages
  * ({@link MyInfoLine}). The controllers of the rows save through {@link #save}.
  */

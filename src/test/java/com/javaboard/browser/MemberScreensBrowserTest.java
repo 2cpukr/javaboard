@@ -338,24 +338,32 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/my/scraps");
         assertThat(page.locator(".activity-empty")).hasText("스크랩한 글이 없습니다.");
 
-        // 내 정보 changes a thing in its row. The first change asks for the password next to it; a wrong one keeps what was typed.
+        // 내 정보 changes a thing in its row. The nickname is saved at once; the first change of the
+        // others asks for the password next to it, and a wrong one keeps what was typed.
         page.locator("#my-info-link").click();
         page.waitForURL("**/my/profile");
         expectFitsTheScreen(screen + "-profile");
         page.locator("#row-nickname > summary").click();
         page.locator("#nickname").fill(username + "-new");
-        page.locator("#nickname-password").fill(NEW_PASSWORD);
+        assertThat(page.locator("#row-nickname input[type=password]")).hasCount(0);
         expectFitsTheScreen(screen + "-nickname");
-        page.locator("#save-nickname").click();
-        assertThat(page.locator("#currentPassword-error")).hasText("비밀번호가 올바르지 않습니다.");
-        assertThat(page.locator("#nickname")).hasValue(username + "-new");
-        assertThat(page.locator("#nickname-password")).isFocused();
-        expectFitsTheScreen(screen + "-nickname-refused");
-        page.locator("#nickname-password").fill(PASSWORD);
         page.locator("#save-nickname").click();
         page.waitForURL("**/my/profile?saved");
         assertThat(page.locator("#info-notice")).hasText("저장했습니다.");
         assertThat(page.locator("#row-nickname .my-fact-now")).hasText(username + "-new");
+        page.locator("#row-email > summary").click();
+        page.locator("#email").fill(username + "-new@example.com");
+        page.locator("#email-password").fill(NEW_PASSWORD);
+        expectFitsTheScreen(screen + "-email");
+        page.locator("#save-email").click();
+        assertThat(page.locator("#currentPassword-error")).hasText("비밀번호가 올바르지 않습니다.");
+        assertThat(page.locator("#email")).hasValue(username + "-new@example.com");
+        assertThat(page.locator("#email-password")).isFocused();
+        expectFitsTheScreen(screen + "-email-refused");
+        page.locator("#email-password").fill(PASSWORD);
+        page.locator("#save-email").click();
+        page.waitForURL("**/my/profile?saved");
+        assertThat(page.locator("#row-email .my-fact-now")).containsText(username + "-new@example.com");
 
         // 마이페이지 leads to 내 정보 by the member's name, and the confirmation just made still holds: no box for the password now.
         page.locator("#my-home-link").click();

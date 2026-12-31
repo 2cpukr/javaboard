@@ -58,14 +58,13 @@
     </th:block>
 
     <!--/* While the wait after the last change runs (NicknameChangeLimit), the hint says from when. */-->
-    <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, true)}">
+    <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, false)}">
         <th:block th:fragment="nicknameNow" th:text="${profile.nickname}">닉네임</th:block>
         <form th:fragment="nicknameBoxes" th:action="@{/my/nickname}" th:object="${nicknameForm}" method="post" novalidate class="my-row-form"
               th:with="hint=${@nicknameLengthLimit.hint() + (profile.nicknameChangeableAt == null ? '' : '. ' + profile.nicknameChangeableAt + '부터 바꿀 수 있습니다.')}">
             <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${hint})}"></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('nickname')}"></th:block>
             <div th:replace="~{fragments/my :: rowButtons('nickname')}"></div>
         </form>
     </th:block>

@@ -257,7 +257,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     /**
      * Saving a row loads the page again, and so does Back: what is stored is shown, and what was typed in another row is
-     * still in its box, until 취소 takes it out. A password is not kept.
+     * still in its box, until 취소 takes it out.
      */
     @Test
     void whatIsTypedInARowOutlivesTheSaveOfAnother() {
@@ -266,7 +266,6 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/profile");
         page.locator("#row-nickname > summary").click();
         page.locator("#nickname").fill("쓰던닉네임");
-        page.locator("#nickname-password").fill("쓰던 비밀번호");
         page.locator("#row-bio > summary").click();
         page.locator("#bio-content").fill("처음 쓴 소개");
         page.locator("#save-bio").click();
@@ -293,17 +292,17 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/profile");
         page.locator("#row-nickname > summary").click();
         page.locator("#nickname").fill("쓰던닉네임");
-        page.locator("#nickname-password").fill("쓰던 비밀번호");
-        page.locator("#row-nickname .password-reveal-button").click();
+        page.locator("#row-email > summary").click();
+        page.locator("#email-password").fill("쓰던 비밀번호");
+        page.locator("#row-email .password-reveal-button").click();
         page.navigate("/");
         assertThat(typedAndWaiting(page)).contains("쓰던닉네임").doesNotContain("쓰던 비밀번호");
         comeBack(page);
         page.locator("#row-nickname > summary").click();
         assertThat(page.locator("#nickname")).hasValue("쓰던닉네임");
-        assertThat(page.locator("#nickname-password")).hasValue("");
+        assertThat(page.locator("#email-password")).hasValue("");
 
         page.locator("#nickname").fill("brm-member");
-        page.locator("#nickname-password").fill(PASSWORD);
         page.locator("#save-nickname").click();
         assertThat(page.locator("#row-nickname")).containsText("아이디와 다른 닉네임을 써 주세요");
         comeBack(page);
