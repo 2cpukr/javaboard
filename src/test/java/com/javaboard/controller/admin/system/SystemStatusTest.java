@@ -7,6 +7,12 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -33,5 +39,31 @@ class SystemStatusTest extends WebIntegrationTest {
                         "404·403 횟수(주소별)", "검색 기록·검색어 집계")
                 .contains("글 조회수 쓰기", "ArticleViews.tick", "1초마다", "다음 달 파티션 미리 만들기", "cron 0 0 3 * * *")
                 .contains("DB 연결", "2개는 연결을 이미 쓰는 요청의 몫으로 남겨 둡니다.", "썸네일 만들기", "두 글자 검색 (pg_bigm)", "설치 안 됨, 설정 꺼짐 (3글자 이상인 낱말 필요)");
+    }
+
+    @Test
+    void theDatabaseIsNamedWithItsVersion() throws Exception {
+        assertThat(send(request("/admin/system-status", "sys-admin", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body())
+                .containsPattern("class=\"status-database[^>]*>H2 [0-9.]+<");
+    }
+
+    /** The version in build.gradle, not its placeholder; the login page, which anyone may open, does not tell it. */
+    @Test
+    void theRunningVersionIsShownToAdministratorsOnly() throws Exception {
+        var version = versionInBuildFile();
+        var status = send(request("/admin/system-status", "sys-admin", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
+        assertThat(status.body()).containsPattern("class=\"status-version[^>]*>" + Pattern.quote(version) + "<");
+        for (var open : List.of("/", "/login", "/admin/login", "/healthz")) {
+            assertThat(send(request(open).GET()).body()).as(open).doesNotContain(version);
+        }
+    }
+
+    /** {@code version = '0.7.98-beta'} in build.gradle. */
+    private static String versionInBuildFile() throws IOException {
+        var line = Pattern.compile("(?m)^version = '([^']+)'").matcher(Files.readString(Path.of("build.gradle")));
+        assertThat(line.find()).isTrue();
+        return line.group(1);
     }
 }
