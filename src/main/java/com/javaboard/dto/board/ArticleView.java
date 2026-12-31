@@ -62,13 +62,17 @@ public record ArticleView(Long id, String title, String content, String contentH
                 authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, links);
     }
 
-    /** A text post's text as the page shows it: a program's output in a box, web addresses as links, with what they lead to. */
-    public List<TextBlocks.Block> blocks() {
-        return LinkBoxes.in(TextBlocks.of(content), links, mine);
+    /**
+     * A text post's text as the page shows it: a program's output in a box, web addresses as links, with what they lead to.
+     *
+     * @param everywhere the viewer may take the summary of a link off every post ({@link LinkBox.Removal})
+     */
+    public List<TextBlocks.Block> blocks(boolean everywhere) {
+        return LinkBoxes.in(TextBlocks.of(content), links, new LinkBox.Removal(mine, everywhere));
     }
 
     /** A web editor post's HTML as the page shows it, with the boxes of its links and long addresses cut short; the app gets both and draws its own. */
-    public String shownHtml() {
-        return LinkBoxes.shortAddresses(LinkBoxes.in(contentHtml, links, mine));
+    public String shownHtml(boolean everywhere) {
+        return LinkBoxes.shortAddresses(LinkBoxes.in(contentHtml, links, new LinkBox.Removal(mine, everywhere)));
     }
 }
