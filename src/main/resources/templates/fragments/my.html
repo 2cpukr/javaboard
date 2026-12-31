@@ -40,16 +40,21 @@
         th:href="@{${path}}" class="hover:text-indigo-700" th:text="${name}">내 글</a></h2>
 
 <!--/* Who the member is, on 마이페이지 and over 내 정보: the name with the level and the member's groups small beside it, the username and
-       since when, a line each; the picture (or the first letter) comes after them (user decision 2026-12-31). */-->
+       since when, a line each; the picture (or the first letter) comes after them (user decision 2026-12-31). groupLinks (th:with):
+       the groups may be links; not on 마이페이지, where the whole of it is one link to 내 정보. */-->
 <th:block th:fragment="who">
     <span th:replace="~{fragments/my :: whoText}"></span>
     <span th:replace="~{fragments/my :: face}"></span>
 </th:block>
 <span th:fragment="whoText" class="my-who-text"><span class="my-who-line"><span class="my-who-name" th:text="${profile.nickname}">닉네임</span>
         <span class="my-who-marks" th:with="mark=${@memberLevels.mark(siteMember?.level)}"><span th:if="${mark != null}" th:text="${mark.shortName()}">Lv 2</span>
-            <span th:each="group : ${siteMember?.groups}" class="my-who-group" th:text="${group.name}">회원그룹</span></span></span>
+            <span th:each="group : ${siteMember?.groups}" class="my-who-group"><th:block th:replace="${groupLinks} ? ~{fragments/my :: groupName(${group})} : _">[[${group.name}]]</th:block></span></span></span>
     <span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span>
     <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span></span>
+<!--/* A group's name, a link in the same look when a site has a page about the group (MemberGroupPage). */-->
+<th:block th:fragment="groupName(group)" th:with="path=${@memberGroupPages.path(group)}"><!--/*
+    */--><a th:if="${path != null}" th:href="@{${path}}" class="hover:text-indigo-700" th:text="${group.name}">회원그룹</a><!--/*
+    */--><th:block th:unless="${path != null}" th:text="${group.name}">회원그룹</th:block></th:block>
 <span th:fragment="face" class="my-face" aria-hidden="true"><img th:if="${siteMember?.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt=""><span
         th:unless="${siteMember?.iconUrl != null}" class="my-face-letter bg-indigo-100 font-bold text-indigo-700" th:text="${siteMember?.initial()}">자</span></span>
 

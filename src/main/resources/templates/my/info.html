@@ -34,7 +34,7 @@
            which stand in one row there), and what was chosen shows at once (site-ui/my-icon.js). */-->
     <div class="my-who-boxes" th:with="icons=${@memberIconSettings.enabled()}">
     <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
-        <div class="my-who"><th:block th:replace="${icons} ? ~{fragments/my :: whoText} : ~{fragments/my :: who}"></th:block></div>
+        <div class="my-who" th:with="groupLinks=true"><th:block th:replace="${icons} ? ~{fragments/my :: whoText} : ~{fragments/my :: who}"></th:block></div>
     </section>
     <section th:if="${icons}" id="my-picture" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="아이콘">
     <div th:if="${profile.iconBanned}" class="my-who"><span th:replace="~{fragments/my :: face}"></span><span id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
