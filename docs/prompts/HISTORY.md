@@ -1145,3 +1145,4 @@
 - [x] 장터의 "다시 올리기"를 "끌어 올리기"로 바꾸고, 거래 상태 아래 선과 글쓰기 화면의 안내 상자 정리 (2026-12-31-market-lift-name.txt)
 - [x] 내 정보에서 닉네임은 비밀번호를 묻지 않고 바로 저장 (2026-12-31-nickname-without-password.txt)
 - [x] 지금 켜져 있는 javaboard 버전과 PostgreSQL 버전을 관리자 시스템 상태에 보이기 (2026-12-31-admin-version.txt)
+- [x] 시스템 상태에 javaboard와 PostgreSQL의 켜진 시각을 따로 보이기 (2026-12-31-admin-start-times.txt)
