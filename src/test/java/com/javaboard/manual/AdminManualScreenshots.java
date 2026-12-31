@@ -121,6 +121,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"member-audit-logs", "/admin/member-audit-logs"},
             new String[]{"board-audit-logs", "/admin/board-audit-logs"},
             new String[]{"security-logs", "/admin/security-logs"},
+            new String[]{"attack-logs", "/admin/attack-logs"},
             new String[]{"error-logs", "/admin/error-logs"},
             new String[]{"error-logs-not-found", "/admin/error-logs?view=not-found"},
             new String[]{"mail-requests", "/admin/mail-requests"},
@@ -259,6 +260,16 @@ class AdminManualScreenshots extends BrowserTestSupport {
             jdbc.update("INSERT INTO not_found_logs (ip_address, seen_on, status, admin_area, hit_count, last_path, user_agent, "
                     + "first_seen_at, last_seen_at) VALUES (?, ?, 404, FALSE, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate(),
                     probe[1], probe[2], probe[3], now.minusDays(2), now.minusMinutes(5));
+        }
+
+        Object[][] attacks = {{"203.0.113.77", "SQL", 41, "/search?q=1' UNION SELECT username,password FROM users--", "sqlmap/1.8.4#stable (https://sqlmap.org)", 5},
+                {"203.0.113.77", "SCRIPT", 22, "/boards/free?q=<script>alert(1)</script>", "sqlmap/1.8.4#stable (https://sqlmap.org)", 5},
+                {"198.51.100.5", "PROBE", 37, "/.env", "Mozilla/5.0 (compatible; zgrab/0.x)", 90},
+                {"192.0.2.44", "FILE", 9, "/boards/free?page=../../../../etc/passwd", "python-requests/2.32.3", 200}};
+        for (var attack : attacks) {
+            jdbc.update("INSERT INTO attack_logs (ip_address, seen_on, kind, hit_count, last_request, user_agent, first_seen_at, last_seen_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", attack[0], now.toLocalDate(), attack[1], attack[2], attack[3], attack[4],
+                    now.minusMinutes((int) attack[5] + 7), now.minusMinutes((int) attack[5]));
         }
 
         // Throttling records: a program that comes back, a search robot, an office and a lock of sign-ins.

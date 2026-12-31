@@ -129,6 +129,7 @@ class CoreTableDescriptions implements TableDescriptions {
             security_audit_logs=보안 로그
             error_logs=오류 기록
             not_found_logs=404·403 기록
+            attack_logs=공격 시도 기록
             slow_query_logs=느린 쿼리 기록
             rate_limit_logs=스로틀링 기록
             job_runs=정기 작업 결과

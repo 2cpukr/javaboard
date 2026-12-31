@@ -313,6 +313,17 @@ class PostgresFlywayMigrationTest {
     }
 
     @Test
+    void v205PartitionsTheAttackRecordsByMonth() {
+        var month = YearMonth.now(storageTimeZone.zone());
+        assertThat(partitionAdmin.tables()).extracting(PartitionTableView::name).contains("attack_logs");
+        assertThat(exists(MonthlyPartitions.partition(new PartitionedTable("attack_logs", "seen_on", false), month))).isTrue();
+        assertThat(constraint("uq_attack_logs_ip_day")).isEqualTo("UNIQUE (ip_address, seen_on, kind)");
+        assertThat(jdbcTemplate.queryForObject("INSERT INTO attack_logs (ip_address, seen_on, kind, hit_count, last_request, first_seen_at, "
+                + "last_seen_at) VALUES ('192.0.2.48', ?, 'SQL', 3, '/x', ?, ?) RETURNING id", Long.class, month.atDay(1),
+                month.atDay(1).atStartOfDay(), month.atDay(1).atStartOfDay())).isPositive();
+    }
+
+    @Test
     void v43KeepsPopularPostsPointingAtPostsOfTheirBoard() {
         assertThat(constraint("ck_boards_popular_minimums"))
                 .isEqualTo("CHECK (((popular_min_recommends >= 0) AND (popular_min_views >= 0)))");
@@ -469,7 +480,7 @@ class PostgresFlywayMigrationTest {
                 "articles:l", "article_comments:l", "article_votes:l", "article_attachments:l",
                 "admin_audit_logs:r", "member_audit_logs:r", "board_audit_logs:r", "security_audit_logs:r",
                 "visit_logs:r", "search_logs:r", "attachment_downloads:r", "point_histories:r",
-                "error_logs:r", "not_found_logs:r", "mcp_usage:r", "rate_limit_logs:r", "attendance_checks:r", "slow_query_logs:r",
+                "error_logs:r", "not_found_logs:r", "attack_logs:r", "mcp_usage:r", "rate_limit_logs:r", "attendance_checks:r", "slow_query_logs:r",
                 "mail_request_logs:r", "banner_daily_stats:r", "popup_daily_stats:r");
         assertThat(constraint("pk_banner_daily_stats")).isEqualTo("PRIMARY KEY (banner_id, stat_date, slot)");
         assertThat(constraint("pk_popup_daily_stats")).isEqualTo("PRIMARY KEY (popup_id, stat_date)");
