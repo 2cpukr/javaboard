@@ -2,6 +2,7 @@ package com.javaboard.service.linksummary;
 
 import com.javaboard.dto.common.CoreAddress;
 import com.javaboard.service.web.PublicAddresses;
+import com.javaboard.service.web.WholeAnswer;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -16,9 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -124,21 +122,16 @@ public class PageReader {
     private Optional<HttpResponse<byte[]>> ask(URI address) {
         var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
                 .header("User-Agent", AGENT).header("Accept", "text/html").header("Accept-Language", "ko,en;q=0.7").GET().build();
-        var answer = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_BYTES));
         try {
-            return Optional.of(answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            return Optional.of(WholeAnswer.of(http, request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_BYTES),
+                    Duration.ofSeconds(TIMEOUT_SECONDS)));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new NoAnswer("stopped");
-        } catch (TimeoutException e) {
-            throw new NoAnswer("timeout");
-        } catch (ExecutionException e) {
-            if (e.getCause() instanceof HttpTimeoutException || e.getCause() instanceof SocketException) {
-                throw new NoAnswer(e.getCause().getClass().getSimpleName());
-            }
+        } catch (HttpTimeoutException | SocketException e) {
+            throw new NoAnswer(e.getClass().getSimpleName());
+        } catch (IOException e) {
             return Optional.empty();
-        } finally {
-            answer.cancel(true);
         }
     }
 

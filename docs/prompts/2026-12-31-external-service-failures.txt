@@ -1,0 +1,23 @@
+Codex가 외부 서비스 장애와 의존성 격리 관점에서 리뷰한 PR #928과 docs/review/2026-12-31-external-service-failures.md를 검토해줘. E01~E06 전체를 최신 javaboard와 2cpu-custom 소스코드를 기준으로 독립적으로 검증해줘. (격리된 환경에서 재현하고 PR에 댓글. 이번에는 검토만, 코드 수정·머지·닫기는 하지 않음)
+
+(검토 결과: E02, E01, 새로 찾은 N1, E05를 고치기를 권함. E03은 Redis를 켤 때, E06은 보류, E04는 현행 유지)
+
+ㅇㅇ (네 가지를 고치자는 제안에)
+
+pr도 닫고, docs/review에 기록해줘
+
+사용자 결정:
+- E02, E01, N1, E05를 PR로 고치고 검사가 모두 통과하면 머지. E03, E04, E06은 그대로.
+- PR #928은 병합하지 않고 닫고, 검토 문서와 결정은 docs/review에 남김.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- E02 AI가 답하는 사이 고친 글: AdChecker가 결과를 적용하기 직전에 글을 잠그고(글 수정과 같은 lockOnBoard) 다시 읽어, AI에 보낸 제목·본문·링크와 같을 때만 신고하거나 비밀글로 바꿈. 고친 글은 이미 대기열에 있어 따로 검사됨.
+- E01 AI 응답 시간 제한: 40초가 응답 헤더까지만 걸리던 것을 본문까지로(AiHttp, 채팅과 임베딩 모두). 넘으면 끊고 대신 쓸 AI로 넘어감.
+- N1 광고 검사의 하루 한도: AI가 답하지 않으면 하나 돌려줌(AdCheckBudget.giveBack).
+- E05 푸시: 한 기기도 받지 못했고 잠깐 실패한 기기가 있으면 다시 보냄. 만료된 기기를 받은 것으로 세지 않음.
+- 새로 분리한 공통 코드: service/web/WholeAnswer(정한 시간 안에 본문까지 받기). 같은 코드가 있던 PageReader, ThemeImport, TiktokShortLinks, ProductLinks도 이것을 씀(동작은 그대로).
+- 스키마·설정·화면·API는 바뀌지 않음. 검토 문서와 결정: docs/review/2026-12-31-external-service-failures.md.
+
+테스트: 바뀐 곳의 테스트 클래스 133개 664건 통과(scripts/test-changed.py. AdCheckWebTest 17, AppPushRetryTest 8, AiServiceTest 6, WholeAnswerTest 3 포함). 새 테스트가 고치기 전 코드(AdChecker, AppPushService)에서 실패하는 것도 확인함. 전체 테스트는 PR의 CI.
+확인하지 못한 것: 실제 AI 서비스와 Firebase, 운영 서버.

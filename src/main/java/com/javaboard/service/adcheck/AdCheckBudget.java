@@ -46,6 +46,11 @@ class AdCheckBudget {
         return transaction.get(() -> days.take(day, settings.dailyLimit())) > 0;
     }
 
+    /** Puts one back: no AI answered, and the post is asked about again later. */
+    void giveBack() {
+        transaction.run(() -> days.giveBack(today()));
+    }
+
     int usedToday() {
         return days.findByCheckDate(today()).map(AdCheckDay::getAsked).orElse(0);
     }

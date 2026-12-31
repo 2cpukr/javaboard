@@ -6,12 +6,14 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.adcheck.AdCheckSettings;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.outbox.OutboxHandler;
 import com.javaboard.service.report.ReportRules;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -19,13 +21,17 @@ import java.net.http.HttpClient;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -44,6 +50,8 @@ class AdCheckWebTest extends BoardWebTest {
 
     @MockitoBean
     private AiChat ai;
+    @Autowired
+    private List<OutboxHandler> handlers;
 
     private Board on;
     private Board off;
@@ -67,6 +75,7 @@ class AdCheckWebTest extends BoardWebTest {
         siteSettings().put(AdCheckSettings.REPORT_KEY, 80);
         siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
         jdbcTemplate.update("DELETE FROM ad_check_days");
+        jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK'");
         when(ai.configured()).thenReturn(true);
         answer(AD);
         clearInvocations(ai);
@@ -316,5 +325,80 @@ class AdCheckWebTest extends BoardWebTest {
         } finally {
             jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", on.getId());
         }
+    }
+
+    /** The AI answers {@code whileAsked} only after the author's edit; what it is asked later is no advertisement. */
+    private long editedWhileAsked(String title, String whileAsked) throws Exception {
+        var started = new CountDownLatch(1);
+        var edited = new CountDownLatch(1);
+        var json = JsonMapper.builder().build();
+        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(call -> {
+            if (!call.<String>getArgument(1).contains("광고 문구")) {
+                return json.readTree(NO_AD);
+            }
+            started.countDown();
+            assertThat(edited.await(10, TimeUnit.SECONDS)).isTrue();
+            return json.readTree(whileAsked);
+        });
+        var writer = member("adchk-writer");
+        long article = write(writer, on, title, "광고 문구");
+        try {
+            assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+            var path = "/boards/adchk_on/" + article + "/edit";
+            assertThat(submitForm(writer, path, path, fields(title, "고친 이야기", false)).statusCode()).isEqualTo(302);
+        } finally {
+            edited.countDown();
+        }
+        looked();
+        return article;
+    }
+
+    @Test
+    void whatTheAiSaysOfTheWordsBeforeAnEditIsNotAppliedToTheNewOnes() throws Exception {
+        for (var verdict : new String[]{SURE, AD}) {
+            clearInvocations(ai);
+            long article = editedWhileAsked("묻는 사이 고친 글", verdict);
+            assertThat(secret(article)).as(verdict).isFalse();
+            assertThat(reports(article)).as(verdict).isEmpty();
+            var asked = ArgumentCaptor.forClass(String.class);
+            verify(ai, times(2)).ask(any(), asked.capture(), anyInt());
+            assertThat(asked.getAllValues().getLast()).as("the new words are looked at").contains("고친 이야기");
+        }
+    }
+
+    @Test
+    void aBoardRenamedMeanwhileIsNoEdit() throws Exception {
+        var json = JsonMapper.builder().build();
+        when(ai.ask(any(), anyString(), anyInt())).thenAnswer(call -> {
+            jdbcTemplate.update("UPDATE boards SET name = '광고 켠 곳 2' WHERE id = ?", on.getId());
+            return json.readTree(AD);
+        });
+        try {
+            assertThat(reports(post(member("adchk-writer"), on, "이름 바뀐 게시판의 글", "본문"))).hasSize(1);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET name = '광고 켠 곳' WHERE id = ?", on.getId());
+        }
+    }
+
+    @Test
+    void aTryThatNoAiAnswersIsNotCountedForTheDay() throws Exception {
+        siteSettings().put(AdCheckSettings.LIMIT_KEY, 1);
+        when(ai.ask(any(), anyString(), anyInt())).thenThrow(AiChat.Unavailable.class);
+        var writer = member("adchk-writer");
+        long waiting = write(writer, on, "장애 때 쓴 글", "본문");
+        // The queue's own try comes first (two at once would both want the one question left); its next is in a minute.
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.update("DELETE FROM outbox_jobs WHERE kind = 'AD_CHECK' AND attempts > 0 AND claimed_at IS NULL") == 0) {
+            assertThat(Instant.now()).as("the failed try is not written down").isBefore(giveUp);
+            Thread.sleep(20);
+        }
+        var handler = handlers.stream().filter(each -> each.kind().equals("AD_CHECK")).findFirst().orElseThrow();
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> handler.send(String.valueOf(waiting))).isInstanceOf(AiChat.Unavailable.class);
+        }
+        askedTimes(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT asked FROM ad_check_days", Integer.class)).isZero();
+        doReturn(JsonMapper.builder().build().readTree(AD)).when(ai).ask(any(), anyString(), anyInt());
+        assertThat(reports(post(writer, on, "다시 답할 때 쓴 글", "본문"))).hasSize(1);
     }
 }
