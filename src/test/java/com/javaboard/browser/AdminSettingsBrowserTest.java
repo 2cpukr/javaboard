@@ -9,8 +9,11 @@ import com.javaboard.repository.settings.SiteSettingGroupRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.Test;
+import com.javaboard.service.attendance.AttendanceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -26,6 +29,9 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private SiteSettingRepository settingRepository;
+
+    @Autowired
+    private AttendanceService attendance;
 
     @Autowired
     private SiteSettingGroupRepository settingGroupRepository;
@@ -207,16 +213,22 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(bar).isHidden();
     }
 
-    /** A day of the list opens the tab the list is in. */
+    /** There is no list of who attended here; a greeting is deleted on the members' page, after a question. */
     @Test
-    void aDayOfAttendanceOpensItsTab() {
+    void aGreetingIsDeletedOnTheMembersPage() {
+        siteSettings().keep("attendance.enabled", "attendance.mode", "point.enabled");
+        siteSettings().set("attendance.enabled", "true");
+        siteSettings().set("attendance.mode", "greeting");
+        siteSettings().set("point.enabled", "true");
+        var member = members().member("browser-greeter", PASSWORD, "덕담쓴회원");
+        attendance.attend(member.getId(), "지울 덕담", null, "203.0.113.77");
         page.navigate("/admin/attendance");
-        assertThat(page.locator("#attendance-settings")).isVisible();
-        page.locator(".opt-tabs [data-tab=members]").click();
-        page.locator("[data-section=members] a:has-text('이전 날')").click();
-        page.waitForURL("**/admin/attendance?date=*");
-        assertThat(page.locator("[data-section=members] a:has-text('이전 날')")).isVisible();
-        assertThat(page.locator("#attendance-settings")).isHidden();
+        assertThat(page.locator(".opt-tabs")).hasCount(0);
+        page.navigate("/attendance");
+        var row = page.locator(".greeting-row:has-text('지울 덕담')");
+        row.locator(".greeting-delete").click();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("확인").setExact(true)).click();
+        assertThat(row).hasCount(0);
     }
 
     /** What only counts with the other way of checking in is not shown; the one chosen shows its own. */

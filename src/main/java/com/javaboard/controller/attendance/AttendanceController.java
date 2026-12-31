@@ -6,8 +6,11 @@ import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.attendance.AttendanceForm;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.domain.security.AclPermission;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.attendance.AttendanceAdminService;
 import com.javaboard.service.attendance.AttendanceQueryService;
 import com.javaboard.service.attendance.AttendanceService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,16 +29,19 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * The attendance page ({@code templates/attendance.html}): everyone sees the calendar, a day's attendance in arrival
  * order (a calendar day picks the day) and the week's ranking (hall of fame); members attend once a day with a greeting and may delete their own greetings (losing their points).
+ * Administrators who manage the attendance menu delete anyone's here; the member keeps the points.
  */
 @SitePage
 public class AttendanceController implements SitePublicPages {
 
     private final AttendanceQueryService query;
     private final AttendanceService attendance;
+    private final AdminMenuAccess menus;
 
-    public AttendanceController(AttendanceQueryService query, AttendanceService attendance) {
+    public AttendanceController(AttendanceQueryService query, AttendanceService attendance, AdminMenuAccess menus) {
         this.query = query;
         this.attendance = attendance;
+        this.menus = menus;
     }
 
     @GetMapping("/attendance")
@@ -50,6 +56,7 @@ public class AttendanceController implements SitePublicPages {
         }
         var view = query.page(principal == null ? null : principal.getUserId(), month, date, page);
         model.addAttribute("attendance", view);
+        model.addAttribute("removes", menus.canManage(AttendanceAdminService.MENU));
         model.addAttribute("nav", PageNavigation.of(view.greetings().getNumber() + 1, view.greetings().getTotalPages()));
         return "attendance";
     }
@@ -75,6 +82,13 @@ public class AttendanceController implements SitePublicPages {
     public String delete(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         attendance.deleteOwn(principal.getUserId(), id);
         return "redirect:/attendance?deleted";
+    }
+
+    /** An administrator deletes someone's greeting and stays on the list's page. */
+    @PostMapping("/attendance/{id}/remove")
+    public String remove(@PathVariable Long id, @RequestParam(defaultValue = "1") int page) {
+        menus.require(AttendanceAdminService.MENU, AclPermission.MANAGE);
+        return "redirect:/attendance?removed&date=" + attendance.deleteByAdministrator(id) + "&page=" + page;
     }
 
     /** The attendance page: everyone sees it, members check in. */

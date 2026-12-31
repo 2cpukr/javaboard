@@ -123,7 +123,7 @@ public enum AuditAction implements AuditActionType {
     /** A member deleted their own attendance greeting (its points are taken back). */
     ATTENDANCE_DELETE(AuditLogKind.MEMBER, "POST", "/attendance/{id}/delete", "ATTENDANCE"),
     /** An administrator deleted someone's attendance greeting (the points stay). */
-    ATTENDANCE_ADMIN_DELETE("DELETE", "/api/admin/attendance/{id}", "ATTENDANCE"),
+    ATTENDANCE_ADMIN_DELETE("POST", "/attendance/{id}/remove", "ATTENDANCE"),
     /** A member deleted their own candidate for the daily vote while it waited. */
     DAILY_VOTE_DELETE(AuditLogKind.MEMBER, "POST", "/games/vote/candidates/{id}/delete", "DAILY_VOTE"),
     /** An administrator took a member's daily vote candidate down. */
