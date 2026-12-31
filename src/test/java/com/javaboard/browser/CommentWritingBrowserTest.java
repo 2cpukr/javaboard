@@ -892,7 +892,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var asked = page.locator(".ask-box");
         var next = page.locator(".comment-pages a").first();
         newComment().fill("디스크는 몇 년마다 바꾸시나요?");
-        for (var way : List.of(next, page.locator("a:text-is('목록'):visible").first())) {
+        for (var way : List.of(next, page.locator("a.list-button:visible").first())) {
             way.click();
             assertThat(asked).containsText("쓰던 댓글을 지우고 나갈까요?");
             page.locator(".ask-box-no").click();
@@ -936,7 +936,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         newComment().fill("바로 보내는 댓글입니다.");
         send().click();
         page.waitForURL("**?c=*");
-        page.locator("a:text-is('목록'):visible").first().click();
+        page.locator("a.list-button:visible").first().click();
         page.waitForURL(url -> url.contains("/boards/" + BOARD) && !url.contains(post.path()));
     }
 

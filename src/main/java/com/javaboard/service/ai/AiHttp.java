@@ -1,5 +1,6 @@
 package com.javaboard.service.ai;
 
+import com.javaboard.service.web.WholeAnswer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,13 +20,20 @@ class AiHttp {
 
     private final String name;
     private final int maxBytes;
+    private final Duration limit;
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(5)).build();
 
     /** @param maxBytes the longest answer read */
     AiHttp(String name, int maxBytes) {
+        this(name, maxBytes, Duration.ofSeconds(TIMEOUT_SECONDS));
+    }
+
+    /** @param limit how long the whole answer may take, its body too */
+    AiHttp(String name, int maxBytes, Duration limit) {
         this.name = name;
         this.maxBytes = maxBytes;
+        this.limit = limit;
     }
 
     static HttpRequest.Builder post(String url, String json) {
@@ -36,8 +44,8 @@ class AiHttp {
     /** The answer, with status 200. */
     HttpResponse<String> send(HttpRequest.Builder request) {
         try {
-            var response = http.send(request.build(),
-                    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), maxBytes));
+            var response = WholeAnswer.of(http, request.build(),
+                    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), maxBytes), limit);
             int status = response.statusCode();
             if (status == 429 || status >= 500) {
                 throw new AiChat.Unavailable("HTTP " + status);

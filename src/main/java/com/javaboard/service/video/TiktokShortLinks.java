@@ -2,20 +2,19 @@ package com.javaboard.service.video;
 
 import com.javaboard.dto.board.VideoLink;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.web.WholeAnswer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * Finds the video behind the short address TikTok's phone app shares ({@link VideoLink#shortAddress}): it holds no
@@ -81,17 +80,15 @@ public class TiktokShortLinks {
 
     private Optional<HttpResponse<Void>> ask(URI address) {
         var at = site.isEmpty() ? address : URI.create(site + address.getPath());
-        var answer = http.sendAsync(HttpRequest.newBuilder(at).timeout(Duration.ofSeconds(TIMEOUT_SECONDS)).GET().build(),
-                HttpResponse.BodyHandlers.discarding());
+        var limit = Duration.ofSeconds(TIMEOUT_SECONDS);
         try {
-            return Optional.of(answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            return Optional.of(WholeAnswer.of(http, HttpRequest.newBuilder(at).timeout(limit).GET().build(),
+                    HttpResponse.BodyHandlers.discarding(), limit));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (IOException e) {
             return Optional.empty();
-        } finally {
-            answer.cancel(true);
         }
     }
 

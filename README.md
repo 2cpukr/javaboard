@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.7.81-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.7.82-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -300,7 +300,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 �
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법, 설계 검토(리뷰 PR) 처리 순서 |
 | [테스트 시나리오](docs/TEST_SCENARIOS.md) | 개발자·검토자 | 영역별 실행 명령, 수동 확인 절차, 주제별 리뷰 요청과 결과 양식 |
-| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [불필요한 기능과 과도한 설계 검토](docs/review/2026-12-29-feature-simplification.md), [D05·D06·D07·D08·D10 포인트와 A vs B 재검토](docs/review/2026-12-29-points-and-vote-followup.md), [D02·D03 회원 파기 후 복원과 재이관 검토](docs/review/2026-12-29-member-recovery-reimport.md), [기능 간 상호작용과 정책 충돌 검토](docs/review/2026-12-29-feature-interactions.md), [데이터 정합성·수집·보관·파기 검토](docs/review/2026-12-28-data-integrity-lifecycle.md), [코드 구조와 중복 재검토](docs/review/2026-12-28-structure-duplication.md), [보안과 개인정보 보호 재검토](docs/review/2026-12-28-security-privacy-followup.md), [게시판·통합검색 성능 재검토](docs/review/2026-12-28-board-search-performance.md), [테스트 영역별 실행과 공통화](docs/review/2026-12-20-test-groups.md), [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
+| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [외부 서비스 장애와 의존성 격리 검토](docs/review/2026-12-31-external-service-failures.md), [불필요한 기능과 과도한 설계 검토](docs/review/2026-12-29-feature-simplification.md), [D05·D06·D07·D08·D10 포인트와 A vs B 재검토](docs/review/2026-12-29-points-and-vote-followup.md), [D02·D03 회원 파기 후 복원과 재이관 검토](docs/review/2026-12-29-member-recovery-reimport.md), [기능 간 상호작용과 정책 충돌 검토](docs/review/2026-12-29-feature-interactions.md), [데이터 정합성·수집·보관·파기 검토](docs/review/2026-12-28-data-integrity-lifecycle.md), [코드 구조와 중복 재검토](docs/review/2026-12-28-structure-duplication.md), [보안과 개인정보 보호 재검토](docs/review/2026-12-28-security-privacy-followup.md), [게시판·통합검색 성능 재검토](docs/review/2026-12-28-board-search-performance.md), [테스트 영역별 실행과 공통화](docs/review/2026-12-20-test-groups.md), [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
 문서를 읽는 대신 AI에게 물어보려면 저장소를 받아 그 폴더에서 AI 코딩 도구(Claude Code, Codex 등)를 켜고 물어보면 됩니다([FAQ](FAQ.md#문서를-읽는-대신-ai에게-물어볼-수-있나요)).

@@ -10,6 +10,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,6 +25,7 @@ class AiServiceTest {
     private volatile String content = "{\"title\":\"제목\"}";
     private volatile JsonNode asked;
     private volatile String key;
+    private final CountDownLatch late = new CountDownLatch(1);
 
     @BeforeEach
     void start() throws IOException {
@@ -114,5 +117,28 @@ class AiServiceTest {
         }
         server.stop(0);
         assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Unavailable.class);
+    }
+
+    /** DeepSeek sends its headers at once and empty lines while it is busy; {@link AiChat} then asks the other AI. */
+    @Test
+    void anAnswerWhoseTextComesTooLateIsUnavailable() {
+        server.createContext("/late", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            exchange.getResponseBody().write('\n');
+            exchange.getResponseBody().flush();
+            try {
+                late.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        var http = new AiHttp("AI", 1_000, Duration.ofMillis(500));
+        try {
+            assertThatThrownBy(() -> http.send(AiHttp.post("http://127.0.0.1:" + server.getAddress().getPort() + "/late", "{}")))
+                    .isInstanceOf(AiChat.Unavailable.class).hasMessage("HttpTimeoutException");
+        } finally {
+            late.countDown();
+        }
     }
 }

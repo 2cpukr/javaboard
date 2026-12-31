@@ -16,4 +16,9 @@ public interface AdCheckDayRepository extends JpaRepository<AdCheckDay, Long> {
     @Modifying
     @Query("update AdCheckDay d set d.asked = d.asked + 1 where d.checkDate = :day and d.asked < :limit")
     int take(LocalDate day, int limit);
+
+    /** Counts one less. */
+    @Modifying
+    @Query("update AdCheckDay d set d.asked = d.asked - 1 where d.checkDate = :day and d.asked > 0")
+    int giveBack(LocalDate day);
 }

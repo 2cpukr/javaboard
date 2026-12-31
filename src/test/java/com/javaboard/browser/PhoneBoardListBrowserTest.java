@@ -528,7 +528,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         var post = TALK + "/" + posts.get(3);
         page.locator("#post-" + posts.get(3) + " a").first().click();
         page.waitForURL("**" + post);
-        page.locator("a:text-is('목록'):visible").first().click();
+        page.locator("a.list-button:visible").first().click();
         page.waitForURL("**" + TALK + "#post-" + posts.get(3));
         page.waitForFunction("() => window.scrollY > 0");
         assertThat(middle(page.locator("#post-" + posts.get(3)))).as("in the middle of the screen").isBetween(740 * 0.3, 740 * 0.7);

@@ -97,8 +97,9 @@ public class AppPushService {
     }
 
     /**
-     * Pushes a notification to the member's devices now; false when every device failed (try again later), true when
-     * sent or when there is nothing to send (push off, no device, the notification gone).
+     * Pushes a notification to the member's devices now; false when no device got it and one failed (try again
+     * later; a device that is gone is forgotten), true when sent or when there is nothing to send (push off, no device,
+     * the notification gone).
      */
     boolean push(Long notificationId, Long userId) {
         var work = transactions.execute(status -> {
@@ -124,17 +125,21 @@ public class AppPushService {
         data.put("articleId", destination.articleId() == null ? null : String.valueOf(destination.articleId()));
         data.put("commentId", destination.commentId() == null ? null : String.valueOf(destination.commentId()));
         data.put("messageId", destination.messageId() == null ? null : String.valueOf(destination.messageId()));
-        boolean reached = false;
+        boolean sent = false;
+        boolean failed = false;
         for (var token : tokens) {
             var result = sender.send(token, message.title(), message.text(), data);
             if (result == AppPushSender.Result.GONE) {
                 transactions.executeWithoutResult(status -> sessions.clearPushToken(token));
             }
-            reached |= result != AppPushSender.Result.FAILED;
+            sent |= result == AppPushSender.Result.SENT;
+            failed |= result == AppPushSender.Result.FAILED;
         }
-        if (!reached) {
-            log.info("Pushing notification {} failed on every device", notificationId);
+        // Once one device has it, the others are not tried again: that one would get it twice.
+        boolean again = failed && !sent;
+        if (again) {
+            log.info("Pushing notification {} reached no device", notificationId);
         }
-        return reached;
+        return !again;
     }
 }

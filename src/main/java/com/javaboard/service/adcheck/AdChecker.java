@@ -57,22 +57,39 @@ class AdChecker implements OutboxHandler {
         return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요.";
     }
 
+    /** What the AI is asked about, and where it stands. */
+    private record Asked(Long boardId, PostToCheck post) {
+    }
+
     /** No transaction while the AI is waited for. */
     @Override
     public void send(String payload) {
         var articleId = Long.valueOf(payload);
-        Optional<PostToCheck> post = transaction.execute(status ->
-                articles.findById(articleId).filter(this::looksAt).map(PostToCheck::of));
-        if (post == null || post.isEmpty() || !ai.configured() || !budget.take()) {
+        Optional<Asked> asked = transaction.execute(status -> articles.findById(articleId).filter(this::looksAt)
+                .map(article -> new Asked(article.getBoard().getId(), PostToCheck.of(article))));
+        if (asked == null || asked.isEmpty() || !ai.configured() || !budget.take()) {
             return;
         }
         try {
-            AdVerdict.of(ai.ask(prompts::rules, post.get().question(), AdVerdict.MAX_ANSWER_TOKENS)).filter(found -> settings.reports(found.score()))
-                    .ifPresent(found -> reports.advertisement(articleId, found.score(), found.reason(), settings.closes(found.score())));
+            AdVerdict.of(ai.ask(prompts::rules, asked.get().post().question(), AdVerdict.MAX_ANSWER_TOKENS))
+                    .filter(found -> settings.reports(found.score())).ifPresent(found -> report(articleId, asked.get(), found));
+        } catch (AiChat.Unavailable e) {
+            budget.giveBack();
+            throw e;
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; asking again changes nothing until they act.
             return;
         }
+    }
+
+    /**
+     * Reports the post if it still says what the AI read; an edit meanwhile has queued it again. Locked as an edit locks
+     * it, so that none comes in between.
+     */
+    private void report(Long articleId, Asked asked, AdVerdict found) {
+        transaction.executeWithoutResult(status -> articles.lockOnBoard(asked.boardId(), articleId)
+                .filter(now -> looksAt(now) && PostToCheck.of(now).sameWords(asked.post()))
+                .ifPresent(now -> reports.advertisement(articleId, found.score(), found.reason(), settings.closes(found.score()))));
     }
 
     private boolean looksAt(Article article) {

@@ -5,6 +5,7 @@ import com.javaboard.dto.common.CoreAddress;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -15,10 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -122,17 +120,15 @@ public class ProductLinks {
     private Optional<String> ask(URI address) {
         var page = address.getRawPath() + (address.getRawQuery() == null ? "" : "?" + address.getRawQuery());
         var at = URI.create((site.isEmpty() ? "https://" + host(address) : site) + page);
-        var answer = http.sendAsync(HttpRequest.newBuilder(at).timeout(Duration.ofSeconds(TIMEOUT_SECONDS)).GET().build(),
-                HttpResponse.BodyHandlers.discarding());
+        var limit = Duration.ofSeconds(TIMEOUT_SECONDS);
         try {
-            return answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).headers().firstValue("Location");
+            return WholeAnswer.of(http, HttpRequest.newBuilder(at).timeout(limit).GET().build(),
+                    HttpResponse.BodyHandlers.discarding(), limit).headers().firstValue("Location");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (IOException e) {
             return Optional.empty();
-        } finally {
-            answer.cancel(true);
         }
     }
 }
