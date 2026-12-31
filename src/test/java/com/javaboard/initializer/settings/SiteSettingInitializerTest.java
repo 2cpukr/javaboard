@@ -120,7 +120,7 @@ class SiteSettingInitializerTest {
         var points = keysBeside("point.enabled");
         assertThat(points).startsWith("point.enabled").hasSizeGreaterThan(2);
         assertThat(points.subList(1, points.size())).isSorted();
-        assertThat(keysBeside("analytics.script")).containsExactly("analytics.script", "analytics.app_enabled", "analytics.member_titles",
+        assertThat(keysBeside("analytics.script")).containsExactly("analytics.script", "analytics.property_id", "analytics.app_enabled", "analytics.member_titles",
                 "analytics.public_titles");
         assertThat(keysBeside("site.title")).containsExactly("site.icon", "site.title", "site.description",
                 "site.share_picture",

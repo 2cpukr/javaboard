@@ -1,0 +1,21 @@
+구글 애널리틱스 정보를 관리자에서 보는게 가능해?
+api로 가져와서 보여주면 어떤 정보가 가능해?
+기기. 지역/시간도 중요해
+시안 만들어주고, 어떻게 설정하는지도 정보로 알려줘. 그거 쓰는 사람들이 따라할 수 있게
+
+사용자 결정(시안을 보고):
+- A안: 통계 메뉴에 따로 한 화면. 고르지 않은 것: 대시보드에 카드로 보이기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 통계에 "구글 애널리틱스" 화면: 방문자·새 방문자·본 화면 수·머문 시간과 앞 기간 비교, 날마다 방문자, 많이 본 글, 들어온 곳, 기기와 브라우저, 지역, 요일과 시간. 기간 7·28·90일, 어제까지의 하루 전체만.
+- 연결 전에는 세 단계 안내(측정 ID, 서버의 열쇠 파일, 속성 ID). 속성 ID는 구글에 먼저 물어보고 맞을 때만 저장.
+- 숫자는 한 시간 메모리에만 두고 DB에 저장하지 않음(마이그레이션 없음). 구글이 답하지 않으면 전의 숫자와 까닭을 함께 보임.
+- 새 환경변수 JAVABOARD_GA_CREDENTIALS_FILE, 새 사이트 설정 analytics.property_id. 새 라이브러리 없음.
+- 방문자 통계 메뉴의 처음 순서를 50에서 49로(구글 애널리틱스가 그 다음에 오게).
+
+새로 분리한 공통 코드: service/google/GoogleServiceAccount(푸시의 FcmPushSender에서 빼냄), 테스트의 support/FakeGoogle.
+설정 방법: manual/stats.md "구글 애널리틱스".
+
+테스트: GoogleAnalyticsTest, GoogleAnalyticsScreenTest, GoogleAnalyticsBrowserTest, 바뀐 곳에 걸리는 묶음. 가짜 구글 서버로만 확인함.
+미확인: 실제 구글 계정으로 연결해 숫자가 나오는지(docs/prompts/README.md 2.3).

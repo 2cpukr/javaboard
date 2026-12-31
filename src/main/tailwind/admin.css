@@ -11,6 +11,8 @@
 @import "./when-pick.css";
 /* The rows of a long settings form. */
 @import "./setting-rows.css";
+/* The hours of the week as Google Analytics counted them. */
+@import "./google-analytics.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
 /* The tint of the row that was saved. */

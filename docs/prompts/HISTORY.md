@@ -1145,3 +1145,4 @@
 - [x] 장터의 "다시 올리기"를 "끌어 올리기"로 바꾸고, 거래 상태 아래 선과 글쓰기 화면의 안내 상자 정리 (2026-12-31-market-lift-name.txt)
 - [x] 내 정보에서 닉네임은 비밀번호를 묻지 않고 바로 저장 (2026-12-31-nickname-without-password.txt)
 - [x] 지금 켜져 있는 javaboard 버전과 PostgreSQL 버전을 관리자 시스템 상태에 보이기 (2026-12-31-admin-version.txt)
+- [x] 관리자 통계에 구글 애널리틱스 화면(방문자, 많이 본 글, 들어온 곳, 기기, 지역, 요일과 시간)과 연결 안내 (2026-12-31-google-analytics-screen.txt)

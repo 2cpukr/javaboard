@@ -76,6 +76,7 @@
 - 이미지 크기 읽기: `service/storage/ImageDimensions.of(경로)`(첨부·팝업·배너 이미지, 보이는 방향 기준), 이미지 리더 열기·줄여 읽기(작은 사본용)는 `service/storage/ImageReaders`(`withReader`, `readScaled`: 메모리에 4천만 화소 넘게 올려야 하면 읽지 않음, EXIF 방향대로 세워 줌 `PhotoOrientation`), 웹편집기 폼(허용 기능·색·업로드 주소)은 `EditorFeatures.form(문서, 업로드 주소, 최대 크기)`(게시판·팝업)
 - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
 - 회원이 적은 주소를 서버가 열기 전에: `service/web/PublicAddresses`(이름 주소인지 `namesHost`, 공인 IP뿐인지 `callable`; 옮겨 갈 때마다 다시). 웹 페이지 읽기는 `service/linksummary/PageReader`·`PageText`
+- 구글 서비스 계정으로 구글 API 부르기: `service/google/GoogleServiceAccount`(키 파일 → `accessToken()`, 범위(scope)만 다름, 거절되면 `forgetToken()`; 앱 푸시와 구글 애널리틱스 화면이 씀)
 - 바깥 서버의 답을 정한 시간 안에 본문까지 받기: `service/web/WholeAnswer.of(http, 요청, 본문 처리기, 제한)`(넘으면 끊고 `HttpTimeoutException`). `HttpRequest.timeout`은 헤더까지만 재므로 본문이 늦게 오면 끝없이 기다림
 - AI에 묻기: `service/ai/AiChat.ask(AI마다의 규칙, 질문, 길이)`(JSON 답, 트랜잭션 밖, 다시 물을 `Unavailable`과 손봐야 할 `Refused`; 먼저 쓸 AI와 대신 쓸 AI는 설정 `ai.first`·`ai.second`가 정함, 한 AI에만 물으려면 `askOne`). 호출·토큰·비용은 `AiUsage`가 저절로 셈
 - 회원이 쓴 글을 바깥 AI로 보낼 때: `service/ai/SentText.withoutPersonalData(글)`로 전화번호·이메일·주민등록번호·카드·계좌·주소를 지우고, 앞부분만 보낼 때는 `opening(글, 길이)`(DB에서 `MARGIN`만큼 더 읽음).
