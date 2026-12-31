@@ -1114,3 +1114,4 @@
 - [x] 팝업 등록, 배너 등록, 마케팅 새 발송을 설정 화면과 같은 모양으로 정리하기 (2026-12-31-three-registration-forms-rows.txt)
 - [x] cron으로 새 코드를 스스로 받아 빌드까지 해 두는 auto-build.sh와 설치 문서 (2026-12-31-auto-build.txt)
 - [x] 댓글의 닉네임과 내용 사이를 휴대폰과 PC 모두 6px로 넓히기 (2026-12-31-comment-name-gap.txt)
+- [x] 중고장터: 판매자 그룹의 글에서 "판매자" 글자 빼기 (2026-12-31-market-no-seller-word.txt)
