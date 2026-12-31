@@ -285,6 +285,13 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             assertThat(author).hasCSS("font-size", "12px");
             assertThat(author).hasCSS("font-weight", "400");
         }
+        // Everything on such a line looks the same (user decision 2026-12-31).
+        for (var line : List.of(page.locator("header:has(#article-title) dl > div:visible"),
+                comment(post.comments().getFirst()).locator(".comment-author, .comment-time"))) {
+            var looks = (List<?>) line.evaluateAll("""
+                    all => all.map(one => { const css = getComputedStyle(one); return [css.fontSize, css.fontWeight, css.color].join(' '); })""");
+            assertThat(looks).hasSizeGreaterThanOrEqualTo(2).allMatch(looks.getFirst()::equals);
+        }
         if ("desktop".equals(screen)) { // A phone has it behind "…".
             var share = page.locator("header .post-share").boundingBox();
             var facts = page.locator("header:has(#article-title) dl").boundingBox();

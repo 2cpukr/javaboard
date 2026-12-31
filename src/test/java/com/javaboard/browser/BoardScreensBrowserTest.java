@@ -678,6 +678,21 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             org.assertj.core.api.Assertions.assertThat(icon.boundingBox().height).as("a wide picture is 70% of it, as high as the 12px date").isEqualTo(17.0);
             org.assertj.core.api.Assertions.assertThat(icon.boundingBox().width).isCloseTo(47.6, within(0.5));
             assertThat(icon).hasCSS("opacity", "0.6");
+            // On one line with the date and the views, also with the name beside it, as where members trade.
+            org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                    () => {
+                        const icon = document.querySelector('main dd .member-name img.member-icon');
+                        const views = document.querySelector('.article-views');
+                        const middle = at => { const box = at.getBoundingClientRect(); return (box.top + box.bottom) / 2; };
+                        const alone = middle(icon) - middle(views);
+                        const nick = document.createElement('span');
+                        nick.className = 'member-nick inline-block max-w-[12rem] truncate align-bottom';
+                        nick.textContent = '0';
+                        icon.after(nick);
+                        const beside = middle(nick) - middle(views);
+                        nick.remove();
+                        return Math.abs(alone) < 1 && Math.abs(beside) < 0.6 ? 'ok' : alone + ' ' + beside;
+                    }""")).isEqualTo("ok");
             screenshot("desktop-member-icon");
             icon.click();
             assertThat(page.locator(".member-menu")).isVisible();

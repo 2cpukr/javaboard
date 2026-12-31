@@ -12,14 +12,18 @@ import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * The two pictures kept for a nickname icon: the small one shown instead of the name, in the size of
  * {@link MemberIconSettings}, and the large one ({@link LevelIconStore#nameBeside}), from which the small one can be drawn
- * again when that size changes ({@link MemberIconResize}).
+ * again when that size changes ({@link MemberIconResize}). The small one is drawn without the picture's blank margin
+ * ({@link BlankMargin}), so the icon starts where the text above and below it does; the large one keeps the picture as it
+ * was uploaded.
  */
 @Component
 class MemberIconPictures {
@@ -46,8 +50,7 @@ class MemberIconPictures {
     Pictures of(MultipartFile file) {
         var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED,
                 Math.max(settings.maxWidth() * 2, LARGE_WIDTH), Math.max(settings.height() * 2, LARGE_HEIGHT));
-        return new Pictures(small(picture),
-                UploadedPicture.png(UploadedPicture.fit(picture, LARGE_WIDTH, LARGE_HEIGHT, 0, 0)));
+        return from(UploadedPicture.fit(picture, LARGE_WIDTH, LARGE_HEIGHT, 0, 0));
     }
 
     /** Stores both; the name the database keeps. */
@@ -70,9 +73,9 @@ class MemberIconPictures {
     }
 
     /**
-     * The pictures of a stored icon drawn again in the size set now; empty when it has that size already or its file is
-     * gone. Only the headers are read to tell. An icon from before large pictures were kept is drawn from its small one,
-     * without the transparent band around it, which then is its large one.
+     * The pictures of a stored icon drawn again from its large one, in the size set now; empty when its small one is just
+     * that already or its file is gone. An icon from before large pictures were kept is drawn from its small one, without the
+     * transparent band around it, which then is its large one.
      */
     Optional<Pictures> redrawn(String iconFile) {
         var small = store.find(iconFile).orElse(null);
@@ -81,16 +84,21 @@ class MemberIconPictures {
         }
         var large = store.find(LevelIconStore.nameBeside(iconFile)).orElse(null);
         if (large == null) {
-            var picture = withoutBand(read(small.path()));
-            return Optional.of(new Pictures(small(picture), UploadedPicture.png(picture)));
+            return Optional.of(from(withoutBand(read(small.path()))));
         }
-        var now = ImageDimensions.of(small.path());
-        var wanted = ImageDimensions.of(large.path()).map(this::smallSize);
-        if (now.isEmpty() || wanted.isEmpty() || now.equals(wanted)) {
+        var kept = read(large.path());
+        var picture = BlankMargin.cut(kept);
+        boolean sameSize = ImageDimensions.of(small.path())
+                .filter(smallSize(new Dimension(picture.getWidth(), picture.getHeight()))::equals).isPresent();
+        // One with a margin may have been drawn with it in the same size: only its pixels tell.
+        if (sameSize && (picture == kept || Arrays.equals(small(picture), bytes(small.path())))) {
             return Optional.empty();
         }
-        var picture = read(large.path());
-        return Optional.of(new Pictures(small(picture), UploadedPicture.png(picture)));
+        return Optional.of(from(kept));
+    }
+
+    private Pictures from(BufferedImage large) {
+        return new Pictures(small(BlankMargin.cut(large)), UploadedPicture.png(large));
     }
 
     /** Fitted into twice the shown size, on a band exactly twice the shown height. */
@@ -113,6 +121,14 @@ class MemberIconPictures {
                 throw new IOException("Not a picture");
             }
             return picture;
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static byte[] bytes(Path file) {
+        try {
+            return Files.readAllBytes(file);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
