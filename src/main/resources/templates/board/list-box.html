@@ -20,21 +20,22 @@
         <!--/* A link to the list's first page without search or category, as a board's name is on every page. */-->
         <h1 th:unless="${underPost}" th:id="${titleId}" class="board-list-name box-title max-lg:py-2.5"><a th:href="${base}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h1>
         <h2 th:if="${underPost}" th:id="${titleId}" class="board-list-name box-title max-lg:py-2.5"><a th:href="${base}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h2>
-        <!--/* The star that puts the board into 내 게시판 and takes it out (user decision 2026-12-30, MyBoards), for a signed-in member. On
-               a phone it stands before 검색 on the logo's line and sends this form (fragments/phone-top). */-->
+        <!--/* The star that puts the board into 내 게시판 and takes it out (user decision 2026-12-30, MyBoards), for a signed-in member:
+               after the number of posts (2026-12-31), on a phone before 검색 on the logo's line (fragments/phone-top). Both send this form. */-->
         <form th:if="${!underPost and siteMember != null and siteMember.myBoards != null}" id="my-board" class="contents" method="post"
               th:action="@{/boards/{code}/my-board(code=${board.code})}" th:with="mine=${siteMember.myBoards.contains(board.id)}">
             <input th:unless="${mine}" type="hidden" name="mine" value="true">
             <input th:if="${list.navigation.current > 1}" type="hidden" name="page" th:value="${list.navigation.current}">
             <th:block th:replace="~{board/list-box :: narrowed}"></th:block>
-            <button th:replace="~{fragments/phone-top :: star(${mine}, 'list-tool max-lg:hidden')}"></button>
         </form>
         <!--/* The number of posts, faint, beside the name and smaller than it (user decision 2026-12-27), and
                on a wide screen what the board is for, cut short when it is long. A searched list says there what was found instead. */-->
         <div class="board-list-count flex min-h-10 min-w-0 items-center gap-x-1 lg:min-h-0 lg:flex-1 lg:px-2">
-            <p th:unless="${searched}" class="flex min-w-0 gap-x-3"><span class="board-total shrink-0 whitespace-nowrap text-slate-400"><span class="text-mark"><span class="sr-only">전체 글</span> <th:block th:text="${list.totalLabel()}">0</th:block></span></span>
-                <span th:if="${described}" class="board-description hidden truncate lg:block" th:title="${board.description}" th:text="${board.description}">설명</span></p>
+            <p th:unless="${searched}" class="shrink-0"><span class="board-total whitespace-nowrap text-slate-400"><span class="text-mark"><span class="sr-only">전체 글</span> <th:block th:text="${list.totalLabel()}">0</th:block></span></span></p>
             <th:block th:if="${searched}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or openState != null or waitingCount != null or (permissions.manage and board.reportList())})}"></p></th:block>
+            <th:block th:if="${!underPost and siteMember != null and siteMember.myBoards != null}"><button
+                    th:replace="~{fragments/phone-top :: star(${siteMember.myBoards.contains(board.id)}, 'list-tool max-lg:hidden')}"></button></th:block>
+            <p th:if="${described and !searched}" class="board-description hidden min-w-0 truncate lg:ml-2 lg:block" th:title="${board.description}" th:text="${board.description}">설명</p>
             <button th:if="${described and !searched}" type="button" data-fold-toggle aria-controls="board-about" aria-expanded="false" hidden
                     class="board-about-button list-tool -ml-2 -mr-1.5 lg:hidden" title="게시판 설명"><svg th:replace="~{fragments/form :: question}"></svg><span class="sr-only">게시판 설명</span></button>
         </div>
