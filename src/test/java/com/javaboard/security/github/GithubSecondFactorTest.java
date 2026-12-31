@@ -22,6 +22,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -77,10 +78,12 @@ class GithubSecondFactorTest extends WebIntegrationTest {
         when(github.account(eq(code), anyString())).thenReturn(Optional.of(new Account(id, login, twoFactor)));
     }
 
-    /** Follows a redirect to GitHub and comes back with {@code code}; returns the answer to the callback. */
+    /** Follows the page that moves on to GitHub (not a redirect: CSP form-action would stop it) and comes back with {@code code}; returns the answer to the callback. */
     private HttpResponse<String> viaGithub(HttpClient browser, HttpResponse<String> leaving, String code) throws Exception {
-        assertThat(leaving.statusCode()).as(leaving.body()).isEqualTo(302);
-        var to = URI.create(leaving.headers().firstValue("Location").orElseThrow());
+        assertThat(leaving.statusCode()).as(leaving.body()).isEqualTo(200);
+        var link = Pattern.compile("id=\"github-continue\" href=\"([^\"]+)\"[^>]* data-follow-link").matcher(leaving.body());
+        assertThat(link.find()).as(leaving.body()).isTrue();
+        var to = URI.create(link.group(1));
         assertThat(to.getHost()).isEqualTo("github.test");
         var state = to.getQuery().substring("state=".length());
         return get(browser, GithubFlows.CALLBACK + "?code=" + code + "&state=" + state);
@@ -177,6 +180,22 @@ class GithubSecondFactorTest extends WebIntegrationTest {
         assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=github-setup");
         // While required it cannot be taken off, only switched.
         assertThat(get(browser, "/admin/otp").body()).doesNotContain("id=\"github-unlink\"").contains("OTP로 바꾸기");
+    }
+
+    @Test
+    void anotherGithubAccountIsLinkedAfterProvingTheLinkedOne() throws Exception {
+        saveAdmin("gh-relink", AdminRole.ADMIN);
+        var browser = browser();
+        login(browser, "gh-relink", PASSWORD);
+        githubKnows("gh-relink-old", 9401, "octo-old", true);
+        viaGithub(browser, submitForm(browser, "/admin/otp", "/admin/otp/github", Map.of()), "gh-relink-old");
+        assertThat(githubId("gh-relink")).isEqualTo(9401L);
+
+        githubKnows("gh-relink-new", 9402, "octo-new", true);
+        var proven = viaGithub(browser, submitForm(browser, "/admin/otp", "/admin/otp/github/confirm?then=relink", Map.of()), "gh-relink-old");
+        // Straight on to GitHub again, for the other account.
+        assertThat(location(viaGithub(browser, proven, "gh-relink-new"))).isEqualTo("/admin/otp");
+        assertThat(githubId("gh-relink")).isEqualTo(9402L);
     }
 
     @Test

@@ -22,7 +22,7 @@
         </header>
 
         <p th:if="${filter.alert()}" id="from-alert" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            관리자 알림 <strong class="font-semibold" th:text="|'${filter.alert().title()}'|">'너무 많이 요청한 IP를 5분 동안 막았습니다'</strong><th:block
+            차단 알림 <strong class="font-semibold" th:text="|'${filter.alert().title()}'|">'너무 많이 요청한 IP를 5분 동안 막았습니다'</strong><th:block
                 th:text="${filter.same() == null} ? '의 기록만 보입니다.' : '의 IP입니다. 이 IP의 기록을 모두 보입니다.'">의 기록만 보입니다.</th:block>
             <a th:href="@{/admin/rate-limits}" class="font-semibold underline">모든 기록 보기</a>
         </p>
