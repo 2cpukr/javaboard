@@ -25,11 +25,12 @@ import static org.mockito.Mockito.when;
 class RecentPostsLastPageTest {
 
     @ParameterizedTest
-    @CsvSource({"0, 1", "19, 1", "20, 1", "21, 2", "999, 50", "1000, 50", "1001, 50"})
-    void thePagesOfSoManyPosts(int posts, int pages) {
+    @CsvSource({"0, 0, 1", "19, 0, 1", "20, 0, 1", "21, 0, 2", "999, 0, 50", "1000, 0, 50", "1001, 0, 50", "20, 1, 1", "40, 3, 2"})
+    void thePagesOfSoManyPosts(int posts, int heldByTheAi, int pages) {
         var summaries = mock(ArticleSummaryRepository.class);
         when(summaries.findBoardOfPosts(anyCollection(), any())).thenAnswer(call ->
-                Collections.nCopies(Math.min(posts, call.<Limit>getArgument(1).max()), 1L));
+                Collections.nCopies(Math.min(posts + heldByTheAi, call.<Limit>getArgument(1).max()), 1L));
+        when(summaries.countHeld(anyCollection())).thenReturn((long) heldByTheAi);
         when(summaries.findNewest(anyCollection(), any())).thenAnswer(call -> {
             var page = call.<Pageable>getArgument(1);
             return Collections.nCopies((int) Math.clamp(posts - page.getOffset(), 0, page.getPageSize()), mock(ArticleSummary.class));

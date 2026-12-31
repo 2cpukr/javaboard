@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  * 최근 게시글 page by page: the posts of every board the viewer may list together, newest first, for who reads all that
  * is new without opening board after board. The home page's box shows the first of them ({@code BoardHomeService}).
  * Boards that list only one's own posts (1:1 문의) are left out, as there. It goes {@value #PAGES} pages back; older
- * posts are on their boards' lists. What visitors see is kept a few seconds ({@link VisitorCache}), and so is what
+ * posts are on their boards' lists, and so are those the AI keeps closed as advertisements ({@code AiHeld}). What visitors see is kept a few seconds ({@link VisitorCache}), and so is what
  * members who may list the same boards see ({@link RecentPages}). A 중고장터 a member narrowed to "일반판매" is here without its sellers' posts too
  * ({@link GeneralPosts}).
  */
@@ -140,11 +140,15 @@ public class RecentPosts {
 
     /**
      * From the boards' kept post counts: PostgreSQL plans a count over all boards for far longer than it runs. Narrowed
-     * boards are counted only when the others do not fill every page.
+     * boards are counted only when the others do not fill every page, and so are the posts the AI keeps closed, which
+     * the kept counts include.
      */
     private int lastPage(List<Long> boards, Set<Long> narrowed) {
         var whole = boards.stream().filter(id -> !narrowed.contains(id)).toList();
         int total = counts.together(whole, MOST, (some, most) -> summaries.findBoardOfPosts(some, Limit.of(most)));
+        if (total < MOST && total > 0) {
+            total = (int) Math.max(0, total - summaries.countHeld(whole));
+        }
         if (total < MOST && !narrowed.isEmpty()) {
             total = (int) Math.min(MOST, total + generalPosts.count(narrowed));
         }
