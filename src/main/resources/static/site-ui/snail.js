@@ -2,7 +2,8 @@
 
 // The snail race page (templates/games/snail.html). After a bet the track carries the finishing order the server drew
 // (data-order, winner first): each snail crawls to the finish line at an uneven pace, the winner first, then every
-// lane shows its place and the result appears. With reduced motion the snails jump straight to the line. Then a snail
+// lane shows its place and the result appears. A narrow screen runs them longer and more evenly: on its short lane a
+// sprint looks like a jump. With reduced motion the snails jump straight to the line. Then a snail
 // is picked at random for the next race, unless the member picked one while they ran.
 // A points button fills the box, and the button of the points in the box is the pressed one.
 (() => {
@@ -29,6 +30,7 @@
     }
     const result = document.getElementById("snail-result");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const narrow = window.matchMedia("(max-width: 1023px)").matches;
 
     const picks = document.querySelectorAll(".snail-pick input");
     let picked = false;
@@ -41,7 +43,9 @@
         const points = [0];
         let left = 1;
         for (let i = 1; i < steps; i++) {
-            const step = left * (0.15 + Math.random() * 0.35);
+            const step = left * (narrow
+                ? (0.6 + Math.random() * 0.8) / (steps - i + 1)
+                : 0.15 + Math.random() * 0.35);
             points.push(points[i - 1] + step);
             left -= step;
         }
@@ -74,8 +78,10 @@
             runner.style.transform = `translateX(${distance}px)`;
             return;
         }
-        // Later places take longer: 0.45 s more per place, less than that of random spread, so the order holds.
-        const duration = 3000 + index * 450 + Math.random() * 300;
+        // Later places take longer, by more than the random spread, so the order holds.
+        const duration = narrow
+            ? 5000 + index * 750 + Math.random() * 500
+            : 3000 + index * 450 + Math.random() * 300;
         const frames = pace(6).map(progress => ({transform: `translateX(${Math.round(progress * distance)}px)`}));
         runs.push(runner.animate(frames, {duration, easing: "linear", fill: "forwards"}).finished);
     });
