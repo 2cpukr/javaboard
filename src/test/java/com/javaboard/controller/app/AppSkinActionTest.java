@@ -182,7 +182,7 @@ class AppSkinActionTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE code = 'appsk_market'", "relistGroup=" + sellers.getId());
         try {
             assertThat((Boolean) JsonPath.read(appCall("GET", info, writer, null).body(), "$.sellerFilter")).isTrue();
-            assertThat((Boolean) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.dealer")).isTrue();
+            assertThat((Boolean) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.trade.counted")).isFalse();
             assertThat(appCall("GET", post + "/seller-counts", writer, null).statusCode()).as("of the seller group").isEqualTo(404);
             assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?general=true", null, null).body(),
                     "$.rows[*].id")).contains(person).doesNotContain(shop);
