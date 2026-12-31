@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'agent-stats')}">
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'agent-search')}">
 <head>
     <title th:text="'User-Agent로 IP 보기 | ' + ${@generalSiteSettings.title()}">User-Agent로 IP 보기 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="admin-head">
-            <a th:href="@{/admin/agent-stats}" class="admin-head-back">User-Agent 통계</a>
+            <a th:href="@{/admin/agent-search}" class="admin-head-back">User-Agent 찾기</a>
             <h1 class="admin-title">User-Agent로 IP 보기</h1>
             <button th:replace="~{admin/setting-rows :: ask('User-Agent로 IP 보기')}"></button>
             <div class="admin-head-tools gap-x-4">
