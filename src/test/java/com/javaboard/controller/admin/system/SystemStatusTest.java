@@ -41,6 +41,13 @@ class SystemStatusTest extends WebIntegrationTest {
                 .contains("DB 연결", "2개는 연결을 이미 쓰는 요청의 몫으로 남겨 둡니다.", "썸네일 만들기", "두 글자 검색 (pg_bigm)", "설치 안 됨, 설정 꺼짐 (3글자 이상인 낱말 필요)");
     }
 
+    @Test
+    void theDatabaseIsNamedWithItsVersion() throws Exception {
+        assertThat(send(request("/admin/system-status", "sys-admin", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body())
+                .containsPattern("class=\"status-database[^>]*>H2 [0-9.]+<");
+    }
+
     /** The version in build.gradle, not its placeholder; the login page, which anyone may open, does not tell it. */
     @Test
     void theRunningVersionIsShownToAdministratorsOnly() throws Exception {

@@ -3,6 +3,8 @@ package com.javaboard.service.system;
 import com.javaboard.dto.system.SystemStatusView;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.IntervalTask;
 import org.springframework.scheduling.config.ScheduledTask;
@@ -42,13 +44,16 @@ public class SystemStatusService {
     private final List<StatusGauge> gauges;
     private final ObjectProvider<ScheduledTaskHolder> schedules;
     private final DisplayTime displayTime;
+    private final JdbcTemplate jdbc;
 
     public SystemStatusService(List<MemoryQueue> queues, List<StatusGauge> gauges,
-                               ObjectProvider<ScheduledTaskHolder> schedules, DisplayTime displayTime) {
+                               ObjectProvider<ScheduledTaskHolder> schedules, DisplayTime displayTime,
+                               JdbcTemplate jdbc) {
         this.queues = queues;
         this.gauges = gauges;
         this.schedules = schedules;
         this.displayTime = displayTime;
+        this.jdbc = jdbc;
     }
 
     /** Read-only, for the cached settings some gauges read. */
@@ -59,7 +64,7 @@ public class SystemStatusService {
         var jobRows = schedules.orderedStream().flatMap(holder -> holder.getScheduledTasks().stream()).map(this::job)
                 .sorted(Comparator.comparing(SystemStatusView.Job::label)).toList();
         var readings = gauges.stream().flatMap(gauge -> gauge.readings().stream()).toList();
-        return new SystemStatusView(JavaboardVersion.current(), hostName(),
+        return new SystemStatusView(JavaboardVersion.current(), database(), hostName(),
                 time(Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime())),
                 queueRows, jobRows, readings);
     }
@@ -145,6 +150,19 @@ public class SystemStatusService {
 
     private String time(Instant instant) {
         return instant == null ? "-" : displayTime.format(instant);
+    }
+
+    /** The driver was told the version as it connected, so this asks the database nothing. */
+    private String database() {
+        return jdbc.execute((ConnectionCallback<String>) connection -> {
+            var server = connection.getMetaData();
+            return databaseName(server.getDatabaseProductName(), server.getDatabaseProductVersion());
+        });
+    }
+
+    /** Without the package's own version that Ubuntu adds: "19.0 (Ubuntu 19.0-1.pgdg26.04+1)" is 19.0. */
+    static String databaseName(String product, String version) {
+        return product + " " + version.split(" ", 2)[0];
     }
 
     private static String hostName() {
