@@ -177,6 +177,11 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
         return ALL.stream().filter(ai -> ai.value().equals(id)).map(Choice::label).findFirst().orElse(id);
     }
 
+    /** The id of the AI that is asked first now, one without a key passed over; empty when none can be asked. */
+    public Optional<String> usedFirst() {
+        return chosen().stream().findFirst().map(AiService::id);
+    }
+
     String first() {
         return first.get();
     }

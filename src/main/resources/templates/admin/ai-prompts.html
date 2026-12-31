@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The AIs' prompts, one AI's at a time, saved with the screen's bar (static/admin/ai-ui/ai-prompts.js).
+<!--/* The AIs' prompts, one AI's at a time (first the one the site asks now), saved with the screen's bar (static/admin/ai-ui/ai-prompts.js).
        details: a second prompt for each AI, for "한국어로 자세히 보기"; null on a screen with one. */-->
 <div th:fragment="prompts(prompts, details)" class="setting-card">
     <div class="opt-card">
         <div class="opt-row">
             <div class="opt-name"><span id="prompt-ai-name">AI</span></div>
             <div class="opt-choice" role="radiogroup" aria-labelledby="prompt-ai-name">
-                <label th:each="one : ${prompts}"><input type="radio" name="prompt-ai" autocomplete="off" th:value="${one.ai()}" th:checked="${oneStat.first}">
+                <label th:each="one : ${prompts}"><input type="radio" name="prompt-ai" autocomplete="off" th:value="${one.ai()}" th:checked="${one.open()}">
                     <span th:text="${one.name()} + (${one.hasKey()} ? '' : ' (키 없음)')">OpenAI</span></label>
             </div>
         </div>

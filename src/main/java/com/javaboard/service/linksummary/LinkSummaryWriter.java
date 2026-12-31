@@ -76,14 +76,15 @@ class LinkSummaryWriter implements OutboxHandler {
         if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || budget.usedUp()) {
             return;
         }
-        Optional<PageText> page;
+        Optional<String> html;
         try {
-            page = pages.read(address, settings::excludes).map(PageText::of).filter(PageText::readable);
+            html = pages.read(address, settings::excludes);
         } catch (PageReader.NoAnswer e) {
             save(key, null, false, Optional.empty());
             settings.retryTimes().after(putOff).ifPresent(wait -> queue.addLater(KIND, (putOff + 1) + " " + address, wait));
             return;
         }
+        var page = html.map(PageText::of).filter(PageText::readable);
         if (page.isEmpty()) {
             save(key, null, false, Optional.empty());
             return;
@@ -91,7 +92,7 @@ class LinkSummaryWriter implements OutboxHandler {
         try {
             var asked = Instant.now();
             save(key, asked, page.get().foreign(), WrittenSummary.of(ai.ask(prompts::rules, WrittenSummary.question(page.get()),
-                    WrittenSummary.MAX_ANSWER_TOKENS)));
+                    WrittenSummary.MAX_ANSWER_TOKENS), PageSource.of(address.getHost(), html.get())));
         } catch (AiChat.Refused e) {
             // AiChat has told the administrators; the link is read again when someone posts it again.
             return;

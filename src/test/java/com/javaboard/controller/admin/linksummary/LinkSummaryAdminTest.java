@@ -92,6 +92,30 @@ class LinkSummaryAdminTest extends BoardWebTest {
     }
 
     @Test
+    void thePromptOfTheAiInUseIsOpen() throws Exception {
+        var open = "name=\"prompt-ai\"[^>]*value=\"%s\"[^>]*checked";
+        when(ai.usedFirst()).thenReturn(Optional.of("deepseek"));
+        assertThat(page()).containsPattern(open.formatted("deepseek")).doesNotContainPattern(open.formatted("openai"));
+        when(ai.usedFirst()).thenReturn(Optional.empty());
+        assertThat(page()).as("none in use: one that can be tried").containsPattern(open.formatted("openai"));
+    }
+
+    @Test
+    void aTryAsksNothingAboutASiteLeftOut() throws Exception {
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "left.example.com");
+        when(pages.read(any(), any())).thenAnswer(call -> {
+            assertThat(call.<java.util.function.Predicate<String>>getArgument(1).test("www.left.example.com")).isFalse();
+            return Optional.empty();
+        });
+        var answer = send("POST", "try", """
+                {"address":"https://www.left.example.com/1","prompts":{"openai":"- 짧게","deepseek":"- 짧게","claude":"- 짧게"}}""");
+        assertThat(answer.statusCode()).isEqualTo(200);
+        assertThat(JsonPath.<List<String>>read(answer.body(), "$[*].failure")).hasSize(3).allMatch(why -> why.contains("요약하지 않을 사이트(www.left.example.com)"));
+        verify(ai, never()).askOne(anyString(), anyString(), anyString(), anyInt());
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
+    }
+
+    @Test
     void aTryShowsEveryAiSideBySideAndKeepsNothing() throws Exception {
         when(ai.askOne(eq("deepseek"), anyString(), anyString(), anyInt())).thenThrow(new BusyInTest());
         int before = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM link_summaries", Integer.class);

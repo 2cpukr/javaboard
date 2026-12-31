@@ -21,17 +21,25 @@ record WrittenSummary(String source, String title, String summary) {
         return "제목: " + page.title() + "\n\n본문:\n" + page.text();
     }
 
-    /** Empty when the AI could make nothing of the page, or did not answer as told. */
-    static Optional<WrittenSummary> of(JsonNode answer) {
+    /**
+     * Empty when the AI could make nothing of the page, or did not answer as told.
+     *
+     * @param source what the page says it is from, which goes before the AI's guess; "" when it does not say
+     */
+    static Optional<WrittenSummary> of(JsonNode answer, String source) {
         var title = text(answer, "title", LinkSummary.MAX_TITLE);
         var summary = text(answer, "summary", LinkSummary.MAX_SUMMARY);
         return answer.path("readable").asBoolean(true) && title.isPresent() && summary.isPresent()
-                ? Optional.of(new WrittenSummary(text(answer, "source", LinkSummary.MAX_SOURCE).orElse(null), title.get(), summary.get()))
+                ? Optional.of(new WrittenSummary(shown(source, LinkSummary.MAX_SOURCE)
+                        .or(() -> text(answer, "source", LinkSummary.MAX_SOURCE)).orElse(null), title.get(), summary.get()))
                 : Optional.empty();
     }
 
     private static Optional<String> text(JsonNode answer, String name, int max) {
-        return Optional.of(HiddenCharacters.shown(answer.path(name).asString("").replaceAll("\\s+", " "), max))
-                .filter(text -> !text.isEmpty());
+        return shown(answer.path(name).asString(""), max);
+    }
+
+    private static Optional<String> shown(String text, int max) {
+        return Optional.of(HiddenCharacters.shown(text.replaceAll("\\s+", " "), max)).filter(shown -> !shown.isEmpty());
     }
 }

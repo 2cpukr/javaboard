@@ -32,7 +32,7 @@
                         <div class="opt-part">
                             <div th:replace="~{admin/setting-rows :: onOff('enabled', '글 속 링크를 AI로 요약', ${links.enabled()}, '켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만 요약합니다. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.', true)}"></div>
                             <div class="opt-under">
-                                <div th:replace="~{admin/setting-rows :: onOff('detail', '해외 링크에 &quot;한국어로 자세히 보기&quot;', ${links.detail()}, '누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.', false)}"></div>
+                                <div th:replace="~{admin/setting-rows :: onOff('detail', '해외 링크는 펼치면 한국어로 더 자세히', ${links.detail()}, '누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.', false)}"></div>
                             </div>
                         </div>
                         <div th:replace="~{admin/setting-rows :: number('dailyLimit', '하루 한도', '개', 1, 100000, ${links.dailyLimit()}, null)}"></div>
