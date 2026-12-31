@@ -23,7 +23,10 @@ window.adminDialogs.editor({
         method: id ? "PUT" : "POST",
         json: { code: fields.code.value, name: fields.name.value, active: fields.active.checked }
     }),
-    doneMessage: (fields, adding) => `게시판 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
+    doneMessage: (fields, adding) => `게시판 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
+    stays(group) {
+        document.querySelector("#group-dialog form").elements.name.value = group.name;
+    }
 });
 
 window.adminDialogs.confirmDelete({

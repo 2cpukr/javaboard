@@ -1,0 +1,16 @@
+저장을 누르면 창이 닫혀. 불편함
+(게시판 수정 창 "글 보기" 묶음의 저장 단추에 표시한 사진)
+(게시판 창 화면을 보고, 포인트·권한·양식·스킨 설정·게시판 그룹·회원 창도 똑같이 바꿀지 물음: "ㅇㅇ. 그렇게 해줘")
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 게시판 만들기·수정 창은 저장해도 닫히지 않습니다. 배너 창이 쓰던 공통 코드(`adminDialogs.editor`의 `stays`)를 그대로 써서 "저장했습니다."가 보이고 "취소"가 "닫기"로 바뀝니다. 고른 묶음은 그대로입니다.
+- 저장한 뒤 폼을 서버의 값으로 다시 채웁니다. 새 카테고리의 번호를 받지 않으면 다음 저장에서 지우고 새로 만들어 글의 카테고리가 빠지기 때문입니다. 다른 게시판에서 함께 복사할 권한·포인트 등은 한 번만 보냅니다.
+- 저장한 뒤 창에서 권한·포인트·양식·스킨 설정을 누르면 목록을 새로 연 다음 그 창을 엽니다(`#extra-<단추>:<id>`, 새 공통 함수 `adminDialogs.reloads`).
+- 적기만 하고 더하지 않은 카테고리 이름처럼 저장하면서 스크립트가 정리한 칸 때문에 "아직 저장 안 됨"으로 보이지 않게 했습니다(`stay`의 `held`).
+- 포인트·양식·스킨 설정(`adminDialogs.loaded`), 권한(`acl.js`), 게시판 그룹, 회원 정보 수정·회원그룹 창도 같게 했습니다. 새 공통 함수 `adminDialogs.goOn`, 새 조각 `admin/dialogs :: tellingActions`. 권한 창은 "그룹과 같게 하기"와 바꾼 것 없이 저장했을 때도 열려 있습니다. 회원 정보는 저장한 뒤 다시 조회하지 않아 정보 조회 기록과 한도에 더해지지 않습니다.
+- 함께 찾아 고친 것: 닫은 뒤 목록이 저장한 줄로 가야 하는데, 줄이 화면 밖이면 브라우저가 load 직후 예전 스크롤 자리로 되돌려 안 보였습니다(`common-ui/notice.js`, 배너 등 모두 해당).
+
+테스트: AdminBoardsBrowserTest에 셋(이어서 저장, 긴 목록의 줄로 가기, 복사는 한 번만) 더하고 저장 뒤 닫도록 고침. AdminOlderTabBrowserTest, AdminAdsBrowserTest, AdminBannerValuesBrowserTest, AdminLayoutBrowserTest, AdminSaveRulesTest, AdminDialogRulesTest와 함께 PASS. 전체는 PR의 CI.
+AdminMembersBrowserTest, AdminFormsBrowserTest, AdminMailAndBannersBrowserTest도 PASS.
+그대로 둔 것: 회원 등록, 레벨 한꺼번에 바꾸기는 한 번 하고 끝나는 창이라 닫힙니다. 회원그룹 관리·IP 차단·관리자 계정 등 묻지 않은 창도 그대로입니다.
