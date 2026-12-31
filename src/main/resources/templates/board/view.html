@@ -74,49 +74,12 @@
         <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
-        <!--/* What a reader does with the post. On a phone 추천 at the start of one line and at its end what can be done with the post,
+        <!--/* What a reader does with the post, on one line: 추천 before the others at the right; on a phone at the start of the line, and at its end what can be done with the post,
                each its word in a small square (.word-box in phone-sheet.css; user decision 2026-12-31: pictures alone were not understood). 스크랩 and URL are over the post (fragments/phone-top). */-->
         <div class="post-end">
-        <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
-               turns it around. Visitors are sent to sign in; administrators cannot vote. The author, who cannot either, reads
-               the counts as words, without a button (user decision 2026-12-29). */-->
-        <!--/* A member's vote is sent by site-ui/board.js without loading the page again (data-in-place): it swaps each
-               button between the pressed and unpressed classes below (data-on / data-off), sets the counts and shows the
-               message as a toast or the error under the buttons. Visitors post the form and are sent to sign in. */-->
-        <section th:if="${votes != null}" id="votes" aria-label="추천" class="flex flex-col items-center gap-2 px-4 pb-6 sm:px-5"
-                 th:with="voteBlocked=${!votes.canVote() and !visitor},
-                          upOn='border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-500',
-                          upOff='border-indigo-300 text-indigo-700 hover:bg-indigo-50',
-                          downOn='border-rose-600 bg-rose-600 text-white hover:bg-rose-500',
-                          downOff='border-rose-300 text-rose-700 hover:bg-rose-50'">
-            <p th:if="${article.mine}" class="own-votes flex items-center gap-3 text-sm text-slate-500">
-                <span th:if="${votes.recommend()}">추천 <span class="vote-up-count tabular-nums" th:text="${votes.recommends()}">0</span></span>
-                <span th:if="${votes.disrecommend()}">비추천 <span class="vote-down-count tabular-nums" th:text="${votes.disrecommends()}">0</span></span></p>
-            <form th:unless="${article.mine}" th:action="${postUrl + '/vote' + back}" method="post" class="flex flex-wrap justify-center gap-3"
-                  th:attr="data-in-place=${visitor} ? null : 'true'">
-                <button th:if="${votes.recommend()}" type="submit" name="type" value="UP"
-                        th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'UP'}" th:disabled="${voteBlocked}"
-                        th:title="${voteBlocked} ? '회원만 추천할 수 있습니다.' : null"
-                        class="vote-up inline-flex min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-                        th:attr="data-on=${upOn},data-off=${upOff}"
-                        th:classappend="${votes.mine() != null and votes.mine().name() == 'UP'} ? ${upOn} : ${upOff}">
-                    <svg th:replace="~{fragments/recommend-icon :: icon}"></svg>
-                    <span class="max-sm:sr-only">추천</span> <span class="vote-up-count tabular-nums" th:text="${votes.recommends()}">0</span>
-                </button>
-                <button th:if="${votes.disrecommend()}" type="submit" name="type" value="DOWN"
-                        th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'DOWN'}" th:disabled="${voteBlocked}"
-                        th:title="${voteBlocked} ? '회원만 비추천할 수 있습니다.' : null"
-                        class="vote-down inline-flex min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-                        th:attr="data-on=${downOn},data-off=${downOff}"
-                        th:classappend="${votes.mine() != null and votes.mine().name() == 'DOWN'} ? ${downOn} : ${downOff}">
-                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.498 15.25H4.372c-1.026 0-1.945-.694-2.054-1.715a12.137 12.137 0 0 1-.068-1.285c0-2.848.992-5.464 2.649-7.521C5.287 4.247 5.886 4 6.504 4h4.016a4.5 4.5 0 0 1 1.423.23l3.114 1.04a4.5 4.5 0 0 0 1.423.23h1.294M7.498 15.25c.618 0 .991.724.725 1.282A7.471 7.471 0 0 0 7.5 19.75 2.25 2.25 0 0 0 9.75 22a.75.75 0 0 0 .75-.75v-.633c0-.573.11-1.14.322-1.672.304-.76.93-1.33 1.653-1.715a9.04 9.04 0 0 0 2.86-2.4c.498-.634 1.226-1.08 2.032-1.08h.384m-10.253 1.5H9.7m8.075-9.75c.01.05.027.1.05.148.593 1.2.925 2.55.925 3.977 0 1.487-.36 2.89-.999 4.125m.023-8.25c-.076-.365.183-.75.575-.75h.908c.889 0 1.713.518 1.972 1.368.339 1.11.521 2.287.521 3.507 0 1.553-.295 3.036-.831 4.398-.306.774-1.086 1.227-1.918 1.227h-1.053c-.472 0-.745-.556-.5-.96a8.95 8.95 0 0 0 .303-.54"/></svg>
-                    <span class="max-sm:sr-only">비추천</span> <span class="vote-down-count tabular-nums" th:text="${votes.disrecommends()}">0</span>
-                </button>
-            </form>
-            <p th:if="${voteMessage}" role="status" data-toast class="vote-message text-sm text-emerald-700" th:text="${voteMessage}">추천했습니다.</p>
-            <p role="alert" class="vote-error text-sm text-rose-700" th:hidden="${voteError == null}" th:text="${voteError}">오류</p>
-        </section>
-
+        <p th:if="${voteMessage}" role="status" data-toast class="vote-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5" th:text="${voteMessage}">추천했습니다.</p>
+        <p th:if="${votes != null}" th:hidden="${voteError == null}" role="alert" class="vote-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
+           th:text="${voteError}">오류</p>
         <p th:if="${scrapped != null}" th:hidden="${scrapError == null}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
            th:text="${scrapError}">오류</p>
         <p th:if="${reportMessage != null and reportedComment == null}" role="status" data-toast
@@ -151,6 +114,40 @@
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
+            <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
+                   turns it around. The counts are under the title (fragments/post :: header; user decision 2026-12-31), so the author, who
+                   cannot vote, has nothing here. Visitors are sent to sign in; administrators cannot vote. */-->
+            <!--/* A member's vote is sent by site-ui/board.js without loading the page again (data-in-place): it swaps each
+                   button between the pressed and unpressed classes below (data-on / data-off), sets the counts and shows the
+                   message as a toast or the error above the buttons. Visitors post the form and are sent to sign in. */-->
+            <section th:if="${votes != null and !article.mine}" id="votes" aria-label="추천" class="ml-auto shrink-0"
+                     th:with="voteBlocked=${!votes.canVote() and !visitor},
+                              upOn='border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-500',
+                              upOff='border-indigo-300 text-indigo-700 hover:bg-indigo-50',
+                              downOn='border-rose-600 bg-rose-600 text-white hover:bg-rose-500',
+                              downOff='border-rose-300 text-rose-700 hover:bg-rose-50'">
+                <form th:action="${postUrl + '/vote' + back}" method="post" class="flex gap-2"
+                      th:attr="data-in-place=${visitor} ? null : 'true'">
+                    <button th:if="${votes.recommend()}" type="submit" name="type" value="UP"
+                            th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'UP'}" th:disabled="${voteBlocked}"
+                            th:title="${voteBlocked} ? '회원만 추천할 수 있습니다.' : null"
+                            class="vote-up inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                            th:attr="data-on=${upOn},data-off=${upOff}"
+                            th:classappend="${votes.mine() != null and votes.mine().name() == 'UP'} ? ${upOn} : ${upOff}">
+                        <svg th:replace="~{fragments/recommend-icon :: icon}"></svg>
+                        <span class="word-box">추천</span>
+                    </button>
+                    <button th:if="${votes.disrecommend()}" type="submit" name="type" value="DOWN"
+                            th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'DOWN'}" th:disabled="${voteBlocked}"
+                            th:title="${voteBlocked} ? '회원만 비추천할 수 있습니다.' : null"
+                            class="vote-down inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                            th:attr="data-on=${downOn},data-off=${downOff}"
+                            th:classappend="${votes.mine() != null and votes.mine().name() == 'DOWN'} ? ${downOn} : ${downOff}">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.498 15.25H4.372c-1.026 0-1.945-.694-2.054-1.715a12.137 12.137 0 0 1-.068-1.285c0-2.848.992-5.464 2.649-7.521C5.287 4.247 5.886 4 6.504 4h4.016a4.5 4.5 0 0 1 1.423.23l3.114 1.04a4.5 4.5 0 0 0 1.423.23h1.294M7.498 15.25c.618 0 .991.724.725 1.282A7.471 7.471 0 0 0 7.5 19.75 2.25 2.25 0 0 0 9.75 22a.75.75 0 0 0 .75-.75v-.633c0-.573.11-1.14.322-1.672.304-.76.93-1.33 1.653-1.715a9.04 9.04 0 0 0 2.86-2.4c.498-.634 1.226-1.08 2.032-1.08h.384m-10.253 1.5H9.7m8.075-9.75c.01.05.027.1.05.148.593 1.2.925 2.55.925 3.977 0 1.487-.36 2.89-.999 4.125m.023-8.25c-.076-.365.183-.75.575-.75h.908c.889 0 1.713.518 1.972 1.368.339 1.11.521 2.287.521 3.507 0 1.553-.295 3.036-.831 4.398-.306.774-1.086 1.227-1.918 1.227h-1.053c-.472 0-.745-.556-.5-.96a8.95 8.95 0 0 0 .303-.54"/></svg>
+                        <span class="word-box is-wide">비추천</span>
+                    </button>
+                </form>
+            </section>
             <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. A post that cannot be deleted
                    stays open, with the reason beside the button (data-act). More than fit go on to a second line, at the right end too. */-->
             <div class="flex flex-wrap items-center justify-end gap-2">
