@@ -36,7 +36,7 @@
 /* 회원순위: one box with three lists. */
 @import "./ranking.css";
 /* A row filled by its share. */
-@import "./share-bar.css";
+@import "./ratio-bar.css";
 /* A post's poll. */
 @import "./poll.css";
 /* A vs B: today's vote, the coming ones and past ones. */

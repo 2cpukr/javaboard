@@ -46,7 +46,7 @@
             <div class="vote-two px-4 sm:px-5" th:if="${done and today.a() != null}">
                 <div th:each="side : ${ {'A', 'B'} }" class="vote-result" th:classappend="${today.mine()?.name() == side} ? 'is-mine'"
                      th:with="percent=${side == 'A' ? today.percentA() : today.percentB()}">
-                    <progress class="share-bar" max="100" th:value="${percent}" aria-hidden="true"></progress>
+                    <progress class="ratio-bar" max="100" th:value="${percent}" aria-hidden="true"></progress>
                     <span class="vote-word"><span th:text="${side == 'A' ? today.a() : today.b()}">공랭</span><span
                             th:if="${today.mine()?.name() == side}" class="sr-only"> (내가 고른 것)</span></span>
                     <span class="tabular-nums" th:text="|${percent}%|">62%</span>

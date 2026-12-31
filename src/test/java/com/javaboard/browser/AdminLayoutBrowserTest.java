@@ -312,7 +312,16 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
             expectNoSidewaysScroll(page.url());
             screenshot("admin-header-sign-in-times-" + width);
         }
-        page.setViewportSize(1100, 800);
+        // Narrower windows scroll a page of the same least width, so the times stay in sight there too.
+        for (int width : new int[] {1200, 768}) {
+            page.setViewportSize(width, 800);
+            assertThat(page.locator(".sign-in-times")).isVisible();
+            var brand = page.locator("header .brand").boundingBox();
+            var actions = page.locator("header .brand + div").boundingBox();
+            assertThat(actions.x).as("room beside the brand at " + width).isGreaterThan(brand.x + brand.width);
+            screenshot("admin-header-sign-in-times-" + width);
+        }
+        page.setViewportSize(700, 800);
         assertThat(page.locator("header .admin-name")).isVisible();
         assertThat(page.locator(".sign-in-times")).isHidden();
     }

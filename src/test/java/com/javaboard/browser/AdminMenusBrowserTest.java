@@ -170,7 +170,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#permission-title")).hasText("browser-menu-viewer의 권한");
         assertThat(level("members", "NONE")).isChecked();
         assertThat(row("mail").locator(".menu-levels")).hasCount(0);
-        assertThat(page.locator("#permission-bar")).isHidden();
+        assertThat(page.locator("#permission-foot")).isHidden();
 
         press("site-collections", "관리");
         press("members", "보기");
@@ -178,12 +178,12 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-menus-permissions");
         page.locator("#permission-undo").click();
         assertThat(level("members", "NONE")).isChecked();
-        assertThat(page.locator("#permission-bar")).isHidden();
+        assertThat(page.locator("#permission-foot")).isHidden();
 
         press("site-collections", "관리");
         page.locator("#permission-save").click();
         expectNotice("관리자 'browser-menu-viewer'의 메뉴 권한을 저장했습니다.");
-        assertThat(page.locator("#permission-bar")).isHidden();
+        assertThat(page.locator("#permission-foot")).isHidden();
 
         // Levels not saved are asked about before the arrangement is unlocked or someone else is shown.
         press("members", "보기");
@@ -358,7 +358,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-menus-deputy");
         page.locator("#permission-save").click();
         assertThat(page.locator(".site-toast")).isVisible();
-        assertThat(page.locator("#permission-bar")).isHidden();
+        assertThat(page.locator("#permission-foot")).isHidden();
         assertThat(row("popups").locator(".menu-fixed")).hasText("관리");
         page.setViewportSize(390, 844);
         screenshot("admin-menus-deputy-phone");

@@ -68,7 +68,7 @@
             <span class="sr-only">로그인 계정:</span>
             <span class="admin-name font-semibold text-slate-900" th:text="${adminName}">admin</span>
             <!--/* The admin sign-in before this one, so a time they do not remember stands out, and this one (AdminSignInTimes). */-->
-            <span th:if="${adminSignInTimes != null}" class="sign-in-times hidden flex-col whitespace-nowrap text-xs leading-tight tabular-nums text-slate-500 xl:flex">
+            <span th:if="${adminSignInTimes != null}" class="sign-in-times hidden flex-col whitespace-nowrap text-xs leading-tight tabular-nums text-slate-500 md:flex">
                 <span th:text="${adminSignInTimes.previous() == null} ? '지난 로그인 기록 없음' : '지난 로그인 ' + ${adminSignInTimes.previous()}">지난 로그인 12-28 21:14</span>
                 <span th:text="'이번 로그인 ' + ${adminSignInTimes.current()}">이번 로그인 12-29 19:32</span>
             </span>

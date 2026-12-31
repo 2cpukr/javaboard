@@ -16,7 +16,7 @@
     const chooser = document.querySelector("#menu-admin");
     const copyFrom = document.querySelector("#permission-copy");
     const hiddenNote = document.querySelector("#permission-hidden");
-    const bar = document.querySelector("#permission-bar");
+    const bar = document.querySelector("#permission-foot");
     const saveButton = document.querySelector("#permission-save");
     // Whether they may do the same for others; only super administrators see and set it.
     const granter = document.querySelector("#menu-granter");

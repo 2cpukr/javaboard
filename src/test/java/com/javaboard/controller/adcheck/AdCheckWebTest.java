@@ -131,7 +131,7 @@ class AdCheckWebTest extends BoardWebTest {
         var admin = browser();
         login(admin, "adchk-admin", PASSWORD);
         var list = page(admin, "/admin/reports?board=" + on.getId());
-        assertThat(list).contains("관리자가 볼 광고", "id=\"ad-checked\"", "광고 켠 곳", "업체 &lt;링크&gt;로 이끎").doesNotContain("report-false-toggle");
+        assertThat(list).contains("관리자가 볼 광고", "id=\"watched-boards\"", "광고 켠 곳", "업체 &lt;링크&gt;로 이끎").doesNotContain("report-false-toggle");
         var report = "/api/admin/reports/" + reports(article).getFirst().get("ID");
         assertThat(sendJson("PUT", report + "/false", "adchk-admin", PASSWORD, "{\"falseReport\":true}").statusCode()).isEqualTo(409);
         assertThat(sendJson("PUT", report + "/status", "adchk-admin", PASSWORD, "{\"status\":\"DONE\"}").statusCode()).isEqualTo(200);
