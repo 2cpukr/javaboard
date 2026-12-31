@@ -7,7 +7,7 @@
 // A dialog that a script of its own fills and saves is one of them too: adminDialogs.open(dialog) opens it once its form is
 // filled (never showModal(), which would lose what is typed at the next Esc: AdminDialogRulesTest), watch(dialog, state)
 // starts over from what one already open holds now (state() as one text, when it is not its form), outdated(dialog) has the
-// page loaded again when it is closed (part of it was saved), and finish(dialog, message, url) loads it again (or goes to
+// page loaded again when it is closed (part of it was saved; reloads(dialog) tells whether it will be), and finish(dialog, message, url) loads it again (or goes to
 // url) once it is saved.
 // adminDialogs.readFor(button, read) reads for a pressed button what its dialog is to show: undefined when another one was
 // pressed, or a dialog opened or closed, before the answer came.
@@ -81,6 +81,8 @@
             watched.get(dialog).outdated = true;
         }
     }
+
+    const reloads = dialog => Boolean(watched.get(dialog)?.done || watched.get(dialog)?.outdated);
 
     function finish(dialog, message, url = null) {
         watched.delete(dialog); // What it holds is stored: nothing to ask about.
@@ -260,9 +262,10 @@
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
      * what the list tells once the form is left. Resolves to that. What the form holds once after() is done counts as saved:
-     * while it waits for something, nobody may write in the form (hold).
+     * while it waits for something, nobody may write in the form (hold). With held nobody could since save() began either:
+     * what the form's own scripts put in order meanwhile (a name typed but not added yet) was sent too.
      */
-    async function stay(box, { save, after, message }) {
+    async function stay(box, { save, after, message, held = false }) {
         const form = watched.get(box);
         const sent = form.state();
         const stored = await save();
@@ -271,7 +274,7 @@
             window.adminNotice.reloadWith(done.message, done.row); // Closed while it was on its way.
             return done.message;
         }
-        const untouched = form.state() === sent; // Not written in meanwhile.
+        const untouched = held || form.state() === sent; // Not written in meanwhile.
         Object.assign(form, { kept: sent, done });
         box.querySelector("[data-close]").textContent = "닫기";
         await after(stored);
@@ -451,6 +454,7 @@
                 if (stays) {
                     release = hold(dialog);
                     await stay(dialog, {
+                        held: true,
                         save: send,
                         message,
                         async after(saved) {
@@ -538,6 +542,6 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, finish, readFor, close, page,
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, reloads, finish, readFor, close, page,
         leaving, stay, saved, unsaved, tell, fromAddress };
 })();

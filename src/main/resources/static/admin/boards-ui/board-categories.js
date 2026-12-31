@@ -4,7 +4,7 @@
 // delete rows. The list lives in the form's hidden "categories" field, a line each ("id", a tab, the name; no id for a
 // new one), so the dialog's unsaved-changes check and 다른 게시판 설정 복사 see it like any other field; boards.js saves it.
 // show() draws the rows after the field was filled, merge(own, other) adds another board's names to a list, and
-// payload() gives what to save (a name typed but not added yet counts).
+// payload() gives what to save (a name typed but not added yet counts), and stored(categories) fills in what was saved.
 window.boardCategories = (() => {
     const box = document.querySelector("#board-categories");
     const form = box.closest("form");
@@ -158,5 +158,8 @@ window.boardCategories = (() => {
         return parse(kept.value).map(item => ({ id: item.id || null, name: item.name }));
     }
 
-    return { show, merge, payload };
+    /** The list as the server stored it ([{ id, name }]). */
+    const stored = categories => keep(categories);
+
+    return { show, merge, payload, stored };
 })();

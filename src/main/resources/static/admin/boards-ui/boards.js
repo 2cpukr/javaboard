@@ -58,31 +58,43 @@ const settingGroups = (() => {
 
     // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons under the
     // groups, and 스킨 설정 in the 스킨 group, close this dialog (asking first about changes) and open that one, for a board that is already saved.
+    // Once something was saved here the list is loaded again as this closes: the other one opens after that (#extra-<button>:<id>).
     let boardId = null;
     const extras = [...document.querySelectorAll("#board-form .board-extra")];
-    const rowButton = open => boardId === null ? null : document.querySelector(
-        `.edit-board[data-id="${CSS.escape(boardId)}"]`)?.closest("tr")?.querySelector(`.${open}`);
+    const rowButton = (open, id = boardId, page = document) => id === null ? null : page.querySelector(
+        `.edit-board[data-id="${CSS.escape(id)}"]`)?.closest("tr")?.querySelector(`.${open}`);
     for (const extra of extras) {
         extra.addEventListener("click", async () => {
-            const target = rowButton(extra.dataset.open);
-            if (target && await window.adminDialogs.close(extra.closest("dialog"), extra)) {
-                target.click();
+            const dialog = extra.closest("dialog");
+            const later = window.adminDialogs.reloads(dialog);
+            if (!await window.adminDialogs.close(dialog, extra)) {
+                return;
+            }
+            if (later) {
+                history.replaceState(history.state, "", `#extra-${extra.dataset.open}:${boardId}`);
+            } else {
+                rowButton(extra.dataset.open)?.click();
             }
         });
     }
 
-    function open(id) {
+    /** The dialog is for this board of the page (the list as the server has it now), the group shown stays. */
+    function isFor(id, page) {
         boardId = id;
         for (const extra of extras) {
             // A board's skin without settings has no 스킨 설정; a new board has none of them until it is saved.
-            extra.disabled = !rowButton(extra.dataset.open);
+            extra.disabled = !rowButton(extra.dataset.open, id, page);
         }
         document.querySelector("#board-extra-note").hidden = id !== null;
+    }
+
+    function open(id, page) {
+        isFor(id, page);
         show("basic");
         shown.scrollTop = 0;
     }
 
-    return { show, open };
+    return { show, open, isFor, rowButton };
 })();
 
 function fillSettings(fields, data, groups = null) {
@@ -130,7 +142,9 @@ const copy = (() => {
     function reset(fields, id, page) {
         fieldsInUse = fields;
         ownId = id;
-        boards = [...page.querySelectorAll(".edit-board")].map(({ dataset }) => dataset);
+        if (page) {
+            boards = [...page.querySelectorAll(".edit-board")].map(({ dataset }) => dataset);
+        }
         before = null;
         chosen = null;
         summary.hidden = true;
@@ -178,6 +192,16 @@ const copy = (() => {
     return { reset, chosen: () => chosen };
 })();
 
+/** Fills the form with a board's data-*. */
+function fillBoard(fields, data) {
+    fields.groupId.value = data.groupId;
+    fields.code.value = data.code;
+    fields.name.value = data.name;
+    fields.description.value = data.description ?? "";
+    fields.active.checked = data.active === "true";
+    fillSettings(fields, data);
+}
+
 const openBoard = window.adminDialogs.editor({
     dialog: document.querySelector("#board-dialog"),
     title: document.querySelector("#board-title"),
@@ -191,12 +215,7 @@ const openBoard = window.adminDialogs.editor({
     fresh: true,
     fill(fields, data, page) {
         if (data) {
-            fields.groupId.value = data.groupId;
-            fields.code.value = data.code;
-            fields.name.value = data.name;
-            fields.description.value = data.description ?? "";
-            fields.active.checked = data.active === "true";
-            fillSettings(fields, data);
+            fillBoard(fields, data);
         } else {
             fields.categories.value = "";
             window.boardCategories.show();
@@ -204,7 +223,7 @@ const openBoard = window.adminDialogs.editor({
         document.querySelector("#board-dialog-name").textContent = data?.name ?? "";
         skinChange.reset();
         copy.reset(fields, data?.id ?? null, page);
-        settingGroups.open(data?.id ?? null);
+        settingGroups.open(data?.id ?? null, page);
     },
     save(id, fields) {
         const categories = window.boardCategories.payload();
@@ -236,7 +255,23 @@ const openBoard = window.adminDialogs.editor({
             }
         });
     },
-    doneMessage: (fields, adding) => `게시판 '${fields.name.value.trim()}'을(를) ${adding ? "만들었" : "수정했"}습니다.`
+    doneMessage: (fields, adding) => `게시판 '${fields.name.value.trim()}'을(를) ${adding ? "만들었" : "수정했"}습니다.`,
+    // From here on the form is of what the server stored: new categories have their ids (sent without one again, they
+    // would be made anew and their posts lose them), and what was to be copied is copied.
+    stays(board, page) {
+        const fields = document.querySelector("#board-form").elements;
+        const id = String(board.id);
+        const now = settingGroups.rowButton("edit-board", id, page ?? document)?.dataset;
+        if (page && now) {
+            fillBoard(fields, now);
+        } else {
+            window.boardCategories.stored(board.categories);
+        }
+        document.querySelector("#board-dialog-name").textContent = board.name;
+        skinChange.reset();
+        copy.reset(fields, id, page);
+        settingGroups.isFor(id, page ?? document);
+    }
 });
 
 window.adminDialogs.confirmDelete({
@@ -258,3 +293,9 @@ window.adminDialogs.fromAddress("board-", async rest => {
         }
     }
 });
+
+// 권한·포인트·양식·스킨 설정 of a board just saved, once every script has wired its buttons.
+document.addEventListener("DOMContentLoaded", () => window.adminDialogs.fromAddress("extra-", rest => {
+    const [open, id] = rest.split(":");
+    settingGroups.rowButton(CSS.escape(open), id)?.click();
+}));

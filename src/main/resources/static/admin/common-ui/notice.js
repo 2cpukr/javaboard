@@ -40,7 +40,12 @@
     function goTo(id) {
         const found = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
         found?.classList.add("is-arrived");
-        found?.scrollIntoView({ block: "nearest" });
+        if (found) {
+            // The browser puts a page loaded again back to where it was by "load", and once more right after it.
+            window.history.scrollRestoration = "manual";
+            found.scrollIntoView({ block: "nearest" });
+            setTimeout(() => { window.history.scrollRestoration = "auto"; }, 500);
+        }
     }
 
     const message = take(storageKey);
