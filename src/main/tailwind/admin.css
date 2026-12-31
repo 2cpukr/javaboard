@@ -47,6 +47,18 @@ body { font-size: var(--jb-text-size); }
         @apply mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
     }
 
+    /* A box of several lines starts with its rows and grows with what is written, up to most of the window; past that it
+       scrolls (user decision 2027-01-01). A browser that does not know field-sizing keeps the rows. */
+    @supports (field-sizing: content) {
+        textarea.admin-input { field-sizing: content; min-height: calc(var(--rows, 3) * 1lh + 1.125rem); max-height: 70vh; }
+        textarea[rows="2"] { --rows: 2; } textarea[rows="3"] { --rows: 3; } textarea[rows="4"] { --rows: 4; } textarea[rows="5"] { --rows: 5; } textarea[rows="6"] { --rows: 6; }
+        textarea[rows="7"] { --rows: 7; } textarea[rows="8"] { --rows: 8; } textarea[rows="9"] { --rows: 9; } textarea[rows="10"] { --rows: 10; } textarea[rows="11"] { --rows: 11; }
+        textarea[rows="12"] { --rows: 12; } textarea[rows="13"] { --rows: 13; } textarea[rows="14"] { --rows: 14; } textarea[rows="15"] { --rows: 15; } textarea[rows="16"] { --rows: 16; }
+    }
+
+    /* The line being written comes up above the bar with "저장" (.opt-bar, .admin-page-actions) at the foot of the window. */
+    html:has(:is(.opt-bar, .admin-page-actions)) { scroll-padding-bottom: 5.5rem; }
+
     /* A box that has to be filled in or changed before the form can be saved (common-ui/form-check.js). */
     .admin-invalid {
         @apply rounded-md !border-rose-500 !ring-1 !ring-rose-500;
