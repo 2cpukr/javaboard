@@ -37,7 +37,7 @@ public class AnswerSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingsPage() {
-        return "/admin/ai-answers";
+        return AnswerAdminService.PAGE;
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.javaboard.service.minigame;
 import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.settings.SettingChanges;
+import com.javaboard.service.settings.ScreenSettings;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.StoredSettings;
 import org.springframework.http.HttpStatus;
@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * The admin menu {@value #MENU} (미니 게임): one tab per {@link MiniGameSettings} bean with its settings, saved
- * together through {@link SettingChanges} (each value validated by its definition, audited as
+ * together through {@link ScreenSettings} (each value validated by its definition, audited as
  * {@code SITE_SETTING_UPDATE} by key). Only the game's own keys are accepted.
  */
 @Service
@@ -33,13 +33,13 @@ public class MiniGameAdminService {
 
     private final List<MiniGameSettings> games;
     private final StoredSettings settings;
-    private final SettingChanges changes;
+    private final ScreenSettings screens;
 
-    public MiniGameAdminService(List<MiniGameSettings> games, StoredSettings settings, SettingChanges changes) {
+    public MiniGameAdminService(List<MiniGameSettings> games, StoredSettings settings, ScreenSettings screens) {
         this.games = games.stream().sorted(Comparator.comparingInt(MiniGameSettings::gameOrder)
                 .thenComparing(MiniGameSettings::gameKey)).toList();
         this.settings = settings;
-        this.changes = changes;
+        this.screens = screens;
     }
 
     @Transactional(readOnly = true)
@@ -57,19 +57,7 @@ public class MiniGameAdminService {
     @Transactional
     public void update(String gameKey, Map<String, String> values) {
         var game = game(gameKey);
-        var definitions = game.siteSettings();
-        for (var key : values.keySet()) {
-            if (definitions.stream().noneMatch(definition -> definition.key().equals(key))) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, key, UNKNOWN_KEY);
-            }
-        }
-        for (var definition : definitions) {
-            var value = values.get(definition.key());
-            var current = current(definition);
-            if (value != null && !value.strip().equals(current)) {
-                changes.saveIfChanged(definition.key(), current, game.stored(definition.key(), value.strip()));
-            }
-        }
+        screens.save(game.siteSettings(), values, UNKNOWN_KEY, game::stored);
     }
 
     /** Refuses a nickname that could not be saved as this setting of the game. */
@@ -91,12 +79,7 @@ public class MiniGameAdminService {
     private static SiteSettingResponse shown(MiniGameSettings game, SiteSettingDefinition definition, String value) {
         var says = definition.equals(game.siteSettings().getFirst()) && !game.gameDescription().isEmpty()
                 ? definition.title() + ". " + game.gameDescription() : definition.description();
-        return new SiteSettingResponse(definition.key(), value,
-                game.nickname(definition.key()) ? SiteSettingRow.NICKNAME : definition.valueType(),
-                says, null, null, 0, null, definition.choices());
-    }
-
-    private String current(SiteSettingDefinition definition) {
-        return settings.value(definition.key()).orElse(definition.defaultValue());
+        return ScreenSettings.shown(definition, value,
+                game.nickname(definition.key()) ? SiteSettingRow.NICKNAME : definition.valueType(), says);
     }
 }

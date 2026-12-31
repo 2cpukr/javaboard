@@ -6,9 +6,11 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.mcp.McpConnectionsAdmin;
 import com.javaboard.service.member.LogPersonalViewService;
+import com.javaboard.service.settings.ScreenSettings;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,11 +21,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
-/** The MCP screen's changes: which boards AI apps may read and write on, and ending a member's AI app connection. */
+/** The MCP screen's changes: its settings (super administrators' only), which boards AI apps may read and write on, and ending a member's AI app connection. */
 @AdminMenu(McpAdminService.MENU)
 @RestController
 @RequestMapping("/api/admin/mcp")
@@ -42,11 +46,21 @@ public class McpAdminController {
     private final McpAdminService mcp;
     private final McpConnectionsAdmin connections;
     private final LogPersonalViewService personal;
+    private final ScreenSettings screens;
 
-    public McpAdminController(McpAdminService mcp, McpConnectionsAdmin connections, LogPersonalViewService personal) {
+    public McpAdminController(McpAdminService mcp, McpConnectionsAdmin connections, LogPersonalViewService personal,
+                              ScreenSettings screens) {
         this.mcp = mcp;
         this.connections = connections;
         this.personal = personal;
+        this.screens = screens;
+    }
+
+    /** Whether AI apps may read and write, how much an answer carries and which apps ({@code mcp.*} keys and values). */
+    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateSettings(@RequestBody Map<String, String> values) {
+        screens.save(McpAdminService.PAGE, values);
     }
 
     @PutMapping(value = "/boards", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

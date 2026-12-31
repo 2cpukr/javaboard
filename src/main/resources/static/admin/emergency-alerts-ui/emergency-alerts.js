@@ -1,9 +1,9 @@
 "use strict";
 
-// 긴급 알림: Telegram recipients (add, change, delete, test message) and the 스로틀링 급증 rules.
+// 긴급 알림: Telegram recipients (add, change, delete, test message) and when alerts are sent.
 (() => {
     const request = window.adminApi.client("../api/admin/emergency-alerts");
-    const labels = { name: "이름", chatId: "chat id", kinds: "받을 알림", rules: "조건", repeatMinutes: "다시 보내기까지" };
+    const labels = { name: "이름", chatId: "chat id", kinds: "받을 알림" };
     const checked = fields => [...fields].filter(field => field.name === "kinds" && field.checked).map(field => field.value);
 
     window.adminDialogs.editor({
@@ -55,15 +55,8 @@
         });
     }
 
-    const form = document.querySelector("#rules-form");
-    const errors = document.querySelector("#rules-errors");
-    window.adminApi.saveForm(form, {
-        errors,
-        labels,
-        send: () => request("rules", {
-            method: "PUT",
-            json: { rules: form.elements.rules.value, repeatMinutes: form.elements.repeatMinutes.value || 0 }
-        }),
-        done: "스로틀링 급증 조건을 저장했습니다."
+    window.adminSettingForms.add(document.querySelector("#alert-settings"), {
+        send: values => request("settings", { method: "PUT", json: values }),
+        done: "알리는 기준을 저장했습니다."
     });
 })();

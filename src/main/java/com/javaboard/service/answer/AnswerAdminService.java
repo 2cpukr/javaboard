@@ -4,14 +4,13 @@ import com.javaboard.domain.answer.ListAnswers;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.dto.answer.AnswerAdminView;
 import com.javaboard.dto.answer.AnswerBoardsRequest;
-import com.javaboard.dto.answer.AnswerLimitsRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.ai.AiEmbedding;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardDirectory;
-import com.javaboard.service.settings.SettingChanges;
+import com.javaboard.service.settings.ScreenSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +28,14 @@ import java.util.stream.Collectors;
 public class AnswerAdminService {
 
     public static final String MENU = "ai-answers";
+    static final String PAGE = "/admin/" + MENU;
     static final String NO_BOARD = "그런 게시판이 없습니다. 화면을 다시 여세요.";
     /** What a post is taken to be, for the estimate before any is sent. */
     private static final long TOKENS_A_POST = 500;
 
     private final AnswerBoards chosen;
     private final AnswerSettings settings;
+    private final AnswerPrompts prompts;
     private final AnswerBudget budget;
     private final PostVectors vectors;
     private final PostVectorMaker maker;
@@ -45,13 +46,14 @@ public class AnswerAdminService {
 
     /** Where changes are saved and noted. */
     @org.springframework.stereotype.Component
-    record Changes(SettingChanges settings, AuditRecorder audit) {
+    record Changes(ScreenSettings screens, AuditRecorder audit) {
     }
 
-    AnswerAdminService(AnswerBoards chosen, AnswerSettings settings, AnswerBudget budget, PostVectors vectors, PostVectorMaker maker,
+    AnswerAdminService(AnswerBoards chosen, AnswerSettings settings, AnswerPrompts prompts, AnswerBudget budget, PostVectors vectors, PostVectorMaker maker,
                        AiEmbedding embedding, AiChat ai, BoardDirectory boards, Changes changes) {
         this.chosen = chosen;
         this.settings = settings;
+        this.prompts = prompts;
         this.budget = budget;
         this.vectors = vectors;
         this.maker = maker;
@@ -71,7 +73,7 @@ public class AnswerAdminService {
             return new AnswerAdminView.Place(board.id(), board.name(), chosen.of(board.id()), made.getOrDefault(board.id(), 0L), posts, cost(posts));
         }).toList(), vectors.version().orElse(null), embedding.model(), embedding.configured(),
                 made.values().stream().mapToLong(Long::longValue).sum(), maker.problem(),
-                settings.memberLimit(), settings.siteLimit(), budget.usedToday(), ai.configured());
+                changes.screens().cards(settings), changes.screens().cards(prompts), budget.usedToday(), ai.configured());
     }
 
     /** One chosen before stays, closed or made a board of questions since, so that it can be turned off. */
@@ -92,14 +94,10 @@ public class AnswerAdminService {
         chosen.choose(request.boards());
     }
 
+    /** Saves the day's limits and what each AI is told. */
     @Transactional
-    public void limit(AnswerLimitsRequest request) {
-        save(AnswerSettings.MEMBER_KEY, settings.memberLimit(), request.memberLimit());
-        save(AnswerSettings.SITE_KEY, settings.siteLimit(), request.siteLimit());
-    }
-
-    private void save(String key, int now, String sent) {
-        changes.settings().saveIfChanged(key, String.valueOf(now), sent == null ? "" : sent.strip());
+    public void updateSettings(Map<String, String> values) {
+        changes.screens().save(PAGE, values);
     }
 
     /** Throws every vector away; they are made again within minutes, and paid for again. */

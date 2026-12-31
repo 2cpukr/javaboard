@@ -1,6 +1,6 @@
 "use strict";
 
-// The MCP screen: the board switches are saved together through PUT ../api/admin/mcp/boards (ids of the boards open to AI apps to read and to write on);
+// The MCP screen: its settings are saved through PUT ../api/admin/mcp/settings and the board switches are saved together through PUT ../api/admin/mcp/boards (ids of the boards open to AI apps to read and to write on);
 // a member's AI app connection is ended through DELETE ../api/admin/mcp/connections/{id}.
 const request = window.adminApi.client("../api/admin/mcp");
 const form = document.querySelector("#mcp-boards-form");
@@ -10,21 +10,25 @@ function picked(name) {
 }
 
 // Writing needs reading: a board closed to reading cannot be opened for writing.
-form.addEventListener("change", event => {
-    if (event.target.name === "open") {
-        event.target.closest("tr").querySelector("input[name=writable]").disabled = !event.target.checked;
-    }
+const lockWriting = () => form.querySelectorAll("input[name=open]").forEach(open => {
+    open.closest("tr").querySelector("input[name=writable]").disabled = !open.checked;
+});
+form.addEventListener("change", lockWriting);
+form.addEventListener("reset", () => setTimeout(lockWriting));
+
+window.adminSettingForms.add(form, {
+    send: () => request("boards", { method: "PUT", json: { open: picked("open"), writable: picked("writable") } }),
+    done: "AI를 허용할 게시판을 저장했습니다."
 });
 
-window.adminApi.saveForm(form, {
-    errors: document.querySelector("#mcp-boards-errors"),
-    labels: { open: "게시판", writable: "게시판" },
-    send: () => request("boards", {
-        method: "PUT",
-        json: { open: picked("open"), writable: picked("writable") }
-    }),
-    done: saved => `AI 허용 게시판을 저장했습니다 (읽기 ${saved.filter(board => board.mcpOpen).length}개, 쓰기 ${saved.filter(board => board.mcpWritable).length}개).`
-});
+// Only super administrators are given the settings.
+const settings = document.querySelector("#mcp-settings");
+if (settings) {
+    window.adminSettingForms.add(settings, {
+        send: values => request("settings", { method: "PUT", json: values }),
+        done: "AI 연결 설정을 저장했습니다."
+    });
+}
 
 window.adminDialogs.confirmEach({
     buttons: ".mcp-connection-end",

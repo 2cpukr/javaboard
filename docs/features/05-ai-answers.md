@@ -22,6 +22,6 @@
 
 ## 관리자 화면
 
-- AI 메뉴의 "AI 답 보기"(`ai-answers`, 최고 관리자만, `AnswerAdminService`): 쓸 게시판(열려 있고 보이는 글이 "모든 글"인 곳과 이미 켠 곳, 준비된 글 수, 처음 준비하는 비용 어림), 시험(찾은 글마다 낱말·뜻과 가까운 정도, AI의 답; 하루 한도에 세지 않음), 준비 상태(pgvector, 모델, 마지막에 멈춘 까닭), 다시 만들기, 한도. 바꾼 것은 관리자 로그에(`AI_ANSWER_BOARD_UPDATE`, `AI_ANSWER_REBUILD`).
+- AI 메뉴의 "AI 답 보기"(`ai-answers`, 최고 관리자만, `AnswerAdminService`): 쓸 게시판(열려 있고 보이는 글이 "모든 글"인 곳과 이미 켠 곳, 준비된 글 수, 처음 준비하는 비용 어림), 시험(찾은 글마다 낱말·뜻과 가까운 정도, AI의 답; 하루 한도에 세지 않음), 준비 상태(pgvector, 모델, 마지막에 멈춘 까닭), 다시 만들기, 하루 한도와 AI마다의 프롬프트(`PUT /api/admin/ai-answers/settings`, `ScreenSettings`). 탭은 "설정"·"프롬프트와 시험"·"준비 상태". 바꾼 것은 관리자 로그에(`AI_ANSWER_BOARD_UPDATE`, `AI_ANSWER_REBUILD`).
 - **떼어 낼 때**: `service/answer`, `domain/answer`, `repository/answer`, `dto/answer`, 컨트롤러 셋, 화면 `board/list-answer`·`admin/ai-answers`와 `BoardListModel`의 한 줄, `BoardSkin.answerNotes`가 전부입니다. 표 셋은 새 마이그레이션으로 지웁니다.
 - 테스트: `ListAnswerWebTest`, `AnswerBoardsTest`, `NearPostsTest`, `PostVectorMakerTest`, `AiEmbeddingTest`, `SentTextTest`, `PostgresPostVectorsTest`(진짜 PostgreSQL + pgvector), `ListAnswerBrowserTest`.

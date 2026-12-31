@@ -10,7 +10,9 @@
 //   sends does so by itself; a script loads the page again with javaboardStoredForms.reload() (adminNotice.reloadWith).
 // It waits in this tab's sessionStorage, for the page loaded next and for this place in the tab's history, until this
 // sign-in is over (common.js on other pages). Not kept: passwords, codes, files, what is in a dialog, a filter, a form that
-// asks before it is left ([data-unsaved]), and one without a button to send it (a choice in it is saved at once).
+// asks before it is left ([data-unsaved]), and one without a button to send it (a choice in it is saved at once). A settings
+// form of the admin's ([data-kept], common-ui/setting-forms.js), which asks too, is kept only while something else of its
+// page is saved: "javaboard:reload" tells that the page is loaded again for that.
 // Loaded after kept-page.js and before the page's own scripts and the web editor, which start from what was put back. What
 // a script takes for the stored value must therefore be the box's defaultValue, not its value.
 (() => {
@@ -70,12 +72,13 @@
     const boxesOf = form => byName(form.elements, box => isChoice(box) ? `${box.name}=${box.value}` : box.name);
     const isKept = form => form !== sent && form.getAttribute("method") !== "get" && !form.closest("dialog")
         && !form.querySelector("[data-unsaved]") && form.querySelector("button:not([type]), [type=submit]");
+    const isKeptOver = form => isKept(form) || form.hasAttribute("data-kept") && form !== sent;
 
     /** What was typed here and is not stored; over is what is stored instead. */
-    function typed() {
+    function typed(keeps = isKept) {
         const found = [];
         for (const [formName, form] of formsHere()) {
-            for (const [boxName, box] of isKept(form) ? boxesOf(form) : []) {
+            for (const [boxName, box] of keeps(form) ? boxesOf(form) : []) {
                 if (!touched.has(box) || secret.has(box)) {
                     continue;
                 }
@@ -173,7 +176,8 @@
     }
 
     function reload() {
-        keep(NEXT, typed());
+        keep(NEXT, typed(isKeptOver));
+        window.dispatchEvent(new Event("javaboard:reload"));
         window.location.reload();
         // Until the new page is here, what is pressed would act on what was there before. It may never come: the reader
         // may choose to stay, or the network may be gone.

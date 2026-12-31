@@ -4,77 +4,80 @@
 <head>
     <title th:text="'AI 답 보기 | ' + ${@generalSiteSettings.title()}">AI 답 보기 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
         <script defer th:src="@{/admin/ai-ui/ai-answers.js}"></script>
     </th:block>
 </head>
 <body>
-<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
-               secondary='rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'">
-    <div class="admin-page space-y-6">
-        <header>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="admin-head">
             <h1 class="admin-title">AI 답 보기</h1>
+            <button th:replace="~{admin/setting-rows :: ask('AI 답 보기')}"></button>
+            <p class="admin-head-note">고른 게시판의 글을 비밀글까지 모두 미리 바깥 AI로 보내 뜻을 숫자(벡터)로 받아 둡니다. 비밀글은 찾을 때 빼므로 답에 나오지 않습니다. 전화번호, 이메일, 주민등록번호, 카드·계좌번호, 자세한 주소는 지우고 보내지만 글에 적힌 이름은 남을 수 있습니다. "내 글을 AI에게 보이지 않기"를 켠 회원의 글은 보내지 않습니다.
+                "쓰지 않음"으로 바꾸면 그 게시판의 벡터를 지웁니다.</p>
         </header>
 
-        <form id="boards-form" class="admin-card" aria-labelledby="boards-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="boards-title" class="text-base font-semibold text-slate-900">쓸 게시판</h2>
-                <p class="mt-0.5 text-xs text-slate-500">고른 게시판의 글을 비밀글까지 모두 미리 바깥 AI로 보내 뜻을 숫자(벡터)로 받아 둡니다. 비밀글은 찾을 때 빼므로 답에 나오지 않습니다. 전화번호, 이메일, 주민등록번호, 카드·계좌번호, 자세한 주소는 지우고 보내지만 글에 적힌 이름은 남을 수 있습니다. "내 글을 AI에게 보이지 않기"를 켠 회원의 글은 보내지 않습니다.
-                    "쓰지 않음"으로 바꾸면 그 게시판의 벡터를 지웁니다.</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="boards-title">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
-                    <tr>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">"AI 답 보기"를 볼 사람</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">준비된 글</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">처음 준비하는 비용(어림)</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr th:each="board : ${answers.boards()}" class="board-row">
-                        <th scope="row" class="px-4 py-3 text-left font-medium text-slate-900" th:text="${board.name()}">중고장터</th>
-                        <td class="whitespace-nowrap px-4 py-3">
-                            <select th:name="${board.id()}" th:aria-label="|${board.name()}에서 볼 사람|"
-                                    class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                                <option th:each="one : ${T(com.javaboard.domain.answer.ListAnswers).values()}" th:value="${one.name()}"
-                                        th:text="${one.label()}" th:selected="${one == board.audience()}">쓰지 않음</option>
-                            </select></td>
-                        <td class="board-made whitespace-nowrap px-4 py-3 text-slate-600"
-                            th:text="${board.audience().name() == 'OFF'} ? '0개' : |${#numbers.formatInteger(board.of(), 1, 'COMMA')}개 가운데 ${#numbers.formatInteger(board.made(), 1, 'COMMA')}개|">0개</td>
-                        <td class="board-cost whitespace-nowrap px-4 py-3 text-slate-600"
-                            th:text="|${#numbers.formatInteger(board.of(), 1, 'COMMA')}개, 약 ${board.cost()}|">0개, 약 $0.000</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="space-y-3 px-5 py-5">
-                <div th:replace="~{admin/dialogs :: errors('boards-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+        <div class="admin-card opt-page mt-6">
+            <nav hidden aria-label="설정 묶음" class="opt-tabs">
+                <button th:replace="~{admin/tabs :: word('settings', '설정')}"></button>
+                <button th:replace="~{admin/tabs :: word('prompts', '프롬프트와 시험')}"></button>
+                <button th:replace="~{admin/tabs :: word('ready', '준비 상태')}"></button>
+            </nav>
 
-        <section class="admin-card" aria-labelledby="try-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="try-title" class="text-base font-semibold text-slate-900">시험</h2>
-                <p class="mt-0.5 text-xs text-slate-500">글을 찾아 AI에게 물어봅니다. 회원의 하루 횟수에는 넣지 않습니다. 끈 게시판에서는 낱말로만 찾습니다. 답하는 방법(프롬프트)은 <a th:href="@{/admin/settings}" class="font-medium text-indigo-700 hover:underline">사이트 설정</a>의 AI에서 고칩니다.</p>
-            </div>
-            <div class="px-5 py-5">
-                <form id="try-form" novalidate>
-                    <div class="admin-filter">
-                        <label class="block text-sm"><span class="font-medium text-slate-700">게시판</span>
-                            <select name="boardId" th:class="${input} + ' bg-white'">
-                                <option th:each="board : ${answers.boards()}" th:value="${board.id()}" th:text="${board.name()}"
-                                        th:selected="${board.audience().name() != 'OFF'}">중고장터</option>
-                            </select></label>
-                        <label class="block min-w-[16rem] flex-1 text-sm"><span class="font-medium text-slate-700">검색어</span>
-                            <input name="query" maxlength="50" autocomplete="off" th:class="${input}"></label>
-                        <button type="submit" th:class="${button}">시험하기</button>
+            <div data-section="settings">
+                <form id="boards-form" class="opt-cards" aria-labelledby="boards-title" autocomplete="off">
+                    <div class="setting-card">
+                        <h2 id="boards-title" class="opt-title">볼 수 있는 사람</h2>
+                        <div class="opt-card">
+                            <div th:each="board : ${answers.boards()}" class="board-row opt-row">
+                                <div class="opt-name"><label th:for="|board-${board.id()}|" th:text="${board.name()}">중고장터</label>
+                                    <small th:if="${board.audience().name() == 'OFF'}" class="board-cost ml-1 text-mark font-normal text-slate-500"
+                                           th:text="|${#numbers.formatInteger(board.of(), 1, 'COMMA')}개, 약 ${board.cost()}|">0개, 약 $0.000</small>
+                                    <small th:unless="${board.audience().name() == 'OFF'}" class="board-made ml-1 text-mark font-normal text-slate-500"
+                                           th:text="|${#numbers.formatInteger(board.of(), 1, 'COMMA')}개 가운데 ${#numbers.formatInteger(board.made(), 1, 'COMMA')}개 준비|">0개 가운데 0개 준비</small></div>
+                                <select th:id="|board-${board.id()}|" th:name="${board.id()}" class="admin-input">
+                                    <option th:each="one : ${T(com.javaboard.domain.answer.ListAnswers).values()}" th:value="${one.name()}"
+                                            th:text="${one.label()}" th:selected="${one == board.audience()}">쓰지 않음</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="mt-1.5 text-mark text-slate-500">게시판 이름 옆은 글 수와 처음 준비하는 비용(어림)입니다.</p>
                     </div>
-                    <div class="mt-3"><div th:replace="~{admin/dialogs :: errors('try-errors')}"></div></div>
                 </form>
+                <form id="limits-form" aria-label="하루 한도" autocomplete="off">
+                    <div th:replace="~{admin/setting-values :: cards(${answers.limits()})}"></div>
+                </form>
+                <p class="opt-under-cards">오늘 <span id="used-today" th:text="${answers.usedToday()}">0</span>번 답했습니다.</p>
+            </div>
+
+            <div data-section="prompts">
+                <form id="prompts-form" aria-label="프롬프트" autocomplete="off">
+                    <div th:replace="~{admin/setting-values :: cards(${answers.prompts()})}"></div>
+                </form>
+                <form id="try-form" class="opt-cards" novalidate>
+                    <div class="setting-card">
+                        <h2 class="opt-title">시험</h2>
+                        <div class="opt-card">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="try-board">게시판</label></div>
+                                <select id="try-board" name="boardId" class="admin-input" autocomplete="off">
+                                    <option th:each="board : ${answers.boards()}" th:value="${board.id()}" th:text="${board.name()}"
+                                            th:selected="${board.audience().name() != 'OFF'}">중고장터</option>
+                                </select>
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="try-query">검색어</label> <button th:replace="~{admin/setting-rows :: ask('검색어')}"></button></div>
+                                <div class="opt-with-button"><input id="try-query" name="query" maxlength="50" autocomplete="off" class="admin-input">
+                                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">시험하기</button></div>
+                                <p class="opt-more">글을 찾아 저장된 프롬프트로 AI에게 물어봅니다. 회원의 하루 횟수에는 넣지 않습니다. 끈 게시판에서는 낱말로만 찾습니다.</p>
+                                <div th:replace="~{admin/dialogs :: errors('try-errors')}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                <div class="px-6 pb-6">
                 <div id="try-result" aria-live="polite" hidden><div class="mt-4 grid gap-6 lg:grid-cols-2">
                     <div class="min-w-0" id="try-found">
                         <h3 class="text-sm font-semibold text-slate-900">찾은 글</h3>
@@ -97,53 +100,36 @@
                         <div id="try-answer" class="mt-2 space-y-1 border-l-2 border-slate-200 pl-3 text-sm text-slate-700"></div>
                     </div>
                 </div></div>
+                </div>
             </div>
-        </section>
 
-        <section class="admin-card" aria-labelledby="ready-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="ready-title" class="text-base font-semibold text-slate-900">준비 상태</h2>
-            </div>
-            <dl class="grid gap-x-4 gap-y-3 px-5 py-5 text-sm sm:grid-cols-[9rem_1fr]">
-                <dt class="font-medium text-slate-700">pgvector</dt>
-                <dd id="pgvector"><th:block th:if="${answers.pgvector() != null}">설치됨 <span class="text-slate-500" th:text="${answers.pgvector()}">1.0.0</span></th:block>
-                    <span th:unless="${answers.pgvector() != null}" class="text-amber-700">설치 안 됨. 낱말로만 찾습니다(INSTALL.md 부록 E).</span></dd>
-                <dt class="font-medium text-slate-700">벡터를 만드는 AI</dt>
-                <dd><span th:text="${answers.model()}">text-embedding-3-small</span>
-                    <span th:if="${answers.hasKey()}" class="text-slate-500">주소와 모델은 서버의 .env에서 바꿉니다</span>
-                    <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 이 AI의 키가 없어서 만들지 않습니다(INSTALL.md 부록 E).</span></dd>
-                <dt class="font-medium text-slate-700">답하는 AI</dt>
-                <dd><a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>에서 고른 AI
-                    <span th:unless="${answers.answers()}" class="text-amber-700">키가 없어서 버튼을 보이지 않습니다.</span></dd>
-                <dt class="font-medium text-slate-700">저장한 벡터</dt>
-                <dd class="flex flex-wrap items-center justify-between gap-3">
-                    <span><span id="stored" th:text="|${#numbers.formatInteger(answers.stored(), 1, 'COMMA')}개|">0개</span>
-                        <span class="text-slate-500">모델을 바꾸면 저절로 다시 만듭니다</span></span>
-                    <button type="button" id="rebuild" data-id="all" th:class="${secondary}" th:disabled="${answers.pgvector() == null}">모두 다시 만들기</button></dd>
-                <th:block th:if="${answers.problem() != null}">
-                    <dt class="font-medium text-slate-700">멈춘 까닭</dt>
-                    <dd id="problem" class="text-rose-700" th:text="${answers.problem()}">AI가 답하지 않았습니다.</dd>
-                </th:block>
-            </dl>
-        </section>
+            <section data-section="ready" aria-label="준비 상태">
+                <dl class="grid gap-x-4 gap-y-3 px-5 py-5 text-sm sm:grid-cols-[9rem_1fr]">
+                    <dt class="font-medium text-slate-700">pgvector</dt>
+                    <dd id="pgvector"><th:block th:if="${answers.pgvector() != null}">설치됨 <span class="text-slate-500" th:text="${answers.pgvector()}">1.0.0</span></th:block>
+                        <span th:unless="${answers.pgvector() != null}" class="text-amber-700">설치 안 됨. 낱말로만 찾습니다(INSTALL.md 부록 E).</span></dd>
+                    <dt class="font-medium text-slate-700">벡터를 만드는 AI</dt>
+                    <dd><span th:text="${answers.model()}">text-embedding-3-small</span>
+                        <span th:if="${answers.hasKey()}" class="text-slate-500">주소와 모델은 서버의 .env에서 바꿉니다</span>
+                        <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 이 AI의 키가 없어서 만들지 않습니다(INSTALL.md 부록 E).</span></dd>
+                    <dt class="font-medium text-slate-700">답하는 AI</dt>
+                    <dd><a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>에서 고른 AI
+                        <span th:unless="${answers.answers()}" class="text-amber-700">키가 없어서 버튼을 보이지 않습니다.</span></dd>
+                    <dt class="font-medium text-slate-700">저장한 벡터</dt>
+                    <dd class="flex flex-wrap items-center justify-between gap-3">
+                        <span><span id="stored" th:text="|${#numbers.formatInteger(answers.stored(), 1, 'COMMA')}개|">0개</span>
+                            <span class="text-slate-500">모델을 바꾸면 저절로 다시 만듭니다</span></span>
+                        <button type="button" id="rebuild" data-id="all" class="admin-row-button" th:disabled="${answers.pgvector() == null}">모두 다시 만들기</button></dd>
+                    <th:block th:if="${answers.problem() != null}">
+                        <dt class="font-medium text-slate-700">멈춘 까닭</dt>
+                        <dd id="problem" class="text-rose-700" th:text="${answers.problem()}">AI가 답하지 않았습니다.</dd>
+                    </th:block>
+                </dl>
+            </section>
 
-        <form id="limits-form" class="admin-card" aria-labelledby="limits-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="limits-title" class="text-base font-semibold text-slate-900">하루 한도</h2>
-            </div>
-            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
-                <label class="block text-sm"><span class="font-medium text-slate-700">회원마다(번)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="memberLimit" type="number" min="1" max="1000" required th:value="${answers.memberLimit()}" th:class="${input}"></label>
-                <label class="block text-sm"><span class="font-medium text-slate-700">사이트 전체(번)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="siteLimit" type="number" min="1" max="100000" required th:value="${answers.siteLimit()}" th:class="${input}">
-                    <span class="mt-1 block text-xs text-slate-500">오늘 <span id="used-today" th:text="${answers.usedToday()}">0</span>번 답했습니다.</span></label>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('limits-errors')}"></div>
-                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
-                    <button type="submit" th:class="${button}">저장</button></div>
-            </div>
-        </form>
+            <div th:replace="~{admin/setting-rows :: bar('boards-form')}"></div>
+        </div>
+        <noscript><p class="mt-6 text-sm text-red-700">설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
 
         <dialog id="rebuild-dialog" aria-labelledby="rebuild-title"
                 class="w-full max-w-md admin-dialog">

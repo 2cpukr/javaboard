@@ -2,7 +2,6 @@ package com.javaboard.controller.admin.emergency;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.emergency.EmergencyAlertAdminService;
-import com.javaboard.service.emergency.EmergencyAlertRulesRequest;
 import com.javaboard.service.emergency.TelegramRecipientRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @AdminMenu(EmergencyAlertAdminService.MENU)
 @RestController
@@ -58,10 +59,10 @@ public class EmergencyAlertApiController {
         return service.test(id);
     }
 
-    @PutMapping(value = "/rules", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "스로틀링 급증 조건 저장", description = "'기간 횟수' 줄과 다시 보내는 간격(분). SITE_SETTING_UPDATE로 감사 기록됩니다.")
-    public void rules(@Valid @RequestBody EmergencyAlertRulesRequest body) {
-        service.updateRules(body);
+    @Operation(summary = "알리는 기준 저장", description = "설정 키와 값(alert.*). 바뀐 값만 저장하고 SITE_SETTING_UPDATE로 감사 기록됩니다.")
+    public void settings(@RequestBody Map<String, String> values) {
+        service.updateSettings(values);
     }
 }

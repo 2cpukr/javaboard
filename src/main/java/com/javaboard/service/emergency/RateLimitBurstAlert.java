@@ -1,5 +1,6 @@
 package com.javaboard.service.emergency;
 
+import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -78,13 +79,13 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
 
     @Override
     public String settingsPage() {
-        return "/admin/emergency-alerts";
+        return EmergencyAlertAdminService.PAGE;
     }
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                new SiteSettingDefinition(RULES_KEY, "STRING", DEFAULT_RULES,
+                new SiteSettingDefinition(RULES_KEY, SiteSettingRow.RATE_RULES, DEFAULT_RULES,
                         "스로틀링 급증 긴급 알림 조건: 한 줄에 '기간 횟수'(예: 1분 5, 10분 20), 그 기간 안에 스로틀링 조건 초과가 그 횟수 이상이면 알림. 비우면 보내지 않음",
                         value -> value == null || value.isBlank() ? Optional.of("") : RateRule.parse(value).map(RateRule::join),
                         RateRule.INVALID),

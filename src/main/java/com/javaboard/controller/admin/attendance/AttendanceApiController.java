@@ -1,11 +1,11 @@
 package com.javaboard.controller.admin.attendance;
 
-import com.javaboard.dto.attendance.AttendanceSettingsRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.attendance.AttendanceAdminService;
 import com.javaboard.service.attendance.AttendanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @AdminMenu(AttendanceAdminService.MENU)
 @RestController
@@ -29,11 +32,12 @@ public class AttendanceApiController {
         this.attendance = attendance;
     }
 
-    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "출석체크 설정 저장", description = "바뀐 값만 저장하고 SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다. "
+    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "출석체크 설정 저장", description = "설정 키와 값. 바뀐 값만 저장하고 SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다. "
             + "CSRF 토큰이 필요합니다.")
-    public AttendanceSettingsRequest update(@RequestBody AttendanceSettingsRequest request) {
-        return admin.update(request);
+    public void update(@RequestBody Map<String, String> values) {
+        admin.update(values);
     }
 
     @DeleteMapping("/{id}")

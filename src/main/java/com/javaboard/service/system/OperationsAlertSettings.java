@@ -43,6 +43,11 @@ public class OperationsAlertSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/emergency-alerts";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 DISK.definition("디스크 공간 부족 알림(%): 업로드 폴더나 서버 폴더의 디스크 남은 공간이 이보다 적으면 "

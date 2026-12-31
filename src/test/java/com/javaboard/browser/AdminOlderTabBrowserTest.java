@@ -40,14 +40,15 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("ad-check", "prompt-openai", "[name=prompt]", "- 다른 탭 기준").in("ai-prompts").openedBy(tab("prompts")),
             form("ai", "prices-form", "[name=openai-input]", "0.7"),
             form("ai-answers", "boards-form", "select", "ADMINS"),
-            form("ai-answers", "limits-form", "[name=memberLimit]", "6"),
-            form("attendance", "attendance-settings", "[name=pageSize]", "25"),
+            form("ai-answers", "limits-form", "[name='ai_answer.member_daily_limit']", "6"),
+            form("ai-answers", "prompts-form", "[name='ai_answer.prompt.openai']", "- 다른 탭 프롬프트").openedBy(tab("prompts")),
+            form("attendance", "attendance-settings", "[name='attendance.page_size']", "25"),
             form("banner-slots", "blocked-form", "[name=text]", "다른 탭 문구"),
             form("banners", "settings-form", "[name=flushSeconds]", "65"),
             form("bot-block", "bot-block-form", "[name=userAgents]", "OtherTabBot"),
             form("bot-block", "turnstile-form", "[name=passHours]", "28").openedBy(tab("turnstile")),
             form("editor", "editor-policy-form", "[name=allowed]", ANOTHER),
-            form("emergency-alerts", "rules-form", "[name=repeatMinutes]", "34"),
+            form("emergency-alerts", "alert-settings", "[name='alert.rate_limit_repeat_minutes']", "34").openedBy(tab("settings")),
             form("link-summary", "settings-form", "[name=dailyLimit]", "299"),
             form("link-summary", "prompt-openai", "[name=prompt]", "- 다른 탭 프롬프트").in("ai-prompts").openedBy(tab("prompts")),
             form("mail", "server-form", "[name=host]", "smtp.example.net"),
@@ -55,7 +56,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("mail", "template-reauth", "[name=subject]", "다른 탭 제목").openedBy(tab("reauth")),
             form("marketing", "footer-form", "[name=footer]", "다른 탭 문구"),
             form("marketing", "notice-form", "[name=subject]", "다른 탭 제목"),
-            form("mcp", "mcp-boards-form", "[name=open]", ANOTHER),
+            form("mcp", "mcp-boards-form", "[name=open]", ANOTHER).openedBy(tab("boards")),
+            form("mcp", "mcp-settings", "[name='mcp.comment_max']", "29"),
             form("member-levels", "highest-form", "[name=highest]", "11"),
             form("minigames", "game-snail", "[name='minigame.snail.daily_plays']", "24").openedBy(tab("snail")),
             form("policies", "policy-terms-draft", "[name=content]", "다른 탭 초안"),
@@ -149,12 +151,12 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
                         visit(page, form);
                     } else {
                         // One with a bar that saves what was changed has nothing to save before.
-                        if (hasBar()) {
-                            put(box, before.equals("7") ? "8" : "7");
+                        if (hasBar(form)) {
+                            put(box, isChoice(box) ? ANOTHER : before.equals("7") ? "8" : "7");
                         }
                         submit(page, form).click();
                         assertThat(page.getByText(REFUSED)).isVisible();
-                        if (hasBar()) {
+                        if (hasBar(form)) {
                             page.locator("#settings-bar [type=reset]").click();
                         }
                         leaveAndLoadAgain(isDialog(form) ? () -> page.keyboard().press("Escape") : page::reload);
@@ -175,8 +177,13 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
                 }));
     }
 
-    private boolean hasBar() {
-        return page.locator("#settings-bar").count() > 0;
+    /** Whether the bar of a screen of settings saves the form, with every other one that was changed. */
+    private boolean hasBar(Form form) {
+        return !isDialog(form) && page.locator("#settings-bar").count() > 0;
+    }
+
+    private static boolean isChoice(Locator box) {
+        return (Boolean) box.evaluate("box => box.type === 'checkbox' || Boolean(box.options)");
     }
 
     private static boolean isDialog(Form form) {
@@ -234,10 +241,11 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     void anAiChosenElsewhereStays() throws Exception {
         siteSettings().keep("ai.first", "ai.second");
         page.navigate("/admin/ai");
-        page.locator("#choice-form [name=second][value=claude]").check();
+        page.locator("#choice-form label:has([name=second][value=claude])").click();
         call("PUT", "ai/choice", "{\"first\":\"openai\",\"second\":\"none\"}");
-        page.locator("#choice-form button[type=submit]").click();
+        page.locator("#settings-submit").click();
         assertThat(page.getByText(REFUSED)).isVisible();
+        page.locator("#settings-bar [type=reset]").click();
         leaveAndLoadAgain(page::reload);
         assertThat(page.locator("#choice-form [name=second][value=none]")).isChecked();
     }
@@ -321,7 +329,9 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     }
 
     private static Locator submit(Page tab, Form form) {
-        return tab.locator("#%1$s button[type=submit], button[type=submit][form=%1$s], #%1$s #acl-save".formatted(form.id())).first();
+        var bar = tab.locator("#settings-submit");
+        return bar.count() > 0 && !isDialog(form) ? bar
+                : tab.locator("#%1$s button[type=submit], button[type=submit][form=%1$s], #%1$s #acl-save".formatted(form.id())).first();
     }
 
     /** Saves and waits until the page says so; a form that stays open says it by its button to leave. */

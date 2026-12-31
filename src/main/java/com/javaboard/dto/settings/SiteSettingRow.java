@@ -11,18 +11,33 @@ import java.util.stream.Stream;
  * @param unit  what its number counts, or empty
  * @param under the settings that count only while this switch is on
  * @param place its place in the group as administrators arranged it
+ * @param upTo  the setting that is the other end of its range, in the same row, or {@code null}
+ * @param when  when it does something, or {@code null}: always
  */
 public record SiteSettingRow(SiteSettingResponse setting, String name, String unit, Kind kind, int place,
-                             List<SiteSettingRow> under) {
+                             List<SiteSettingRow> under, SiteSettingRow upTo, When when) {
 
-    /** Settings under one title. {@code page} is the screen where they are changed, or {@code null}: here. */
-    public record Card(String title, String page, List<SiteSettingRow> rows) {
+    /**
+     * Settings under one title. {@code page} is the screen where they are changed, or {@code null}: here; {@code when} is
+     * when they do something, or {@code null}: always.
+     */
+    public record Card(String title, String page, List<SiteSettingRow> rows, When when) {
+    }
+
+    /** Shown only while the setting {@code key} of the same screen holds {@code value}; {@code met}: it does now. */
+    public record When(String key, String value, boolean met) {
     }
 
     public enum Kind { SWITCH, CHOICE, SELECT, NUMBER, LIMITS, LINES, TEXT, NAME, SECRET, PICTURE, ELSEWHERE }
 
     /** The value type of a nickname, which goes in a box of its own ({@code fragments/name-box}). */
     public static final String NICKNAME = "NICKNAME";
+
+    /** The value type of request limits, each of which may be told of or not ({@code RequestRule}). */
+    public static final String REQUEST_LIMITS = "REQUEST_LIMITS";
+
+    /** The value type of plain conditions, "1분 5" a line ({@code RateRule}). */
+    public static final String RATE_RULES = "RATE_RULES";
 
     /** The longest words of a few choices that still stand side by side. */
     private static final int SIDE_BY_SIDE = 22;
@@ -44,7 +59,7 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
             case "BOOLEAN" -> Kind.SWITCH;
             case "NUMBER", "DECIMAL" -> Kind.NUMBER;
             case NICKNAME -> Kind.NAME;
-            case "REQUEST_LIMITS" -> Kind.LIMITS;
+            case REQUEST_LIMITS, RATE_RULES -> Kind.LIMITS;
             case SiteSettingDefinition.SECRET -> Kind.SECRET;
             default -> lines || setting.settingValue() != null && setting.settingValue().contains("\n") ? Kind.LINES : Kind.TEXT;
         };
@@ -60,6 +75,11 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
 
     public boolean on() {
         return "true".equalsIgnoreCase(value().strip());
+    }
+
+    /** Whether each of its conditions says if going over it is told of. */
+    public boolean tellsLimits() {
+        return REQUEST_LIMITS.equals(setting.valueType());
     }
 
     /** What there is to pick, with the stored value too when it is no longer one of them. */
@@ -78,7 +98,7 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
             return value().isEmpty() ? "" : "저장됨";
         }
         if ("BOOLEAN".equals(setting.valueType())) {
-            return on() ? "켬" : "끔";
+            return on() ? "켜짐" : "꺼짐";
         }
         var words = setting.choices().stream().filter(this::chosen).map(SiteSettingDefinition.Choice::label).findFirst().orElse(value());
         return words.length() > SHOWN ? words.substring(0, SHOWN) + "…" : words;

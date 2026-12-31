@@ -56,30 +56,10 @@ class McpAdminTest extends McpTestSupport {
 
     @Test
     void theScreenShowsWhetherTheAddressesAreOpen() throws Exception {
-        assertThat(adminPage("/admin/mcp")).contains("id=\"mcp-guest-state\"").contains(">닫힘<")
+        assertThat(adminPage("/admin/mcp")).contains("id=\"mcp-guest-state\"").contains(">꺼짐<")
                 .contains("/mcp/guest").contains("/mcp/member").contains("엠씨피 관리 게시판");
         setting("mcp.guest_enabled", "true");
-        assertThat(adminPage("/admin/mcp")).contains(">열림<");
-    }
-
-    /** The boxes lead to the settings screen's MCP tab, for a super administrator: only they see those settings. */
-    @Test
-    void theAddressesLeadToTheirSettings() throws Exception {
-        var tab = "/admin/settings#tab-" + siteSettings.findById("mcp.guest_enabled").orElseThrow().getGroupId();
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mcpa-super", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
-        var own = send(request("/admin/mcp", "mcpa-super", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
-        assertThat(own.body().split(java.util.regex.Pattern.quote("href=\"" + tab + "\""), -1))
-                .as("both boxes and the description").hasSize(4);
-
-        var limited = adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mcpa-only", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
-        aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "mcp", AclPermission.READ,
-                AclSubjectType.ADMIN, String.valueOf(limited.getId())));
-        var page = send(request("/admin/mcp", "mcpa-only", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
-        assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("id=\"mcp-guest-state\"").doesNotContain("mcp-settings-link");
-        assertThat(adminPage("/admin/mcp")).as("every menu, but not a super administrator").doesNotContain("mcp-settings-link");
+        assertThat(adminPage("/admin/mcp")).contains(">켜짐<");
     }
 
     @Test

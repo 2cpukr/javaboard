@@ -1,6 +1,7 @@
 package com.javaboard.dto.answer;
 
 import com.javaboard.domain.answer.ListAnswers;
+import com.javaboard.dto.settings.SiteSettingRow;
 
 import java.util.List;
 
@@ -12,7 +13,7 @@ import java.util.List;
  * @param hasKey   whether the service that makes them can be asked
  */
 public record AnswerAdminView(List<Place> boards, String pgvector, String model, boolean hasKey, long stored, String problem,
-                              int memberLimit, int siteLimit, long usedToday, boolean answers) {
+                              List<SiteSettingRow.Card> limits, List<SiteSettingRow.Card> prompts, long usedToday, boolean answers) {
 
     /**
      * @param made how many of its posts have their numbers
