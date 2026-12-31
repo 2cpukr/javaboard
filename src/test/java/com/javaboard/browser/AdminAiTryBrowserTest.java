@@ -43,6 +43,6 @@ class AdminAiTryBrowserTest extends AdminBrowserTestSupport {
         var answer = page.locator("#try-form .try-result").nth(1);
         assertThat(answer).containsText("프롬프트에 따라 요약하지 않았습니다.");
         assertThat(answer.locator(".try-failure")).isHidden();
-        page.locator("#try-form").screenshot(new com.microsoft.playwright.Locator.ScreenshotOptions().setPath(java.nio.file.Path.of("/tmp/try.png")));
+        screenshot("ai-try-skipped");
     }
 }
