@@ -106,13 +106,15 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     /**
      * What the list leaves out of one row, for its "더보기": this table's own lines ({@link #details(AuditLogEntry, List)}),
-     * then the User-Agent and the details text. 404 when there is no such row.
+     * the action's code and address, then the User-Agent and the details text. 404 when there is no such row.
      */
     @Transactional(readOnly = true)
     public List<AuditLogDetail> details(Long id) {
         var log = row(id);
         var lines = new ArrayList<AuditLogDetail>();
         details(log, lines);
+        lines.add(new AuditLogDetail("작업 코드", log.getAction()));
+        addressLine(log).ifPresent(lines::add);
         lines.add(new AuditLogDetail("User-Agent", shown(log.getUserAgent())));
         lines.add(new AuditLogDetail("상세", shown(detail(log))));
         return lines;
@@ -171,7 +173,26 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         return masked() ? paging.opened.ip(log.getIpAddress()) : log.getIpAddress();
     }
 
-    /** Adds this table's own "더보기" lines (e.g. the HTTP method); none by default. */
+    private Optional<AuditLogDetail> addressLine(E log) {
+        return Optional.ofNullable(address(log)).map(address -> new AuditLogDetail("주소", address));
+    }
+
+    /** The address the action was asked at, for "더보기"; {@code null} where the table keeps none. */
+    protected String address(E log) {
+        return null;
+    }
+
+    /** What the changed record is called: its kind and number. */
+    protected String target(String type, String id) {
+        return paging.names.target(type, id);
+    }
+
+    /** The same with the record's own name, for "더보기" (one row at a time: it is read). */
+    protected String namedTarget(String type, String id) {
+        return type == null ? "—" : paging.names.namedTarget(type, id);
+    }
+
+    /** Adds this table's own "더보기" lines (e.g. what was changed); none by default. */
     protected void details(E log, List<AuditLogDetail> lines) {
     }
 
@@ -258,7 +279,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     /**
      * Rows of the word: a whole nickname or username ({@code accountIds}) finds what that account did and a whole IPv4 address what
      * came from it, both compared as they are so an index answers; any other word is looked for anywhere in the
-     * username, IP, action and the table's own text, which reads every row of the days asked for. Where usernames and
+     * username, IP, action (its name too) and the table's own text, which reads every row of the days asked for. Where usernames and
      * addresses are {@link #masked}, such a word is not looked for in them (or they could be found out letter by
      * letter), only whole leading numbers of an address ({@code 203.0.113}).
      */
@@ -280,6 +301,10 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                     places.add((r, q, builder, pattern) -> builder.like(r.get("ipAddress"), start)));
         }
         places.add(TextMatch.attribute("action"));
+        var named = paging.names.actionsNamed(word);
+        if (!named.isEmpty()) {
+            places.add((r, q, builder, pattern) -> r.get("action").in(named));
+        }
         searchedAttributes().forEach(name -> places.add(TextMatch.attribute(name)));
         return TextMatch.everyWord(new SearchWords(List.of(word)), places).toPredicate(root, query, cb);
     }

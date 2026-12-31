@@ -97,18 +97,19 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             var admins = client.send(htmlRequest("/admin/audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(admins).contains("<title>관리자 감사 로그 | Javaboard</title>", "작업 구분", "admin-count\">" + auditRepository.count() + "건</p>")
                     .satisfies(inOrder(">" + change.getId() + "</td>", ">test-admin</span>", "bg-indigo-50",
-                            ">SITE_SETTING_UPDATE</span>", ">/api/admin/settings</div>", ">10.0.0.1</span>",
+                            ">사이트 설정 바꾸기</span>", ">10.0.0.1</span>",
                             ">" + format.format(change.getCreatedAt()) + "</td>"))
-                    .doesNotContain("성공 여부", ">LOGIN_FAILURE</span>", "10.0.0.2", "username=test-admin");
+                    .as("the code and the address are behind 더보기")
+                    .doesNotContain("성공 여부", ">SITE_SETTING_UPDATE<", ">/api/admin/settings<", ">로그인 실패</span>", "10.0.0.2", "username=test-admin");
 
             // Security events: no account on a failure, its reason, and the outcome.
             var security = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(security).contains("<title>보안 로그 | Javaboard</title>", "성공 여부",
                             "admin-count\">" + securityLogRepository.count() + "건</p>")
                     .satisfies(inOrder(">" + failure.getId() + "</td>", "text-slate-400", "—", "bg-amber-50",
-                            ">LOGIN_FAILURE</span>", ">/login</div>", ">10.0.0.*</a>", "bg-red-100", ">실패</span>",
+                            ">로그인 실패</span>", ">/login</div>", ">10.0.0.*</a>", "bg-red-100", ">실패</span>",
                             ">BAD_CREDENTIALS</div>", ">" + format.format(failure.getCreatedAt()) + "</td>"))
-                    .doesNotContain(">SITE_SETTING_UPDATE</span>", "10.0.0.1", "10.0.0.2");
+                    .doesNotContain(">사이트 설정 바꾸기</span>", "10.0.0.1", "10.0.0.2");
         } finally {
             auditRepository.delete(change);
             securityLogRepository.delete(failure);
@@ -131,12 +132,12 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             login(client, "test-admin");
             var members = client.send(htmlRequest("/admin/member-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(members).contains("<title>회원 감사 로그 | Javaboard</title>")
-                    .satisfies(inOrder(">" + signup.getId() + "</td>", ">MEMBER_REGISTER</span>", ">10.0.5.*</a>"))
-                    .doesNotContain(">ARTICLE_CREATE</span>", "성공 여부");
+                    .satisfies(inOrder(">" + signup.getId() + "</td>", ">회원가입</span>", ">10.0.5.*</a>"))
+                    .doesNotContain(">글쓰기</span>", "성공 여부");
             var boards = client.send(htmlRequest("/admin/board-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(boards).contains("<title>게시판 감사 로그 | Javaboard</title>")
-                    .satisfies(inOrder(">" + post.getId() + "</td>", ">ARTICLE_CREATE</span>", ">게시판 #" + NO_SUCH_BOARD + " · ARTICLE #41</div>"))
-                    .doesNotContain(">MEMBER_REGISTER</span>", "성공 여부");
+                    .satisfies(inOrder(">" + post.getId() + "</td>", ">글쓰기</span>", ">게시판 #" + NO_SUCH_BOARD + " · 글 #41</div>"))
+                    .doesNotContain(">회원가입</span>", "성공 여부");
         } finally {
             memberLogRepository.delete(signup);
             boardLogRepository.delete(post);
@@ -169,7 +170,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
 
             // A click on an action badge keeps the other conditions and shows only that action.
             assertThat(byIp).contains("href=\"/admin/security-logs?q=10.9.1&amp;action=LOGIN_FAILURE\" class=\"action-filter\"",
-                    "<option value=\"LOGIN_FAILURE\">LOGIN_FAILURE</option>").doesNotContain("<option value=\"SITE_SETTING_UPDATE\"");
+                    "<option value=\"LOGIN_FAILURE\">로그인 실패</option>").doesNotContain("<option value=\"SITE_SETTING_UPDATE\"");
             var oneAction = client.send(htmlRequest("/admin/security-logs?q=10.9&action=LOGIN_FAILURE").build(),
                     HttpResponse.BodyHandlers.ofString()).body();
             assertThat(oneAction).contains(">" + failure.getId() + "</td>", ">" + other.getId() + "</td>", ">2건</p>",
@@ -307,7 +308,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             assertThat(audit.getDetail()).isNull();
 
             var logs = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(logs.body()).satisfies(inOrder(">te********<", ">ADMIN_LOGIN_SUCCESS</span>", ">/admin/login</div>"));
+            assertThat(logs.body()).satisfies(inOrder(">te********<", ">관리자 로그인</span>"));
         }
     }
 
@@ -360,13 +361,29 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             var items = Pattern.compile("<li class=\"recent-log .*?</li>", Pattern.DOTALL).matcher(html).results()
                     .map(java.util.regex.MatchResult::group).toList();
             assertThat(items).hasSizeBetween(1, 5);
-            assertThat(items.get(0)).contains(">SITE_SETTING_UPDATE</span>", ">test-admin</span>", ">/api/admin/settings</span>");
-            assertThat(String.join("", items)).doesNotContain("LOGIN_FAILURE", "ADMIN_LOGIN_SUCCESS");
+            assertThat(items.get(0)).contains(">사이트 설정 바꾸기</span>", ">test-admin</span>").doesNotContain("/api/admin/settings");
+            assertThat(String.join("", items)).doesNotContain("로그인");
             assertThat(html).contains("href=\"/admin/settings\"", "href=\"/admin/audit-logs\"", "href=\"/admin/security-logs\"")
                     .doesNotContain("username=test-admin");
         } finally {
             auditRepository.delete(change);
             securityLogRepository.deleteAll(List.of(failure, old));
+        }
+    }
+
+    /** The words people read find a row as its code does. */
+    @Test
+    void anActionIsFoundByItsKoreanNameAndByItsCode() throws Exception {
+        var refused = securityLog(AuditAction.ACCESS_DENIED, "/admin/users", false, "10.8.1.1", null);
+        var failure = securityLog(AuditAction.LOGIN_FAILURE, "/login", false, "10.8.1.2", null);
+        try {
+            for (var words : List.of("%EC%A0%91%EA%B7%BC%20%EA%B1%B0%EB%B6%80", "ACCESS_DENIED", "access_den")) {
+                assertThat(send(request("/admin/security-logs?q=" + words + "%2010.8.1", "test-admin")
+                        .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body()).as(words)
+                        .contains(">" + refused.getId() + "</td>", ">1건</p>").doesNotContain(">" + failure.getId() + "</td>");
+            }
+        } finally {
+            securityLogRepository.deleteAll(List.of(refused, failure));
         }
     }
 
@@ -383,13 +400,13 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
                     .as("the list does not carry the User-Agent").doesNotContain("curl/8.5.0");
 
             var lines = JsonPath.parse(get("/api/admin/security-logs/" + refused.getId() + "/details", "test-admin").body());
-            assertThat(lines.read("$[*].label", List.class)).containsExactly("User-Agent", "상세");
-            assertThat(lines.read("$[*].value", List.class)).containsExactly("curl/8.5.0", "BAD_CREDENTIALS");
+            assertThat(lines.read("$[*].label", List.class)).containsExactly("작업 코드", "주소", "User-Agent", "상세");
+            assertThat(lines.read("$[*].value", List.class)).containsExactly("LOGIN_FAILURE", "/admin/login", "curl/8.5.0", "BAD_CREDENTIALS");
 
             var admin = JsonPath.parse(get("/api/admin/audit-logs/" + change.getId() + "/details", "test-admin").body());
-            assertThat(admin.read("$[*].label", List.class)).containsExactly("HTTP 방식", "대상", "User-Agent", "상세");
-            assertThat(admin.read("$[1].value", String.class)).endsWith(" #site.name");
-            assertThat(admin.read("$[2].value", String.class)).isEqualTo("test-agent");
+            assertThat(admin.read("$[*].label", List.class)).containsExactly("대상", "작업 코드", "주소", "User-Agent", "상세");
+            assertThat(admin.read("$[0:4].value", List.class)).containsExactly("사이트 설정 site.name", "SITE_SETTING_UPDATE",
+                    "PUT /api/admin/settings", "test-agent");
 
             assertThat(get("/api/admin/security-logs/999999999/details", "test-admin").statusCode()).isEqualTo(404);
             assertThat(get("/api/admin/security-logs/" + refused.getId() + "/details", "test-member").statusCode()).isEqualTo(403);

@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Members' writing on boards ({@code board_audit_logs}), shown with the board and the post or comment, e.g.
- * {@code 커뮤니티 › 자유게시판 · ARTICLE #12} (board names read once per page; a deleted board shows its number).
+ * {@code 커뮤니티 › 자유게시판 · 글 #12} (board names read once per page; a deleted board shows its number).
  */
 @Service
 public class BoardAuditLogReader extends AuditLogReader<BoardAuditLog> {
@@ -34,8 +34,8 @@ public class BoardAuditLogReader extends AuditLogReader<BoardAuditLog> {
         return view(log, target(log, Map.of()));
     }
 
-    private static String target(BoardAuditLog log, Map<Long, String> boardNames) {
-        var post = log.getTargetType() + " #" + log.getTargetId();
+    private String target(BoardAuditLog log, Map<Long, String> boardNames) {
+        var post = target(log.getTargetType(), String.valueOf(log.getTargetId()));
         if (log.getBoardId() == null) {
             return post;
         }

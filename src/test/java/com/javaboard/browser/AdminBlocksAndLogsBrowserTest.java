@@ -52,7 +52,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         var rowHeight = ((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue();
         assertThat(lines).isHidden();
         more.locator("summary").click();
-        assertThat(lines.locator("dt").first()).hasText("User-Agent");
+        assertThat(lines.locator("dt")).hasText(new String[]{"작업 코드", "주소", "User-Agent", "상세"});
         assertThat(lines.locator("dd").first()).not().hasText("불러오는 중...");
         // The details take the row below, across 작업 구분 to 실행 일시; the log's own row keeps its height.
         assertThat(page.locator(".audit-more-row").first().locator("td").nth(1).getAttribute("colspan")).isEqualTo("4");
