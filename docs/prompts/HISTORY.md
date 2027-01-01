@@ -1200,3 +1200,4 @@
 - [x] 오늘의 링크 옆 상자에서 긴 주소가 상자 밖으로 나가지 않게 (2027-01-01-today-links-address.txt)
 - [x] 개인정보처리방침 견본의 위탁·국외 이전에 AI 업체 세 곳(OpenAI, Anthropic, Google)과 보내는 것, 바뀔 수 있음 (2027-01-01-privacy-ai-companies.txt)
 - [x] SNS 가입·연동·탈퇴 리뷰에서 찾은 6개 고치기: 앱 연동 오류, 로그인 풀림, 탈퇴 때 카카오·애플 연결 끊기, 애플 알림 (2027-01-01-sns-review-fixes.txt)
+- [x] 개인정보처리방침 견본의 국외 이전 제목에 "해외 업체에 처리 위탁", AI 업체는 잠시 보관한다는 한 줄 (2027-01-01-privacy-overseas-title.txt)
