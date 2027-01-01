@@ -70,7 +70,8 @@ public class AnswerAdminService {
         var readable = vectors.wanted();
         return new AnswerAdminView(boards.all().stream().filter(this::listed).map(board -> {
             long posts = AnswerBoards.forAnAi(board) ? readable.getOrDefault(board.id(), 0L) : 0;
-            return new AnswerAdminView.Place(board.id(), board.name(), chosen.of(board.id()), made.getOrDefault(board.id(), 0L), posts, cost(posts));
+            return new AnswerAdminView.Place(board.id(), board.name(), chosen.of(board.id()),
+                    Math.min(made.getOrDefault(board.id(), 0L), posts), posts, cost(posts)); // Those made secret lately are still stored for a while.
         }).toList(), vectors.version().orElse(null), embedding.model(), embedding.configured(),
                 made.values().stream().mapToLong(Long::longValue).sum(), maker.problem(),
                 changes.screens().cards(settings), changes.screens().cards(prompts), budget.usedToday(), ai.configured(settings.model()));
