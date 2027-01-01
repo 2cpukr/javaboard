@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Site features in headless Chromium: a popup notice opens as a new window on a desktop and as a layer on a phone,
+ * Site features in headless Chromium: a popup notice is counted once a day in each browser,
  * a banner is counted and an AdSense unit filled only once it takes up room on the screen, a member checks in on the attendance page, a member bets on the snail race and watches it run, or plays a round of 섯다, and an administrator whose session ended sees the refusal in the dialog
  * instead of a silent failure (today the CSRF check answers first: 403 "요청에 대한 접근이 거부되었습니다.", not a
  * sign-in prompt — left for a decision). Usernames start with "browser-site-".
@@ -110,32 +110,6 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + landing);
     }
 
-    private void windowPopup() throws Exception {
-        var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
-                {"name":"새 창 공지","type":"WINDOW","width":420,"height":360,"contentFormat":"TEXT",
-                 "content":"새 창으로 여는 공지","hideDays":1,"active":true}""");
-        org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    }
-
-    @Test
-    void aWindowPopupOpensANewWindowOnADesktopAndALayerOnAPhone() throws Exception {
-        windowPopup();
-        open(false);
-        var window = page.waitForPopup(() -> page.navigate("/"));
-        window.waitForLoadState();
-        assertThat(window.locator("body")).containsText("새 창으로 여는 공지");
-        window.close();
-
-        open(true);
-        page.navigate("/");
-        var layer = page.locator("dialog[open]");
-        assertThat(layer).containsText("새 창으로 여는 공지");
-        expectNoSidewaysScroll("popup-layer-mobile");
-        screenshot("popup-layer-mobile");
-        layer.locator("button", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("닫기")).first().click();
-        assertThat(page.locator("dialog[open]")).hasCount(0);
-    }
-
     /** Seen, clicked and hidden count once a day per browser, two browsers behind one address each for themselves. */
     @Test
     void aPopupCountsOnceADayInEachBrowser() throws Exception {
@@ -155,6 +129,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                 }
                 layer.locator(".popup-body").click();
                 page.waitForURL("**/latest");
+                // Later the same day: a followed popup stays away for the rest of the visit.
+                page.evaluate("Object.keys(localStorage).filter(key => key.startsWith('javaboard.popup.closed.')).forEach(key => localStorage.removeItem(key))");
             }
             page.navigate("/");
             layer.locator(".popup-hide").check();

@@ -1,0 +1,16 @@
+(팝업 점검 결과 여섯 가지) 1~6번 모두 고치기
+(4번 "새 창" 없애기와 6번 "복사"의 시안) 시안대로 만들기
+
+사용자 결정:
+- 여는 방식은 "화면 안"과 "맨 위 띠"만. 이미 만든 "새 창" 팝업은 "화면 안"으로 바꿈.
+- 팝업 목록에 "복사". 그림, 글, 링크, 크기가 같고 기간만 비어 있는 새 팝업의 화면이 열림.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- PopupType.WINDOW와 팝업 창 화면(GET /popups/{id}, popup/window.html), popup.js의 창 열기를 지움. V220이 남은 줄을 LAYER로 바꿈.
+- 복사는 POST /admin/popups/{id}/copy가 새 팝업의 폼을 그려 줌. 팝업은 폼을 저장할 때 생김. 그림과 편집기 이미지는 파일을 따로 복사하고(PublicImageStore.copy, PopupImageService.copies), 저장하지 않으면 있던 정리가 지움.
+- 기간을 비우는 것은 배너 복사와 같음. 이름은 배너와 달리 "(복사)"를 붙여 채움: 같은 내용을 다시 알리는 일이라 바로 저장할 수 있게.
+
+공통 코드: RichDocuments.renumberImages(글 복사와 같이 씀), PublicImageStore.copy를 더함.
+테스트: PopupTest 10, AdminMailAndBannersBrowserTest의 팝업 테스트, PopupBrowserTest, FlywayMigrationTest.
+매뉴얼 사진: popups.png, popup-new.png.

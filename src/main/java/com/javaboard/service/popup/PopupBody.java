@@ -62,10 +62,15 @@ public class PopupBody {
 
     /** The form's editor, starting from the popup's document (or its text, or nothing for a new popup). */
     public EditorFormView editor(Popup popup) {
+        return editor(popup, Map.of());
+    }
+
+    /** The same with the popup's images renumbered ({@code copies}: old to new), for the form of a copy. */
+    public EditorFormView editor(Popup popup, Map<Long, Long> copies) {
         String doc = null;
         if (popup != null && popup.getContentDoc() != null) {
             try {
-                doc = documents.check(popup.getContentDoc()).json();
+                doc = documents.check(RichDocuments.renumberImages(popup.getContentDoc(), copies)).json();
             } catch (BusinessException unreadable) {
                 // start from its text below
             }

@@ -7,7 +7,7 @@
 <body>
 <!--/* An SNS button of the sign-up page led to an account that is already a member's (user decision 2027-01-01): says so and
        as whom it signs in, instead of signing in without a word. The login page's buttons sign in at once. */-->
-<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
+<main id="content" data-no-popups class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
     <div class="social-join pt-6">
         <h1 th:replace="~{fragments/social :: title(${provider}, |이미 가입한 ${provider.label()} 계정입니다|)}"></h1>
         <p class="social-join-say">새로 가입하지 않고 아래 계정으로 로그인합니다.</p>
