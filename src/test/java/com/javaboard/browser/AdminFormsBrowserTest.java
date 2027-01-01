@@ -37,7 +37,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
             "mcp-written#found-dialog", "the number typed there only confirms the deleting",
             "site-settings#site-icon", "a picked picture is stored at once",
             "site-settings#share-picture", "a picked picture is stored at once",
-            "withdrawn-members#purge-dialog", "the number typed there only confirms the purge");
+            "withdrawn-members#purge-dialog", "the username typed there only confirms the purge");
 
     AdminFormsBrowserTest() {
         super(1);

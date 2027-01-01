@@ -29,6 +29,8 @@ import java.util.List;
 @Service
 public class MemberPurgeService {
 
+    public static final String OTHER_USERNAME = "이 회원의 아이디가 아닙니다. \"정보 조회\"로 아이디를 확인하고 전체를 입력하세요.";
+
     private final MemberLookup members;
     private final List<MemberDataCleaner> cleaners;
     private final FormerMemberAlias aliases;
@@ -49,9 +51,14 @@ public class MemberPurgeService {
         this.entityManager = entityManager;
     }
 
-    /** Purged by the signed-in administrator (the withdrawn members list). */
+    /**
+     * Purged by the signed-in administrator (the withdrawn members list), who has to name the member by the whole
+     * {@code username}: the list shows it masked, so they looked who it is first (audited, {@link MemberInfoViewService}).
+     * The record keeps a little of that username, for a member who asks later why the account is gone; a purge by the
+     * server keeps none.
+     */
     @Transactional
-    public void purge(Long memberId) {
+    public void purge(Long memberId, String username) {
         currentAdmin.require();
         var user = members.require(memberId);
         // Locked: a restore of the same member at the same moment goes first or not at all.
@@ -59,8 +66,12 @@ public class MemberPurgeService {
         if (user.getStatus() != MemberStatus.WITHDRAWN || user.getPurgedAt() != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
         }
+        if (!user.getUsername().equals(username.strip())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, OTHER_USERNAME);
+        }
+        var left = MemberMask.purgedUsername(user.getUsername());
         forget(user);
-        auditRecorder.recordAdminAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()));
+        auditRecorder.recordAdminAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "member=" + left);
     }
 
     /** Purged by the server once the waiting days have passed; false when the member is not (or no longer) due. */

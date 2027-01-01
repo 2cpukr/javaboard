@@ -490,7 +490,7 @@ class PollTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("poll-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "poll-admin", PASSWORD, "")
+        assertThat(purge(leaver, "poll-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(votes(article)).isEqualTo(1);
         assertThat(page(writer, post(polls, article))).contains(voters(1));
