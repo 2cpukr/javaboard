@@ -65,6 +65,26 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(form.locator("textarea[name=body]")).hasValue(saved);
     }
 
+    /** One bar saves every tab, so what another tab is refused for is told with its name, and the tab opens (사용자 요청 2027-01-01). */
+    @Test
+    void aMailOfAnotherTabThatIsRefusedIsNamedAndOpened() {
+        page.navigate("/admin/mail#tab-password-reset");
+        var reset = page.locator("#template-password-reset");
+        reset.locator("textarea[name=body]").fill("링크 없는 본문");
+        page.locator(".opt-tabs [data-tab=verification]").click();
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors p")).hasText("비밀번호 재설정: 본문은 5000자 이내로, {재설정링크}를 넣어 입력하세요.");
+        assertThat(reset).isVisible();
+        assertThat(page.locator("#verification-form")).isHidden();
+        screenshot("admin-mail-other-tab-refused");
+
+        reset.locator("textarea[name=body]").fill("{링크} {재설정링크}");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors p")).hasText(
+                "비밀번호 재설정: 쓸 수 없는 말이 있습니다: {링크}. 넣을 수 있는 말: {사이트이름} {재설정링크} {유효시간}");
+        page.locator("#settings-bar [type=reset]").click();
+    }
+
     /**
      * 메일 설정: verification cannot be switched on before a mail server is set, a test mail shows what the server
      * answered (nothing listens on the saved port), and verification is switched on once the server is saved.

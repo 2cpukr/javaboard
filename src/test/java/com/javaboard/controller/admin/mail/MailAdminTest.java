@@ -257,8 +257,8 @@ class MailAdminTest extends BoardWebTest {
             var superAdmin = browser();
             login(superAdmin, "mls-super", PASSWORD);
             assertThat(page(superAdmin, "/admin/mail")).contains("본인 확인 코드 메일", "아이디 찾기 메일", "비밀번호 재설정 메일",
-                    "value=\"본인 확인 코드\"", "value=\"아이디 안내\"", "value=\"비밀번호 재설정\"",
-                    "확인 코드: {확인코드}", "아이디: {아이디}", "<code>{재설정링크}</code>는 꼭 넣어야 합니다");
+                    "value=\"[{사이트이름}] 본인 확인 코드 입니다\"", "value=\"[{사이트이름}] 아이디 안내 입니다\"", "value=\"[{사이트이름}] 비밀번호 재설정 입니다\"",
+                    "확인 코드는 {확인코드} 입니다", "아이디는 {아이디} 입니다", "<code>{재설정링크}</code>는 꼭 넣어야 합니다");
             var saved = sendJson("PUT", TEMPLATES + "password-reset", "mls-super", PASSWORD, """
                     {"subject":" [{사이트이름}] 비밀번호 바꾸기 ","body":"{사이트이름}에서 보냅니다.\\r\\n{재설정링크} ({유효시간}시간)"}""");
             assertThat(saved.statusCode()).as(saved.body()).isEqualTo(204);
@@ -325,6 +325,25 @@ class MailAdminTest extends BoardWebTest {
                 {"subject":"제목","body":"{재설정링크}","to":"admin@example.test"}""").statusCode())
                 .as("the test mail's wait").isEqualTo(429);
         assertThat(mailTemplates.body(kind)).as("nothing saved").isEqualTo(saved);
+    }
+
+    /** A word in braces the mail has no value for would reach the member as typed (사용자 요청 2027-01-01, "{링크}"). */
+    @Test
+    void aPlaceholderTheMailDoesNotHaveIsRefused() throws Exception {
+        var saved = mailTemplates.body(MailTemplates.Kind.FIND_USERNAME);
+        var link = "{\"subject\":\"아이디\",\"body\":\"{아이디} {링크} {링크} {인증링크}\"}";
+        var told = "쓸 수 없는 말이 있습니다: {링크} {인증링크}. 넣을 수 있는 말: {사이트이름} {아이디} {로그인링크}";
+        var refused = sendJson("PUT", TEMPLATES + "find-username", "mls-super", PASSWORD, link);
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(refused.body()).contains(told);
+        assertThat(sendJson("POST", TEMPLATES + "find-username/preview", "mls-super", PASSWORD, link).body()).contains(told);
+        assertThat(sendJson("PUT", TEMPLATES + "find-username", "mls-super", PASSWORD, """
+                {"subject":"{이름} 아이디","body":"{아이디}"}""").body()).contains("쓸 수 없는 말이 있습니다: {이름}.");
+        assertThat(mailTemplates.body(MailTemplates.Kind.FIND_USERNAME)).as("nothing saved").isEqualTo(saved);
+
+        assertThat(sendJson("POST", TEMPLATES + "verification/preview", "mls-super", PASSWORD, """
+                {"subject":"인증","body":"{인증링크} {아이디}","hours":7}""").body())
+                .contains("쓸 수 없는 말이 있습니다: {아이디}. 넣을 수 있는 말: {사이트이름} {인증링크} {유효시간}");
     }
 
     private String siteTitle() {

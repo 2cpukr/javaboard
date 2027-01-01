@@ -212,6 +212,7 @@
 - V203: 쓰지 않게 된 AI 회사별 단가 설정(`ai.price.*`) 삭제. 단가는 모델 목록 설정 `ai.models`에 모델과 함께 둠. 표는 그대로
 - V207: 오늘의 링크. `post_links`(id, `article_id`, `board_id`, `address_key` VARCHAR(64), `address` VARCHAR(2000), `host` VARCHAR(255), `listed_at` 글을 쓴 때, UNIQUE `uk_post_links_article_address`(`article_id`, `address_key`), 인덱스 `idx_post_links_listed`(`listed_at`, `id`)·`idx_post_links_address`(`address_key`, `id`)). 글은 파티션 표라 외래 키 없이 코드가 함께 지움(`PostLinkIndex`). `link_summaries.opens` BIGINT NOT NULL DEFAULT 0(연 횟수, 누가 열었는지는 없음)
 - V209: `mail_request_logs`에 `email_domain` VARCHAR(100) 추가(되돌아오거나 보내지 못한 메일의 도메인만, 그 밖과 예전 행은 NULL). 메뉴 `mail-request-stats`를 `mail-requests` 자리에 넣고 그 권한을 그대로 복사
+- V210: 표는 그대로. 회원 메일 네 가지(가입 인증, 본인 확인 코드, 아이디 찾기, 비밀번호 재설정)의 처음 제목과 본문을 바꿔, 저장된 값이 예전 처음 값이면 새 글로 바꿈. 고쳐 둔 사이트는 그대로
 - V205: 공격 시도 `attack_logs`(id, `ip_address` VARCHAR(45), `seen_on` DATE, `kind` VARCHAR(20)(`AttackKind`), `hit_count` BIGINT, `last_request` VARCHAR(300), `user_agent` VARCHAR(300) NULL, `first_seen_at`·`last_seen_at` TIMESTAMP, UNIQUE `uq_attack_logs_ip_day (ip_address, seen_on, kind)`, 인덱스 `idx_attack_logs_day (seen_on)`)
 - V206(`db/vendor/postgresql`, PostgreSQL만): `attack_logs`를 월별 파티션으로(RANGE `seen_on`), 기본 키 `(id, seen_on)`
 - V200: 글쓴이가 지운 중고장터 글의 수. `market_deleted_sales`(`user_id`, `board_id`, `posted`·`sold`·`unsold` BIGINT, `uk_market_deleted_sales_user_board`; 회원이나 게시판을 지우면 함께 지워짐). 테이블 1개 추가

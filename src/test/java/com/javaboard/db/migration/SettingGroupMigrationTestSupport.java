@@ -53,6 +53,10 @@ abstract class SettingGroupMigrationTestSupport {
                 + "WHERE g.name = ? ORDER BY s.sort_order, s.setting_key", String.class, group);
     }
 
+    protected void set(String key, String value) {
+        jdbc.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+    }
+
     protected String value(String key) {
         return jdbc.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, key);
     }
