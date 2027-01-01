@@ -19,7 +19,7 @@ import java.util.Optional;
 
 /**
  * "새 SNS 연결" ({@code templates/connect-sns.html}), the mailed link of {@link SocialConnectMails}: whose account it is and a
- * button for each SNS. The button sends the member to the SNS, which asks them to sign in there
+ * button to the SNS it was sent for. The button sends the member to the SNS, which asks them to sign in there
  * ({@link SocialSession#asksAgain}); the answer comes back to {@code SocialLoginHandler}, which connects it and signs them
  * in, or brings them back here with {@code ?error=}: the session then knows the link, whose token is not repeated in an address.
  */
@@ -45,16 +45,15 @@ public class SocialConnectController {
     }
 
     @PostMapping(SocialConnectMails.PATH)
-    public String start(@RequestParam(required = false) String token, @RequestParam(defaultValue = "") String provider,
-                        HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String start(@RequestParam(required = false) String token, HttpServletRequest request, HttpServletResponse response,
+                        Model model) {
         var opened = find(token, request);
-        var chosen = providers.enabled().stream().filter(candidate -> candidate.id().equals(provider)).findFirst();
-        if (opened.isEmpty() || chosen.isEmpty()) {
+        if (opened.isEmpty()) {
             return show(opened, token, response, model);
         }
         response.setHeader("Referrer-Policy", "no-referrer");
-        SocialSession.requestConnect(request, opened.get().mailId(), chosen.get().id());
-        return SocialStart.connectPage(model, chosen.get().id());
+        SocialSession.requestConnect(request, opened.get().mailId(), opened.get().provider());
+        return SocialStart.connectPage(model, opened.get().provider());
     }
 
     private Optional<SocialConnectService.Opened> find(String token, HttpServletRequest request) {
@@ -67,7 +66,7 @@ public class SocialConnectController {
         opened.ifPresent(found -> {
             model.addAttribute("member", new SocialMemberView(found.nickname(), displayTime.formatDate(found.joinedAt())));
             model.addAttribute("token", token);
-            model.addAttribute("providers", providers.enabled());
+            model.addAttribute("sns", providers.find(found.provider()).orElseThrow());
         });
         return VIEW;
     }

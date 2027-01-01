@@ -29,10 +29,11 @@ public class SocialConnectService {
 
     public static final String LINK_INVALID = "링크가 만료되었거나 이미 사용되었습니다. 관리자에게 새 메일을 부탁하세요.";
 
-    /** A link that works: the mail it came with and whose account it is. */
-    public record Opened(Long mailId, String nickname, Instant joinedAt) {
+    /** A link that works: the mail it came with, the SNS it is for and whose account it is. */
+    public record Opened(Long mailId, String provider, String nickname, Instant joinedAt) {
     }
 
+    private final SocialConnectMails mails;
     private final EmailVerificationRepository verifications;
     private final EmailTokens tokens;
     private final UserProfileRepository profiles;
@@ -41,9 +42,11 @@ public class SocialConnectService {
     private final AccountService accounts;
     private final MemberSocialService socials;
 
-    public SocialConnectService(EmailVerificationRepository verifications, EmailTokens tokens, UserProfileRepository profiles,
+    public SocialConnectService(SocialConnectMails mails, EmailVerificationRepository verifications, EmailTokens tokens,
+                                UserProfileRepository profiles,
                                 AccountRecoveryService recovery, MemberLookup members, AccountService accounts,
                                 MemberSocialService socials) {
+        this.mails = mails;
         this.verifications = verifications;
         this.tokens = tokens;
         this.profiles = profiles;
@@ -56,7 +59,7 @@ public class SocialConnectService {
     /** The mailed link, while it works. */
     @Transactional(readOnly = true)
     public Optional<Opened> open(String token) {
-        return tokens.usable(token, SocialConnectMails.PURPOSE).flatMap(this::opened);
+        return tokens.usable(token, mails.purposes()).flatMap(this::opened);
     }
 
     /** The same link by its mail's id, which the session keeps while the member is at the SNS. */
@@ -71,7 +74,8 @@ public class SocialConnectService {
      */
     @Transactional
     public Long connect(Long mailId, SocialProfile profile) {
-        var mail = usable(mailId).orElseThrow(SocialConnectService::invalid);
+        var mail = usable(mailId).filter(found -> SocialConnectMails.provider(found).equals(profile.provider()))
+                .orElseThrow(SocialConnectService::invalid);
         var userId = mail.getUser().getId();
         members.hold(userId);
         if (!tokens.use(mail)) {
@@ -83,13 +87,13 @@ public class SocialConnectService {
         account.setEmailVerified(true);
         account.setEmailVerifiedAt(Instant.now());
         user.finishEmailWait();
-        socials.replaceLinks(user, profile);
+        socials.replaceLink(user, profile);
         return userId;
     }
 
     private Optional<EmailVerification> usable(Long mailId) {
         return verifications.findById(mailId)
-                .filter(mail -> SocialConnectMails.PURPOSE.equals(mail.getPurpose()) && mail.getVerifiedAt() == null
+                .filter(mail -> mails.purposes().contains(mail.getPurpose()) && mail.getVerifiedAt() == null
                         && mail.getExpiresAt().isAfter(Instant.now()))
                 .filter(mail -> recovery.recoverable(mail.getUser()));
     }
@@ -97,7 +101,7 @@ public class SocialConnectService {
     private Optional<Opened> opened(EmailVerification mail) {
         return Optional.of(mail).filter(found -> recovery.recoverable(found.getUser()))
                 .flatMap(found -> profiles.findById(found.getUser().getId()))
-                .map(profile -> new Opened(mail.getId(), profile.getNickname(), mail.getUser().getCreatedAt()));
+                .map(profile -> new Opened(mail.getId(), SocialConnectMails.provider(mail), profile.getNickname(), mail.getUser().getCreatedAt()));
     }
 
     private static BusinessException invalid() {

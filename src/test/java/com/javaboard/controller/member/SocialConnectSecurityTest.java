@@ -84,27 +84,35 @@ class SocialConnectSecurityTest extends SocialWebTest {
     }
 
     private HttpResponse<String> send(Long id, String email) throws Exception {
-        return sendJson("POST", "/api/admin/members/" + id + "/social-mail", BOSS, PASSWORD, "{\"email\":\"" + email + "\"}");
+        return send(id, "naver", email);
+    }
+
+    private HttpResponse<String> send(Long id, String provider, String email) throws Exception {
+        return sendJson("POST", "/api/admin/members/" + id + "/social/" + provider + "/mail", BOSS, PASSWORD, "{\"email\":\"" + email + "\"}");
     }
 
     /** The path and query of the link in the one mail to the address. */
     private String linkSent(Long id, String email) throws Exception {
+        return linkSent(id, "naver", email);
+    }
+
+    private String linkSent(Long id, String provider, String email) throws Exception {
         RecordingMail.clear();
-        var answer = send(id, email);
+        var answer = send(id, provider, email);
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
         var link = RecordingMail.link(RecordingMail.to(email));
         return link.substring(link.indexOf(SocialConnectMails.PATH));
     }
 
-    private HttpResponse<String> press(HttpClient browser, String path, String provider) throws Exception {
+    private HttpResponse<String> press(HttpClient browser, String path) throws Exception {
         var token = path.contains("token=") ? path.substring(path.indexOf("token=") + 6) : "";
-        return submitForm(browser, path, SocialConnectMails.PATH, Map.of("token", token, "provider", provider));
+        return submitForm(browser, path, SocialConnectMails.PATH, Map.of("token", token));
     }
 
     /** Opens the link, presses the SNS and signs in there; where the site sends the browser. */
     private String connect(HttpClient browser, String path, String provider, String snsId) throws Exception {
         PROVIDERS.nextUser(provider, new FakeSocialServer.User(snsId, snsId + "@sns.example", "새"));
-        return finishAtProvider(browser, continuesTo(press(browser, path, provider)));
+        return finishAtProvider(browser, continuesTo(press(browser, path)));
     }
 
     private boolean linked(String provider, String snsId, Long id) {
@@ -139,13 +147,30 @@ class SocialConnectSecurityTest extends SocialWebTest {
     }
 
     @Test
-    void anotherSnsTakesThePlaceOfEveryOneBefore() throws Exception {
+    void onlyTheSnsTheMailWasSentForIsReplaced() throws Exception {
         var id = member("scm-other");
-        assertThat(connect(browser(), linkSent(id, "scm-other-old@example.test"), "kakao", "88001")).isEqualTo("/my/profile?linked");
-        assertThat(links.findAllByUser_IdOrderByConnectedAtAsc(id)).extracting(UserOAuthAccount::getProvider).containsExactly("kakao");
-        // The very SNS account they had may come back too.
-        assertThat(connect(browser(), linkSent(id, "scm-other-old@example.test"), "kakao", "88001")).isEqualTo("/my/profile?linked");
-        assertThat(linked("kakao", "88001", id)).isTrue();
+        var path = linkSent(id, "kakao", "scm-other-old@example.test");
+        assertThat(RecordingMail.to("scm-other-old@example.test").getSubject()).contains("SNS 연결");
+        assertThat(page(browser(), path)).contains("카카오로 연결").doesNotContain("네이버로 연결");
+        assertThat(connect(browser(), path, "kakao", "88001")).as("one they never had").isEqualTo("/my/profile?linked");
+        assertThat(linked("naver", "scm-other-old", id)).as("another SNS stays").isTrue();
+        assertThat(connect(browser(), linkSent(id, "kakao", "scm-other-old@example.test"), "kakao", "88002")).isEqualTo("/my/profile?linked");
+        assertThat(linked("kakao", "88002", id)).isTrue();
+        assertThat(links.findUserId("kakao", "88001")).isEmpty();
+        assertThat(connect(browser(), linkSent(id, "kakao", "scm-other-old@example.test"), "kakao", "88002"))
+                .as("the very account they have").isEqualTo("/my/profile?linked");
+        assertThat(links.findAllByUser_IdOrderByConnectedAtAsc(id)).hasSize(2);
+    }
+
+    @Test
+    void aMailForOneSnsEndsTheOneForAnother() throws Exception {
+        var id = member("scm-two");
+        var naver = linkSent(id, "scm-two-new@example.test");
+        linkSent(id, "kakao", "scm-two-new@example.test");
+        assertThat(page(browser(), naver)).contains(SocialConnectService.LINK_INVALID);
+        assertThat(JsonPath.<String>read(sendJson("GET", "/api/admin/members/" + id + "/account", BOSS, PASSWORD, "").body(),
+                "$.socialMail.provider")).isEqualTo("kakao");
+        assertThat(send(id, "nowhere", "scm-two-new@example.test").statusCode()).isEqualTo(400);
     }
 
     @Test
@@ -155,11 +180,11 @@ class SocialConnectSecurityTest extends SocialWebTest {
         var right = linkSent(id, "scm-right@example.test");
         assertThat(page(browser(), wrong)).contains(SocialConnectService.LINK_INVALID);
         var url = "/api/admin/members/" + id + "/social-mail";
-        var shown = sendJson("GET", url, BOSS, PASSWORD, "").body();
-        assertThat(JsonPath.<String>read(shown, "$.email")).startsWith("scm").contains("*").endsWith("@example.test");
+        var shown = sendJson("GET", "/api/admin/members/" + id + "/account", BOSS, PASSWORD, "").body();
+        assertThat(JsonPath.<String>read(shown, "$.socialMail.email")).startsWith("scm").contains("*").endsWith("@example.test");
 
         var browser = browser();
-        var start = continuesTo(press(browser, right, "naver"));
+        var start = continuesTo(press(browser, right));
         assertThat(sendJson("DELETE", url, BOSS, PASSWORD, "").statusCode()).isEqualTo(200);
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("scm-again-new", null, "새"));
         assertThat(finishAtProvider(browser, start)).as("taken back while they were at the SNS").isEqualTo(SocialConnectMails.PATH);
@@ -193,7 +218,7 @@ class SocialConnectSecurityTest extends SocialWebTest {
     void anOrdinarySignInFromTheSameBrowserIsNotConnected() throws Exception {
         var id = member("scm-shared");
         var browser = browser();
-        continuesTo(press(browser, linkSent(id, "scm-shared-new@example.test"), "naver"));
+        continuesTo(press(browser, linkSent(id, "scm-shared-new@example.test")));
         assertThat(signInWith(browser, "naver", new FakeSocialServer.User("scm-stranger", null, "남")))
                 .as("somebody else signing in from the login page").isEqualTo("/register/social");
         assertThat(links.findUserId("naver", "scm-stranger")).isEmpty();

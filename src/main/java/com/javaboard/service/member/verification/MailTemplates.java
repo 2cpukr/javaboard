@@ -30,6 +30,7 @@ public class MailTemplates implements SiteSettingDefinitions {
     public static final String USERNAME = "{아이디}";
     public static final String LOGIN_LINK = "{로그인링크}";
     public static final String RESET_LINK = "{재설정링크}";
+    public static final String SNS = "{SNS}";
     public static final String CONNECT_LINK = "{연결링크}";
     public static final String PURGE_DATE = "{정리날짜}";
     public static final String POINTS = "{포인트}";
@@ -49,9 +50,9 @@ public class MailTemplates implements SiteSettingDefinitions {
                 "mail.password_reset_body", EmailVerificationSettings.GREETING + "비밀번호 재설정은 아래 링크를 클릭하면 됩니다.\n링크는 "
                         + HOURS + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + RESET_LINK + IGNORE + " 비밀번호는 바뀌지 않습니다.", RESET_LINK, List.of(HOURS)),
         SOCIAL_CONNECT("social-connect", "새 SNS 연결 메일", "mail.social_connect_subject", TITLE + "새 SNS 연결 입니다",
-                "mail.social_connect_body", EmailVerificationSettings.GREETING + "새 SNS 계정을 연결하려면 아래 링크를 클릭하면 됩니다.\n링크는 "
+                "mail.social_connect_body", EmailVerificationSettings.GREETING + "새 " + SNS + " 계정을 연결하려면 아래 링크를 클릭하면 됩니다.\n링크는 "
                         + HOURS + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + CONNECT_LINK
-                        + "\n\n연결하면 전에 쓰던 SNS로는 로그인할 수 없고, 이메일은 이 주소로 바뀝니다." + IGNORE, CONNECT_LINK, List.of(HOURS)),
+                        + "\n\n연결하면 회원님의 이메일도 이 주소로 바뀝니다." + IGNORE, CONNECT_LINK, List.of(SNS, HOURS)),
         IDLE("idle", "글 없는 회원 정리 메일", "mail.idle_subject", TITLE + "회원 정보 삭제 안내 입니다", "mail.idle_body",
                 EmailVerificationSettings.GREETING + "오랫동안 오지 않으셔서 개인정보 보호를 위해 " + PURGE_DATE + "에 탈퇴 처리하고 회원 정보를 삭제합니다.\n\n"
                         + "계속 쓰시려면 그 전에 아래 링크에서 한 번만 로그인하면 됩니다.\n\n" + LOGIN_LINK

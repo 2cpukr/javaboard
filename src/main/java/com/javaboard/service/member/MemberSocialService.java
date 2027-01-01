@@ -184,28 +184,23 @@ public class MemberSocialService {
                 detail(provider));
     }
 
-<<<<<<< HEAD
     /**
-     * The SNS account takes the place of every one the member has linked (연결 메일, {@code SocialConnectService}): they lost
-     * those. 409 {@link #IDENTITY_TAKEN} when it is another member's.
+     * The SNS account takes the place of the one of the same SNS the member had, if any (연결 메일,
+     * {@code SocialConnectService}): they lost it. 409 {@link #IDENTITY_TAKEN} when it is another member's.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void replaceLinks(User user, SocialProfile profile) {
+    public void replaceLink(User user, SocialProfile profile) {
         if (links.findUserId(profile.provider(), profile.providerUserId()).filter(owner -> !owner.equals(user.getId())).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, IDENTITY_TAKEN);
         }
-        links.deleteAll(links.findAllByUser_IdOrderByConnectedAtAsc(user.getId()));
+        links.findByUser_IdAndProvider(user.getId(), profile.provider()).ifPresent(links::delete);
         links.flush();
         addLink(user, profile);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_CONNECT, user, detail(profile.provider()));
     }
 
-    private void removeLink(User user, String provider) {
-        var link = links.findByUser_IdAndProvider(user.getId(), provider)
-=======
     private UserOAuthAccount requireLink(User user, String provider) {
         return links.findByUser_IdAndProvider(user.getId(), provider)
->>>>>>> 41f5011b0be8dc832bb6bfec02cac837378cbd81
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_LINKED));
     }
 

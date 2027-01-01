@@ -126,11 +126,7 @@
                         </td>
                         <td class="admin-table-actions">
                             <th:block th:with="withdrawn=${member.status == 'WITHDRAWN'}">
-<<<<<<< HEAD
-                                <div class="flex justify-end gap-1">
-=======
                                 <div class="flex gap-1">
->>>>>>> 41f5011b0be8dc832bb6bfec02cac837378cbd81
                                 <a th:href="@{/admin/members/{id}/activity(id=${member.id})}" target="_blank" rel="noopener"
                                    class="member-activity admin-row-button">글·댓글<span class="sr-only">(새 탭)</span></a>
                                 <button data-manage type="button"
@@ -144,11 +140,7 @@
                                         th:disabled="${withdrawn}"
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">그룹 수정</button>
                                 </div>
-<<<<<<< HEAD
-                                <div class="mt-1 flex justify-end gap-1">
-=======
                                 <div class="mt-1 flex gap-1">
->>>>>>> 41f5011b0be8dc832bb6bfec02cac837378cbd81
                                 <a th:if="${@adminMenuAccess.canRead('points')}" th:href="@{/admin/points(memberId=${member.id})}" target="_blank" rel="noopener"
                                    class="member-points admin-row-button">포인트<span class="sr-only">(새 탭)</span></a>
                                 <button data-manage type="button"
