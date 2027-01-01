@@ -8,6 +8,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -20,16 +22,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
- * The links "오늘의 링크" lists, newest first: those with a summary, each once, with the first post it was in. Without a
- * summary there is nothing to read of a link (it could not be read, is not to be summarised, or an administrator took a
- * wrong one off).
+ * The links "오늘의 링크" lists, newest first, each once, with the first post it was in: also those nothing is told of
+ * (not read yet or not readable, not to be summarised, a summary taken off; user decision 2027-01-01), unless only those
+ * with a summary are wanted.
  */
 @Repository
 public class ListedLinks {
 
-    /** A link in a post with what was written of it. */
+    /** A link in a post with what was written of it; {@code null} when it was not read yet. */
     public record Listed(PostLink link, LinkSummary summary) {
     }
 
@@ -37,24 +40,25 @@ public class ListedLinks {
      * What is listed.
      *
      * @param boards  the boards whose posts count
-     * @param leftOut sites left out, with their subdomains
+     * @param told    only those with a summary that is shown
+     * @param untold  sites of which no title or summary is shown, with their subdomains
      * @param words   what is searched for in the source, the title and the summary; empty: everything
      * @param hidden  words of which none may be there, for a search
      * @param from    from this time on; {@code null}: from the first
      * @param until   up to but not at this time; {@code null}: to the last
      */
-    public record Wanted(List<Long> boards, List<String> leftOut, SearchWords words, Set<String> hidden, Instant from, Instant until) {
+    public record Wanted(List<Long> boards, boolean told, List<String> untold, SearchWords words, Set<String> hidden, Instant from, Instant until) {
 
-        public static Wanted all(List<Long> boards, List<String> leftOut) {
-            return new Wanted(boards, leftOut, new SearchWords(List.of()), Set.of(), null, null);
+        public static Wanted all(List<Long> boards, boolean told, List<String> untold) {
+            return new Wanted(boards, told, untold, new SearchWords(List.of()), Set.of(), null, null);
         }
 
         public Wanted within(Instant from, Instant until) {
-            return new Wanted(boards, leftOut, words, hidden, from, until);
+            return new Wanted(boards, told, untold, words, hidden, from, until);
         }
 
         public Wanted searched(SearchWords words, Collection<String> hidden) {
-            return new Wanted(boards, leftOut, words, Set.copyOf(hidden), from, until);
+            return new Wanted(boards, told, untold, words, Set.copyOf(hidden), from, until);
         }
     }
 
@@ -119,34 +123,55 @@ public class ListedLinks {
         private final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         private final CriteriaQuery<T> query;
         private final Root<PostLink> link;
-        private final Root<LinkSummary> summary;
+        private final From<?, LinkSummary> summary;
 
         private Asked(Class<T> type, Wanted wanted) {
             query = cb.createQuery(type);
             link = query.from(PostLink.class);
-            summary = query.from(LinkSummary.class);
             var where = new ArrayList<Predicate>();
-            where.add(cb.equal(summary.get("addressKey"), link.get("addressKey")));
-            where.add(cb.isNotNull(summary.get("summary")));
+            if (wanted.told() || !wanted.words().isEmpty()) {
+                // What nothing was written of is not found by words either.
+                var written = query.from(LinkSummary.class);
+                where.add(cb.equal(written.get("addressKey"), link.get("addressKey")));
+                summary = written;
+                if (wanted.told()) {
+                    where.add(cb.isNotNull(written.get("summary")));
+                    where.add(shown(wanted.untold()));
+                }
+                if (!wanted.words().isEmpty()) {
+                    search(wanted, written, where);
+                }
+            } else {
+                var written = link.join(LinkSummary.class, JoinType.LEFT);
+                written.on(cb.equal(written.get("addressKey"), link.get("addressKey")));
+                summary = written;
+            }
             where.add(link.get("boardId").in(wanted.boards()));
             where.add(cb.not(cb.exists(earlier(wanted.boards()))));
-            for (var site : wanted.leftOut()) {
-                where.add(cb.notEqual(link.get("host"), site));
-                where.add(cb.notLike(link.get("host"), "%." + site.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"), '\\'));
-            }
             if (wanted.from() != null) {
                 where.add(cb.greaterThanOrEqualTo(link.get("listedAt"), wanted.from()));
             }
             if (wanted.until() != null) {
                 where.add(cb.lessThan(link.get("listedAt"), wanted.until()));
             }
-            if (!wanted.words().isEmpty()) {
-                where.add(TextMatch.<LinkSummary>everyWord(wanted.words(), List.of(TextMatch.attribute("title"),
-                        TextMatch.attribute("summary"), TextMatch.attribute("source"))).toPredicate(summary, query, cb));
-                where.add(TextMatch.noneOf(wanted.hidden(), summary, cb, "title", "summary"));
-                where.add(cb.or(cb.isNull(summary.get("source")), TextMatch.noneOf(wanted.hidden(), summary, cb, "source")));
-            }
             query.where(where.toArray(Predicate[]::new));
+        }
+
+        private void search(Wanted wanted, Root<LinkSummary> written, List<Predicate> where) {
+            where.add(TextMatch.<LinkSummary>everyWord(wanted.words(), List.of(TextMatch.attribute("title"),
+                    TextMatch.attribute("summary"), TextMatch.attribute("source"))).toPredicate(written, query, cb));
+            for (var place : List.of("title", "summary", "source")) {
+                where.add(cb.or(cb.isNull(written.get(place)), TextMatch.noneOf(wanted.hidden(), written, cb, place)));
+            }
+            // What was once told of a site of which nothing is shown is not found.
+            where.add(cb.or(cb.and(cb.isNull(written.get("title")), cb.isNull(written.get("summary"))), shown(wanted.untold())));
+        }
+
+        /** Of none of these sites. */
+        private Predicate shown(List<String> untold) {
+            return cb.and(untold.stream().flatMap(site -> Stream.of(cb.notEqual(link.get("host"), site),
+                    cb.notLike(link.get("host"), "%." + site.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"), '\\')))
+                    .toArray(Predicate[]::new));
         }
 
         /** The same link in an earlier post. */

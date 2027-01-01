@@ -430,7 +430,7 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         assertThat(submitForm(writer, post, remove, Map.of("address", address)).statusCode()).isEqualTo(403);
         assertThat(submitForm(admin, post, remove, Map.of("address", link("other"))).statusCode()).isEqualTo(404);
         assertThat(page(writer, post)).contains("전력 줄어듦");
-        assertThat(page(browser(), "/links")).as("오늘의 링크").contains("wrong?a=1");
+        assertThat(page(browser(), "/links")).as("오늘의 링크").contains("wrong?a=1", "전력 줄어듦");
 
         clearInvocations(pages, ai);
         for (int press = 0; press < 2; press++) {
@@ -444,7 +444,8 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
             assertThat(page(writer, shown)).as(shown).satisfies(inOrder(BOX, "News", "새 카드"))
                     .doesNotContain("전력 줄어듦", "link-box-ai", "link-box-text", MORE);
         }
-        assertThat(page(browser(), "/links")).as("오늘의 링크").doesNotContain("wrong?a=1");
+        assertThat(page(browser(), "/links")).as("오늘의 링크에는 요약 없이").contains("wrong?a=1");
+        assertThat(page(browser(), "/links?state=summary")).as("요약 있는 것만").doesNotContain("wrong?a=1");
         assertThat(detail(writer, post, address).statusCode()).isEqualTo(404);
         verify(pages, never()).read(any(), any());
         verify(ai, never()).ask(any(), any(), anyString(), anyInt());

@@ -20,7 +20,8 @@ import java.util.stream.Stream;
 /**
  * Where the home page widgets go, when the administrator places them (site setting {@value #ROWS}): the page row by row
  * ({@link HomeRow}), a box as wide as both columns or two half boxes. A box ({@link HomeLine}) is {@value #RECENT} (the
- * newest posts of every board), {@value #POPULAR} (the popular posts of every board, {@link HomePopularPosts}), a board
+ * newest posts of every board), {@value #POPULAR} (the popular posts of every board, {@link HomePopularPosts}), {@value #LINKS}
+ * (오늘의 링크, {@link HomeLinks}; only where it is placed, user decision 2027-01-01, and on computers only), a board
  * code (its home widget, wherever the board is in the menu), each with how many posts it shows if a number follows, or
  * {@code banner:} and a banner group's code (a group of the banner slot HOME_COLUMN), on computers or phones only when
  * {@code :pc} or {@code :phone} follows. The two lists of every board have two forms (user decision 2026-12-27): those are
@@ -38,14 +39,20 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final String RECENT_WIDE = "recent2";
     public static final String POPULAR_WIDE = "popular2";
 
-    private static final String REFUSED = "줄마다 recent, recent2, popular, popular2, 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
+    public static final String LINKS = "links";
+    /** What a line may say instead of a board's code, so no new board takes one of them as its code. */
+    public static final List<String> WORDS = List.of(RECENT, RECENT_WIDE, POPULAR, POPULAR_WIDE, LINKS);
+
+    private static final String REFUSED = "줄마다 recent, recent2, popular, popular2, links(글 수 없이), 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
             + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹. 뒤에 :pc나 :phone을 붙이면 그 화면에만)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
+    private final HomeLinks links;
     private final CachedSetting<List<HomeRow>> rows;
 
-    public HomeLayout(SettingCache settings, ColumnBanners banners) {
+    public HomeLayout(SettingCache settings, ColumnBanners banners, HomeLinks links) {
         this.banners = banners;
+        this.links = links;
         this.rows = settings.of(ROWS, value -> Optional.of(HomeRow.all(value)), List.of());
     }
 
@@ -57,8 +64,8 @@ public class HomeLayout implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄). 하나만 쓰면 긴 상자, 가운데 |를 넣으면 반 칸 둘(예: recent | free). "
-                + "최근 글·인기글은 긴 상자에 recent2·popular2, 반 칸에 recent·popular(글쓴이 없이), 게시판 영문 주소, "
-                + "banner:배너그룹코드(표시 위치가 첫 화면 상자 사이, 뒤에 :pc나 :phone이면 그 화면만). "
+                + "긴 상자는 recent2·popular2, 반 칸은 recent·popular(글쓴이 없이), 오늘의 링크 links(PC만), 게시판 영문 주소, "
+                + "banner:배너그룹코드(뒤에 :pc나 :phone이면 그 화면만). "
                 + "한 칸 띄고 글 수(1~30, 안 쓰면 10, 게시판은 스킨대로). 비우면 기본 첫 화면",
                 this::checked, REFUSED));
     }
@@ -68,32 +75,39 @@ public class HomeLayout implements SiteSettingDefinitions {
         return HomeRow.checked(value).filter(text -> HomeRow.all(text).stream().flatMap(HomeRow::boxes).allMatch(this::known));
     }
 
-    /** Whether the line can show: not one of a banner group that is gone or shows in another place. */
+    /** Whether the line can show: not one of a banner group that is gone or shows in another place, nor links with a number. */
     boolean known(HomeLine line) {
+        if (links(line)) {
+            return line.posts() == 0;
+        }
         return !line.banner() || banners.isColumnGroup(line.code());
     }
 
     /**
      * One box: the newest posts ({@code recent}) or the popular posts ({@code popular}), with their {@code authors} or
-     * without, a board's widget or the code of a banner group ({@code banner}); the others are null.
+     * without, a board's widget, the code of a banner group ({@code banner}); the others are null. Or the box of 오늘의 링크 ({@code links}).
      */
     public record Cell(List<RecentArticle> recent, List<RecentArticle> popular, boolean authors,
-                       BoardHomeService.Widget widget, String banner) {
+                       BoardHomeService.Widget widget, String banner, boolean links) {
 
         static Cell recent(List<RecentArticle> posts, boolean authors) {
-            return new Cell(posts, null, authors, null, null);
+            return new Cell(posts, null, authors, null, null, false);
         }
 
         static Cell popular(List<RecentArticle> posts, boolean authors) {
-            return new Cell(null, posts, authors, null, null);
+            return new Cell(null, posts, authors, null, null, false);
         }
 
         static Cell board(BoardHomeService.Widget widget) {
-            return new Cell(null, null, false, widget, null);
+            return new Cell(null, null, false, widget, null, false);
         }
 
         static Cell banner(String group) {
-            return new Cell(null, null, false, null, group);
+            return new Cell(null, null, false, null, group, false);
+        }
+
+        static Cell linksOfTheDay() {
+            return new Cell(null, null, false, null, null, true);
         }
     }
 
@@ -118,11 +132,20 @@ public class HomeLayout implements SiteSettingDefinitions {
         var lines = placedRows.stream().flatMap(HomeRow::boxes).toList();
         // The same board or list placed twice is built once, with the most posts one of its places shows.
         var posts = new HashMap<String, Integer>();
-        lines.stream().filter(line -> !line.banner())
+        lines.stream().filter(line -> !line.banner() && !links(line))
                 .forEach(line -> posts.merge(shown(line), postsOf(line), Math::max));
         int recent = Optional.ofNullable(posts.remove(RECENT)).orElse(0);
         int popular = Optional.ofNullable(posts.remove(POPULAR)).orElse(0);
         return new Placement(Map.copyOf(posts), recent, popular);
+    }
+
+    private static boolean links(HomeLine line) {
+        return !line.banner() && LINKS.equals(line.code());
+    }
+
+    /** Whether the home page has the box of 오늘의 링크 on computers: it is placed and there is one. */
+    public boolean showsLinks() {
+        return links.kept() && rows.get().stream().flatMap(HomeRow::boxes).anyMatch(HomeLayout::links);
     }
 
     /** What the line shows: {@link #RECENT} or {@link #POPULAR} in either form, or a board's code. */
@@ -223,6 +246,10 @@ public class HomeLayout implements SiteSettingDefinitions {
                 // A group with nothing to show now leaves no empty row.
                 if (line.on(screen) && banners.takesRoomInColumn(line.code())) {
                     cells.add(Cell.banner(line.code()));
+                }
+            } else if (links(line)) {
+                if (screen == BannerScreen.PC && links.kept()) {
+                    cells.add(Cell.linksOfTheDay());
                 }
             } else if (RECENT.equals(shown(line))) {
                 cells.add(Cell.recent(first(home.recent(), postsOf(line)), authors(line)));

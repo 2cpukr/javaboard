@@ -10,6 +10,7 @@ import com.javaboard.domain.link.PostLink;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
@@ -37,6 +38,9 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
 
     private static final String LONG = "아주 길게 이어지는 글 제목이라서 좁은 화면에서는 한 줄에 모두 들어가지 않는 글";
 
+    /** Of the summaries' lines: the first and last link of the box differ by their borders. */
+    private static final String SAME_HEIGHT = "() => new Set([...document.querySelectorAll('#today-links .today-link-summary')].map(line => line.offsetHeight)).size === 1";
+
     @Autowired
     private TransactionTemplate transactionTemplate;
 
@@ -60,9 +64,13 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
                 post.startThread();
                 var key = "browser-links-" + i;
                 var told = new LinkSummary(key);
-                told.tried(Instant.now(), Instant.now(), false, "하드웨어데일리", "서버용 메모리 값 내림 " + i, "석 달 만에 4% 내림. 봄까지 더 내릴 전망.");
+                if (i == 1) { // Nobody could read it.
+                    told.tried(Instant.now(), null, false, null, null, null);
+                } else {
+                    told.tried(Instant.now(), Instant.now(), false, "하드웨어데일리", "서버용 메모리 값 내림 " + i, "석 달 만에 4% 내림. 봄까지 더 내릴 전망.");
+                }
                 entityManager.persist(told);
-                entityManager.persist(new PostLink(post.getId(), board.getId(), key, "https://news.example.com/" + i, "news.example.com",
+                entityManager.persist(new PostLink(post.getId(), board.getId(), key, "https://news.example.com/a-very-long-address-that-has-no-room-on-a-phone/and-goes-on/" + i, "news.example.com",
                         Instant.now().minus(Duration.ofSeconds(i))));
             }
         });
@@ -72,6 +80,7 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
     @AfterAll
     void forget() {
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        siteSettings().put(HomeLayout.ROWS, "");
         jdbcTemplate.update("DELETE FROM post_links WHERE host = 'news.example.com'");
     }
 
@@ -81,8 +90,19 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
 
     @Test
     void aWideScreenHasTheBoxOnTheHomePageAndBesideTheOthers() {
+        siteSettings().put(HomeLayout.ROWS, "recent2\nbln_talk | links");
         open(1280);
         page.navigate("/");
+        var half = page.locator("#today-links").boundingBox();
+        assertThat(Math.abs(half.width - page.locator(".board-widget[data-board=bln_talk]").boundingBox().width)).as("a half box beside the board's").isLessThan(1.5);
+        assertThat((Boolean) page.locator("#today-links").evaluate("box => box.scrollWidth <= box.clientWidth")).isTrue();
+        assertThat(page.locator("#today-links .today-link-author:visible")).hasCount(0);
+        assertThat((Boolean) page.evaluate(SAME_HEIGHT)).as("with a summary or without, in a half box").isTrue();
+        screenshot("today-links-half");
+        siteSettings().put(HomeLayout.ROWS, "recent2\nlinks");
+        page.navigate("/");
+        assertThat(page.locator("#today-links .today-link-author:visible")).hasCount(3);
+        assertThat((Boolean) page.evaluate(SAME_HEIGHT)).as("and in a wide one").isTrue();
         assertThat(page.locator("#today-links li")).hasCount(3);
         assertThat(page.locator("#today-links-side")).hasCount(0);
         page.navigate("/boards/bln_talk");
@@ -113,7 +133,8 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/links");
         assertThat(page.locator("#board-strip [aria-current]")).hasText("링크");
         var strip = page.locator("#board-strip").boundingBox();
-        assertThat(page.locator(".today-link-source").first().boundingBox().y - strip.y - strip.height).as("no empty line where the name was").isBetween(-1.0, 16.0);
+        assertThat(page.locator(".today-link-source").first().boundingBox().y - strip.y - strip.height).as("only the check's line where the name was").isBetween(30.0, 54.0);
+        assertThat(page.locator(".today-links .list-check")).isVisible();
         expectNoSidewaysScroll("links " + width);
         screenshot("today-links-" + width);
         page.locator(".top-search").click();

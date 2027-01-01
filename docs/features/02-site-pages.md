@@ -18,7 +18,7 @@
     - "게시판"이 메뉴를 엶: 맨 위부터 보이고, 다시 누르면 읽던 자리로. 메뉴가 없는 화면(로그인, 쪽지)에서는 첫 화면으로 가서 메뉴를 엶(`/#board-menu`).
     - 휴대폰(`PhoneRequest`)의 쪽지는 새 탭이 아니라 같은 탭에서 열리고 그 화면에도 막대가 있음. 다른 기기는 전처럼 쪽지 창.
   - 메뉴바를 정했는데 이 방문자가 볼 항목이 없으면 버튼과 메뉴를 모두 숨김(기본 게시판 목록으로 돌아가지 않음, docs/review 02 R08).
-  - `HomeLayout`(`home.rows`, 줄은 `HomeRow`, 상자는 `HomeLine`, 빈 `homeLayout`) — 한 줄이 화면 한 줄: 하나면 두 칸 너비의 긴 상자, `왼쪽 | 오른쪽`이면 반 칸 둘. 상자는 최근 글 `recent`·`recent2`, 인기글 `popular`·`popular2`, 게시판 위젯, `banner:그룹코드`(배너 위치 `HOME_COLUMN`인 그룹, `fragments/banner :: group`; `:pc`·`:phone`이 붙으면 그 화면에만, `HomeLine.screen`). 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음. 비우면 기본 첫 화면. 첫 화면 배치 설정은 이것 하나(사용자 결정 2026-12-26, `home.left`·`home.right`는 V144가 줄로 옮기고 없앰).
+  - `HomeLayout`(`home.rows`, 줄은 `HomeRow`, 상자는 `HomeLine`, 빈 `homeLayout`) — 한 줄이 화면 한 줄: 하나면 두 칸 너비의 긴 상자, `왼쪽 | 오른쪽`이면 반 칸 둘. 상자는 최근 글 `recent`·`recent2`, 인기글 `popular`·`popular2`, [오늘의 링크](05-today-links.md) `links`(PC만, 글 수 없음), 게시판 위젯, `banner:그룹코드`(배너 위치 `HOME_COLUMN`인 그룹, `fragments/banner :: group`; `:pc`·`:phone`이 붙으면 그 화면에만, `HomeLine.screen`). 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음. 비우면 기본 첫 화면. 배치에서 쓰는 말(`HomeLayout.WORDS`)은 새 게시판의 영문 주소로 쓸 수 없음. 첫 화면 배치 설정은 이것 하나(사용자 결정 2026-12-26, `home.left`·`home.right`는 V144가 줄로 옮기고 없앰).
     - 이어진 반 칸 줄은 같은 두 칸에 쌓아 짧은 상자 아래에 빈틈이 없고, 보는 사람에게 보일 것이 없는 줄은 뺌. 휴대폰(`PhoneRequest`)은 배너만 적은 순서로 최근 게시글 사이에([휴대폰 화면](02-phone-pages.md)).
     - 최근 글과 인기글은 두 모양(사용자 결정 2026-12-27): `recent`·`popular`는 반 칸용으로 제목 자리가 넓게 글쓴이 없이, `recent2`·`popular2`는 긴 상자용으로 글쓴이까지. 그리는 조각은 하나(`index :: postList`의 `authors`)입니다. 비운 기본 첫 화면은 `recent2`.
     - 글 수는 `recent 20`처럼 한 칸 띄고(1~30), 없으면 최근 글·인기글은 10개, 게시판은 최신글 스킨의 수. 모르는 그룹 코드나 다른 위치의 배너 그룹은 아무것도 그리지 않음.

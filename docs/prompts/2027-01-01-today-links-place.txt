@@ -1,0 +1,15 @@
+첫화면에 링크가 길게 들어갔는데, 그 위치를 바꾸려면 어떻게 해야 해?
+ㅇㅇ. 만들어줘. 이런거는 그냥 강제로 넣지말고, 넣는 방법을 만들고 그다음에 넣으라고 해줘
+그러면 게시판 이름에 links recent는 쓰면 안되는거네? (쓸 수 없다고 알려 주는 것으로 제안) ㅇㅇ. 넣어줘
+요약이 없는 링크는 어떻게 표시되?
+아냐. 그런것도 나 나오게 해줘. 요약은 안보이게 해주고, 높이도 같이 맞춰주고
+요약이 있는거만 보는 체크 박스를 넣는게 더 나아. 기본은 off 해주고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 첫 화면의 오늘의 링크 상자는 첫 화면 배치(home.rows)에 links라고 적은 자리에만 나옴(긴 상자나 반 칸). 켜는 스위치 today_links.home_enabled는 없앰(V211). 기본 첫 화면에도 없음.
+- recent, recent2, popular, popular2, links는 새 게시판의 영문 주소로 쓸 수 없음(HomeLayout.WORDS).
+- 요약이 없는 링크도 나옴. 요약 자리는 비우고 높이는 같게, 제목을 모르면 주소. X·스레드는 누구 글인지와 주소만, 요약하지 않을 사이트는 주소만.
+- /links와 날짜 화면에 "요약 있는 것만"(처음에는 꺼짐). 회원 것은 기억(user_profiles.links_told_only, V212), 비회원은 주소로.
+
+테스트: SiteMenuTest, TodayLinksWebTest, TodayLinksSecurityTest, TodayLinksBrowserTest, BoardAdminTest, LinkSummaryAdminTest.

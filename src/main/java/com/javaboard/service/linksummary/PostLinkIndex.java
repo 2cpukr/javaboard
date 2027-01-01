@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 /**
  * Keeps which links stand in which posts ({@link PostLink}) for "오늘의 링크" as the posts change, in the same transaction:
- * those a post shows something under ({@link LinkSummaries#shown}), without the ones its author took off. A post made secret, also by the AI that takes it for an
+ * those of posts every visitor may read ({@link LinkSummaries#listed}), without the ones its author took off. A post made secret, also by the AI that takes it for an
  * advertisement, loses its links here at once and has them back once it is opened.
  */
 @Component
@@ -86,7 +86,7 @@ class PostLinkIndex {
     }
 
     private void replace(Board board, Article article, List<PostLink> before) {
-        var now = summaries.shown(board, article).stream()
+        var now = summaries.listed(board, article).stream()
                 .collect(Collectors.toMap(link -> LinkSummaries.key(link.address()), Function.identity(), (first, same) -> first));
         if (now.isEmpty() && before.isEmpty()) {
             return;

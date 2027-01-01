@@ -271,6 +271,10 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(rules("BOARD", id)).as("a new board follows its group").isEmpty();
 
         assertProblem(call("POST", BOARDS, board(notice, "notice", 20, "SHOW_TEXT")), 409, BOARDS, "다른 게시판이 쓰는 영문 주소입니다.");
+        for (var word : List.of("recent", "recent2", "popular", "popular2", " Links ")) {
+            assertProblem(call("POST", BOARDS, board(notice, word, 20, "SHOW_TEXT")), 400, BOARDS,
+                    "첫 화면 배치에서 쓰는 말이라 영문 주소로 쓸 수 없습니다(recent, recent2, popular, popular2, links).");
+        }
         assertThat(call("POST", BOARDS, board(notice, "rows", 4, "SHOW_TEXT")).statusCode()).isEqualTo(400);
         assertThat(call("POST", BOARDS, board(notice, "rows", 101, "SHOW_TEXT")).statusCode()).isEqualTo(400);
         assertThat(call("POST", BOARDS, board(notice, "Bad-Code", 20, "SHOW_TEXT")).statusCode()).isEqualTo(400);

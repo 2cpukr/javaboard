@@ -14,6 +14,7 @@ import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.acl.AclRuleService;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -80,6 +81,10 @@ public class BoardAdminService {
     public BoardAdminView create(BoardRequest request) {
         if (request.code() == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "영문 주소를 입력하세요.");
+        }
+        if (HomeLayout.WORDS.contains(request.code())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "첫 화면 배치에서 쓰는 말이라 영문 주소로 쓸 수 없습니다("
+                    + String.join(", ", HomeLayout.WORDS) + ").");
         }
         if (boards.existsByCode(request.code())) {
             throw new BusinessException(HttpStatus.CONFLICT, "code", "다른 게시판이 쓰는 영문 주소입니다.");
