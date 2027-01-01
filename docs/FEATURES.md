@@ -2,7 +2,7 @@
 
 기능마다 정책(어떻게 동작해야 하는지)과 구현(테이블·주소·클래스)을 `docs/features/`의 파일 하나에 적습니다. 이 목차에서 그 기능 파일만 찾아 읽고, 기능이 바뀌면 같은 작업에서 그 파일을 고칩니다. 새 기능은 새 파일을 만들고 이 목차에 한 줄 더합니다(파일 이름은 `절 번호-영어 이름.md`). 괄호 안 영어 이름은 코드 주석과 다른 문서가 `FEATURES "이름"`으로 가리키는 이름입니다.
 
-- 패키지와 모듈 연결은 `docs/ARCHITECTURE.md`, 테이블과 마이그레이션 이력은 `docs/DB_DESIGN.md`, 재사용할 공통 코드는 `docs/COMMON_CODE.md`.
+- 패키지와 모듈 연결은 `docs/ARCHITECTURE.md`, 테이블은 `docs/DB_DESIGN.md`, 마이그레이션 이력은 `docs/DB_MIGRATIONS.md`, 재사용할 공통 코드는 `docs/COMMON_CODE.md`.
 - 표기: "감사"는 감사 로그 기록, "메뉴"는 관리자 메뉴 권한 키, "설정"은 사이트 설정(`site_settings`) 키, 속성(`javaboard.*`)은 `application.yml` 값.
 
 ## 1. 공통 규칙 (Cross-cutting)
@@ -22,6 +22,8 @@
 - [시각 (Time zone)](features/01-time-zone.md)
 - [페이지 언어와 네트워크](features/01-language-network.md)
 - [감사 로그 (Audit Logging)](features/01-audit-logging.md)
+- [로그 보관 기간 (Log retention)](features/01-log-retention.md)
+- [스로틀링 기록 (Rate limit logs)](features/01-rate-limit-logs.md)
 - [오류 기록 (Error records)](features/01-error-records.md)
 - [모듈이 따로 남기는 기록 (Module logs)](features/01-module-logs.md)
 - [느린 쿼리 기록 (Slow query records)](features/01-slow-query-records.md)
@@ -62,9 +64,14 @@
 ## 4. 사이트 기능
 
 - [배너 (Banners)](features/04-banners.md)
+- [배너 관리 화면 (Banner admin screens)](features/04-banner-admin.md)
+- [배너 노출·클릭 세기와 통계 (Banner statistics)](features/04-banner-statistics.md)
+- [애드센스와 광고 차단기 (AdSense and ad blockers)](features/04-banner-adsense.md)
+- [사이트 머리와 구글 애널리틱스 코드 (Site head)](features/04-site-head.md)
 - [팝업 (Popup notices)](features/04-popup-notices.md)
 - [기간마다 바뀌는 로고 (Site logos)](features/04-site-logos.md)
 - [쪽지 (Messages)](features/04-messages.md)
+- [회원 차단 (Member blocks)](features/04-member-blocks.md)
 - [알림 (Notifications)](features/04-notifications.md)
 - [마케팅·공지 발송 (Marketing mailings)](features/04-marketing-mailings.md)
 - [안 읽은 수 카운터 (Unread counts)](features/04-unread-counts.md)
@@ -88,6 +95,10 @@
 - [게시판 권한 (Board permissions)](features/05-board-permissions.md)
 - [목록 검색과 사이트 검색 (List searches, Search)](features/05-list-searches.md)
 - [글 (Posts)](features/05-posts.md)
+- [글쓰기 화면과 글자 수 (Post writing)](features/05-post-writing.md)
+- [조회수, 글 읽기 쿼리, 목록 글 수와 캐시 (Post views and speed)](features/05-post-views.md)
+- [글 공유와 링크 미리보기 (Post sharing)](features/05-post-sharing.md)
+- [추천·비추천 (Votes)](features/05-votes.md)
 - [글 속 링크: 핵심 주소만 저장, AI 요약 (Links in posts)](features/05-link-summaries.md)
 - [오늘의 링크: 글에 올라온 링크 모아 보기 (Links of the day)](features/05-today-links.md)
 - [최근 게시글과 읽은 글 (Recent posts, Read posts)](features/05-recent-and-read-posts.md)
@@ -104,9 +115,13 @@
 - [투표 (Polls)](features/05-polls.md)
 - [추첨 (Giveaways)](features/05-giveaways.md)
 - [첨부 파일 (Attachments)](features/05-attachments.md)
+- [사진 정보 지우기 (Photo metadata)](features/05-photo-metadata.md)
 - [첨부 고르기와 올리기 (Attachment form)](features/05-attachment-form.md)
 - [웹편집기 (Web editor)](features/05-web-editor.md)
+- [웹편집기의 사진 (Editor pictures)](features/05-editor-pictures.md)
 - [댓글 (Comments)](features/05-comments.md)
+- [댓글 칸과 댓글 모양 (Comment screen)](features/05-comment-screen.md)
+- [댓글 사진·동영상 (Comment photos and videos)](features/05-comment-media.md)
 - [게시판 스킨 (Skins)](features/05-skins.md)
 - [스킨 여분 칸 (Skin fields)](features/05-skin-fields.md)
 - [스킨 설정 (Skin settings)](features/05-skin-settings.md)
@@ -147,7 +162,11 @@
 
 ## 11. 회원 앱 API (Member app API)
 
-- [회원 앱 API (Member app API)](features/11-member-app-api.md)
+- [회원 앱 API: 공통 규칙 (Member app API)](features/11-member-app-api.md)
+- [앱 로그인, 가입, 내 정보 (App accounts)](features/11-app-accounts.md)
+- [앱 글, 댓글, 스킨 동작 (App posts)](features/11-app-posts.md)
+- [앱 쪽지, 알림, 푸시 (App messages and push)](features/11-app-messages.md)
+- [앱 첫 화면, 검색, 출석, 내 활동 (App site pages)](features/11-app-site-pages.md)
 
 ## 12. AI 연결 (MCP connector)
 

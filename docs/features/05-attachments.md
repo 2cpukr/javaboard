@@ -1,5 +1,7 @@
 # 첨부 파일 (Attachments)
 
+따로 있는 것: [사진 정보 지우기](05-photo-metadata.md).
+
 - V22 `article_attachments`/`attachment_downloads`, 게시판 칸 `use_attachment`·`attachment_*`; `domain|repository|dto|service/attachment`, `AttachmentController`, `fragments/attachment :: images|list|form`, `site-ui/attachments.js`, 관리자 `/admin/attachment-downloads`(메뉴 `attachment-downloads` "다운로드 기록", 닉네임과 IP는 가리고 "개인정보 보기"로 한 줄씩, [감사 로그](01-audit-logging.md)).
 - 게시판마다(`BoardAttachments`): 사용(기본 끔, 끄면 새 첨부만 막음), 최대 개수(1~20), 파일 하나의 크기(MB, 사이트 설정 `attachment.max_file_mb` 기본 20MB(1~100) 이하, `AttachmentLimits`, 더 크게 저장하면 `BoardFileSizes`가 400(그대로 둔 값은 통과); 요청 전체 `attachment.max_request_mb` 기본 100MB(1~2048). 넘는 요청은 `security/UploadSizeFilter`가 어느 화면보다 먼저 413(길이를 밝히지 않은 multipart는 411), 오류 기록 없음. application.yml의 multipart 값(100MB·2048MB)은 바깥 고정 상한일 뿐이고, nginx `client_max_body_size`는 따로 맞춤), 허용 확장자(쉼표, 비우면 모두 — 관리자가 exe 등을 올려야 할 수 있어 일괄 위험 확장자 차단은 두지 않음, 사용자 결정), 이미지만(내용으로 PNG·JPEG·GIF·WebP, `domain/common/ImageType`), 이미지 위치 TOP/BOTTOM(`ImagePosition`), 표시 너비(100~2000), 원본 보기.
 - 글 폼은 multipart(`ArticleForm.files`/`removeFiles`, 수정 때 기존 파일 삭제 선택). 고르고 올리는 화면은 [첨부 고르기와 올리기](05-attachment-form.md).
@@ -26,7 +28,7 @@
     - DB 표라 재시작에도 남고 서버 여러 대가 나눠 처리합니다(먼저 `claimed_at`을 잡은 서버, 10분 지나면 다시 잡음).
     - 풀 수 없는 그림이나 3번 실패한 것은 버립니다(원본으로 보임).
     - 1분이 지나도 남은 수는 시스템 상태의 "미뤄 둔 사진 사본".
-- 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도. [웹편집기](05-web-editor.md)로 넣은 사진의 원본도 같은 설정과 권한을 따르지만 아래의 기록·다운로드 한도에는 들지 않습니다.
+- 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도. [웹편집기](05-editor-pictures.md)로 넣은 사진의 원본도 같은 설정과 권한을 따르지만 아래의 기록·다운로드 한도에는 들지 않습니다.
 - 받기·원본 보기마다 `attachment_downloads`(종류, 회원, IP, User-Agent `VisitorAgent.forStorage`, 파일 이름; 글·파일 FK 없음)에 남기고 `download_count`를 올립니다(검색 로봇 `VisitorAgent.isRobot`은 기록·하루 한도는 같지만 수는 올리지 않음 — User-Agent는 꾸밀 수 있어 기록·한도는 빼지 않음). 받기·원본 보기 응답에는 `X-Robots-Tag: noindex`(`FileResponses.send`; 글 화면이 검색되고 파일은 검색에 안 나옴, 글 안 사진 `/image`는 그대로), 파일 이름·원본 보기 링크는 `rel="nofollow"`(설계 검토 21 R13). 설정 `log.download_retention_months`(기본 24, 12~120)가 지난 달은 매월 15일에 월 파티션째 지웁니다(`LogRetention`). 관리자는 게시판별로 봅니다.
   - 다운로드 기록 화면의 찾기(`DownloadLogFilter`, `?board=&field=file|member|origin&value=`, 사용자 결정 2026-12-24): 게시판과 함께, 파일 이름은 일부로, 받은 사람은 닉네임이나 아이디 전체로, IP·브라우저는 전체 IP나 보이는 앞자리(`AddressSearch`) 또는 User-Agent의 일부로. 찾은 줄도 가린 채로 나옵니다(`DownloadLogSearchTest`).
 - 글을 지우면(`ArticleDeletingEvent`) 첨부 행을, 커밋 뒤 파일을 지우고 다운로드 기록은 남깁니다. 완전 삭제된 회원은 `user_id`를 NULL로(`AttachmentDownloadMemberCleaner`).
