@@ -96,7 +96,7 @@ class SoldBannerTest extends BannerTestSupport {
         assertThat(page.split("row-on admin-switch", -1)).as("no switch for it").hasSize(2);
         assertThat(page.split("class=\"copy-banner ", -1)).hasSize(2);
         assertThat(page.split("class=\"delete-banner ", -1)).hasSize(2);
-        assertThat(page).satisfies(inOrder("판 배너", "href=\"/admin/banner-stats\" class=\"admin-row-button\">배너 통계에서 보기<", "우리 배너"))
+        assertThat(page).satisfies(inOrder("판 배너", "href=\"/admin/banner-stats\" target=\"_blank\" rel=\"noopener\" class=\"admin-row-button\">배너 통계에서 보기<", "우리 배너"))
                 .as("its values are there for the form of the others").contains("class=\"banner-values\" data-id=\"" + sold + "\"");
 
         for (var answer : List.of(call("PUT", BANNERS + "/" + sold, imageBanner(group, "바꿈", image, null, "")),
