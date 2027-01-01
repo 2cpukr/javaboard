@@ -44,6 +44,11 @@ public final class UserAgentSummary {
         return browser + ", " + system;
     }
 
+    /** {@link #of} without the system, where there is little room: "Chrome". */
+    public static String browser(String userAgent) {
+        return of(userAgent).split(", ")[0];
+    }
+
     /** Whether it is a phone's or a tablet's. */
     public static boolean phone(String userAgent) {
         var text = userAgent == null ? "" : userAgent.toLowerCase(Locale.ROOT);

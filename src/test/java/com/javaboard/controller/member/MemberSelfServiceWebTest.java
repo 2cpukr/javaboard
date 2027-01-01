@@ -297,8 +297,8 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(get(client, "/my").body()).satisfies(inOrder("class=\"my-who-name\">self-group-nick<", ">Lv ",
                 "class=\"my-who-group\">보이는그룹<", ">아이디 self-group<", ">가입일 ", "class=\"my-face\""));
         assertThat(get(client, "/my/profile").body()).satisfies(inOrder(">프로필</h2>", "id=\"row-nickname\"", "id=\"my-level\"", ">Lv ",
-                "id=\"my-groups\"", ">보이는그룹<", ">계정</h2>", "id=\"my-username\"", ">self-group<", "id=\"row-email\"",
-                "id=\"row-password\"", "id=\"my-joined\"", "id=\"my-sign-ins-link\"", "id=\"withdraw-link\""));
+                "id=\"my-groups\"", ">보이는그룹<", "id=\"withdraw-link\"", ">계정</h2>", "id=\"my-username\"", ">self-group<", "id=\"row-email\"",
+                "id=\"row-password\"", "id=\"my-joined\"", "id=\"my-sign-ins-link\""));
     }
 
     /** 내 정보 opens its rows without a question; the first change carries the password, the ones after it do not. */

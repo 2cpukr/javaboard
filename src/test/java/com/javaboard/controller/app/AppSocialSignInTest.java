@@ -265,7 +265,7 @@ class AppSocialSignInTest extends AppSocialWebTest {
         // Another member's SNS sign-in is not this member's confirmation.
         var otherPkce = Pkce.create();
         var otherId = userRepository.save(new User("appsns-reauth-x", null)).getId();
-        var otherCode = signInCodes.issue(otherId, otherPkce.challenge());
+        var otherCode = signInCodes.issue(otherId, "naver", otherPkce.challenge());
         assertThat(appCall("POST", "/api/v1/me/reauth/sns", token,
                 "{\"code\":\"" + otherCode + "\",\"verifier\":\"" + otherPkce.verifier() + "\"}").statusCode()).isEqualTo(400);
 

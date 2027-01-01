@@ -16,12 +16,23 @@
    changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
 .my-info { overflow: hidden; padding-bottom: 0.5rem; }
 .my-info > .box-title { margin: 0 1.25rem 0.5rem; padding: 1rem 0 0.625rem; }
-/* Two boxes beside each other, as high as each other; its rows are as on a phone. */
-.my-info-boxes { display: grid; gap: 1rem; }
+/* Two columns of boxes beside each other; its rows are as on a phone. */
+.my-info-boxes { display: grid; align-items: start; gap: 1rem; }
 .my-info-boxes > * { min-width: 0; }
-/* 프로필 and the SNS accounts under it; alone it is as high as 계정. */
+/* 프로필 with the SNS accounts under it, and 계정 with 로그인한 기기 under it. */
 .my-info-side { display: flex; flex-direction: column; gap: 1rem; }
-.my-info-side > :only-child { flex: 1; }
+/* 로그인한 기기 on 내 정보: a device on each line, what it is over when it was signed in, with what, and 로그아웃; the columns stand under each other. */
+.my-info > .my-title-line { display: flex; align-items: center; justify-content: space-between; }
+.my-title-line > a { font-size: 0.8125rem; font-weight: 400; color: var(--brand-700); }
+.my-title-line > a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.my-device { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 4.75rem 4.25rem; align-items: center; column-gap: 0.625rem; min-height: 3.25rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; color: var(--jb-slate-900); }
+.my-device-since { display: block; font-size: 0.75rem; line-height: 1rem; font-variant-numeric: tabular-nums; color: var(--jb-slate-500); }
+.my-device-here { display: inline-block; border-radius: 0.25rem; padding: 0 0.3125rem; background: var(--brand-50, #eff6ff); font-size: 0.6875rem; line-height: 1.125rem; white-space: nowrap; color: var(--brand-700); }
+.my-device-way { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; color: var(--jb-slate-700); }
+.my-device-way > .social-mark { width: 1rem; height: 1rem; border-radius: 3px; font-size: 0.625rem; }
+.my-device-way > .my-device-id { background: var(--jb-slate-400, #94a3b8); color: #fff; font-size: 0.5rem; }
+.my-device > form { justify-self: end; }
+.my-device-note { padding: 0.25rem 1.25rem; font-size: 0.8125rem; color: var(--jb-slate-500); }
 .my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
 .my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
@@ -140,9 +151,8 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
 /* A row that is a tick itself, saved when pressed: only its words are pressed. */
 .my-tick-row { cursor: default; }
 .my-tick-row > .my-row-tick { min-height: 2.75rem; color: var(--jb-slate-900); }
-.my-foot { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500); }
-.my-foot > a { margin-left: auto; }
-.my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
+.my-withdraw { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
+.my-withdraw > a:hover { background: var(--jb-slate-50); }
 
 /* AI: its two parts side by side, always open (my/info.html). */
 .my-ai-part { display: grid; align-content: start; gap: 0.5rem; min-width: 0; padding: 0.75rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.5rem; word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-700); }
@@ -262,7 +272,6 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
 }
 @media (min-width: 768px) {
     .my-info-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .my-info-boxes:has(#my-social) { align-items: start; }
     .my-ai-parts:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .my-ai-part + .my-ai-part { border-top: 0; border-left: 1px solid var(--jb-slate-100); }
 }
@@ -276,6 +285,11 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-line:has(.my-button) { min-height: 2.75rem; }
     .my-row-form { --my-box: 2.75rem; }
 }
+/* Under each other, 회원 탈퇴 comes last, not between the boxes. */
+@media (max-width: 767px) {
+    .my-info-side { display: contents; }
+    #my-withdraw { order: 1; }
+}
 /* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
    above its content. */
 @media (max-width: 639px) {
@@ -286,6 +300,8 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-boxes li:nth-child(n+4):not(:has(> .my-fact)) { display: none; }
     .my-fact { grid-template-columns: 5.75rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 3rem; padding: 0 1rem; }
     .my-sns { padding: 0 1rem; }
+    .my-device { padding: 0 1rem; column-gap: 0.5rem; }
+    .my-device-note { padding: 0.25rem 1rem; }
     .my-sns-line { min-height: 3rem; }
     .my-row-form { --my-name: 5.75rem; --my-gap: 0.75rem; padding: 0.875rem 1rem; }
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
@@ -305,7 +321,7 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
     .my-point-names, .my-point-left, .my-point-year, .my-point-clock { display: none; }
     .my-face > img { max-width: 24vw; }
     .my-info > .box-title { margin: 0 1rem 0.25rem; }
-    .my-foot { padding: 0 1rem; }
+    .my-withdraw { padding: 0 1rem; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
     .my-head { padding: 1rem 1rem 0.25rem; }
     .my-label:has(> .sign-in-count) { display: flex; align-items: baseline; gap: 0.5rem; }

@@ -36,6 +36,10 @@ public class AppSignInCodeService {
     private static final Pattern CHALLENGE = Pattern.compile("[A-Za-z0-9_-]{43}");
     private static final Logger log = LoggerFactory.getLogger(AppSignInCodeService.class);
 
+    /** Whom a code was for, and the SNS they signed in with. */
+    public record Redeemed(Long userId, String provider) {
+    }
+
     private final AppSignInCodeRepository codes;
 
     public AppSignInCodeService(AppSignInCodeRepository codes) {
@@ -47,27 +51,27 @@ public class AppSignInCodeService {
         return challenge != null && CHALLENGE.matcher(challenge).matches();
     }
 
-    /** A new code for the member who just finished the SNS sign-in started with {@code challenge}. */
+    /** A new code for the member who just finished signing in with the SNS {@code provider}, started with {@code challenge}. */
     @Transactional
-    public String issue(Long userId, String challenge) {
+    public String issue(Long userId, String provider, String challenge) {
         if (!validChallenge(challenge)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, INVALID);
         }
         var code = AppSecrets.newSecret();
-        codes.save(new AppSignInCode(userId, AppSecrets.hash(code), challenge, Instant.now().plus(Duration.ofMinutes(MINUTES))));
+        codes.save(new AppSignInCode(userId, provider, AppSecrets.hash(code), challenge, Instant.now().plus(Duration.ofMinutes(MINUTES))));
         return code;
     }
 
     /** The member a code was issued for, when the verifier matches its challenge; the code is used up either way. */
     @Transactional(noRollbackFor = BusinessException.class)
-    public Long redeem(String code, String verifier) {
+    public Redeemed redeem(String code, String verifier) {
         var found = codes.findByCodeHash(AppSecrets.hash(code))
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, INVALID));
         codes.delete(found);
         if (!Instant.now().isBefore(found.getExpiresAt()) || !matches(verifier, found.getChallenge())) {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, INVALID);
         }
-        return found.getUserId();
+        return new Redeemed(found.getUserId(), found.getSignInMethod());
     }
 
     /**
@@ -102,7 +106,7 @@ public class AppSignInCodeService {
     @Transactional
     public String issueTicket(Long userId, String kind, Duration lifetime) {
         var ticket = AppSecrets.newSecret();
-        codes.save(new AppSignInCode(userId, AppSecrets.hash(ticket), kind, Instant.now().plus(lifetime)));
+        codes.save(new AppSignInCode(userId, null, AppSecrets.hash(ticket), kind, Instant.now().plus(lifetime)));
         return ticket;
     }
 

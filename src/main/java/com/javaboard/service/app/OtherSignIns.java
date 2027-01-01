@@ -10,8 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Ends a member's sign-ins on other devices while the browser or app in use stays signed in: "다른 기기 모두 로그아웃"
- * on 마이페이지 and in the app. Web sessions are found by the username they were signed in with.
+ * Ends a member's sign-ins on other devices while the browser or app in use stays signed in: the browsers
+ * under the old name when the username changes, and "다른 기기 모두 로그아웃" of apps installed before 2027-01-01 (the
+ * pages and newer apps end one device at a time, {@link SignInDevices}). Web sessions are found by the username they
+ * were signed in with.
  */
 @Service
 public class OtherSignIns {
@@ -30,18 +32,9 @@ public class OtherSignIns {
     }
 
     /**
-     * Ends every sign-in of the member but the web session {@code keepSessionId}: other browsers, the app and AI apps.
-     * Audited as MEMBER_SIGN_OUT_OTHERS.
+     * Asked from the app: its own sign-in {@code keepAppSessionId} stays, every browser and other app is ended. Audited
+     * as MEMBER_SIGN_OUT_OTHERS.
      */
-    @Transactional
-    public void end(Long userId, String keepSessionId) {
-        var user = members.requireActive(userId);
-        appSessions.deleteByUserId(userId);
-        auditRecorder.recordMemberAction(AuditAction.MEMBER_SIGN_OUT_OTHERS, user);
-        endWeb(user.getUsername(), keepSessionId);
-    }
-
-    /** As {@link #end}, asked from the app: its own sign-in {@code keepAppSessionId} stays, every browser is ended. */
     @Transactional
     public void endFromApp(Long userId, Long keepAppSessionId) {
         var user = members.requireActive(userId);

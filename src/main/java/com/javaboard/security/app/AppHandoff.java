@@ -58,8 +58,8 @@ public class AppHandoff {
     }
 
     /** The app address with a code for the member the app's SNS sign-in was for; ends the mark. */
-    public String finish(HttpServletRequest request, Long userId) {
-        return appAddress(request, "code", codes.issue(userId, takeChallenge(request)));
+    public String finish(HttpServletRequest request, Long userId, String provider) {
+        return appAddress(request, "code", codes.issue(userId, provider, takeChallenge(request)));
     }
 
     /** The app address with a ticket for the SNS account, which the app signs up or links; ends the mark. */

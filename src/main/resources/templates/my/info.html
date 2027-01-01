@@ -16,17 +16,17 @@
 </head>
 <body>
 <!--/* 내 정보 (MyInfoPage): 프로필, who the member is here, and 계정, what they sign in with and since when (user decision 2026-12-31), beside
-       each other, the SNS accounts right under 프로필 (user decision 2027-01-01) and AI under them all, a row
+       each other, the SNS accounts right under 프로필, 로그인한 기기 under 계정 (user decisions 2027-01-01) and AI under them all, a row
        for each thing and nothing twice. A row with 변경 opens its form in its place and saves it alone
        (fragments/my :: row); a line with 보기 leads to a page of its own (MyInfoLine). A form's boxes stand like the rows: the name, the
        box, the hint (my-page.css). The password is asked with the first change only, and next to it. */-->
 <main id="content" class="my-page">
     <h1 class="sr-only">내 정보</h1>
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
-    <p th:if="${param.saved != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
+    <p th:if="${param.saved != null || param.signedOut != null || param.gone != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
        id="info-notice" role="status" data-toast class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
        th:text="${param.linked != null} ? 'SNS 계정을 연동했습니다.' : (${param.unlinked != null} ? 'SNS 연동을 해제했습니다.'
-                : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
+                : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : (${param.signedOut != null} ? '로그아웃했습니다.' : (${param.gone != null} ? '이미 로그아웃된 기기입니다.' : '저장했습니다.'))))">저장했습니다.</p>
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
     <div class="my-info-boxes">
@@ -174,8 +174,15 @@
     <th:block th:if="false"><th:block th:fragment="snsAccount(link)"><span class="social-mark" th:classappend="|social-${link.provider()}|" aria-hidden="true" th:text="${link.mark()}">N</span>
         <span class="my-sns-name" th:text="${link.label()}">네이버</span>
         <span class="social-email my-sns-email" th:text="${link.linked()} ? (${link.email()} ?: '연동됨') : ''">na***@naver.com</span></th:block></th:block>
+
+    <!--/* In a box of its own: easy to find, and nothing else to press beside it (user decision 2027-01-01). */-->
+    <section id="my-withdraw" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-withdraw-title">
+    <h2 id="my-withdraw-title" class="box-title border-b border-slate-100">회원 탈퇴</h2>
+    <p class="my-withdraw">탈퇴하면 되돌릴 수 없습니다. <a id="withdraw-link" th:href="@{/my/withdraw}" class="my-sns-button">탈퇴하기</a></p>
+    </section>
     </div>
 
+    <div class="my-info-side">
     <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
     <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
     <!--/* A username made at SNS sign-up may be changed once; the others stay as they are. */-->
@@ -259,8 +266,30 @@
     </form>
     <p th:replace="~{fragments/my :: plain('my-joined', '가입일', ${#strings.substring(profile.joinedAt, 0, 10)})}"></p>
     <th:block th:each="line : ${accountLines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
-    <p class="my-foot"><a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a></p>
     </section>
+
+    <!--/* Where the member is signed in now (MySignInsController.Devices), a line for each: this browser first, the others with 로그아웃, which asks first.
+           AI apps are in the box AI; all of them and the record are on the page behind 보기. A failed attempt after every sign-in is told in red
+           (user decisions 2027-01-01). */-->
+    <section id="my-devices" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-devices-title">
+    <h2 class="box-title my-title-line border-b border-slate-100"><span id="my-devices-title">로그인한 기기</span><a id="my-sign-ins-link" th:href="@{/my/sign-ins}" aria-label="로그인한 기기와 로그인 기록 보기">보기</a></h2>
+    <ul aria-labelledby="my-devices-title">
+        <li th:each="it : ${myDevices}" class="my-device" th:with="sns=${it.method() == null ? null : @socialProviders.find(it.method()).orElse(null)}">
+            <svg th:replace="~{fragments/my :: deviceKind(${it})}"></svg>
+            <span><th:block th:text="${it.shortName()}">Firefox</th:block> <span th:if="${it.current()}" class="my-device-here">지금 이 기기</span>
+                <span class="my-device-since" th:text="${it.signedIn()}">01-01 21:00</span></span>
+            <span class="my-device-way"><th:block th:if="${it.methodName() != null}"><span class="social-mark" th:classappend="${sns != null} ? |social-${sns.id()}| : 'my-device-id'" aria-hidden="true" th:text="${sns != null ? sns.mark() : 'ID'}">N</span>
+                <span th:text="${it.methodName()}">네이버</span></th:block></span>
+            <form th:unless="${it.current()}" th:action="@{/my/sign-ins/end}" method="post" th:data-confirm="|${it.name()}에서 로그아웃할까요?|">
+                <input type="hidden" name="device" th:value="${it.key()}"><input type="hidden" name="from" value="info">
+                <button type="submit" class="device-end my-button rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50" th:aria-label="|${it.name()} 로그아웃|">로그아웃</button>
+            </form>
+        </li>
+    </ul>
+    <p th:if="${moreDevices > 0}" id="more-devices" class="my-device-note" th:text="|외 ${moreDevices}대|">외 2대</p>
+    <p th:if="${failedSignIn != null}" id="failed-sign-in" class="my-device-note text-rose-700" th:text="|${failedSignIn.time().substring(5, 16)} 로그인 ${failedSignIn.result()}|">01-01 20:50 로그인 실패, 비밀번호가 틀림</p>
+    </section>
+    </div>
     </div>
 
     <!--/* AI apps (MyAiController, McpMemberCard): two things that have nothing to do with each other, side by side and always open,
