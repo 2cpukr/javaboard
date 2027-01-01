@@ -62,9 +62,14 @@
                th:aria-label="|${name} 사이트에 보이기|" th:attr="data-name=${name}">
     </form>
     <span th:if="${status == 'ENDED'}" class="w-9 shrink-0"></span>
+    <th:block th:replace="~{admin/badges :: standing(${status}, ${hidden})}"></th:block>
+</div>
+
+<!--/* Where it stands, or why nobody sees it (hidden). */-->
+<th:block th:fragment="standing(status, hidden)">
     <span th:unless="${hidden}"><span th:replace="~{admin/badges :: showing(${status})}"></span></span>
     <span th:if="${hidden}" class="showing-status inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200" th:text="${hidden}">앞 배너에 가려짐</span>
-</div>
+</th:block>
 
 <!--/* Member status badge. */-->
 <span th:fragment="memberStatus(status)"

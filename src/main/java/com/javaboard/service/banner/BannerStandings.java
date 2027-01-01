@@ -52,7 +52,7 @@ public class BannerStandings {
         if (alone != ShowingStatus.LIVE && alone != ShowingStatus.SCHEDULED) {
             return null;
         }
-        return !banner.getGroup().isActive() ? "그룹 꺼짐" : banner.getGroup().getSlots().isEmpty() ? "자리 없음" : null;
+        return !banner.getGroup().isActive() ? "그룹 꺼짐" : banner.getGroup().getSlots().isEmpty() ? "나올 곳 없음" : null;
     }
 
     /** The screens its group is put there for, when the slot is on others too. */
@@ -86,7 +86,7 @@ public class BannerStandings {
         if (slot.screens().stream().noneMatch(screen -> put(slot, banner, screen))) {
             return !slot.onPhones() ? "휴대폰엔 없는 위치" : banner.getDevice() == BannerDevice.PC ? "PC 자리 없음" : "모바일 자리 없음";
         }
-        return slot == BannerSlot.HOME_COLUMN ? "자리 없음" : "앱엔 애드센스 안 나옴";
+        return slot == BannerSlot.HOME_COLUMN ? "나올 곳 없음" : "앱엔 애드센스 안 나옴";
     }
 
     /** The kinds of screens that show it in the slot; the app has no AdSense units. */

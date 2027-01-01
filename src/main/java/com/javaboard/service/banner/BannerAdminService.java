@@ -30,7 +30,7 @@ import java.util.Objects;
  * Banners ({@code banners}), on the admin menu {@value #MENU}. An image banner needs an uploaded image
  * ({@link BannerImageStore}) and may link to an http(s) address; an AdSense banner needs its publisher and slot ids.
  * The period is entered in the service time zone. Deleting a banner deletes its image; its statistics stay
- * ({@link DeletedBanner}). Every change is audited in the same transaction and refreshes the banners of the site pages.
+ * ({@link DeletedBanner}). A banner somebody paid for is not changed here while it is up or to come ({@link BannerSalesDesk}). Every change is audited in the same transaction and refreshes the banners of the site pages.
  */
 @Service
 public class BannerAdminService {
@@ -44,11 +44,12 @@ public class BannerAdminService {
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final BannerStandings standings;
+    private final BannerSalesDesk sold;
     private final ApplicationEventPublisher events;
 
     public BannerAdminService(BannerRepository banners, DeletedBannerRepository deletedBanners, BannerGroupAdminService groups,
                               BannerImageStore images, AuditRecorder auditRecorder, DisplayTime displayTime,
-                              BannerStandings standings, ApplicationEventPublisher events) {
+                              BannerStandings standings, BannerSalesDesk sold, ApplicationEventPublisher events) {
         this.banners = banners;
         this.deletedBanners = deletedBanners;
         this.groups = groups;
@@ -56,6 +57,7 @@ public class BannerAdminService {
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
         this.standings = standings;
+        this.sold = sold;
         this.events = events;
     }
 
@@ -82,7 +84,7 @@ public class BannerAdminService {
 
     @Transactional
     public BannerAdminView update(Long id, BannerRequest request) {
-        var banner = find(id);
+        var banner = findOwn(id);
         String previousImage = banner.getImageFile();
         apply(banner, request);
         if (previousImage != null && !previousImage.equals(banner.getImageFile())) {
@@ -96,7 +98,7 @@ public class BannerAdminService {
     /** Switches a banner on or off (the list's switch); nothing happens when it is so already. */
     @Transactional
     public void turn(Long id, boolean on) {
-        if (find(id).turn(on)) {
+        if (findOwn(id).turn(on)) {
             auditRecorder.recordAdminAction(AuditAction.BANNER_UPDATE, String.valueOf(id), "active=" + on);
             events.publishEvent(new BannersChangedEvent());
         }
@@ -104,7 +106,7 @@ public class BannerAdminService {
 
     @Transactional
     public void delete(Long id) {
-        var banner = find(id);
+        var banner = findOwn(id);
         deletedBanners.save(new DeletedBanner(banner, Instant.now()));
         banners.delete(banner);
         images.deleteAfterCommit(banner.getImageFile());
@@ -112,7 +114,9 @@ public class BannerAdminService {
         events.publishEvent(new BannersChangedEvent());
     }
 
-    private Banner find(Long id) {
+    /** One an administrator may change here: not a banner somebody paid for ({@link BannerSalesDesk}). */
+    private Banner findOwn(Long id) {
+        sold.refuse(id);
         return banners.findById(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "배너를 찾을 수 없습니다."));
     }

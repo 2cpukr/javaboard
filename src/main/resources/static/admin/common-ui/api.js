@@ -274,10 +274,14 @@
 
     // On/off switches (admin-switch) of a table's rows, saved as soon as they are pressed: save(box) runs, then the page is
     // loaded again, as other rows may change with it, and tells what(box) ("배너 '...'을(를)") was switched on or off, at that
-    // row (its data-id). When it could not be saved the switch goes back.
-    function switches(boxes, { save, what }) {
+    // row (its data-id). When it could not be saved the switch goes back, as it does when asks(box), run first, resolves to false.
+    function switches(boxes, { save, what, asks = null }) {
         for (const box of document.querySelectorAll(boxes)) {
             box.addEventListener("change", async () => {
+                if (asks && !await asks(box)) {
+                    box.checked = !box.checked;
+                    return;
+                }
                 box.disabled = true;
                 try {
                     await save(box);

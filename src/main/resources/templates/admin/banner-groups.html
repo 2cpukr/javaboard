@@ -59,13 +59,14 @@
                         <td class="px-4 py-3 text-slate-800">
                             <span th:text="${group.name}">메인 상단</span>
                             <span th:if="${group.description}" class="block text-xs text-slate-500" th:text="${group.description}">설명</span>
+                            <span th:if="${offers.containsKey(group.id)}" class="block"><th:block th:replace="~{admin/banner-places :: onSale(${offers[group.id]})}"></th:block></span>
                         </td>
                         <td class="banner-count px-4 py-3 text-right tabular-nums text-slate-700" th:text="${group.bannerCount}">0</td>
                         <td class="px-4 py-3"><th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block></td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group admin-row-button mr-1"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()}">수정</button>
+                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()},data-sold=${sold[group.id]}">수정</button>
                             <button data-manage type="button"
                                     class="delete-group admin-row-button"
                                     th:attr="data-id=${group.id},data-name=${group.name}"

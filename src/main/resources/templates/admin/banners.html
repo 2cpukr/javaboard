@@ -54,7 +54,7 @@
                     </tr>
                     </thead>
                     <tbody id="banners" class="divide-y divide-slate-100">
-                    <tr th:each="banner : ${banners}" class="banner-row" th:attr="data-id=${banner.id},data-status=${banner.status}">
+                    <tr th:each="banner : ${banners}" th:with="seller=${sellers[banner.id]}" class="banner-row" th:attr="data-id=${banner.id},data-status=${banner.status}">
                         <td class="py-3 pl-5 pr-2">
                             <div class="flex items-center gap-3">
                                 <img th:if="${banner.imageUrl}" th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
@@ -63,6 +63,7 @@
                                       class="flex h-10 w-20 shrink-0 items-center justify-center rounded border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800">AdSense</span>
                                 <div class="min-w-0">
                                     <p class="font-medium text-slate-900" th:text="${banner.name}">겨울 이벤트</p>
+                                    <p th:if="${seller}" class="mt-0.5"><span class="banner-sold inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">팔린 광고</span></p>
                                     <p th:if="${banner.type == 'IMAGE'}" class="max-w-40 truncate text-xs text-slate-500" th:title="${banner.linkUrl}" th:text="${banner.linkText()}">www.example.com/event</p>
                                     <p th:if="${banner.type == 'ADSENSE'}" class="text-xs text-slate-500"><span th:text="${banner.typeLabel}">구글 애드센스</span> · <span class="font-mono" th:text="${banner.adsenseSlot}">123</span></p>
                                 </div>
@@ -80,25 +81,31 @@
                             <span class="banner-percent" th:if="${banner.standing.percent()}" th:text="${banner.standing.percent()}">80%</span>
                             <span th:unless="${banner.standing.percent()}" th:with="fixed=${banner.standing.fixedIn(fixedSlots)}" th:text="${fixed} ? '순서 ' + ${banner.sortOrder} : (${banner.standing.differs()} ? '자리마다' : '-')">0</span></td>
                         <td class="px-2 py-3 whitespace-nowrap">
-                            <div th:replace="~{admin/badges :: state(${banner.name}, ${banner.active}, ${banner.status}, ${banner.standing.hidden()})}"></div>
+                            <!--/* One somebody paid for is changed by who sold it (BannerSalesDesk), so it has no switch here. */-->
+                            <th:block th:if="${seller}"><th:block th:replace="~{admin/badges :: standing(${banner.status}, ${banner.standing.hidden()})}"></th:block></th:block>
+                            <th:block th:unless="${seller}"><div th:replace="~{admin/badges :: state(${banner.name}, ${banner.active}, ${banner.status}, ${banner.standing.hidden()})}"></div></th:block>
                         </td>
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
                             <div class="flex justify-end gap-1">
                                 <a th:href="@{/admin/banner-stats(banner=${banner.id})}"
                                    class="admin-row-button">통계</a>
-                                <button data-manage type="button"
-                                        class="edit-banner admin-row-button"
+                                <a th:if="${seller?.href}" th:href="@{${seller.href}}" class="admin-row-button" th:text="|${seller.name}에서 보기|">배너 판매에서 보기</a>
+                                <!--/* The form beside reads every banner's values from here (banner-places.js), also one that is not changed here. */-->
+                                <button data-manage type="button" th:hidden="${seller != null}"
+                                        class="banner-values" th:classappend="${seller == null} ? 'edit-banner admin-row-button'"
                                         th:attr="data-id=${banner.id},data-group-id=${banner.groupId},data-name=${banner.name},data-type=${banner.type},
                                                  data-image-file=${banner.imageFile},data-image-url=${banner.imageUrl},data-image-alt=${banner.imageAlt},
                                                  data-link-url=${banner.linkUrl},data-new-window=${banner.openInNewWindow},
                                                  data-adsense-client=${banner.adsenseClient},data-adsense-slot=${banner.adsenseSlot},
                                                  data-device=${banner.device},data-starts-at=${banner.startsAtInput},data-ends-at=${banner.endsAtInput},
                                                  data-sort-order=${banner.sortOrder},data-share=${banner.share},data-status=${banner.status},data-active=${banner.active}">수정</button>
+                                <th:block th:unless="${seller}">
                                 <button data-manage type="button" title="자리·링크·기기가 같은 새 배너를 만듭니다. 이름과 그림, 날짜는 새로 정합니다."
                                         class="copy-banner admin-row-button">복사</button>
                                 <button data-manage type="button"
                                         class="delete-banner admin-row-button"
                                         th:attr="data-id=${banner.id},data-name=${banner.name}">삭제</button>
+                                </th:block>
                             </div>
                         </td>
                     </tr>

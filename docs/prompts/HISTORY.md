@@ -1227,4 +1227,5 @@
 - [x] 관리자 구글 애널리틱스를 키 파일 대신 구글 계정 로그인으로 연결하기 (2027-01-01-google-login-analytics.txt)
 - [x] 관리자 등록·수정 창의 "취소"를 늘 "닫기"로 바꾸기 (2027-01-01-dialogs-say-close.txt)
 - [x] 할 일이 끝난 지난 마이그레이션 테스트 38개 지우기 (2027-01-01-finished-migration-tests.txt)
+- [x] 팔린 배너를 배너 관리에서 잠그고 배너 그룹·위치에 파는 중인지 보이기(확장 지점 BannerSales·BannerRooms) (2027-01-02-sold-banners.txt)
 - [x] 안 쓰는 메서드·값·import와 테스트 찌꺼기 지우기 (2027-01-01-unused-code.txt)
