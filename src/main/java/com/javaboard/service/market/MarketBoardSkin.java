@@ -1,5 +1,6 @@
 package com.javaboard.service.market;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.service.board.skin.AnswerNotes;
 import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.SkinOption;
@@ -12,6 +13,7 @@ import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.dto.board.SellerGroup;
 import com.javaboard.repository.board.ArticleCommentRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,9 +56,12 @@ public class MarketBoardSkin implements BoardSkin {
     private final MarketRelists relists;
     private final MarketRules rules;
     private final MarketRefunds refunds;
+    /** Asked for when needed: a site's links may hang on this skin. */
+    private final ObjectProvider<TradeLinks> links;
 
     public MarketBoardSkin(ArticleCommentRepository comments, MarketRelists relists,
-                           MarketRules rules, MarketRefunds refunds) {
+                           MarketRules rules, MarketRefunds refunds, ObjectProvider<TradeLinks> links) {
+        this.links = links;
         this.refunds = refunds;
         this.rules = rules;
         this.relists = relists;
@@ -68,10 +73,11 @@ public class MarketBoardSkin implements BoardSkin {
      * its seller has counts to ask for ({@code counted}, {@link MarketSales}; not one of the board's seller group, nor
      * once the seller is gone) and what the seller may do to put it
      * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules})
-     * and what ending the trade asks first, with the points it gives the seller back.
+     * and what ending the trade asks first, with the points it gives the seller back, and a site's own links for the seller ({@link TradeLinks}, web only).
      */
     public record Trade(MarketStatus status, boolean seller, boolean counted, MarketRelists.Relist relist,
-                        List<String> rules, String closingQuestion) {
+                        List<String> rules, String closingQuestion,
+                        @JsonIgnore List<TradeLinks.TradeLink> links) {
 
         /** The states an open trade may be switched between, in the order they are shown. */
         public List<MarketStatus> choices() {
@@ -129,7 +135,8 @@ public class MarketBoardSkin implements BoardSkin {
         return Map.of("trade", new Trade(status, seller,
                 article.getAuthorId() != null && !isDealer(board, article.getAuthorId()), relist,
                 rules.of(board, seller, seller ? refundPercent(board, viewerId) : 0, viewerId != null),
-                closingQuestion(seller && !status.closed() ? refunds.of(article, refundPercent(board, viewerId)) : 0)));
+                closingQuestion(seller && !status.closed() ? refunds.of(article, refundPercent(board, viewerId)) : 0),
+                seller && !status.closed() ? links.orderedStream().flatMap(more -> more.of(board, article).stream()).toList() : List.of()));
     }
 
     @Override

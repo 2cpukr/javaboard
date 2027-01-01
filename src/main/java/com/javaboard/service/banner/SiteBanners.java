@@ -29,7 +29,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -58,10 +60,11 @@ public class SiteBanners implements ColumnBanners {
     private final BannerCounter counter;
     private final BannerHoverSettings hovers;
     private final BannerSlotSettings switches;
-    private final KeptValue<List<Banner>> kept;
+    private final KeptValue<Live> kept;
+    private final List<PaidBanners> paid;
 
     public SiteBanners(BannerRepository banners, BannerGroupRepository groups, BannerImageStore images,
-                       BannerCounter counter, BannerHoverSettings hovers, BannerSlotSettings switches,
+                       BannerCounter counter, BannerHoverSettings hovers, BannerSlotSettings switches, List<PaidBanners> paid,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
         this.groups = groups;
@@ -69,6 +72,7 @@ public class SiteBanners implements ColumnBanners {
         this.counter = counter;
         this.hovers = hovers;
         this.switches = switches;
+        this.paid = paid;
         this.kept = new KeptValue<>(ttl);
     }
 
@@ -229,8 +233,16 @@ public class SiteBanners implements ColumnBanners {
         });
     }
 
+    /** The active banners of active groups, and which of them somebody paid for. */
+    private record Live(List<Banner> banners, Set<Long> paid) {
+    }
+
+    private Live read() {
+        return new Live(banners.findLive(), paid.stream().flatMap(each -> each.paidBanners().stream()).collect(Collectors.toSet()));
+    }
+
     private Optional<Banner> kept(Long id) {
-        return kept.get(banners::findLive).stream().filter(banner -> banner.getId().equals(id)).findFirst();
+        return kept.get(this::read).banners().stream().filter(banner -> banner.getId().equals(id)).findFirst();
     }
 
     @TransactionalEventListener
@@ -240,7 +252,7 @@ public class SiteBanners implements ColumnBanners {
 
     /** Those with a place that is switched on. */
     private List<Banner> live() {
-        var live = kept.get(banners::findLive);
+        var live = kept.get(this::read).banners();
         var off = switches.off();
         return off.isEmpty() ? live : live.stream().filter(banner -> !off.containsAll(banner.getGroup().getSlots())).toList();
     }
@@ -248,7 +260,7 @@ public class SiteBanners implements ColumnBanners {
     /** Those the slot shows on such a screen, one at a time; none when it is switched off. */
     private Stream<Banner> in(BannerSlot slot, BannerScreen screen) {
         return switches.off().contains(slot) ? Stream.empty()
-                : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot, screen));
+                : kept.get(this::read).banners().stream().filter(banner -> banner.getGroup().showsIn(slot, screen));
     }
 
     private ShownBanner toShown(Banner banner, BannerSlot slot) {
@@ -259,7 +271,8 @@ public class SiteBanners implements ColumnBanners {
                 size.map(found -> found.width).orElse(null), size.map(found -> found.height).orElse(null),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
                 image && banner.getLinkUrl() != null ? CLICK_PREFIX + place : null,
-                banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot(), null);
+                banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot(),
+                kept.get(this::read).paid().contains(banner.getId()), null);
     }
 
     private static Optional<HttpServletRequest> currentRequest() {

@@ -78,16 +78,19 @@
         <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
     </th:block>
 </th:block>
-<li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]},past=${badge != null and badge.letter() != null}" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${(row.number == null ? 'notice-row bg-indigo-50/60' : '') + (past ? ' is-past' : '')}">
+<li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]},past=${badge != null and badge.letter() != null},isNotice=${row.number == null and paid != true}" th:id="${(isNotice ? 'notice-' : paid == true ? 'top-' : 'post-') + row.id}" class="article-row" th:classappend="${(isNotice ? 'notice-row bg-indigo-50/60' : '') + (past ? ' is-past' : '')}">
     <a th:href="${href}"
        class="article-columns grid grid-cols-1 gap-0.5 px-4 py-[7px] hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
        th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (rewardColumn != null ? ' with-reward' : '') + (badge != null and !past ? ' with-badge' : '')}">
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
-            <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
+            <th:block th:if="${isNotice}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
+            <span th:if="${paid == true}" class="paid-mark">광고</span>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
-        <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
-            <th:block th:if="${row.number == null}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
+        <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${isNotice} ? 'font-semibold text-slate-900' : 'text-slate-700'">
+            <th:block th:if="${isNotice}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
+            <!--/* A post shown first for a price: in the number's place, on a phone before the title, as faint as the square of a
+                   past post (user decision 2027-01-01). */--><span th:if="${paid == true}" class="paid-mark md:hidden">광고</span>
             <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><th:block
                     th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
             <!--/* What is past (중고장터 완료, 보류, 미판매, 끌어 올림): its letter in a small square, in place of the mark after the title and of
