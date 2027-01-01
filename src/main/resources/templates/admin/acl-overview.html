@@ -51,7 +51,7 @@
                         <th scope="col" class="px-4 py-3">적용</th>
                         <th scope="col" th:each="permission : ${overview.permissions}" class="break-keep px-3 py-3 text-center"
                             th:text="${permission.name() == 'MANAGE' ? '맡은 사람' : permission.label()}">읽기</th>
-                        <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">관리</span></th>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">관리</span></th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -79,7 +79,7 @@
                                 <span class="block text-xs text-slate-500" th:text="${cell.reason()}">규칙 없음</span>
                             </th:block>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <button type="button"
                                     class="edit-acl admin-row-button"
                                     th:attr="data-type=${row.type()},data-key=${row.key()},data-name=${row.name()},data-parent-key=${row.parentKey()},data-parent-name=${row.parentName()},data-read-only=${!row.manageable()}"

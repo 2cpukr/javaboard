@@ -24,8 +24,8 @@ import java.util.Map;
 
 /**
  * Builds the member views shown on the admin screens, loading profiles and group memberships for a whole page at
- * once. Nickname, username, email and last sign-in IP are masked ({@link MemberMask}): an administrator sees them
- * whole only by asking for one member ({@link MemberInfoViewService}, audited). Call inside a transaction.
+ * once. Nickname, username, email, last sign-in (time and IP) and join time are masked ({@link MemberMask}): an
+ * administrator sees them whole only by asking for one member ({@link MemberInfoViewService}, audited). Call inside a transaction.
  */
 @Component
 public class MemberViews {
@@ -67,8 +67,8 @@ public class MemberViews {
             return new WithdrawnMemberView(user.getId(), MemberMask.username(user.getUsername()),
                     profile != null ? MemberMask.nickname(profile.getNickname()) : null,
                     profile != null ? MemberMask.email(profile.getEmail()) : null,
-                    displayTime.format(user.getCreatedAt()), displayTime.format(user.getWithdrawnAt()),
-                    displayTime.format(user.getLastLoginAt()), MemberMask.ip(user.getLastLoginIp()),
+                    MemberMask.time(displayTime.format(user.getCreatedAt())), displayTime.format(user.getWithdrawnAt()),
+                    MemberMask.time(displayTime.format(user.getLastLoginAt())), MemberMask.ip(user.getLastLoginIp()),
                     days <= 0 || user.getWithdrawnAt() == null ? null
                             : displayTime.formatDate(user.getWithdrawnAt().plus(Duration.ofDays(days))));
         });
@@ -95,7 +95,8 @@ public class MemberViews {
                 profile != null ? MemberMask.nickname(profile.getNickname()) : null,
                 profile != null ? MemberMask.email(profile.getEmail()) : null,
                 groups.stream().map(MemberViews::group).toList(),
-                user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
+                user.getStatus().name(), user.getMemberLevel(),
+                MemberMask.time(displayTime.format(user.getCreatedAt())), MemberMask.time(displayTime.format(user.getLastLoginAt())),
                 MemberMask.ip(user.getLastLoginIp()), block == null ? null : block.getReason(),
                 block == null ? null : displayTime.lastDay(block.getExpiresAt()),
                 user.isLevelWaitingForEmail(), profile != null && profile.isIconBanned(), displayTime.format(lockedUntil),

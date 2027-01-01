@@ -34,7 +34,7 @@
                         <th scope="col" class="px-2 py-3">이름</th>
                         <th scope="col" class="px-2 py-3">기간</th>
                         <th scope="col" class="px-2 py-3">상태</th>
-                        <th scope="col" class="py-3 pl-2 pr-4 text-right">관리</th>
+                        <th scope="col" class="py-3 pl-2 pr-4">관리</th>
                     </tr>
                     </thead>
                     <tbody id="logos" class="divide-y divide-slate-100">
@@ -48,7 +48,7 @@
                             <div th:replace="~{admin/badges :: state(${logo.name}, ${logo.active}, ${logo.status}, ${logo.hidden})}"></div>
                         </td>
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
-                            <div class="flex justify-end gap-1">
+                            <div class="flex gap-1">
                                 <button data-manage type="button" class="edit-logo admin-row-button"
                                         th:attr="data-id=${logo.id},data-name=${logo.name},data-image-file=${logo.imageFile},data-image-url=${logo.imageUrl},
                                                  data-starts-at=${logo.startsAtInput},data-ends-at=${logo.endsAtInput},data-active=${logo.active}">수정</button>

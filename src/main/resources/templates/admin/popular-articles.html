@@ -58,7 +58,7 @@
                                 <span class="mt-0.5 block text-xs tabular-nums text-slate-500" th:text="${entry.blockedAt()}">2026-01-01 00:00:00</span>
                             </th:block>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                        <td class="whitespace-nowrap px-4 py-3">
                             <button data-manage th:unless="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"
                                     class="block-popular admin-row-button">삭제</button>
                             <button data-manage th:if="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"

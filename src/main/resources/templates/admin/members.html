@@ -116,18 +116,17 @@
                                 <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800"
                                       title="닉네임 아이콘을 쓸 수 없습니다. 정보 수정에서 풀 수 있습니다.">아이콘 금지</span>
                             </div>
-                            <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
-                                 th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
-                                <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
+                            <div class="last-login mt-1 text-xs tabular-nums text-slate-600">
+                                <th:block th:if="${member.lastLoginAt}">로그인 <span class="last-login-at" th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
                                 <span th:unless="${member.lastLoginAt}" class="text-slate-400">로그인 기록 없음</span>
                             </div>
-                            <div class="joined-at mt-0.5 text-xs tabular-nums text-slate-500"
-                                 th:text="${member.createdAt} ? '가입 ' + ${#strings.substring(member.createdAt, 0, 16)} : '-'"
-                                 th:title="${member.createdAt} ? '가입 ' + ${member.createdAt} : null">2026-01-01 00:00</div>
+                            <div class="joined-at mt-0.5 text-xs tabular-nums text-slate-500">
+                                가입 <span class="joined-time" th:text="${member.createdAt} ? ${#strings.substring(member.createdAt, 0, 16)} : '-'">2026-01-01 00:00</span>
+                            </div>
                         </td>
                         <td class="admin-table-actions">
                             <th:block th:with="withdrawn=${member.status == 'WITHDRAWN'}">
-                                <div class="flex justify-end gap-1">
+                                <div class="flex gap-1">
                                 <a th:href="@{/admin/members/{id}/activity(id=${member.id})}" target="_blank" rel="noopener"
                                    class="member-activity admin-row-button">글·댓글<span class="sr-only">(새 탭)</span></a>
                                 <button data-manage type="button"
@@ -141,7 +140,7 @@
                                         th:disabled="${withdrawn}"
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">그룹 수정</button>
                                 </div>
-                                <div class="mt-1 flex justify-end gap-1">
+                                <div class="mt-1 flex gap-1">
                                 <a th:if="${@adminMenuAccess.canRead('points')}" th:href="@{/admin/points(memberId=${member.id})}" target="_blank" rel="noopener"
                                    class="member-points admin-row-button">포인트<span class="sr-only">(새 탭)</span></a>
                                 <button data-manage type="button"
@@ -251,12 +250,22 @@
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
                 </div>
-                <!--/* SNS links (member-account.js): each linked provider with "해제" (saved at once, audited); a member
-                       without a password keeps their last link. */-->
+                <!--/* SNS links (member-account.js): each linked provider with "해제" (saved at once, audited), also a
+                       member's only way to sign in, told before asking. */-->
                 <div id="info-social" hidden><div class="opt-row opt-tall">
                     <div class="opt-name"><span>연동 SNS</span> <button th:replace="~{admin/setting-rows :: ask('연동 SNS')}"></button></div>
                     <ul id="info-social-list" class="opt-list"></ul>
-                    <p class="opt-more">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다. 회원이 그 SNS에서 연결을 끊으면 끊은 날이 보이고, 같은 SNS로 다시 로그인하면 사라집니다.</p>
+                    <div class="opt-more space-y-1.5">
+                        <p>해제는 바로 저장되고 감사 로그에 남습니다. 회원이 그 SNS에서 연결을 끊으면 끊은 날이 보이고, 같은 SNS로 다시 로그인하면 사라집니다.</p>
+                        <p class="font-semibold text-slate-700">회원이 쓰던 SNS를 탈퇴하고 새 SNS 계정을 만들었을 때</p>
+                        <ol class="list-decimal space-y-0.5 pl-4">
+                            <li>정말 그 회원인지 확인합니다. 새 이메일을 가진 사람이 이 계정의 주인이 됩니다.</li>
+                            <li>이메일을 새 주소로 바꾸고 "이메일 인증됨"을 켠 채 저장합니다. 새 SNS로 이미 따로 가입했으면 그 계정이 이메일을 쓰고 있어 저장되지 않습니다.</li>
+                            <li>옛 SNS를 해제합니다.</li>
+                            <li>회원은 로그인 화면에서 새 이메일로 아이디 찾기, 비밀번호 찾기를 차례로 해서 비밀번호를 정합니다.</li>
+                            <li>회원이 새 SNS로 로그인하며 그 비밀번호를 한 번 넣으면 연결됩니다. 다음부터는 SNS 버튼만 누르면 됩니다.</li>
+                        </ol>
+                    </div>
                 </div></div>
                 <div th:if="${@adminMenuAccess.canRead('security-logs')}" class="opt-row">
                     <div class="opt-name"><span>로그인 기록</span></div>

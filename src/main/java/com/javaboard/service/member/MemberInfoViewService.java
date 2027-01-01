@@ -8,6 +8,7 @@ import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -28,10 +29,11 @@ public class MemberInfoViewService {
     private final MemberInfoViewLimit limit;
     private final PersonalViewPace pace;
     private final NewTransaction transaction;
+    private final DisplayTime displayTime;
 
     public MemberInfoViewService(MemberLookup members, UserProfileRepository profiles, CurrentAdmin currentAdmin,
                                  AuditRecorder auditRecorder, MemberInfoViewLimit limit, PersonalViewPace pace,
-                                 NewTransaction transaction) {
+                                 NewTransaction transaction, DisplayTime displayTime) {
         this.members = members;
         this.profiles = profiles;
         this.currentAdmin = currentAdmin;
@@ -39,6 +41,7 @@ public class MemberInfoViewService {
         this.limit = limit;
         this.pace = pace;
         this.transaction = transaction;
+        this.displayTime = displayTime;
     }
 
     /** A member not withdrawn (the member list); 404 for none, an administrator or a withdrawn member. */
@@ -71,6 +74,7 @@ public class MemberInfoViewService {
         var profile = profiles.findById(user.getId()).orElse(null);
         auditRecorder.recordAdminAction(action, String.valueOf(user.getId()));
         return new MemberPrivateInfo(user.getId(), user.getUsername(), profile != null ? profile.getNickname() : null,
-                profile != null ? profile.getEmail() : null, user.getLastLoginIp(), user.getMemberLevel());
+                profile != null ? profile.getEmail() : null, user.getLastLoginIp(),
+                displayTime.format(user.getLastLoginAt()), displayTime.format(user.getCreatedAt()), user.getMemberLevel());
     }
 }
