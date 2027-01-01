@@ -67,6 +67,7 @@ import com.javaboard.security.social.SocialCalls;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProperties;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.security.social.SocialSession;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -411,7 +412,7 @@ public class SecurityConfig {
                         .requestMatchers(EmailVerificationService.PATH).permitAll()
                         // Finishing an SNS sign-in (sign-up details, link to the account with the same email): they
                         // need the SNS account waiting in the session, see SocialSignupController.
-                        .requestMatchers(SocialLoginHandler.SIGNUP_PAGE, SocialLoginHandler.LINK_PAGE, "/login/social/cancel").permitAll()
+                        .requestMatchers(SocialLoginHandler.SIGNUP_PAGE, SocialLoginHandler.MEMBER_PAGE, SocialLoginHandler.LINK_PAGE, "/login/social/cancel").permitAll()
                         // The member app's SNS sign-in starts here in its browser (AppHandoff).
                         .requestMatchers(HttpMethod.GET, AppHandoff.START + "*", AppHandoff.START + "*/link").permitAll()
                         .requestMatchers(HttpMethod.POST, AppHandoff.START + "*/link").permitAll()
@@ -502,7 +503,8 @@ public class SecurityConfig {
     /**
      * Authorization requests with each provider's extra parameters (Apple's {@code response_mode=form_post}). A provider
      * that is not configured gets no request: the address is then like any other unknown page instead of a 500. "로그인 유지"
-     * ticked on the login page comes with the start of the sign-in ({@link KeepSignedIn#onSocialStart}).
+     * ticked on the login page comes with the start of the sign-in ({@link KeepSignedIn#onSocialStart}),
+     * and so does that it was the sign-up page's button ({@link SocialSession#startJoin}).
      */
     private static OAuth2AuthorizationRequestResolver authorizationRequests(SocialProviders providers,
                                                                              KeepSignedIn keepSignedIn) {
@@ -520,6 +522,7 @@ public class SecurityConfig {
                     var start = resolver.resolve(request);
                     if (start != null) {
                         keepSignedIn.onSocialStart(request);
+                        SocialSession.startJoin(request);
                     }
                     return start;
                 } catch (IllegalArgumentException unknownProvider) {

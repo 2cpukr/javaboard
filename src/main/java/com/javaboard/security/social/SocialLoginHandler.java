@@ -34,7 +34,8 @@ import java.util.Optional;
  *   <li>a member confirming who they are (본인 재확인): it counts when the SNS account is linked to them, and they
  *   stay signed in;</li>
  *   <li>a member linking from their page: the SNS account is linked, the member stays signed in;</li>
- *   <li>linked: sign in, unless the account is not ACTIVE or is an administrator ({@code /login?error=social-unavailable});</li>
+ *   <li>linked: sign in, unless the account is not ACTIVE or is an administrator ({@code /login?error=social-unavailable});
+ *   from the sign-up page's button, a page first says that the account is a member's already and asks to sign in;</li>
  *   <li>an account has the same email: the link page asks for its password;</li>
  *   <li>new: the sign-up page, filled with what the provider shared, asks for the required agreements.</li>
  * </ul>
@@ -47,6 +48,8 @@ import java.util.Optional;
 public class SocialLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
 
     public static final String SIGNUP_PAGE = "/register/social";
+    /** Says that the SNS account of someone signing up is a member's already, and signs in as that member. */
+    public static final String MEMBER_PAGE = "/register/social/member";
     public static final String LINK_PAGE = "/login/social/link";
     /** Where SNS links are made and their results show: the row "SNS 연동" of 내 정보. */
     public static final ReauthTarget LINKS = ReauthTarget.SOCIAL;
@@ -126,7 +129,12 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     /** The page of the site a web sign-in goes on to. */
     private String toSite(HttpServletRequest request, HttpServletResponse response,
                           MemberSocialService.Resolution resolution, SocialProfile profile) {
+        boolean joining = SocialSession.takeJoin(request);
         if (resolution.outcome() == MemberSocialService.Outcome.LINKED) {
+            if (joining && signingIn(resolution.userId()).isPresent()) {
+                SocialSession.hold(request, profile, signupWait.duration());
+                return MEMBER_PAGE;
+            }
             return signIn(request, response, resolution.userId(), profile);
         }
         if (resolution.outcome() == MemberSocialService.Outcome.NEW && restrictions.signupClosed()) {

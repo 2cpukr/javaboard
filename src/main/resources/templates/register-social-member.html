@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title th:text="'이미 가입한 계정 | ' + ${@generalSiteSettings.title()}">이미 가입한 계정 | Javaboard</title>
+</head>
+<body>
+<!--/* An SNS button of the sign-up page led to an account that is already a member's (user decision 2027-01-01): says so and
+       as whom it signs in, instead of signing in without a word. The login page's buttons sign in at once. */-->
+<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
+    <div class="social-join pt-6">
+        <h1 th:replace="~{fragments/social :: title(${provider}, |이미 가입한 ${provider.label()} 계정입니다|)}"></h1>
+        <p class="social-join-say">새로 가입하지 않고 아래 계정으로 로그인합니다.</p>
+        <div id="join-member" class="social-join-member">
+            <span class="my-face-letter bg-indigo-100 font-bold text-indigo-700" aria-hidden="true" th:text="${member.initial()}">서</span>
+            <div class="min-w-0">
+                <p class="truncate font-semibold text-slate-900" th:text="${member.nickname()}">서버만지는사람</p>
+                <p class="text-mark text-slate-500" th:text="|${member.joined()} 가입|">2026-12-20 가입</p>
+            </div>
+        </div>
+        <form th:action="@{/register/social/member}" method="post">
+            <button th:replace="~{fragments/form :: submit('로그인하기')}"></button>
+        </form>
+        <form th:replace="~{fragments/social :: cancel}"></form>
+    </div>
+</main>
+</body>
+</html>
