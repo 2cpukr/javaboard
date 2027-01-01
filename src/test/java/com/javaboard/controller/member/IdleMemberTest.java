@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Members who stopped coming: told once by mail 30 days ahead and then purged, one year after the last visit without a
- * post or comment and three years with one. A visit in between keeps them, and so do a block, the administrator's part
+ * post or comment and five years with one. A visit in between keeps them, and so do a block, the administrator's part
  * and a module that says so; a mail that cannot go out does not. Usernames start with "idl-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -143,13 +143,13 @@ class IdleMemberTest extends BoardWebTest {
     }
 
     @Test
-    void aMemberWhoWroteHasThreeYearsAndThePostKeepsTheNickname() throws Exception {
-        var id = gone("idl-writer", 400);
+    void aMemberWhoWroteHasFiveYearsAndThePostKeepsTheNickname() throws Exception {
+        var id = gone("idl-writer", 1700);
         cleanup.run();
         assertThat(told(id)).as("a year is for who never wrote").isFalse();
 
         jdbcTemplate.update("UPDATE users SET points = 1250 WHERE id = ?", id);
-        gone("idl-writer", 1100);
+        gone("idl-writer", 1900);
         cleanup.run();
         assertThat(RecordingMail.to("idl-writer@example.test").getText())
                 .contains("닉네임과 함께 그대로 남고", "남은 포인트 1,250점은 사라집니다.").doesNotContain("{");

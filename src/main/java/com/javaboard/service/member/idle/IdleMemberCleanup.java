@@ -46,7 +46,7 @@ public class IdleMemberCleanup implements SiteSettingDefinitions {
     private static final int BATCH = 100;
     private static final Logger log = LoggerFactory.getLogger(IdleMemberCleanup.class);
     private static final NumberSetting SILENT = new NumberSetting(SILENT_KEY, 12, 0, MAX_MONTHS);
-    private static final NumberSetting WRITER = new NumberSetting(WRITER_KEY, 36, 0, MAX_MONTHS);
+    private static final NumberSetting WRITER = new NumberSetting(WRITER_KEY, 60, 0, MAX_MONTHS);
     private static final NumberSetting DAILY = new NumberSetting(DAILY_KEY, 50, 1, 10_000);
 
     private final IdleMemberRepository members;
@@ -85,7 +85,7 @@ public class IdleMemberCleanup implements SiteSettingDefinitions {
                 months(SILENT, "글과 댓글을 하나도 쓰지 않은 회원이 이 개월 수 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제(닉네임도 풀림). "
                         + "30일 전에 메일로 한 번 알리고, 그 사이 오면 처음부터 다시 셈. 0이면 안 함 (0 또는 3~120, 기본 12)"),
                 months(WRITER, "글이나 댓글을 쓴 회원이 이 개월 수 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제. 글과 댓글은 닉네임과 함께 남음. "
-                        + "30일 전에 메일로 한 번 알림. 0이면 안 함 (0 또는 3~120, 기본 36)"),
+                        + "30일 전에 메일로 한 번 알림. 0이면 안 함 (0 또는 3~120, 기본 60)"),
                 DAILY.definition("오래 안 온 회원에게 보내는 안내 메일의 하루 통수. 남은 회원은 다음 날 알림 (1~10000, 기본 50)",
                         "하루 안내 메일은 1~10000통 사이의 정수로 입력하세요."));
     }

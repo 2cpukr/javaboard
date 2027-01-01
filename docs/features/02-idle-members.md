@@ -2,7 +2,7 @@
 
 - 사용자 결정(2027-01-01): 오래 오지 않는 회원은 매일 새벽 4시 30분 작업 `IdleMemberCleanup`(`service/member/idle`, `javaboard.member.idle-cron`)이 탈퇴 처리하고 바로 완전 삭제합니다.
   - 글과 댓글을 하나도 쓰지 않은 회원: `member.idle_months`(기본 12개월). 쪽지나 추천만 한 회원도 여기에 듭니다. 지운 글과 댓글도 쓴 것으로 봅니다.
-  - 글이나 댓글을 쓴 회원: `member.idle_months_writer`(기본 36개월).
+  - 글이나 댓글을 쓴 회원: `member.idle_months_writer`(기본 60개월).
   - 둘 다 0이면 안 함, 아니면 3~120개월. 최고 관리자만 보고 바꿉니다.
 - 온 것: 로그인, 로그인을 유지한 채 그날 처음 연 페이지, 앱의 로그인 갱신(`users.last_login_at`). 한 번도 로그인하지 않은 회원은 가입한 때부터 셉니다(`User.lastVisitAt`).
 - 안내 메일은 30일 전에 한 번만 보냅니다(사용자 결정 "두 번 메일은 욕먹음"). 안내한 때는 V215 `users.idle_noticed_at`.
