@@ -78,6 +78,19 @@ class DeletedPostTest extends BoardWebTest {
         assertThat(get(member("gone-writer"), path(members, id)).body()).contains(DELETED, "href=\"/boards/gone_members\"");
     }
 
+    /** What the page is made of besides the message: a refusal must not look as if the member were signed out. */
+    @Test
+    void aMemberStaysSignedInOnThePageThatRefuses() throws Exception {
+        var writer = member("gone-writer");
+        long id = deletedPost(open);
+        for (var address : new String[]{path(open, id), path(open, Long.MAX_VALUE), "/boards/gone_free/abc", "/boards/gone_nowhere"}) {
+            assertThat(get(writer, address).body()).as(address).contains("지운이", "/boards/gone_other").doesNotContain("href=\"/login");
+            assertThat(get(browser(), address).body()).as(address).contains("href=\"/login", "/boards/gone_other")
+                    .doesNotContain("지운이", "/boards/gone_members");
+        }
+        assertThat(get(browser(), path(members, id)).body()).contains("회원이라면 로그인한 뒤").doesNotContain("/boards/gone_members\"");
+    }
+
     private long deletedPost(Board board) throws Exception {
         var writer = member("gone-writer");
         long id = write(writer, board, "지울 글", "지울 내용");

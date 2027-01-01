@@ -118,6 +118,14 @@
     }
     #content :is(.post-send > button, .message-send.at-name > button, .at-name > [aria-current]) { font-weight: 700; color: var(--brand-800); }
     #site-columns .board-name-link.page-name { align-self: flex-start; max-width: calc(100% - 4rem); }
+    /* What a question mark after the page's name opens (press-note.css), under that line from its start. */
+    #content .page-name + .press-note { top: 2.625rem; right: auto; left: 0; }
+    #content .page-name + .press-note::before { content: none; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+    /* No question mark there: what it would tell stands on a line of its own. */
+    #content header:has(> .page-name + .press-note) { flex-wrap: wrap; }
+    #content .page-name + .press-note { flex: 0 0 100%; margin: 0 0 0.625rem; }
 }
 
 /* A post and its comments. */
