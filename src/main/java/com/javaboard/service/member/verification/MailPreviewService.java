@@ -4,8 +4,11 @@ import com.javaboard.dto.mail.MailDraftRequest;
 import com.javaboard.dto.mail.MailPreview;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.member.MemberMailSettings;
+import com.javaboard.service.member.idle.IdleMemberCleanup;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -24,13 +27,15 @@ public class MailPreviewService {
     private final MailTemplates templates;
     private final MemberMailSettings mails;
     private final MailAdminService mailAdmin;
+    private final DisplayTime displayTime;
 
     public MailPreviewService(EmailVerificationSettings verification, MailTemplates templates, MemberMailSettings mails,
-                              MailAdminService mailAdmin) {
+                              MailAdminService mailAdmin, DisplayTime displayTime) {
         this.verification = verification;
         this.templates = templates;
         this.mails = mails;
         this.mailAdmin = mailAdmin;
+        this.displayTime = displayTime;
     }
 
     /** The filled-in mail; 404 for an unknown mail, 400 on the field that could not be saved. */
@@ -61,6 +66,8 @@ public class MailPreviewService {
             case FIND_USERNAME -> Map.of(MailTemplates.USERNAME, "member1", MailTemplates.LOGIN_LINK, SITE + "/login");
             case PASSWORD_RESET -> Map.of(MailTemplates.RESET_LINK, SITE + "/reset-password?token=example",
                     MailTemplates.HOURS, String.valueOf(mails.passwordResetLifetime().toHours()));
+            case IDLE, IDLE_WRITER -> Map.of(MailTemplates.PURGE_DATE, displayTime.formatDate(Instant.now().plus(IdleMemberCleanup.NOTICE)),
+                    MailTemplates.LOGIN_LINK, SITE + "/login", MailTemplates.POINTS, "1,250");
         };
     }
 }

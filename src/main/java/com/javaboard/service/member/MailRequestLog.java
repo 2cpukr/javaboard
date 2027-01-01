@@ -6,7 +6,7 @@ import com.javaboard.service.mail.MailTrack;
 
 /**
  * Where the member services record the requests for their mails (이메일 인증, 본인 확인, 아이디 찾기, 비밀번호
- * 재설정): the kind, the member if one matched and the typed address (kept only as a hash). Nothing of the link, code
+ * 재설정) and the notice before idle members are purged: the kind, the member if one matched and the typed address (kept only as a hash). Nothing of the link, code
  * or mail is passed. Implemented by the mail request records ({@code service/mailrequest}).
  */
 public interface MailRequestLog {

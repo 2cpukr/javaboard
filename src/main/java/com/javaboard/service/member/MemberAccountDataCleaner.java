@@ -50,6 +50,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
                 "delete from UserOAuthAccount o where o.user.id = :id",
                 "delete from MemberBio b where b.userId = :id",
                 "delete from MemberSuspension s where s.userId = :id",
-                "delete from MemberLevelBefore b where b.userId = :id");
+                "delete from MemberLevelBefore b where b.userId = :id",
+                "update User u set u.idleNoticedAt = null where u.id = :id");
     }
 }
