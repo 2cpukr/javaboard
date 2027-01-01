@@ -17,6 +17,10 @@
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})}, ${board.voting})}"></li>
             </th:block>
+            <!--/* What a site shows first, for a price (TopPosts). */-->
+            <th:block th:each="row : ${list.top}" th:with="paid=true">
+                <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})}, ${board.voting})}"></li>
+            </th:block>
             <th:block th:each="row : ${list.rows}">
                 <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${board.listUnderPost ? list.search.link(list.navigation.current) : ''}, ${board.voting})}"></li>
             </th:block>

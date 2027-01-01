@@ -7,6 +7,7 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.common.MatchingIds;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -34,8 +35,12 @@ class BoardListPages {
     private final ArticleSummaryRepository summaries;
     private final ArticleRepository articles;
     private final BoardPostCounts counts;
+    /** Asked for when needed: what a site shows first may itself read boards. */
+    private final ObjectProvider<TopPosts> topPosts;
 
-    BoardListPages(ArticleSummaryRepository summaries, ArticleRepository articles, BoardPostCounts counts) {
+    BoardListPages(ArticleSummaryRepository summaries, ArticleRepository articles, BoardPostCounts counts,
+                   ObjectProvider<TopPosts> topPosts) {
+        this.topPosts = topPosts;
         this.summaries = summaries;
         this.articles = articles;
         this.counts = counts;
@@ -65,6 +70,13 @@ class BoardListPages {
                     : cb.or(cb.isFalse(root.get("secret")), cb.equal(root.get("author").get("id"), viewerId)));
         }
         return summaries.findAll(found, page);
+    }
+
+    /** The open posts a site shows above the board's list now ({@link TopPosts}); no query when there are none. */
+    List<ArticleSummary> top(Board board) {
+        var ids = topPosts.orderedStream().flatMap(source -> source.of(board).stream()).distinct().toList();
+        return ids.isEmpty() ? List.of() : inOrder(ids, summaries.findOnBoard(board.getId(), ids)).stream()
+                .filter(article -> !article.isSecret() && !article.isNotice()).toList();
     }
 
     Page<ArticleSummary> page(Board board, Pageable page) {

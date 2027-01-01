@@ -34,3 +34,16 @@
     .article-row.is-past .title-line { padding-block: 2px; margin-block: -2px; }
     .article-row.is-past > a .past-box { top: -0.5px; margin-block: -4px; vertical-align: middle; }
 }
+/* A post shown first for a price (TopPosts; fragments/board row): "광고" in the same faint box as a past post's letter
+   (user decision 2027-01-01). */
+.paid-mark {
+    @apply inline-flex h-[20px] shrink-0 items-center justify-center px-[5px] text-[11px] font-medium leading-none;
+    border: 1px solid color-mix(in oklab, var(--jb-faint) 26%, var(--jb-page)); border-radius: 3px; color: color-mix(in oklab, var(--jb-faint) 64%, var(--jb-page));
+}
+@media (max-width: 767px) {
+    .article-row > a .title-line:has(> .paid-mark) { padding-block: 2px; margin-block: -2px; }
+    .article-row > a .title-line > .paid-mark { position: relative; top: -0.5px; display: inline-flex; margin: -4px 2px -4px 0; vertical-align: middle; }
+}
+@media (min-width: 768px) {
+    .article-row > a .title-line > .paid-mark { display: none; }
+}
