@@ -551,7 +551,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(explained).isHidden();
         // A row of choices tells it of the whole group.
         board.locator("#board-setting-tabs [data-tab=write]").click();
-        assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기는"));
+        assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기에서"));
         board.locator("[data-close]").first().click();
     }
 
