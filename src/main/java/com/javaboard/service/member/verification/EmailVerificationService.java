@@ -47,8 +47,7 @@ public class EmailVerificationService implements AppliedLimits {
     /** Links that only verify the email. */
     static final String CONFIRMING = "EMAIL";
     public static final String PATH = "/verify-email";
-    public static final String LINK_INVALID = "인증 링크가 만료되었거나 이미 사용되었습니다. 내 정보에서 인증 메일을 다시 보내세요.";
-    public static final String WAIT = "지금은 인증 메일을 보낼 수 없습니다. 잠시 후 다시 시도하세요.";
+    public static final String LINK_INVALID = "시간이 지났거나 이미 사용한 링크입니다. 내 정보에서 인증 메일을 다시 받으세요.";
     public static final String DAILY = "오늘은 인증 메일을 더 보낼 수 없습니다. 내일 다시 시도하세요.";
     public static final String NOT_NEEDED = "인증할 이메일이 없습니다.";
 
@@ -103,7 +102,7 @@ public class EmailVerificationService implements AppliedLimits {
                 .filter(profile -> profile.getUser().isLevelWaitingForEmail()).map(UserProfile::getEmail) : Optional.empty();
     }
 
-    /** Sends the mail again; 429 with {@link #WAIT} or {@link #DAILY}, 400 when nothing waits for verification. */
+    /** Sends the mail again; 429 with {@link #waitMessage} or {@link #DAILY}, 400 when nothing waits for verification. */
     @Transactional
     public void resend(Long userId) {
         var profile = profiles.findById(userId).filter(found -> active() && unverified(found))
@@ -116,9 +115,27 @@ public class EmailVerificationService implements AppliedLimits {
         }
         if (!send(user, profile, mails.resendWait())) {
             limited(user, profile);
-            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+                    waitMessage(tokens.waitLeft(user, purpose(user), mails.resendWait())));
         }
         profile.forgetEmailBounce();
+    }
+
+    /** Why the mail does not go again yet: one just went out, and when the next may (whole seconds, from a minute on whole minutes). */
+    public static String waitMessage(Duration left) {
+        long seconds = Math.max(1, left.plusMillis(999).toSeconds());
+        var when = Duration.ofSeconds(seconds < 60 ? seconds : Math.ceilDiv(seconds, 60) * 60);
+        return "방금 인증 메일을 보냈습니다. " + DurationText.format(when) + " 뒤에 다시 보낼 수 있습니다.";
+    }
+
+    /**
+     * Whether the email a member just changed to got its mail: false when the day's mails were used up
+     * ({@link #DAILY}), empty when it needs none.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Boolean> mailedTo(Long userId) {
+        return active() ? profiles.findById(userId).filter(EmailVerificationService::unverified)
+                .map(profile -> tokens.live(profile.getUser(), profile.getEmail(), List.of(RAISING, CONFIRMING))) : Optional.empty();
     }
 
     /** 429 with {@link #DAILY} when no more verification mails go to the member today. */
@@ -190,15 +207,18 @@ public class EmailVerificationService implements AppliedLimits {
      * address once more nor asking again after the earlier links were cleaned up loses it.
      */
     private boolean send(User user, UserProfile profile, Duration wait) {
-        var purpose = user.isLevelWaitingForEmail() ? RAISING : CONFIRMING;
         var email = profile.getEmail();
         var lifetime = Duration.ofHours(settings.hours());
-        return tokens.issue(user, purpose, email, lifetime, wait, mails.verificationLimit()).map(token -> {
+        return tokens.issue(user, purpose(user), email, lifetime, wait, mails.verificationLimit()).map(token -> {
             var mail = settings.mail(mailService.link(PATH + "?token=" + token));
             mailService.send(email, mail.subject(), mail.text(), Instant.now().plus(lifetime),
                     requests.sending(MailRequestKind.VERIFY_EMAIL, user.getId(), email));
             return true;
         }).orElse(false);
+    }
+
+    private static String purpose(User user) {
+        return user.isLevelWaitingForEmail() ? RAISING : CONFIRMING;
     }
 
     /** Records a request a limit held back ({@link MailRequestLog}). */

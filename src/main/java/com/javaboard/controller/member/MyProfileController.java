@@ -12,6 +12,7 @@ import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.app.UsernameChange;
 import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
+import com.javaboard.service.member.verification.EmailVerificationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -21,6 +22,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.Optional;
 
 /**
  * The rows of 내 정보 ({@link MyInfoPage}) that change the account: the nickname, the email, the password and, once, a
@@ -35,14 +39,16 @@ public class MyProfileController {
     private final MyInfoPage page;
     private final MemberSelfService members;
     private final MemberEmailCheck emailCheck;
+    private final EmailVerificationService verification;
     private final UsernameChange usernameChange;
     private final SessionSignIn sessionSignIn;
 
     public MyProfileController(MyInfoPage page, MemberSelfService members, MemberEmailCheck emailCheck,
-                               UsernameChange usernameChange, SessionSignIn sessionSignIn) {
+                               EmailVerificationService verification, UsernameChange usernameChange, SessionSignIn sessionSignIn) {
         this.page = page;
         this.members = members;
         this.emailCheck = emailCheck;
+        this.verification = verification;
         this.usernameChange = usernameChange;
         this.sessionSignIn = sessionSignIn;
     }
@@ -58,10 +64,18 @@ public class MyProfileController {
     @PostMapping("/email")
     public String email(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                         @Valid @ModelAttribute("emailForm") EmailForm form, BindingResult result,
-                        HttpServletRequest request, Model model) {
-        return page.save(result, principal, request, model, () -> {
-            emailCheck.requireTakesMail(principal.getUserId(), form.getEmail());
-            change(principal, form.getEmail(), null, request);
+                        HttpServletRequest request, Model model, RedirectAttributes back) {
+        return page.saveAnd(result, principal, request, model, () -> {
+            var userId = principal.getUserId();
+            emailCheck.requireTakesMail(userId, form.getEmail());
+            var mailed = change(principal, form.getEmail(), null, request) ? verification.mailedTo(userId) : Optional.<Boolean>empty();
+            if (mailed.orElse(false)) {
+                return EmailVerificationController.SENT_TO_NEW;
+            }
+            if (mailed.isPresent()) {
+                back.addFlashAttribute(EmailVerificationController.REFUSED, EmailVerificationService.DAILY);
+            }
+            return MyInfoPage.SAVED;
         });
     }
 
@@ -85,8 +99,8 @@ public class MyProfileController {
         });
     }
 
-    private void change(DatabaseUserPrincipal principal, String email, String newPassword, HttpServletRequest request) {
-        members.updateProfile(principal.getUserId(), email, newPassword,
+    private boolean change(DatabaseUserPrincipal principal, String email, String newPassword, HttpServletRequest request) {
+        return members.updateProfile(principal.getUserId(), email, newPassword,
                 userId -> ReauthSession.confirmed(request, userId));
     }
 }
