@@ -100,8 +100,6 @@ public class AppMarketRelistController {
     }
 
     private Board writable(String code, Authentication authentication) {
-        var board = access.openReadable(code, authentication);
-        BoardAccess.require(access.permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
-        return board;
+        return access.requireWrite(access.openReadable(code, authentication), authentication);
     }
 }

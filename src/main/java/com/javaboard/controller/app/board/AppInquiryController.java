@@ -76,8 +76,6 @@ public class AppInquiryController {
     }
 
     private Board board(String code, Authentication authentication) {
-        var board = skins.requireWriteForm(access.open(code), GuestInquiryBoardSkin.FORM);
-        BoardAccess.require(access.permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
-        return board;
+        return access.requireWrite(skins.requireWriteForm(access.open(code), GuestInquiryBoardSkin.FORM), authentication);
     }
 }

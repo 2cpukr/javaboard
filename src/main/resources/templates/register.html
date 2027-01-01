@@ -10,51 +10,46 @@
     </th:block>
 </head>
 <body>
-<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6" th:classappend="${closed} ? '' : 'lg:max-w-4xl'" th:with="closed=${@siteRestrictions.signupClosed()}">
+<!--/* The look of the login page and of the SNS sign-up (user decision 2027-01-01): one narrow column, the boxes joined into
+       one with their names inside. SNS sign-up comes first, as the quickest way in. What a box takes stands in the box on
+       a wide screen and behind the question mark on a phone (.sign-up in social-join.css). */-->
+<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6" th:with="closed=${@siteRestrictions.signupClosed()}">
     <div th:if="${closed}" th:with="what=${T(com.javaboard.service.restriction.SiteRestrictions).SIGNUP_CLOSED}" class="pt-6">
         <h1 class="box-title mb-4">회원가입</h1>
         <div th:replace="~{fragments/restriction :: box(${what})}"></div>
-        <p class="mt-6 text-center text-sm text-slate-600">
-            이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>
-        </p>
     </div>
-    <div th:unless="${closed}" class="pt-6 lg:pt-4">
-        <!--/* SNS sign-up comes first, as the quickest way in (on a PC beside the title); the form follows under its own heading. */-->
-        <th:block th:with="providers=${@socialProviders.enabled()}">
-            <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-2">
-                <div class="form-rows-title lg:flex lg:items-center">
-                    <h1 class="box-title mb-4 lg:mb-0">회원가입</h1>
-                    <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
-                </div>
-                <div class="mt-6 lg:mt-2"><div th:replace="~{fragments/social :: divider('또는')}"></div></div>
-            </div>
-            <div class="form-rows-title flex items-baseline gap-3">
-                <h1 th:if="${providers.isEmpty()}" class="box-title">회원가입</h1>
-                <h2 th:unless="${providers.isEmpty()}" class="box-title">아이디로 가입</h2>
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
-            </div>
+    <div th:unless="${closed}" class="social-join sign-up pt-6 lg:pt-2"
+         th:with="providers=${@socialProviders.enabled()}, usernameHint=${@accountBoxRules.hint('username')}, passwordHint=${@accountBoxRules.hint('password')}, nicknameHint=${@accountBoxRules.hint('nickname')}">
+        <th:block th:unless="${providers.isEmpty()}">
+            <h1 class="social-join-title">회원가입</h1>
+            <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
         </th:block>
+        <div class="sign-up-by-id">
+            <h1 th:if="${providers.isEmpty()}" class="social-join-title">회원가입</h1>
+            <h2 th:unless="${providers.isEmpty()}">아이디로 가입</h2>
+            <th:block th:replace="~{fragments/form :: pressNotes('sign-up-notes', '가입', ${ {'아이디는 ' + usernameHint, '비밀번호는 ' + passwordHint, '닉네임은 ' + nicknameHint} }, 'sm:hidden')}"></th:block>
+        </div>
 
         <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
         <th:block th:replace="~{fragments/form :: boxRules('password', 'password')}"></th:block>
         <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
         <th:block th:replace="~{fragments/form :: boxRules('email', 'email')}"></th:block>
-        <form th:action="@{/register}" th:object="${form}" method="post" novalidate class="form-rows mt-6 space-y-5"
-              th:with="usernameHint=${@accountBoxRules.hint('username')}, passwordHint=${@accountBoxRules.hint('password')}, nicknameHint=${@accountBoxRules.hint('nickname')}">
+        <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('username', '아이디', 'text', 'username', true, ${usernameHint})}"></div>
-            <div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'new-password', true, ${passwordHint})}"></div>
-            <div th:replace="~{fragments/form :: field('passwordConfirm', '비밀번호 확인', 'password', 'new-password', true, null)}"></div>
-            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${nicknameHint})}"></div>
-            <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
+            <div class="sign-in-boxes" th:with="nameOver=${true}">
+                <div th:replace="~{fragments/form :: field('username', '아이디', 'text', 'username', true, ${usernameHint})}"></div>
+                <div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'new-password', true, ${passwordHint})}"></div>
+                <div th:replace="~{fragments/form :: field('passwordConfirm', '비밀번호 확인', 'password', 'new-password', true, null)}"></div>
+                <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${nicknameHint})}"></div>
+                <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
+            </div>
             <fieldset th:replace="~{fragments/form :: policyConsent}"></fieldset>
             <button th:replace="~{fragments/form :: submit('가입하기')}"></button>
         </form>
-
-        <p class="mt-6 text-center lg:mt-3 text-sm text-slate-600">
-            이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>
-        </p>
     </div>
+    <p class="mt-4 text-center text-sm text-slate-500">
+        이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-700 hover:text-indigo-500">로그인</a>
+    </p>
 </main>
 </body>
 </html>
