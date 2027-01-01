@@ -155,7 +155,7 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
 
         var search = page.locator("#admin-menu-search");
         search.fill("메일");
-        assertThat(menu.locator("li.found > a")).hasCount(3);
+        assertThat(menu.locator("li.found > a")).hasCount(4);
         assertThat(mail).containsText("사이트");
         assertThat(menu.locator("a.active")).isHidden();
         screenshot("admin-menu-found");

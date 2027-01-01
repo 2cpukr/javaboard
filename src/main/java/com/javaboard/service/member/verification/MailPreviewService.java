@@ -36,7 +36,7 @@ public class MailPreviewService {
     /** The filled-in mail; 404 for an unknown mail, 400 on the field that could not be saved. */
     public MailPreview preview(String id, MailDraftRequest draft) {
         var mail = VERIFICATION.equals(id)
-                ? verification.mail(MemberMailAdminService.subject(draft.subject()),
+                ? verification.mail(MemberMailAdminService.verificationSubject(draft.subject()),
                         MemberMailAdminService.verificationBody(draft.body()), MemberMailAdminService.hours(draft.hours()),
                         SITE + EmailVerificationService.PATH + "?token=example")
                 : preview(MemberMailAdminService.kind(id), draft);
@@ -50,7 +50,7 @@ public class MailPreviewService {
     }
 
     private MailTemplates.Mail preview(MailTemplates.Kind kind, MailDraftRequest draft) {
-        return templates.mail(MemberMailAdminService.subject(draft.subject()),
+        return templates.mail(MemberMailAdminService.subject(kind, draft.subject()),
                 MemberMailAdminService.body(kind, draft.body()), samples(kind));
     }
 

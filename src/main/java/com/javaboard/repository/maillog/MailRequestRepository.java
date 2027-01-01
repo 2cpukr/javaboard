@@ -35,9 +35,9 @@ public interface MailRequestRepository extends JpaRepository<MailRequest, Long> 
 
     /** The mail had gone out and came back. */
     @Modifying
-    @Query("update MailRequest r set r.result = :bounced, r.failure = :failure, r.replyCode = null, r.updatedAt = :now "
-            + "where r.id = :id and r.createdAt = :at")
-    int bounced(long id, Instant at, MailRequestResult bounced, MailFailure failure, Instant now);
+    @Query("update MailRequest r set r.result = :bounced, r.failure = :failure, r.replyCode = null, "
+            + "r.emailDomain = :domain, r.updatedAt = :now where r.id = :id and r.createdAt = :at")
+    int bounced(long id, Instant at, MailRequestResult bounced, MailFailure failure, String domain, Instant now);
 
     /** One try failed; it is tried again later. */
     @Modifying
@@ -48,14 +48,15 @@ public interface MailRequestRepository extends JpaRepository<MailRequest, Long> 
 
     /** It will not go out; the last try's failure stays. */
     @Modifying
-    @Query("update MailRequest r set r.result = :failed, r.updatedAt = :now where r.id = :id and r.createdAt = :at")
+    @Query("update MailRequest r set r.result = :failed, r.emailDomain = :domain, r.updatedAt = :now "
+            + "where r.id = :id and r.createdAt = :at")
     int gaveUp(@Param("id") long id, @Param("at") Instant at, @Param("failed") MailRequestResult failed,
-               @Param("now") Instant now);
+               @Param("domain") String domain, @Param("now") Instant now);
 
     /** It will not go out, for this reason (expired, mail off): no try was made. */
     @Modifying
-    @Query("update MailRequest r set r.result = :failed, r.failure = :failure, r.replyCode = null, r.updatedAt = :now "
-            + "where r.id = :id and r.createdAt = :at")
+    @Query("update MailRequest r set r.result = :failed, r.failure = :failure, r.replyCode = null, "
+            + "r.emailDomain = :domain, r.updatedAt = :now where r.id = :id and r.createdAt = :at")
     int gaveUp(@Param("id") long id, @Param("at") Instant at, @Param("failed") MailRequestResult failed,
-               @Param("failure") MailFailure failure, @Param("now") Instant now);
+               @Param("failure") MailFailure failure, @Param("domain") String domain, @Param("now") Instant now);
 }

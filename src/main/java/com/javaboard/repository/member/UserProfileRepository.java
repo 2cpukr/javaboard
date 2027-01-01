@@ -28,6 +28,11 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     Optional<UserProfile> findByEmail(String email);
 
+    /** Members not withdrawn whose email ends in one of the two ({@code %@test.com}, {@code %.test.com}). Reads every member. */
+    @Query("select count(p) from UserProfile p where (lower(p.email) like :at or lower(p.email) like :below) "
+            + "and p.user.status <> com.javaboard.domain.member.MemberStatus.WITHDRAWN")
+    long countByEmailLike(String at, String below);
+
     boolean existsByNickname(String nickname);
 
     Optional<UserProfile> findByNickname(String nickname);

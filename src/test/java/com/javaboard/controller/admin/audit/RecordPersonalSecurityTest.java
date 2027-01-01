@@ -122,8 +122,8 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
 
             cases = List.of(
                     new Case("points", "points/" + points, NAMED, "points:" + points),
-                    new Case("mail-requests", "mail-requests/" + mail, username, "mail-requests:" + mail),
-                    new Case("mail-requests", "mail-requests/" + strangerMail, FROM, "mail-requests:" + strangerMail),
+                    new Case("mail-requests?result=all", "mail-requests/" + mail, username, "mail-requests:" + mail),
+                    new Case("mail-requests?result=all", "mail-requests/" + strangerMail, FROM, "mail-requests:" + strangerMail),
                     new Case("rate-limits", "rate-limits/" + limit, NAMED_FROM, "rate-limits:" + limit),
                     new Case("error-logs", "error-logs/" + error, NAMED_FROM, "error-logs:" + error),
                     new Case("error-logs?view=not-found&from=" + month + "&to=" + month + "", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),

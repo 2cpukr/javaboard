@@ -570,6 +570,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
+| `GET /api/admin/email-domain-blocks/members` | 도메인을 쓰는 회원 수 |
 | `POST /api/admin/email-domain-blocks` | 이메일 도메인 차단 등록 |
 | `PUT /api/admin/email-domain-blocks/{id}` | 이메일 도메인 차단 수정 |
 | `DELETE /api/admin/email-domain-blocks/{id}` | 이메일 도메인 차단 삭제 |

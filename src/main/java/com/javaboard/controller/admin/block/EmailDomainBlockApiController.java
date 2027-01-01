@@ -11,11 +11,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,6 +31,16 @@ public class EmailDomainBlockApiController {
 
     public EmailDomainBlockApiController(EmailDomainBlockAdminService service) {
         this.service = service;
+    }
+
+    /** How many members have an email of a domain. */
+    public record Members(long count) {
+    }
+
+    @GetMapping(value = "/members", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "도메인을 쓰는 회원 수", description = "차단하기 전에 보는 수입니다. 하위 도메인도 세고 탈퇴한 회원은 세지 않습니다.")
+    public Members members(@RequestParam String domain) {
+        return new Members(service.membersUsing(domain));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

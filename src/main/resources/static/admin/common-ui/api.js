@@ -68,8 +68,15 @@
     function showErrors(box, error, labels = {}, fallback = connectionError) {
         box.replaceChildren();
         const message = document.createElement("p");
-        message.textContent = error.status ? error.message : fallback;
+        const [said, ...more] = (error.status ? error.message : fallback).split("\n"); // What follows is a detail, shown small.
+        message.textContent = said;
         box.append(message);
+        if (more.length) {
+            const detail = document.createElement("p");
+            detail.className = "mt-1 break-all text-xs text-slate-500";
+            detail.textContent = more.join(" ");
+            box.append(detail);
+        }
         if (error.signedOut) {
             appendSignInAgain(box);
         }

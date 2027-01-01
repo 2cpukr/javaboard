@@ -19,8 +19,8 @@ import java.util.Optional;
  * The subjects and texts of the members' other mails (본인 확인 코드, 아이디 찾기, 비밀번호 재설정), which administrators
  * write on 메일 설정 like the verification mail's ({@link EmailVerificationSettings}): a subject of one line and a plain
  * text that must keep the mail's own placeholder (the code, the username or the link). Each mail may use only its own
- * placeholders and {@value EmailVerificationSettings#SITE_NAME}. The defaults are the words used before they could be
- * set.
+ * placeholders and {@value EmailVerificationSettings#SITE_NAME}. The defaults are in the words the
+ * user chose (사용자 결정 2027-01-01).
  */
 @Component
 public class MailTemplates implements SiteSettingDefinitions {
@@ -31,20 +31,20 @@ public class MailTemplates implements SiteSettingDefinitions {
     public static final String LOGIN_LINK = "{로그인링크}";
     public static final String RESET_LINK = "{재설정링크}";
     public static final String HOURS = EmailVerificationSettings.HOURS;
-    private static final String IGNORE = "\n\n직접 요청하지 않았다면 이 메일을 무시하세요.";
+    private static final String TITLE = "[" + EmailVerificationSettings.SITE_NAME + "] ";
+    private static final String IGNORE = "\n\n요청하지 않았다면 이 메일을 무시하면 됩니다.";
 
     /** A mail whose subject and text administrators write; {@code id} names it in the admin API's path. */
     public enum Kind {
-        REAUTH("reauth", "본인 확인 코드 메일", "mail.reauth_subject", "본인 확인 코드", "mail.reauth_body",
-                "회원 정보를 바꾸거나 탈퇴하려면 아래 코드를 입력하세요. 코드는 " + MINUTES + "분 동안 한 번만 쓸 수 있습니다.\n\n"
-                        + "확인 코드: " + CODE + "\n\n직접 요청하지 않았다면 누군가 내 계정에 로그인했을 수 있습니다. "
-                        + "비밀번호를 정하거나 관리자에게 알리세요.", CODE, List.of(MINUTES)),
-        FIND_USERNAME("find-username", "아이디 찾기 메일", "mail.find_username_subject", "아이디 안내",
-                "mail.find_username_body", "요청하신 아이디입니다.\n\n아이디: " + USERNAME + "\n\n로그인: " + LOGIN_LINK + IGNORE,
-                USERNAME, List.of(LOGIN_LINK)),
-        PASSWORD_RESET("password-reset", "비밀번호 재설정 메일", "mail.password_reset_subject", "비밀번호 재설정",
-                "mail.password_reset_body", "아래 링크에서 새 비밀번호를 정하세요. 링크는 " + HOURS + "시간 동안 한 번만 쓸 수 "
-                        + "있습니다.\n\n" + RESET_LINK + IGNORE + " 비밀번호는 바뀌지 않습니다.", RESET_LINK, List.of(HOURS));
+        REAUTH("reauth", "본인 확인 코드 메일", "mail.reauth_subject", TITLE + "본인 확인 코드 입니다", "mail.reauth_body",
+                EmailVerificationSettings.GREETING + "본인 확인 코드는 " + CODE + " 입니다.\n코드는 " + MINUTES + "분 동안 한 번만 쓸 수 있습니다."
+                        + "\n\n요청하지 않았다면 다른 사람이 로그인했을 수 있으니 비밀번호를 바꿔 주세요.", CODE, List.of(MINUTES)),
+        FIND_USERNAME("find-username", "아이디 찾기 메일", "mail.find_username_subject", TITLE + "아이디 안내 입니다",
+                "mail.find_username_body", EmailVerificationSettings.GREETING + "요청하신 아이디는 " + USERNAME + " 입니다.\n로그인: "
+                        + LOGIN_LINK + IGNORE, USERNAME, List.of(LOGIN_LINK)),
+        PASSWORD_RESET("password-reset", "비밀번호 재설정 메일", "mail.password_reset_subject", TITLE + "비밀번호 재설정 입니다",
+                "mail.password_reset_body", EmailVerificationSettings.GREETING + "비밀번호 재설정은 아래 링크를 클릭하면 됩니다.\n링크는 "
+                        + HOURS + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + RESET_LINK + IGNORE + " 비밀번호는 바뀌지 않습니다.", RESET_LINK, List.of(HOURS));
 
         private final String id;
         private final String label;

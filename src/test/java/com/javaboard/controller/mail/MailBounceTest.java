@@ -132,7 +132,7 @@ class MailBounceTest extends BoardWebTest {
         var admin = browser();
         login(admin, "mbc-super", PASSWORD);
         assertThat(page(admin, "/admin/members")).contains("메일 되돌아옴: 없는 주소");
-        assertThat(page(admin, "/admin/mail-requests")).contains("되돌아옴", "없는 주소");
+        assertThat(page(admin, "/admin/mail-requests")).contains("되돌아옴", "없는 주소", "example.test", "도메인 차단");
         assertThat(jdbcTemplate.queryForMap("SELECT r.result, r.failure FROM mail_request_logs r JOIN users u ON u.id = r.user_id "
                 + "WHERE u.username = 'mbc-seen'")).containsEntry("RESULT", "BOUNCED").containsEntry("FAILURE", "NO_ADDRESS");
     }

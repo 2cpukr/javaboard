@@ -6,6 +6,7 @@ import com.javaboard.dto.mail.MailSettingsView;
 import com.javaboard.dto.mail.MailTemplateRequest;
 import com.javaboard.dto.mail.MailTemplateView;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.common.Placeholders;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.mail.MailSecurity;
 import com.javaboard.service.mail.MailService;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * The members' part of the 메일 설정 screen ({@link MailAdminService#MENU}): the screen's view (the services and servers next to
@@ -80,7 +82,7 @@ public class MemberMailAdminService {
     @Transactional
     public void updateVerification(EmailVerificationRequest request) {
         var hours = hours(request.hours());
-        var subject = subject(request.subject());
+        var subject = verificationSubject(request.subject());
         var body = verificationBody(request.body());
         if (request.enabled() && !mailService.available()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "enabled", MailAdminService.MAIL_NEEDED);
@@ -95,12 +97,13 @@ public class MemberMailAdminService {
 
     /**
      * The subject and text of one of the members' other mails; 404 for an unknown mail, 400 on the field of a subject
-     * that is not one line of 150 characters at most or a text without the mail's required placeholder.
+     * that is not one line of 150 characters at most or a text without the mail's required placeholder, and of either
+     * with a word in braces that is none of the mail's.
      */
     @Transactional
     public void updateTemplate(String id, MailTemplateRequest request) {
         var kind = kind(id);
-        var subject = subject(request.subject());
+        var subject = subject(kind, request.subject());
         var body = body(kind, request.body());
         changes.saveIfChanged(kind.subjectKey(), templates.subject(kind), subject);
         changes.saveIfChanged(kind.bodyKey(), templates.body(kind), body);
@@ -113,19 +116,28 @@ public class MemberMailAdminService {
     }
 
     /** The fields of a mail as they may be saved, 400 on the field otherwise. */
-    static String subject(String value) {
-        return EmailVerificationSettings.subject(value).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
-                "subject", EmailVerificationSettings.INVALID_SUBJECT));
+    static String subject(MailTemplates.Kind kind, String value) {
+        return subject(value, kind.placeholders());
+    }
+
+    static String verificationSubject(String value) {
+        return subject(value, EmailVerificationSettings.PLACEHOLDERS);
+    }
+
+    private static String subject(String value, List<String> usable) {
+        return Placeholders.requireKnown("subject", EmailVerificationSettings.subject(value).orElseThrow(() ->
+                new BusinessException(HttpStatus.BAD_REQUEST, "subject", EmailVerificationSettings.INVALID_SUBJECT)), usable);
     }
 
     static String body(MailTemplates.Kind kind, String value) {
-        return kind.body(value)
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody()));
+        return Placeholders.requireKnown("body", kind.body(value).orElseThrow(() ->
+                new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody())), kind.placeholders());
     }
 
     static String verificationBody(String value) {
-        return EmailVerificationSettings.body(value).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
-                "body", EmailVerificationSettings.INVALID_BODY));
+        return Placeholders.requireKnown("body", EmailVerificationSettings.body(value).orElseThrow(() ->
+                new BusinessException(HttpStatus.BAD_REQUEST, "body", EmailVerificationSettings.INVALID_BODY)),
+                EmailVerificationSettings.PLACEHOLDERS);
     }
 
     static int hours(int value) {

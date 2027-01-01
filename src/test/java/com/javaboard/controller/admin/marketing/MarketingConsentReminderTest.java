@@ -139,6 +139,8 @@ class MarketingConsentReminderTest extends BoardWebTest {
         var refused = sendJson("POST", path, ADMIN, PASSWORD, "{\"subject\":\"안내\",\"body\":\"날짜 없음\"}");
         assertThat(refused.statusCode()).as("the same rules as saving").isEqualTo(400);
         assertThat(refused.body()).contains("{동의날짜}");
+        assertThat(sendJson("POST", path, ADMIN, PASSWORD, "{\"subject\":\"안내\",\"body\":\"{동의날짜} {그만받는곳} {링크}\"}").body())
+                .as("a word it has no value for").contains("쓸 수 없는 말이 있습니다: {링크}.");
     }
 
     private void agree(String username, String day, String... channels) {
