@@ -3,6 +3,7 @@ package com.javaboard.dto.member;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
+import java.util.Map;
 
 @Schema(description = "관리자 회원 정보 수정 창의 계정 부분(이메일 인증, 연동 SNS)")
 public record AdminMemberAccountView(
@@ -13,5 +14,7 @@ public record AdminMemberAccountView(
         @Schema(description = "비밀번호가 있는지(없으면 SNS로만 로그인)", example = "true")
         boolean hasPassword,
         @Schema(description = "쓰는 SNS마다 연동 여부, 그다음 꺼진 SNS의 남은 연동")
-        List<SocialLinkView> links) {
+        List<SocialLinkView> links,
+        @Schema(description = "회원이 그 SNS에서 연결을 끊었지만 연동을 남겨 둔 SNS와 끊은 날", example = "{\"naver\": \"2027-01-01\"}")
+        Map<String, String> disconnected) {
 }

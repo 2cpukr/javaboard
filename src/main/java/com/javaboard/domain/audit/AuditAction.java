@@ -90,6 +90,8 @@ public enum AuditAction implements AuditActionType {
     MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
     MEMBER_EMAIL_VERIFIED_SET("PUT", "/api/admin/members/{id}/email-verified", "MEMBER"),
     MEMBER_SOCIAL_ADMIN_UNLINK("DELETE", "/api/admin/members/{id}/social/{provider}", "MEMBER"),
+    /** A member ended the connection at the SNS itself (no administrator; detail {@code provider=, linkKept=true|false}). */
+    MEMBER_SOCIAL_DISCONNECTED("POST", "/webhooks/social/{provider}", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
     /** An administrator let in a member kept out by too many wrong passwords. */

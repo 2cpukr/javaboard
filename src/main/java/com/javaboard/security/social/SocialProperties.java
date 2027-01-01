@@ -29,12 +29,13 @@ public record SocialProperties(Map<String, Provider> oauth) {
      * @param teamId           Apple only: the developer team id
      * @param keyId            Apple only: the id of the Sign in with Apple key
      * @param privateKeyPath   Apple only: path of that key's .p8 file (PKCS#8 PEM)
+     * @param adminKey         Kakao only: the app's admin key, which proves Kakao's disconnect notices
      */
     public record Provider(String clientId, String clientSecret, String teamId, String keyId, String privateKeyPath,
                            String authorizationUri, String tokenUri, String userInfoUri, String jwkSetUri,
-                           String issuerUri) {
+                           String issuerUri, String adminKey) {
 
-        static final Provider EMPTY = new Provider(null, null, null, null, null, null, null, null, null, null);
+        static final Provider EMPTY = new Provider(null, null, null, null, null, null, null, null, null, null, null);
 
         /** Whether every one of the values is set (not blank). */
         public static boolean allSet(String... values) {

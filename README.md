@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.8.40-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.8.41-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -220,7 +220,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ## SNS 로그인 설정
 
-네이버·카카오·구글·애플 로그인은 **키를 `.env`에 넣고**(DB·관리자 화면에는 두지 않음) 관리자가 사이트 설정 `social.<SNS>.enabled`로 켠 SNS만 로그인·회원가입 화면에 버튼이 나옵니다. 키 넣기, 각 SNS 콘솔의 콜백 주소(`<사이트 주소>/login/oauth2/code/<SNS>`), 키 없이 가짜 SNS로 시험하기(`./gradlew bootRunFakeSns`)는 [INSTALL 부록 E](INSTALL.md#부록-e-sns-로그인-네이버카카오구글애플)에 있습니다.
+네이버·카카오·구글·애플 로그인은 **키를 `.env`에 넣고**(DB·관리자 화면에는 두지 않음) 관리자가 사이트 설정 `social.<SNS>.enabled`로 켠 SNS만 로그인·회원가입 화면에 버튼이 나옵니다. 키 넣기, 각 SNS 콘솔의 콜백 주소(`<사이트 주소>/login/oauth2/code/<SNS>`), 키 없이 가짜 SNS로 시험하기(`./gradlew bootRunFakeSns`), 회원이 네이버·카카오에서 연결을 끊은 것을 알림으로 받기는 [INSTALL 부록 E](INSTALL.md#부록-e-sns-로그인-네이버카카오구글애플)에 있습니다.
 
 ## 관리자 OTP 설정
 

@@ -19,7 +19,11 @@ public interface UserOAuthAccountRepository extends JpaRepository<UserOAuthAccou
 
     Optional<UserOAuthAccount> findByUser_IdAndProvider(Long userId, String provider);
 
-    long countByUser_Id(Long userId);
+    /** Whether the member has a link of another provider that they have not ended at the provider. */
+    boolean existsByUser_IdAndProviderNotAndDisconnectedAtIsNull(Long userId, String provider);
+
+    @Query("select a.user.id from UserOAuthAccount a where a.provider = :provider and a.providerUserId = :providerUserId")
+    Optional<Long> findUserId(@Param("provider") String provider, @Param("providerUserId") String providerUserId);
 
     /**
      * Members who can sign in only with {@code provider}: active, not purged, no password, and not linked to any of
@@ -29,7 +33,8 @@ public interface UserOAuthAccountRepository extends JpaRepository<UserOAuthAccou
             select count(distinct a.user.id) from UserOAuthAccount a
             where a.provider = :provider and a.user.status = :active and a.user.purgedAt is null
               and a.user.passwordHash is null
-              and not exists (select 1 from UserOAuthAccount o where o.user = a.user and o.provider in :others)
+              and not exists (select 1 from UserOAuthAccount o where o.user = a.user and o.provider in :others
+                              and o.disconnectedAt is null)
             """)
     long countOnlyLoginWith(@Param("provider") String provider, @Param("others") Collection<String> others,
                             @Param("active") MemberStatus active);

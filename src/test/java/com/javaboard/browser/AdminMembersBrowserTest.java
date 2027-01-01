@@ -198,14 +198,17 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(memberRow("browser-member").locator(".email")).hasText("browser-member@example.com");
         assertThat(memberRow("browser-member").locator(".reveal-info")).hasCount(0);
         screenshot("admin-member-info-shown");
-        oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(
-                userRepository.findByUsername("browser-member").orElseThrow(), "naver", "browser-member-naver", "br***@naver.com"));
+        var naver = new com.javaboard.domain.member.UserOAuthAccount(
+                userRepository.findByUsername("browser-member").orElseThrow(), "naver", "browser-member-naver", "br***@naver.com");
+        naver.setDisconnectedAt(java.time.Instant.parse("2027-01-01T03:00:00Z"));
+        oauthLinks.save(naver);
         memberRow("browser-member").locator(".edit-info").click();
         var info = page.locator("#info-dialog");
         assertThat(info.locator("input[name=nickname]")).hasValue("브라우저회원");
         // The account part: email verified box, SNS links with "해제" (at once) and the sign-in log link.
         assertThat(info.locator("input[name=emailVerified]")).not().isChecked();
         assertThat(info.locator("#info-social-list")).containsText("br***@naver.com");
+        assertThat(info.locator(".social-ended")).hasText("2027-01-01 네이버에서 연결 끊음");
         assertThat(info.locator("#info-sign-ins")).hasAttribute("href", java.util.regex.Pattern.compile("/admin/security-logs\\?member=\\d+$"));
         screenshot("admin-member-account");
         info.locator(".social-unlink[data-provider=naver]").click();
