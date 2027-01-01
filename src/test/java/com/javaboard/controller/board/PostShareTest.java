@@ -55,7 +55,7 @@ class PostShareTest extends BoardWebTest {
         assertThat(html).contains("property=\"og:title\" content=\"공유할 글\"",
                 "property=\"og:url\" content=\"http://localhost:" + port + "/boards/share_free/" + id + "\"",
                 "property=\"og:description\" content=\"첫 줄 둘째 줄 가가", "…\"",
-                "property=\"og:image\" content=\"http://localhost:" + port + "/site-ui/icons/favicon-192.png\"",
+                "property=\"og:image\" content=\"http://localhost:" + port + "/site-ui/share-picture.png\"",
                 "property=\"og:site_name\" content=\"Javaboard\"",
                 "data-share=\"url\"", "aria-label=\"URL\"", "/site-ui/share", "/site-ui/toast");
         // An icon on the post's information line, not a button beside 목록; a phone's is over the post (fragments/phone-top).
@@ -75,7 +75,7 @@ class PostShareTest extends BoardWebTest {
             var html = page(browser(), "/boards/share_free/" + id);
             assertThat(html).contains("<link rel=\"canonical\" href=\"https://www.share.example.test/boards/share_free/" + id + "\">",
                     "property=\"og:url\" content=\"https://www.share.example.test/boards/share_free/" + id + "\"",
-                    "property=\"og:image\" content=\"https://www.share.example.test/site-ui/icons/favicon-192.png\"");
+                    "property=\"og:image\" content=\"https://www.share.example.test/site-ui/share-picture.png\"");
         } finally {
             setSiteUrl("");
         }
@@ -93,6 +93,27 @@ class PostShareTest extends BoardWebTest {
                 "property=\"og:url\" content=\"" + base + "/boards/share_free\"",
                 "property=\"og:image\" content=\"" + base + "/site-ui/share-picture.png\"");
         assertThat(get(browser(), "/site-ui/share-picture.png").statusCode()).isEqualTo(200);
+    }
+
+    /** One picture on every page, its own or the site's: with none a messenger shows a banner of the page. */
+    @Test
+    void everyPagePreviewsWithOnePicture() throws Exception {
+        long id = write(member("share-writer"), open, "그림 없는 글", "내용");
+        var picture = "property=\"og:image\" content=\"http://localhost:" + port + "/site-ui/share-picture.png\"";
+        for (var path : new String[]{"/", "/boards/share_free", "/boards/share_free/" + id, "/popular", "/recent",
+                "/legal/terms", "/legal/privacy", "/legal/points", "/login", "/register"}) {
+            var html = page(browser(), path);
+            assertThat(html.split("property=\"og:image\"", -1)).as(path).hasSize(2);
+            assertThat(html).as(path).contains(picture);
+        }
+    }
+
+    /** A page without a preview of its own sends no address, which may hold a token, and no more than its title. */
+    @Test
+    void aPageWithoutItsOwnPreviewKeepsItsAddress() throws Exception {
+        assertThat(page(browser(), "/login?token=abc")).contains("<title>로그인 | Javaboard</title>",
+                "property=\"og:description\" content=\"Javaboard - The origin of web community\"")
+                .doesNotContain("og:url", "token=abc");
     }
 
     @Test

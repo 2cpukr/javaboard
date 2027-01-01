@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{collection/frame :: frame(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{collection/frame :: frame(title=~{::title}, assets=~{::assets}, content=~{::main}, ownPreview=true)}">
 <head>
     <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">글 모음 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -9,8 +9,8 @@
         <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
         <meta property="og:title" th:content="${look.title()}">
         <meta property="og:url" th:content="${collectionUrl}">
-        <meta th:if="${look.banner() != null or look.logo() != null}" property="og:image"
-              th:content="${pictureUrl + (look.banner() != null ? look.banner().url() : look.logo().url())}">
+        <meta property="og:image"
+              th:content="${pictureUrl + (look.banner() != null ? look.banner().url() : look.logo() != null ? look.logo().url() : @sharePicture.url())}">
         <link rel="canonical" th:href="${collectionUrl}">
     </th:block>
 </head>

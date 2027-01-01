@@ -6,7 +6,7 @@ import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.siteicon.SiteIcon;
+import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.mail.SiteAddress;
 import org.springframework.stereotype.Service;
 
@@ -34,12 +34,12 @@ public class PostShares {
     private final List<ShareTarget> targets;
     private final BoardAccess access;
     private final CachedSetting<String> siteTitle;
-    private final SiteIcon siteIcon;
+    private final SharePicture sharePicture;
     private final SiteAddress address;
 
-    public PostShares(List<ShareTarget> targets, BoardAccess access, SettingCache settings, SiteIcon siteIcon,
+    public PostShares(List<ShareTarget> targets, BoardAccess access, SettingCache settings, SharePicture sharePicture,
                       SiteAddress address) {
-        this.siteIcon = siteIcon;
+        this.sharePicture = sharePicture;
         this.address = address;
         this.targets = targets.stream().sorted(Comparator.comparingInt(ShareTarget::order)).toList();
         this.access = access;
@@ -59,11 +59,11 @@ public class PostShares {
         boolean open = !article.secret() && access.permissions(null, board).read();
         var title = article.secret() ? SECRET_TITLE : article.title();
         var description = open ? excerpt(article.content()) : "";
-        // No picture of its own (or not one to show): the site icon, the uploaded one when there is one.
-        var icon = Optional.ofNullable(siteIcon.url()).orElse(SiteIcon.BUNDLED_URL);
+        // No picture of its own (or not one to show): the site's share picture.
+        var sitePicture = sharePicture.url();
         // Its first attached picture, else the first picture in the web editor's text (design review 21, R09).
         var image = base + (open ? attachments.images().stream().map(view -> view.imageUrl()).filter(Objects::nonNull)
-                .findFirst().or(() -> editorImage(article.contentHtml())).orElse(icon) : icon);
+                .findFirst().or(() -> editorImage(article.contentHtml())).orElse(sitePicture) : sitePicture);
         var shown = enabled();
         var buttons = shown.stream().map(target -> new ShareView.Button(target.key(), target.label(), target.icon()))
                 .toList();
