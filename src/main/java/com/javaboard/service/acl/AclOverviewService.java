@@ -99,7 +99,7 @@ public class AclOverviewService {
             var parentEntry = parent == null ? null : entries.get(parent);
             rows.add(new Row(entry.ref().type(), entry.ref().key(), entry.type().label(), entry.entry().name(),
                     depth(entry, entries), own.containsKey(entry.ref()),
-                    parentEntry == null ? null : parent.type(), parentEntry == null ? null : parent.key(),
+                    parentEntry == null ? null : parent.key(),
                     parentEntry == null ? null : parentEntry.entry().name(),
                     permissions.stream().map(permission -> !entry.type().permissions().contains(permission) ? Cell.NONE
                             : cell(applying, permission, labels, chosen)).toList(), menus.canManage(entry.type().adminMenu())));

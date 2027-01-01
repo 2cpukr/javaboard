@@ -17,7 +17,6 @@ import java.util.Set;
 public class AclSubjectSources {
 
     private final List<AclSubjectSource> sources;
-    private final Set<AclSubjectType> types;
 
     public AclSubjectSources(List<AclSubjectSource> sources) {
         this.sources = List.copyOf(sources);
@@ -27,7 +26,6 @@ public class AclSubjectSources {
                 throw new IllegalStateException("Two ACL subject sources for " + source.type());
             }
         }
-        this.types = Set.copyOf(found);
     }
 
     /** In table order. */
@@ -37,11 +35,6 @@ public class AclSubjectSources {
 
     public Optional<AclSubjectSource> find(AclSubjectType type) {
         return sources.stream().filter(source -> source.type() == type).findFirst();
-    }
-
-    /** The kinds member resources can be granted to. */
-    public Set<AclSubjectType> types() {
-        return types;
     }
 
     /**

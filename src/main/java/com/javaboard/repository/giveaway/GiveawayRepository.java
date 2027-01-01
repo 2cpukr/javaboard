@@ -17,8 +17,6 @@ public interface GiveawayRepository extends JpaRepository<Giveaway, Long> {
 
     Optional<Giveaway> findByArticleId(Long articleId);
 
-    boolean existsByArticleId(Long articleId);
-
     /** The post's giveaway with its row locked: applications and the draw of one giveaway never interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from Giveaway g where g.articleId = :articleId")

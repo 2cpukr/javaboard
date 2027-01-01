@@ -1,0 +1,25 @@
+미사용 코드가 있는지 체크해봐
+(찾은 것을 목록으로 먼저 보여 줌: 1 아무 데서도 안 부르는 메서드, 2 받기만 하고 안 쓰는 것, 3 작은 찌꺼기, 4 안 쓰이지만 두는 게 나은 것)
+불필요하고 안쓰는 코드는 다 지워도 되?
+1-3만 지워
+
+사용자 결정:
+- 목록의 1~3만 지우고 4는 그대로 둠.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+찾은 방법: javaboard·2cpu-custom·javashop을 함께 컴파일해 메서드·필드를 부르는 곳을 모두 세고, 화면·스크립트·앱이 쓰는 이름까지 견준 뒤 남은 것을 하나씩 확인. 지운 뒤 다시 세어 새로 안 쓰이게 된 것이 없음을 확인.
+
+지운 것(동작과 화면은 그대로):
+1. 안 부르는 메서드 19개: Popup.isShowingAt, GiveawayRepository·PollRepository.existsByArticleId, PollQueryService.exists, MemberQueryService.findPage(레벨만 받는 것), MemberRecords.findByUsername·usernameOf, UserProfileRepository.findUsernameByNickname, AppSessionRepository.deleteByUserId, PostPartEditTime.minutes, SecretAccess.require·sees(Article), AppRateLimit.check, RateLimiter.check, AclSubjectSources.types, CustomFiles.root, AppArticleRequest.toForm(), DurationText.setting(기본값 없는 것), MessageBlock(이유 없는 생성자).
+2. 받기만 하던 것: ReportAdminController의 ReportReasons, QnaBoardSkin의 CommentQueryService, AppSignIn.signIn의 응답 객체, PopupStatsRow.hideRate, SiteActivity.Summary.countedAt, ArticleCopiedEvent.managerId, ThumbnailSlots.Attempt(tryRun이 Optional을 돌려줌).
+3. 찌꺼기: 안 쓰는 import, CSS 옛 이름 admin-page-form, 읽는 스크립트가 없던 data-parent-type과 그 값만 나르던 AclOverview.Row.parentType, 테스트만 부르던 RecentCache.putIfAbsent, 테스트 코드의 안 쓰는 필드·변수·메서드·import.
+
+남긴 것: 예전 앱이 부를 수 있는 앱 API(notifications·messages의 unread-count, me/sign-ins/end-others), 빈 조각 fragments/header-actions, 테스트가 상태를 확인하는 데 쓰는 메서드(isLocked, evict 등). 문서 주석({@link})에만 쓰는 import도 그대로 둠.
+
+같은 작업으로 2cpu-custom(SpotItemRepository.existsBySpotId, TokenOrder.Status.paid)과 javaboard-flutter(ListChoice.any, CommentMedia.none)에서도 지움.
+
+새로 분리한 공통 코드: 없음.
+함께 고친 테스트: DailyVoteClosedTest가 쓰던 "공랭 vs 수랭"이 미리 넣어 둔 질문에도 있어, 돌리는 순서에 따라 그날의 질문으로 걸리면 실패함. 그 목록에 없는 낱말로 바꿈.
+
+테스트: 걸리는 테스트 602개(건너뛴 21개 포함)에서 위 1개만 실패, 고친 뒤 DailyVoteClosedTest 통과. 앱 flutter test 781 통과. 전체는 PR의 검사가 돌림.

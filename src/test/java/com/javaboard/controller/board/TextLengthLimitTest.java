@@ -26,8 +26,6 @@ class TextLengthLimitTest extends BoardWebTest {
 
     @org.springframework.beans.factory.annotation.Autowired private SettingCache settingCache;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    private List<TextLengthLimit> limits;
 
     private Board board;
 

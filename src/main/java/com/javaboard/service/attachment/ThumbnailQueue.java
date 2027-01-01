@@ -131,7 +131,7 @@ public class ThumbnailQueue implements StatusGauge {
     @JobLabel("미뤄 둔 사진 사본 만들기")
     @Scheduled(fixedDelayString = "${javaboard.attachment.thumbnail-queue-interval:30s}")
     public void work() {
-        while (Boolean.TRUE.equals(slots.tryRun(this::makeNext).value())) {
+        while (slots.tryRun(this::makeNext).orElse(false)) {
             // makes one picture's copies each time, while a slot is free
         }
     }

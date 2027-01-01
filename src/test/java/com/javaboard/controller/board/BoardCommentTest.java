@@ -39,8 +39,6 @@ class BoardCommentTest extends BoardWebTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private com.javaboard.service.board.comment.CommentReplyLimit replyLimit;
 
     private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
@@ -121,8 +119,6 @@ class BoardCommentTest extends BoardWebTest {
                 .containsPattern("comment-time[^>]*>(<span class=\"this-year\">\\d{4}-</span>|\\d{4}-)\\d{2}-\\d{2}<");
     }
 
-    @Autowired
-    private SiteAnalytics analytics;
 
     @Test
     void googleAnalyticsGetsTheBoardsNameInsteadOfTheTitleOfAMembersOnlyPost() throws Exception {

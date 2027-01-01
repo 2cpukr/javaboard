@@ -28,8 +28,6 @@ class MemberSignatureTest extends BoardWebTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private MemberBioSwitch bioSwitch;
 
     private Board board;
 

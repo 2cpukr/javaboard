@@ -76,10 +76,6 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     /** A post with comments: its address and their ids, oldest first. */
     private record Post(String path, List<Long> comments) {
-
-        String at(int comment) {
-            return path + "?c=" + comments.get(comment);
-        }
     }
 
     @BeforeAll

@@ -36,14 +36,13 @@ class ArticleContentLimitTest extends BoardWebTest {
     private ArticleContentLimit limit;
 
     private Board text;
-    private Board rich;
 
     @BeforeAll
     void seed() {
         members(Map.of("cl-writer", "길이쓴이"));
         var group = openGroup("cl_group", "길이 그룹");
         text = board(group, "cl_text", BoardEditor.TEXT);
-        rich = board(group, "cl_rich", new BoardEditor(ContentFormat.RICH));
+        board(group, "cl_rich", new BoardEditor(ContentFormat.RICH));
     }
 
     private Board board(com.javaboard.domain.board.BoardGroup group, String code, BoardEditor editor) {

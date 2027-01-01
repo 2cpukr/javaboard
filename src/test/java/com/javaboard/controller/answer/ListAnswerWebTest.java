@@ -73,7 +73,6 @@ class ListAnswerWebTest extends BoardWebTest {
     private Board market;
     private long open;
     private long secret;
-    private long unseen;
     private int words;
 
     @BeforeAll
@@ -87,7 +86,7 @@ class ListAnswerWebTest extends BoardWebTest {
         var seller = member("lans-seller");
         open = write(seller, market, "그래픽카드 <b>팝니다</b>", "삼십만원, 연락 010-1234-5678");
         secret = write(seller, market, "그래픽카드 비밀 거래", "비밀내용");
-        unseen = write(member("lans-shy"), market, "그래픽카드 숨은 거래", "숨은내용");
+        write(member("lans-shy"), market, "그래픽카드 숨은 거래", "숨은내용");
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", secret);
         jdbcTemplate.update("UPDATE articles SET created_at = TIMESTAMP '2024-10-28 12:00:00' WHERE id = ?", open);
         hiddenMembers.choose(Long.valueOf(userId("lans-shy")), true);

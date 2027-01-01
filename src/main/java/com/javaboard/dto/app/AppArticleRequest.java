@@ -33,10 +33,6 @@ public record AppArticleRequest(
                 + "서비스 시간대, 시작이 비면 지금), costPoints, 조건 minJoinDays·minPoints·minArticles·minComments 중 하나 이상. "
                 + "수정에서는 무시") GiveawayForm giveaway) {
 
-    public ArticleForm toForm() {
-        return toForm(List.of());
-    }
-
     /** The web form with the new attachments sent with the post ({@code files} part of a multipart request). */
     public ArticleForm toForm(List<MultipartFile> files) {
         var form = new ArticleForm();

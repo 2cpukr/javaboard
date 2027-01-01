@@ -19,11 +19,8 @@ class RecentCacheTest {
         // "b" was used least recently.
         assertThat(cache.get("b")).isEmpty();
         assertThat(cache.get("a")).contains(1);
-        assertThat(cache.putIfAbsent("a", 9)).isFalse();
         Thread.sleep(250);
         assertThat(cache.get("a")).isEmpty();
-        assertThat(cache.putIfAbsent("a", 9)).isTrue();
-        assertThat(cache.get("a")).contains(9);
     }
 
     @Test

@@ -19,16 +19,12 @@ import com.javaboard.service.app.AppMembers;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.LastLoginService;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
 
 /**
  * Signs a member in to the app with username and password, through the same check as the member sign-in page:
@@ -66,8 +62,7 @@ public class AppSignIn {
         this.socialSignIns = socialSignIns;
     }
 
-    public AppSignInView signIn(AppLoginRequest login, HttpServletRequest request, HttpServletResponse response)
-            throws IOException, ServletException {
+    public AppSignInView signIn(AppLoginRequest login, HttpServletRequest request) {
         var attempt = UsernamePasswordAuthenticationToken.unauthenticated(login.username().strip(), login.password());
         attempt.setDetails(SignInDetails.source(AccountKind.MEMBER).buildDetails(request));
         DatabaseUserPrincipal principal;

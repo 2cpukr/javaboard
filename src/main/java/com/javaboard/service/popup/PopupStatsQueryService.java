@@ -105,7 +105,6 @@ public class PopupStatsQueryService {
 
     private static PopupStatsRow row(Long id, String label, String type, String deletedOn, long impressions,
                                      long clicks, long hides) {
-        return new PopupStatsRow(id, label, type, deletedOn, impressions, clicks, hides, Rates.percent(clicks, impressions),
-                Rates.percent(hides, impressions));
+        return new PopupStatsRow(id, label, type, deletedOn, impressions, clicks, hides, Rates.percent(clicks, impressions));
     }
 }

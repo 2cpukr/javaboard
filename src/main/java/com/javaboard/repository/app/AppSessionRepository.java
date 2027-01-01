@@ -106,10 +106,6 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Query("delete from AppSession s where s.id = :id and s.userId = :userId")
     int deleteOwn(@Param("id") Long id, @Param("userId") Long userId);
 
-    @Modifying
-    @Query("delete from AppSession s where s.userId = :userId")
-    int deleteByUserId(@Param("userId") Long userId);
-
     /** Ends the member's app and AI app sign-ins but {@code keepId}. */
     @Modifying
     @Query("delete from AppSession s where s.userId = :userId and s.id <> :keepId")

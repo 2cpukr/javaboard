@@ -6,7 +6,6 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.search.BoardSearchLogs;
 import com.javaboard.service.search.PopularSearches;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
-import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.wordfilter.WordFilterList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -30,8 +29,6 @@ class SearchHidingTest extends BoardWebTest {
 
     @Autowired private SettingCache settingCache;
 
-    @Autowired
-    private WordFilter wordFilter;
     @Autowired
     private PopularSearches popular;
     @Autowired

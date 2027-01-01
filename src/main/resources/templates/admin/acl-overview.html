@@ -82,7 +82,7 @@
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button type="button"
                                     class="edit-acl admin-row-button"
-                                    th:attr="data-type=${row.type()},data-key=${row.key()},data-name=${row.name()},data-parent-type=${row.parentType()},data-parent-key=${row.parentKey()},data-parent-name=${row.parentName()},data-read-only=${!row.manageable()}"
+                                    th:attr="data-type=${row.type()},data-key=${row.key()},data-name=${row.name()},data-parent-key=${row.parentKey()},data-parent-name=${row.parentName()},data-read-only=${!row.manageable()}"
                                     th:aria-label="|${row.name()} 권한|">권한</button>
                         </td>
                     </tr>

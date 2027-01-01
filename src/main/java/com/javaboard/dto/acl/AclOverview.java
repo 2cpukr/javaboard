@@ -21,11 +21,11 @@ public record AclOverview(List<AclPermission> permissions, List<Row> rows, Subje
      *
      * @param depth      0 for a top-level resource, 1 for its children...
      * @param own        whether it has rules of its own (otherwise its parent's apply)
-     * @param parentType the resource it follows, or null
+     * @param parentKey  the resource it follows, or null
      * @param manageable whether the administrator may change its permissions (MANAGE on its kind's menu)
      */
     public record Row(String type, String key, String typeLabel, String name, int depth, boolean own,
-                      String parentType, String parentKey, String parentName, List<Cell> cells, boolean manageable) {
+                      String parentKey, String parentName, List<Cell> cells, boolean manageable) {
     }
 
     /**

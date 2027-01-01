@@ -1,6 +1,5 @@
 package com.javaboard.service.qna;
 
-import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.SkinField;
@@ -47,13 +46,11 @@ public class QnaBoardSkin implements BoardSkin {
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
     private final PointSettings points;
-    private final CommentQueryService comments;
     private final DisplayTime displayTime;
 
-    public QnaBoardSkin(PointSettings points, CommentQueryService comments, DisplayTime displayTime) {
+    public QnaBoardSkin(PointSettings points, DisplayTime displayTime) {
         this.displayTime = displayTime;
         this.points = points;
-        this.comments = comments;
     }
 
     /**

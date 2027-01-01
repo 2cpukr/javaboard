@@ -2,7 +2,6 @@ package com.javaboard.service.minigame.vote;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.minigame.vote.DailyVote;
-import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.minigame.vote.DailyVoteMark.Kind;
 import com.javaboard.repository.minigame.vote.DailyVoteBallotRepository;

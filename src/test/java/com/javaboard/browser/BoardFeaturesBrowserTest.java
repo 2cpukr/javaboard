@@ -414,7 +414,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         open("browser-feat-writer", false);
         page.context().route("https://www.youtube-nocookie.com/**", route -> route.fulfill(
                 new com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("")));
-        var post = write("brf_media", "댓글 사진 글", false);
+        write("brf_media", "댓글 사진 글", false);
         var form = page.locator("#comment-form");
         form.locator("textarea").fill("랙 사진입니다");
         form.locator(".comment-media-file").setInputFiles(new FilePayload("rack.png", "image/png", TestPictures.png(40, 30)));

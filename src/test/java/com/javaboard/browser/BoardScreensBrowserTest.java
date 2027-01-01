@@ -79,11 +79,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private MemberBioSwitch bioSwitch;
 
-    @Autowired
-    private MemberIconSettings iconSettings;
 
     @BeforeAll
     void seed() {

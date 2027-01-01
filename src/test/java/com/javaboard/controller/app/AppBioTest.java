@@ -27,8 +27,6 @@ class AppBioTest extends BoardWebTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private MemberBioSwitch bioSwitch;
 
     @BeforeAll
     void seed() {

@@ -32,10 +32,6 @@ public class MessageBlock {
     protected MessageBlock() {
     }
 
-    public MessageBlock(User blocker, User blocked) {
-        this(blocker, blocked, null);
-    }
-
     public MessageBlock(User blocker, User blocked, String reason) {
         this.id = new MessageBlockId(blocker.getId(), blocked.getId());
         this.blocker = blocker;

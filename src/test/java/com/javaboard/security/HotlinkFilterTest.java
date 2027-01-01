@@ -24,8 +24,6 @@ class HotlinkFilterTest extends WebIntegrationTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private HotlinkRules rules;
 
     @AfterEach
     void defaults() {

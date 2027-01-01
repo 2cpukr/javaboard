@@ -99,7 +99,7 @@ class AclOverviewTest extends BoardWebTest {
                         "data-key=\"" + vip.getId() + "\""));
         assertThat(row(page, "BOARD_GROUP", group.getId())).contains(">누구나<", ">회원만<").doesNotContain("따로 정함");
         assertThat(row(page, "BOARD", open.getId())).contains("권한 그룹 그룹과 같음", "text-slate-400", ">회원만<",
-                "data-parent-type=\"BOARD_GROUP\"", "data-parent-key=\"" + group.getId() + "\"");
+                "data-parent-key=\"" + group.getId() + "\"");
         assertThat(row(page, "BOARD", vip.getId())).contains("따로 정함", "권한VIP", ">레벨 3부터<", "예외 1")
                 .doesNotContain("그룹과 같음");
     }
