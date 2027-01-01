@@ -220,7 +220,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ## SNS 로그인 설정
 
-네이버·카카오·구글·애플 로그인은 **키를 `.env`에 넣고**(DB·관리자 화면에는 두지 않음) 관리자가 사이트 설정 `social.<SNS>.enabled`로 켠 SNS만 로그인·회원가입 화면에 버튼이 나옵니다. 키 넣기, 각 SNS 콘솔의 콜백 주소(`<사이트 주소>/login/oauth2/code/<SNS>`), 키 없이 가짜 SNS로 시험하기(`./gradlew bootRunFakeSns`), 회원이 네이버·카카오에서 연결을 끊은 것을 알림으로 받기는 [INSTALL 부록 E](INSTALL.md#부록-e-sns-로그인-네이버카카오구글애플)에 있습니다.
+네이버·카카오·구글·애플 로그인은 **키를 `.env`에 넣고**(DB·관리자 화면에는 두지 않음) 관리자가 사이트 설정 `social.<SNS>.enabled`로 켠 SNS만 로그인·회원가입 화면에 버튼이 나옵니다. 키 넣기, 각 SNS 콘솔의 콜백 주소(`<사이트 주소>/login/oauth2/code/<SNS>`), 키 없이 가짜 SNS로 시험하기(`./gradlew bootRunFakeSns`), 회원이 네이버·카카오·애플에서 연결을 끊은 것을 알림으로 받기, 탈퇴한 회원의 카카오·애플 연결 끊기는 [INSTALL 부록 E](INSTALL.md#부록-e-sns-로그인-네이버카카오구글애플)에 있습니다.
 
 ## 관리자 OTP 설정
 

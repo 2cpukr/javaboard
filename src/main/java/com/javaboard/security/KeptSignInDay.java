@@ -43,6 +43,11 @@ class KeptSignInDay implements HandlerInterceptor {
         session.setAttribute(DAY_ATTRIBUTE, today());
     }
 
+    /** Whether the session is one that stays signed in. */
+    static boolean kept(HttpSession session) {
+        return session.getMaxInactiveInterval() >= KEPT_SECONDS;
+    }
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -52,7 +57,7 @@ class KeptSignInDay implements HandlerInterceptor {
         }
         var session = request.getSession(false);
         try {
-            if (session != null && session.getMaxInactiveInterval() >= KEPT_SECONDS
+            if (session != null && kept(session)
                     && !today().equals(session.getAttribute(DAY_ATTRIBUTE))) {
                 // Marked first: a failure below is not tried again on every page.
                 signedIn(session);

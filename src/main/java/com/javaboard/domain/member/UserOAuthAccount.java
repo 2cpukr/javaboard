@@ -37,6 +37,10 @@ public class UserOAuthAccount {
     @Column(name = "disconnected_at")
     private Instant disconnectedAt;
 
+    /** What ending the connection at the SNS takes when the member withdraws (Apple only); worth nothing without the site's own key there. */
+    @Column(name = "revoke_token", length = 1000)
+    private String revokeToken;
+
     protected UserOAuthAccount() {
     }
 
@@ -63,7 +67,10 @@ public class UserOAuthAccount {
     public Instant getLastLoginAt() { return lastLoginAt; }
     public Instant getDisconnectedAt() { return disconnectedAt; }
 
+    public String getRevokeToken() { return revokeToken; }
+
     public void setProviderEmail(String providerEmail) { this.providerEmail = providerEmail; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
     public void setDisconnectedAt(Instant disconnectedAt) { this.disconnectedAt = disconnectedAt; }
+    public void setRevokeToken(String revokeToken) { this.revokeToken = revokeToken; }
 }

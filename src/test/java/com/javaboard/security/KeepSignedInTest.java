@@ -176,6 +176,27 @@ class KeepSignedInTest extends SocialWebTest {
         expectTheUsualSession(signInWithNaver(browser(), ticked, naver), username);
     }
 
+    /** Linking or confirming who they are takes a kept member to an SNS and back: they stay kept. */
+    @Test
+    void aKeptMemberStaysKeptAfterGoingToAnSnsAndBack() throws Exception {
+        members().member("keep-trip", PASSWORD, "유지왕복이");
+        var browser = browser();
+        submitForm(browser, MEMBER_LOGIN, MEMBER_LOGIN,
+                Map.of("username", "keep-trip", "password", PASSWORD, KeepSignedIn.PARAMETER, "true"));
+        var row = "/my/profile?edit=social";
+        submitForm(browser, row, "/my/social/naver/link", Map.of("edit", "social", "currentPassword", PASSWORD));
+        PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-keep-trip", "keep.trip@example.com", "유지왕복"));
+        var back = providerAnswer(browser, "/oauth2/authorization/naver");
+        assertThat(location(back)).isEqualTo("/my/profile?linked");
+        assertThat(sessionCookie(back)).as("a cookie that outlives the browser").containsIgnoringCase("Max-Age=");
+        assertThat(idleSeconds("keep-trip")).isEqualTo((int) Duration.ofDays(30).toSeconds());
+        // The app's sign-in in this browser gives the session a new id too.
+        PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-keep-app", "keep.app@example.com", "앱에서"));
+        get(browser, "/app/social/naver?challenge=" + "a".repeat(43));
+        assertThat(sessionCookie(providerAnswer(browser, "/oauth2/authorization/naver"))).containsIgnoringCase("Max-Age=");
+        assertThat(get(browser, "/my/profile").statusCode()).as("still signed in").isEqualTo(200);
+    }
+
     private HttpResponse<String> signInWithNaver(HttpClient browser, String start, FakeSocialServer.User user) throws Exception {
         PROVIDERS.nextUser("naver", user);
         var answer = providerAnswer(browser, start);

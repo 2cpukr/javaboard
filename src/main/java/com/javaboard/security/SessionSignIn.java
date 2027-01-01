@@ -51,6 +51,21 @@ public class SessionSignIn {
         keepSignedIn.onSocialSignIn(request);
     }
 
+    /** {@link #signIn} of the member who was signed in here and only went to an SNS and back. */
+    public void signBackIn(HttpServletRequest request, HttpServletResponse response, DatabaseUserPrincipal principal) {
+        signIn(request, response, principal);
+        keepSignedIn.goOn(request);
+    }
+
+    /**
+     * For a sign-in this browser only carries for the member app: what the SNS said about the person ends with this
+     * request, and whoever is signed in on the site here stays so.
+     */
+    public void leaveAsItWas(HttpServletRequest request) {
+        holder.setContext(holder.createEmptyContext());
+        keepSignedIn.goOn(request);
+    }
+
     /** {@link #principal} as it signs in on the member side ({@link DatabaseUserPrincipal#forMemberSide}). */
     public Optional<DatabaseUserPrincipal> memberPrincipal(Long userId) {
         return principal(userId).map(DatabaseUserPrincipal::forMemberSide);

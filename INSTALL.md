@@ -420,7 +420,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_SETTINGS_CACHE_TTL` | `60s` | 사이트 설정과 게시판 설정을 메모리에 두는 시간. 관리자 화면에서 바꾸면 그 서버에는 바로 반영되므로, 이 시간은 다른 서버에서 바꾼 것이나 DB에서 직접 고친 것이 늦게 보이는 한도입니다. 서버가 한 대면 `1d`처럼 길게 해도 됩니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
-| `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다. `JAVABOARD_OAUTH_KAKAO_ADMIN_KEY`는 카카오의 연결 끊기 알림을 받을 때만(부록 E) |
+| `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다. `JAVABOARD_OAUTH_KAKAO_ADMIN_KEY`는 카카오의 연결 끊기 알림을 받고, 탈퇴한 회원의 카카오 연결을 끊을 때(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
 | `JAVABOARD_GA_CREDENTIALS_FILE` | | 관리자 **구글 애널리틱스** 화면이 숫자를 읽어 올 때 쓰는 구글 서비스 계정의 JSON 키 파일 경로. 비우면 그 화면에 연결 안내만 나옵니다. 경로가 틀려도 서버는 시작하고 화면이 알려 줍니다. 서버가 `analyticsdata.googleapis.com`과 `oauth2.googleapis.com`(443)으로 나갈 수 있어야 합니다. 받는 방법은 [통계 매뉴얼](manual/stats.md#구글-애널리틱스) |
 | `JAVABOARD_RESEND_API_KEY`, `JAVABOARD_RESEND_WEBHOOK_SECRET` | | [Resend](https://resend.com)로 메일을 보낼 때의 API 키와, 되돌아온 메일을 받을 때의 웹훅 서명 키(`whsec_`로 시작). 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
@@ -1744,7 +1744,7 @@ JAVABOARD_OAUTH_NAVER_CLIENT_SECRET=네이버_Client_Secret
 # 카카오 (Client ID 자리에 "REST API 키")
 JAVABOARD_OAUTH_KAKAO_CLIENT_ID=카카오_REST_API_키
 JAVABOARD_OAUTH_KAKAO_CLIENT_SECRET=카카오_Client_Secret
-# 회원이 카카오에서 연결을 끊은 것을 알림으로 받을 때만 (아래 "연결 끊기 알림")
+# 카카오 로그인을 쓰면 넣는 것을 권장: 연결 끊기 알림과 탈퇴한 회원의 연결 끊기 (아래 "연결 끊기 알림")
 JAVABOARD_OAUTH_KAKAO_ADMIN_KEY=카카오_어드민_키
 
 # 구글
@@ -1774,17 +1774,20 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 
 운영 서버에서는 `<사이트 주소>`를 실제 도메인(https)으로 등록합니다(예: `https://example.com/login/oauth2/code/naver`). 개발용과 운영용 주소를 둘 다 등록해 두어도 됩니다. 실제 키 발급과 콘솔 검수는 운영 전환 전에 미리 합니다("9. 운영 전환(Live) 절차").
 
-#### 연결 끊기 알림 (네이버·카카오)
+#### 연결 끊기 알림 (네이버·카카오·애플)
 
-회원이 네이버나 카카오에서 이 사이트와의 연결을 끊거나 그 SNS를 탈퇴하면 알림을 받아 사이트의 연동도 정리합니다. 선택 사항이고, 등록하지 않아도 로그인은 됩니다. 사이트가 인터넷에서 열려 있어야 합니다.
+회원이 네이버, 카카오, 애플에서 이 사이트와의 연결을 끊거나 그 SNS를 탈퇴하면 알림을 받아 사이트의 연동도 정리합니다. 등록하지 않아도 로그인은 되지만, 애플은 한국 개발자에게 알림 주소를 꼭 등록하게 합니다(2026-01-01부터). 사이트가 인터넷에서 열려 있어야 합니다.
 
 | SNS | 적는 곳 | 적을 주소 | 진짜 알림인지 확인하는 법 |
 |---|---|---|---|
 | 네이버 | 개발자센터 → 애플리케이션 → API 설정 → **연결끊기 Callback URL** | `https://<도메인>/webhooks/social/naver` | 네이버의 서명(Client Secret으로 확인, 더 넣을 키 없음). 서버 시계가 5분 넘게 틀리면 거절 |
 | 카카오 | 카카오디벨로퍼스 → 앱 → 웹훅 → **연결 해제 웹훅**, 메서드는 **POST** | `https://<도메인>/webhooks/social/kakao` | `.env`의 `JAVABOARD_OAUTH_KAKAO_ADMIN_KEY`(앱의 대표 어드민 키). 없으면 알림을 받지 않음(404) |
+| 애플 | Apple Developer → Certificates, Identifiers & Profiles → Identifiers → 기본 App ID → Sign in with Apple의 **Server-to-Server Notification Endpoint** | `https://<도메인>/webhooks/social/apple` | 애플의 서명(더 넣을 키 없음) |
 
 - 비밀번호나 다른 SNS로 로그인할 수 있는 회원은 그 SNS 연동만 지웁니다.
 - 그 SNS로만 로그인하는 회원은 연동과 계정을 그대로 두고, 관리자 **회원 관리**의 정보 수정 창에 끊은 날을 보입니다. 같은 SNS로 다시 로그인하면 이어서 씁니다.
+- 반대로 회원이 이 사이트를 탈퇴하면 카카오와 애플의 연결도 끊습니다. 두 회사가 탈퇴 기능에 요구하는 것입니다. 카카오는 어드민 키가 있어야 하고, 애플은 더 할 일이 없습니다. 보내지 못하면 몇 번 다시 보냅니다.
+- 2018년 9월 19일 전에 만든 카카오 앱은 카카오디벨로퍼스에서 **사용자 아이디 고정**을 켜세요. 켜지 않으면 연결을 끊은 회원이 다시 올 때 카카오가 다른 회원 번호를 줘서 예전 계정을 알아보지 못합니다.
 - 카카오 어드민 키는 카카오 앱 전체를 다룰 수 있는 키입니다. 다른 비밀값처럼 `.env`에만 둡니다.
 - 확인되지 않은 알림은 거절하고 보안 로그에 남깁니다(`SOCIAL_DISCONNECT_UNPROVEN`). 네이버는 실패한 알림을 다시 보내지 않습니다.
 

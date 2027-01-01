@@ -38,13 +38,15 @@ public class SocialDisconnects {
     public HttpStatus report(String provider, HttpServletRequest request) {
         var notice = notices.stream().filter(each -> each.provider().equals(provider) && each.configured())
                 .findFirst().orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "받지 않는 주소입니다."));
-        var user = notice.provenUser(request);
-        if (user.isEmpty()) {
+        var ended = notice.read(request);
+        if (ended.isEmpty()) {
             auditor.recordFailure(AuditAction.ACCESS_DENIED, PATH + notice.provider(), "SOCIAL_DISCONNECT_UNPROVEN",
                     request.getRemoteAddr(), SecurityFailureAuditor.userAgent(request));
             throw new BusinessException(HttpStatus.FORBIDDEN, "보낸 곳을 확인할 수 없습니다.");
         }
-        members.disconnected(notice.provider(), user.get());
+        if (ended.get().user() != null) {
+            members.disconnected(notice.provider(), ended.get().user(), ended.get().at());
+        }
         return notice.received();
     }
 }

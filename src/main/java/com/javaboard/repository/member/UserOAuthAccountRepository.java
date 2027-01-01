@@ -17,6 +17,8 @@ public interface UserOAuthAccountRepository extends JpaRepository<UserOAuthAccou
 
     List<UserOAuthAccount> findAllByUser_IdOrderByConnectedAtAsc(Long userId);
 
+    boolean existsByProviderAndProviderUserIdAndUser_Status(String provider, String providerUserId, MemberStatus status);
+
     Optional<UserOAuthAccount> findByUser_IdAndProvider(Long userId, String provider);
 
     /** Whether the member has a link of another provider that they have not ended at the provider. */

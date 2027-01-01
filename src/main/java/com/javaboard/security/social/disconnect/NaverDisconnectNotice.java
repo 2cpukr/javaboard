@@ -46,7 +46,7 @@ class NaverDisconnectNotice implements DisconnectNotice {
     }
 
     @Override
-    public Optional<String> provenUser(HttpServletRequest request) {
+    public Optional<Ended> read(HttpServletRequest request) {
         var clientId = request.getParameter("clientId");
         var user = request.getParameter("encryptUniqueId");
         var time = request.getParameter("timestamp");
@@ -60,7 +60,7 @@ class NaverDisconnectNotice implements DisconnectNotice {
             mac.init(new SecretKeySpec(key, "HmacSHA256"));
             var expected = mac.doFinal("clientId=%s&encryptUniqueId=%s&timestamp=%s".formatted(clientId, user, time)
                     .getBytes(StandardCharsets.UTF_8));
-            return MessageDigest.isEqual(expected, decode(signature)) ? Optional.of(decrypt(decode(user), key)) : Optional.empty();
+            return MessageDigest.isEqual(expected, decode(signature)) ? Optional.of(Ended.now(decrypt(decode(user), key))) : Optional.empty();
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             return Optional.empty();
         }

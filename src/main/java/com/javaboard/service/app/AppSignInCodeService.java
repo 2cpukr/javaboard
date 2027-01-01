@@ -83,7 +83,8 @@ public class AppSignInCodeService {
     /** The member a link ticket was issued for, without using it up: the page that asks before linking names them. */
     @Transactional(readOnly = true)
     public Long linkMember(String ticket, String provider) {
-        return find(ticket).filter(found -> good(found, LINK + provider)).map(AppSignInCode::getUserId)
+        return Optional.ofNullable(ticket).flatMap(given -> codes.look(AppSecrets.hash(given)))
+                .filter(found -> good(found, LINK + provider)).map(AppSignInCode::getUserId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, LINK_EXPIRED));
     }
 

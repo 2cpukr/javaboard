@@ -140,8 +140,7 @@ public class MemberSocialService {
             account.profile().setEmailVerifiedAt(Instant.now());
         }
         consents.recordSignup(user, form);
-        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(),
-                Masked.email(profile.email())));
+        addLink(user, profile);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_REGISTER, user, detail(profile.provider()));
         events.publishEvent(new MemberRegisteredEvent(user.getId()));
         return user;
@@ -155,8 +154,7 @@ public class MemberSocialService {
         if (links.findByUser_IdAndProvider(userId, profile.provider()).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, PROVIDER_LINKED);
         }
-        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(),
-                Masked.email(profile.email())));
+        addLink(user, profile);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_LINK, user, detail(profile.provider()));
     }
 
@@ -197,7 +195,16 @@ public class MemberSocialService {
                     link.setLastLoginAt(Instant.now());
                     link.setDisconnectedAt(null);
                     link.setProviderEmail(Masked.email(profile.email()));
+                    if (profile.revokeToken() != null) {
+                        link.setRevokeToken(profile.revokeToken());
+                    }
                 });
+    }
+
+    private void addLink(User user, SocialProfile profile) {
+        var link = new UserOAuthAccount(user, profile.provider(), profile.providerUserId(), Masked.email(profile.email()));
+        link.setRevokeToken(profile.revokeToken());
+        links.save(link);
     }
 
     private void requireUnlinked(SocialProfile profile) {

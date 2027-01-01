@@ -31,12 +31,13 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A stand-in for the four SNS providers in tests, on a local port: authorization, token, user info and key set
- * endpoints at {@code /<provider>/...}, answering in each provider's own format (Naver's {@code response} wrapper,
+ * endpoints (and where the site ends a connection) at {@code /<provider>/...}, answering in each provider's own format (Naver's {@code response} wrapper,
  * Kakao's {@code kakao_account}, ID tokens for Google and Apple signed with a test RSA key). The token endpoint checks
  * the client credentials, and for Apple verifies the ES256 client secret JWT against the test key it handed out.
  * Tests say who signs in next with {@link #nextUser}; {@link #register} points the app's settings here. One server
@@ -74,6 +75,9 @@ public final class FakeSocialServer {
     private final Map<String, String> nextHangs = new ConcurrentHashMap<>();
     private final Map<String, Grant> codes = new ConcurrentHashMap<>();
     private final Map<String, Grant> accessTokens = new ConcurrentHashMap<>();
+    /** Apple's refresh tokens and whose they are. */
+    private final Map<String, String> refreshTokens = new ConcurrentHashMap<>();
+    private final Set<String> unlinked = ConcurrentHashMap.newKeySet();
     private final Map<String, Map<String, String>> lastAuthorizations = new ConcurrentHashMap<>();
     private final boolean interactive;
     private volatile boolean appleSecretVerified;
@@ -138,6 +142,9 @@ public final class FakeSocialServer {
                 properties.put(prefix + "client-secret", CLIENT_SECRET);
                 properties.put(prefix + "user-info-uri", base + "/userinfo");
             }
+            if (provider.equals("kakao") || provider.equals("apple")) {
+                properties.put(prefix + "unlink-uri", base + "/unlink");
+            }
             if (provider.equals("kakao")) {
                 properties.put(prefix + "admin-key", KAKAO_ADMIN_KEY);
             }
@@ -195,6 +202,7 @@ public final class FakeSocialServer {
                 case "authorize" -> authorize(exchange, provider);
                 case "token" -> token(exchange, provider);
                 case "userinfo" -> userInfo(exchange, provider);
+                case "unlink" -> unlink(exchange, provider);
                 case "jwks" -> send(exchange, 200, "application/json", new JWKSet(idTokenKey.toPublicJWK()).toString());
                 default -> send(exchange, 404, "text/plain", "not found");
             }
@@ -275,7 +283,59 @@ public final class FakeSocialServer {
         if (provider.equals("google") || provider.equals("apple")) {
             answer.put("id_token", idToken(provider, grant));
         }
+        if (provider.equals("apple")) {
+            var refreshToken = "r." + UUID.randomUUID();
+            refreshTokens.put(refreshToken, grant.user().id());
+            answer.put("refresh_token", refreshToken);
+        }
         send(exchange, 200, "application/json", JSON.writeValueAsString(answer));
+    }
+
+    /**
+     * The site ends a person's connection: Kakao's 연결 해제 with the admin key, Apple's token revocation. Kakao answers
+     * 400 for somebody not connected, Apple 200 for any token.
+     */
+    private void unlink(HttpExchange exchange, String provider) throws Exception {
+        var form = parse(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+        boolean kakao = provider.equals("kakao");
+        if (kakao ? !("KakaoAK " + KAKAO_ADMIN_KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))
+                || !"user_id".equals(form.get("target_id_type"))
+                : !"apple-client".equals(form.get("client_id")) || !validSecret(provider, form.get("client_secret"))) {
+            send(exchange, 401, "application/json", "{\"error\":\"invalid_client\"}");
+            return;
+        }
+        var user = kakao ? form.get("target_id") : refreshTokens.get(form.getOrDefault("token", ""));
+        boolean first = user != null && unlinked.add(provider + ":" + user);
+        if (kakao && !first) {
+            send(exchange, 400, "application/json", "{\"msg\":\"NotRegisteredUserException\",\"code\":-101}");
+            return;
+        }
+        send(exchange, 200, "application/json", kakao ? "{\"id\":1}" : "");
+    }
+
+    /** Whether the site ended this person's connection at Kakao or Apple. */
+    public boolean unlinked(String provider, String userId) {
+        return unlinked.contains(provider + ":" + userId);
+    }
+
+    /** What Apple posts when {@code userId} ended the connection there ({@code type} as Apple names it). */
+    public String appleNotice(String type, String userId, Instant at) throws Exception {
+        return appleNotice(baseUrl() + "/apple", idTokenKey, type, userId, at);
+    }
+
+    /** {@link #appleNotice(String, String, Instant)} signed with a key that is not Apple's. */
+    public String forgedAppleNotice(String userId) throws Exception {
+        return appleNotice(baseUrl() + "/apple", new RSAKeyGenerator(2048).keyID(idTokenKey.getKeyID()).generate(),
+                "consent-revoked", userId, Instant.now());
+    }
+
+    private static String appleNotice(String issuer, RSAKey key, String type, String userId, Instant at) throws Exception {
+        var claims = new JWTClaimsSet.Builder().issuer(issuer).audience("com.example.app").issueTime(Date.from(at))
+                .jwtID(UUID.randomUUID().toString())
+                .claim("events", Map.of("type", type, "sub", userId, "event_time", at.getEpochSecond()));
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(), claims.build());
+        jwt.sign(new RSASSASigner(key));
+        return JSON.writeValueAsString(Map.of("payload", jwt.serialize()));
     }
 
     private boolean validSecret(String provider, String secret) throws Exception {

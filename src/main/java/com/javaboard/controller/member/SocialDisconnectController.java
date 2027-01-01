@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Where Naver and Kakao report a person who ended the connection over there; each notice proves itself ({@link SocialDisconnects}). */
+/** Where Naver, Kakao and Apple report a person who ended the connection over there; each notice proves itself ({@link SocialDisconnects}). */
 @Hidden
 @RestController
 public class SocialDisconnectController {
