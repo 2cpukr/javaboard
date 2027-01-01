@@ -39,6 +39,7 @@
                 labels[option.name] = option.label;
                 fieldList.append(item);
             }
+            window.explainSettingRows(fieldList);
             document.querySelector("#skin-options-title").textContent = `${name} ${view.skinLabel} 스킨 설정`;
         },
         save(id) {
