@@ -9,6 +9,7 @@ import com.javaboard.repository.maillog.MailRequestRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.mail.MailTrack;
 import com.javaboard.service.member.MailRequestLog;
+import com.javaboard.service.block.EmailDomain;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +56,11 @@ public class MailRequests implements MailRequestLog {
             return null;
         }
         return Sha256.hex(HASH_PREFIX + email.strip().toLowerCase(Locale.ROOT));
+    }
+
+    /** What is kept of the address of a mail that did not arrive, so its domain can be blocked; null for none. */
+    static String domain(String email) {
+        return EmailDomain.ofEmail(email).map(EmailDomain::name).orElse(null);
     }
 
     private static String ip() {

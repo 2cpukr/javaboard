@@ -15,6 +15,6 @@ public interface MailDeliveryListener {
     /** This try failed; the mail is tried again later. {@code replyCode} is the server's SMTP reply code, if it gave one. */
     void failed(MailTrack track, MailFailure failure, Integer replyCode);
 
-    /** The mail will not go out: given up after the last try ({@code failure} null: the last try's), expired, or mail is off. */
-    void gaveUp(MailTrack track, MailFailure failure);
+    /** The mail to {@code to} will not go out: given up after the last try ({@code failure} null: the last try's), expired, or mail is off. */
+    void gaveUp(MailTrack track, String to, MailFailure failure);
 }

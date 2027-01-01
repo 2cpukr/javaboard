@@ -57,6 +57,6 @@ public class MailRequestTrail implements AddressTrail {
                 .collect(Collectors.joining(", "));
         return List.of(new Part("메일 요청", totals.count(), totals.first(), totals.last(), summary,
                 "/admin/" + MailRequestQueryService.MENU + "?from=" + LocalDate.ofInstant(since, storageTimeZone.zone())
-                        + "&field=ip&same=" + totals.newest(), List.of(), List.of(), Set.of()));
+                        + "&result=" + MailRequestQueryService.ALL + "&field=ip&same=" + totals.newest(), List.of(), List.of(), Set.of()));
     }
 }

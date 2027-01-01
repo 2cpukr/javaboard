@@ -7,7 +7,8 @@
 // adminSettingForms.add(form, { send, done }): send(values) saves the form, values being what its fields hold by name ("true" or
 // "false" of a switch), done tells so. What is saved elsewhere meanwhile is not
 // saved over (adminApi.requireDrawn). Forms saved one after the other: one refused keeps what is typed in it, and the ones
-// before it are saved.
+// before it are saved. On a screen with tabs the tab of the one refused is opened
+// and its name told before the reason: the bar stays in sight of every tab.
 // A form that is one of several in its tab is told by the event "setting-wanted" that one of its boxes is to be seen.
 window.adminSettingForms = (() => {
     const screen = document.querySelector(".opt-page");
@@ -53,13 +54,23 @@ window.adminSettingForms = (() => {
         }
     }
 
-    /** Brings a field into sight, though its tab is another one. */
-    function go(field) {
-        const section = field.closest("[data-section]");
-        if (section?.hidden) {
+    /** Opens the tab a field stands in. Returns the tab's name, or "" on a screen without tabs. */
+    function open(field) {
+        const section = tabs && field?.closest("[data-section]");
+        if (!section) {
+            return "";
+        }
+        if (section.hidden) {
             tabs.show(section.dataset.section);
             tabs.keep(section.dataset.section);
         }
+        const tab = tabs.tab(section.dataset.section);
+        return tab ? tab.dataset.name ?? tab.textContent.trim() : "";
+    }
+
+    /** Brings a field into sight, though its tab is another one. */
+    function go(field) {
+        open(field);
         field.form.dispatchEvent(new Event("setting-wanted"));
         tell();
         const limits = field.closest("[data-limits]");
@@ -123,6 +134,11 @@ window.adminSettingForms = (() => {
             window.adminApi.showErrors(errors, error, labels);
             const refused = Object.keys(error.fields ?? {}).map(name => name.replace(/\[\d+]$/, ""));
             const first = fields.find(field => refused.includes(field.name));
+            // A server that was not reached refused no form. A reason that names no field is about what was changed.
+            const tab = error.status ? open(first ?? changedFields(current.form)[0]) : "";
+            if (tab) {
+                errors.querySelector("p").prepend(`${tab}: `);
+            }
             if (first) {
                 go(first);
             } else {

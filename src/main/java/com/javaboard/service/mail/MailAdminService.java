@@ -137,7 +137,7 @@ public class MailAdminService {
         try {
             mailService.sendNow(provider, address, subject, text);
         } catch (MailException | IllegalStateException e) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "메일을 보내지 못했습니다: " + reason(e));
+            throw new BusinessException(HttpStatus.BAD_REQUEST, MailTestProblem.of(provider == null ? routes.first() : provider, e));
         }
     }
 
@@ -151,17 +151,5 @@ public class MailAdminService {
         } catch (AddressException e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "to", INVALID_TO);
         }
-    }
-
-    /** The innermost cause, on one line and short (SMTP servers answer in plain words; no password is ever in it). */
-    static String reason(Throwable error) {
-        var cause = error;
-        while (cause.getCause() != null && cause.getCause() != cause) {
-            cause = cause.getCause();
-        }
-        var message = cause.getMessage() == null ? cause.getClass().getSimpleName()
-                : cause.getClass().getSimpleName() + " — " + cause.getMessage();
-        message = message.replaceAll("\\s+", " ").strip();
-        return message.length() > 300 ? message.substring(0, 300) + "…" : message;
     }
 }

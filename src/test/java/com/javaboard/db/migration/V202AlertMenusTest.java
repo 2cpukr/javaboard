@@ -2,8 +2,6 @@ package com.javaboard.db.migration;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** V202 puts 차단 알림 first in "차단" and 시스템 알림 below 시스템 상태, and keeps who may see and confirm alerts. */
@@ -42,16 +40,5 @@ class V202AlertMenusTest extends AdminMenuMigrationTestSupport {
         assertThat(rules("block-alerts")).containsExactly("7 MANAGE", "7 READ", "8 READ");
         assertThat(rules("system-alerts")).containsExactly("7 MANAGE", "7 READ", "8 READ");
         assertThat(rules("system-status")).containsExactly("7 MANAGE", "7 READ", "8 READ");
-    }
-
-    private void rule(String menu, String action, String admin) {
-        jdbc.update("INSERT INTO acl_policies (resource_type, resource_key, action, subject_type, subject_key, effect, "
-                + "priority, created_at) VALUES ('ADMIN_MENU', ?, ?, 'ADMIN', ?, 'ALLOW', 100, TIMESTAMP '2026-01-01 00:00:00')",
-                menu, action, admin);
-    }
-
-    private List<String> rules(String menu) {
-        return jdbc.queryForList("SELECT CONCAT(subject_key, ' ', action) FROM acl_policies "
-                + "WHERE resource_type = 'ADMIN_MENU' AND resource_key = ? ORDER BY subject_key, action", String.class, menu);
     }
 }
