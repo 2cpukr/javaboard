@@ -9,10 +9,11 @@ import java.util.List;
 /**
  * What Google Analytics counted in the last {@code days} whole days, up to yesterday.
  *
+ * @param property the name of what was counted, as it is at Google
  * @param busiest the weekday and hour with the most visitors, or {@code null} when nobody came
  * @param readAt  when Google gave these numbers
  */
-public record GoogleAnalyticsView(int days, Tile visitors, Tile newVisitors, Tile views, Tile stay,
+public record GoogleAnalyticsView(String property, int days, Tile visitors, Tile newVisitors, Tile views, Tile stay,
                                   List<Day> byDay, StackedChart chart, List<Post> posts, List<Share> sources,
                                   List<Share> devices, List<Share> browsers, List<Share> regions,
                                   List<WeekDay> week, String busiest, Instant readAt) {

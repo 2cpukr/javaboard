@@ -1,0 +1,26 @@
+https://2cpukr.github.io/javaboard/stats.html#구글-애널리틱스 키를 쓰지 않고 하는 방법이 있다고 하는데? 키는 너무 위험하다고
+구글에 oauth 로그인 같은거로 연결하는 방법은 없어?
+(방법을 고르는 카드에서) 구글 로그인으로 바꾸기
+(시안에서) 1안 맨 아래 한 줄
+
+사용자 결정:
+- 서비스 계정 키 파일 대신 관리자가 구글 계정으로 연결한다.
+- 시안의 연결 순서대로 만들고, 연결한 계정은 숫자 화면 맨 아래에 한 줄로 작게 보인다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+변경
+- 관리자 구글 애널리틱스 화면: 측정 ID, 구글에 이 사이트 등록하기(리디렉션 주소 복사), 구글 계정으로 연결, 볼 사이트 고르기의 네 단계. 속성 ID를 손으로 넣지 않고 목록에서 고름.
+- 숫자 화면 맨 아래에 연결한 계정과 사이트 이름, "다른 사이트 보기", "연결 끊기".
+- 환경변수: JAVABOARD_GA_CREDENTIALS_FILE은 없어지고 JAVABOARD_GA_CLIENT_ID, JAVABOARD_GA_CLIENT_SECRET.
+- 구글에는 통계를 보는 권한만 받음. 갱신 토큰은 클라이언트 비밀값에서 만든 키로 암호화해 DB에(V218 google_analytics_connections). 끊으면 구글에도 거두라고 알림.
+- 감사 로그: 구글 애널리틱스 연결, 연결 끊기(이메일은 남기지 않음).
+- 새 주소: POST·DELETE /api/admin/google-analytics/connection, GET /admin/google-analytics/callback.
+
+구글 공식 문서로 확인한 것
+- 외부 앱은 테스트 상태면 7일마다 끊기고, 프로덕션이면 확인되지 않은 앱 경고가 나옴. 새로 생긴 개인용 앱은 둘 다 없고 만든 계정만 연결할 수 있어 매뉴얼은 개인용 앱을 기준으로 씀.
+
+새로 분리한 공통 코드: security/SecretBox(OTP 비밀값 암호화에서 분리, 저장 형식 그대로), security/OAuthState(GitHub 확인에서 분리).
+푸시(FCM)의 서비스 계정 키 파일은 그대로 씀.
+
+테스트: GoogleAnalyticsTest, GoogleAnalyticsScreenTest, SecretBoxTest(새로), GoogleAnalyticsBrowserTest, AdminOlderTabBrowserTest.
+확인하지 못한 것: 실제 구글 개인용 앱과 계정으로 연결.

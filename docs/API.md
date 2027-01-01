@@ -425,7 +425,9 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/google-analytics/property` | 속성 ID를 구글에 확인하고 저장 |
+| `DELETE /api/admin/google-analytics/connection` | 구글 계정 연결 끊기(구글에도 알림) |
+| `POST /api/admin/google-analytics/connection` | 구글 계정 연결 시작, 답은 갈 구글 주소 |
+| `PUT /api/admin/google-analytics/property` | 볼 속성을 구글에 확인하고 저장 |
 
 ### 배너 관리 (`banners`)
 

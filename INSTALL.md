@@ -422,7 +422,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다. `JAVABOARD_OAUTH_KAKAO_ADMIN_KEY`는 카카오의 연결 끊기 알림을 받고, 탈퇴한 회원의 카카오 연결을 끊을 때(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
-| `JAVABOARD_GA_CREDENTIALS_FILE` | | 관리자 **구글 애널리틱스** 화면이 숫자를 읽어 올 때 쓰는 구글 서비스 계정의 JSON 키 파일 경로. 비우면 그 화면에 연결 안내만 나옵니다. 경로가 틀려도 서버는 시작하고 화면이 알려 줍니다. 서버가 `analyticsdata.googleapis.com`과 `oauth2.googleapis.com`(443)으로 나갈 수 있어야 합니다. 받는 방법은 [통계 매뉴얼](manual/stats.md#구글-애널리틱스) |
+| `JAVABOARD_GA_CLIENT_ID` | | 관리자 **구글 애널리틱스** 화면이 숫자를 읽으려고 구글 계정과 연결할 때 쓰는 클라이언트 ID. 비우면 그 화면에 연결 안내만 나옵니다. 서버가 `oauth2.googleapis.com`, `analyticsdata.googleapis.com`, `analyticsadmin.googleapis.com`(443)으로 나갈 수 있어야 합니다. [설정 방법](manual/stats.md#구글-애널리틱스) |
+| `JAVABOARD_GA_CLIENT_SECRET` | | 위 클라이언트의 비밀값. DB에 둔 연결 정보도 이 값으로 암호화하므로, 바꾸면 그 화면에서 다시 연결합니다. |
 | `JAVABOARD_RESEND_API_KEY`, `JAVABOARD_RESEND_WEBHOOK_SECRET` | | [Resend](https://resend.com)로 메일을 보낼 때의 API 키와, 되돌아온 메일을 받을 때의 웹훅 서명 키(`whsec_`로 시작). 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
 | `JAVABOARD_BREVO_SMTP_LOGIN`, `JAVABOARD_BREVO_SMTP_KEY`, `JAVABOARD_BREVO_WEBHOOK_TOKEN` | | [Brevo](https://www.brevo.com)로 메일을 보낼 때의 SMTP 로그인과 SMTP 키, 되돌아온 메일을 받을 때의 토큰. 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
 | `JAVABOARD_MAIL_PASSWORD` | | Resend·Brevo가 아닌 다른 메일 서버의 SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
@@ -1124,7 +1125,7 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 - PostgreSQL 데이터베이스
 - 업로드 폴더: 첨부·편집기 이미지, 배너·팝업 이미지, 레벨 아이콘
 - 내 사이트 화면 폴더(`JAVABOARD_CUSTOM_DIR`): git에 올라가지 않으므로 따로 백업합니다(별도 저장소 권장)
-- `.env`와 애플 `.p8` 키 파일, Firebase·구글 애널리틱스 서비스 계정 키 파일: 안전한 곳에 따로 보관합니다. 특히 `JAVABOARD_OTP_ENCRYPTION_KEY`는 DB 백업과 다른 곳에 둡니다(둘이 함께 유출되지 않게)
+- `.env`와 애플 `.p8` 키 파일, Firebase 서비스 계정 키 파일: 안전한 곳에 따로 보관합니다. 특히 `JAVABOARD_OTP_ENCRYPTION_KEY`는 DB 백업과 다른 곳에 둡니다(둘이 함께 유출되지 않게)
 
 매일 백업은 소스 폴더에서 자기 계정으로 켠 사이트면 `./update-switch.sh --backup`을 씁니다(8.0). 서버 관리자가 `/opt/javaboard`에 올린 사이트면 [deploy/javaboard-backup.sh](deploy/javaboard-backup.sh)를 씁니다. root 소유로 옮깁니다. postgres 계정으로 백업하므로 비밀번호 파일이 필요 없습니다.
 

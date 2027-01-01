@@ -1224,3 +1224,4 @@
 - [x] AI 광고 글 찾기 기본값 바꾸기: 보지 않을 회원 60일·10개, 세 번째부터 정지 72시간 (2027-01-01-ad-check-defaults.txt)
 - [x] 오류 기록 화면의 "보안 로그" 링크 없애기 (2027-01-01-error-logs-no-security-link.txt)
 - [x] 긴급 알림 화면에 "설정 방법" 매뉴얼 링크, 매뉴얼에 긴급 알림 켜기 순서 (2027-01-01-emergency-alert-manual.txt)
+- [x] 관리자 구글 애널리틱스를 키 파일 대신 구글 계정 로그인으로 연결하기 (2027-01-01-google-login-analytics.txt)

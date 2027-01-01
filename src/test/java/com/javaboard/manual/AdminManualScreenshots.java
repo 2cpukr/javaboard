@@ -59,8 +59,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
     @DynamicPropertySource
     static void google(DynamicPropertyRegistry registry) {
-        registry.add("javaboard.analytics.google.credentials-file", () -> GOOGLE.credentials().toString());
-        registry.add("javaboard.analytics.google.api-base", GOOGLE::baseUrl);
+        GOOGLE.register(registry);
     }
 
     @AfterAll
@@ -392,6 +391,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
         visitNow();
         signIn();
         go("/admin/google-analytics");
+        page.locator("#connect").click(); // The stand-in allows at once and sends the browser back.
+        page.locator("#property-form").waitFor();
         shoot("google-analytics-setup");
         siteSettings().set("mail.first", "resend");
         siteSettings().set("mail.second", "brevo");

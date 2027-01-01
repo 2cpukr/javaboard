@@ -259,11 +259,14 @@ javaboard:
   push:
     fcm:
       credentials-file: ${JAVABOARD_FCM_CREDENTIALS_FILE:}
-  # The admin screen of Google Analytics numbers (service/analytics/google): the path of the key file (JSON) of a Google
-  # service account that may view the property. Empty: the screen shows how to connect.
+  # The admin screen of Google Analytics numbers (service/analytics/google): the OAuth client made for
+  # this site at Google, with the callback <site address>[/<secret admin path>]/admin/google-analytics/callback. An
+  # administrator then connects a Google account on the screen. The secret also seals the stored token: with another one,
+  # connect again. Empty: the screen shows how to connect.
   analytics:
     google:
-      credentials-file: ${JAVABOARD_GA_CREDENTIALS_FILE:}
+      client-id: ${JAVABOARD_GA_CLIENT_ID:}
+      client-secret: ${JAVABOARD_GA_CLIENT_SECRET:}
   # The admin area's door (security/admin/AdminAccess), read at startup. path: a secret first path segment (8~64
   # letters, digits, - or _): the admin screens (and the /api/admin calls they make) then answer only under /<path>/,
   # the plain addresses give 404. allowed-ips: IPv4 addresses or ranges, comma separated (203.0.113.7, 10.0.0.0/8);

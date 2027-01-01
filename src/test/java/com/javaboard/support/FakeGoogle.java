@@ -10,63 +10,41 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
-import java.security.Signature;
-import java.util.Base64;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Stands in for Google on 127.0.0.1: writes the key file of a service account (a key made for the test, never a real
- * one), and answers the token endpoint with an access token when the signed JWT is by that key and asks for the scope.
- * The service behind it ({@link FakeFcmServer}, {@link FakeAnalyticsServer}) adds its own address with {@link #answer}.
+ * Stands in for Google on 127.0.0.1: answers the token endpoint as {@link #token} says. The service behind it
+ * ({@link FakeFcmServer}, {@link FakeAnalyticsServer}) adds its own address with {@link #answer}.
  */
 abstract class FakeGoogle {
 
-    static final String PROJECT = "javaboard-test";
-    private static final String ACCESS_TOKEN = "fake-access-token";
+    protected static final String ACCESS_TOKEN = "fake-access-token";
 
     protected final JsonMapper json = JsonMapper.builder().build();
-    private final HttpServer server;
-    private final KeyPair keys;
-    private final Path credentials;
-    private final String email;
-    private final String scope;
-    public final List<String> assertions = new CopyOnWriteArrayList<>();
+    protected final HttpServer server;
 
-    protected FakeGoogle(String account, String scope) {
-        this.email = account + "@" + PROJECT + ".iam.gserviceaccount.com";
-        this.scope = scope;
+    protected FakeGoogle() {
         try {
-            var generator = KeyPairGenerator.getInstance("RSA");
-            generator.initialize(2048);
-            keys = generator.generateKeyPair();
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            server.createContext("/token", exchange -> {
-                var form = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                var assertion = URLDecoder.decode(form.substring(form.indexOf("assertion=") + 10), StandardCharsets.UTF_8);
-                assertions.add(assertion);
-                boolean ok = verifies(assertion);
-                var body = ok ? "{\"access_token\":\"" + ACCESS_TOKEN + "\",\"expires_in\":3600}" : "{\"error\":\"invalid_grant\"}";
-                send(exchange, ok ? 200 : 400, body);
-            });
-            server.start();
-            credentials = Files.createTempFile("google-test", ".json");
-            credentials.toFile().deleteOnExit();
-            var pem = "-----BEGIN PRIVATE KEY-----\n"
-                    + Base64.getMimeEncoder().encodeToString(keys.getPrivate().getEncoded()) + "\n-----END PRIVATE KEY-----\n";
-            var file = json.createObjectNode().put("type", "service_account").put("project_id", PROJECT)
-                    .put("client_email", email).put("private_key", pem).put("token_uri", baseUrl() + "/token");
-            Files.writeString(credentials, json.writeValueAsString(file));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
+        server.createContext("/token", exchange -> {
+            var body = token(fields(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+            send(exchange, body != null ? 200 : 400, body != null ? body : "{\"error\":\"invalid_grant\"}");
+        });
+        server.start();
+    }
+
+    /** The token endpoint's answer to a form; {@code null}: refused. */
+    protected abstract String token(Map<String, String> form);
+
+    /** The fields of a form or a query string. */
+    protected static Map<String, String> fields(String encoded) {
+        return Arrays.stream(encoded.split("&")).map(field -> field.split("=", 2))
+                .collect(Collectors.toMap(field -> field[0], field -> URLDecoder.decode(field[1], StandardCharsets.UTF_8)));
     }
 
     /** Answers {@code path} for those who bring the access token; others get 401. */
@@ -84,31 +62,8 @@ abstract class FakeGoogle {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    public Path credentials() {
-        return credentials;
-    }
-
-    public String email() {
-        return email;
-    }
-
     public void stop() {
         server.stop(0);
-    }
-
-    private boolean verifies(String jwt) {
-        try {
-            var parts = jwt.split("\\.");
-            var signature = Signature.getInstance("SHA256withRSA");
-            signature.initVerify(keys.getPublic());
-            signature.update((parts[0] + "." + parts[1]).getBytes(StandardCharsets.US_ASCII));
-            var claims = json.readTree(Base64.getUrlDecoder().decode(parts[1]));
-            return signature.verify(Base64.getUrlDecoder().decode(parts[2]))
-                    && claims.path("iss").asString().equals(email) && claims.path("scope").asString().equals(scope)
-                    && claims.path("aud").asString().equals(baseUrl() + "/token");
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     protected static void send(HttpExchange exchange, int status, String body) throws IOException {

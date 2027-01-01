@@ -4,6 +4,7 @@
 <head>
     <title th:text="'구글 애널리틱스 | ' + ${@generalSiteSettings.title()}">구글 애널리틱스 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <script defer th:src="@{/admin/google-analytics-ui/google-analytics.js}"></script>
     </th:block>
 </head>
@@ -15,9 +16,10 @@
             <a th:replace="~{admin/setting-rows :: manual('stats.html#구글-애널리틱스')}"></a>
         </header>
 
-        <section class="admin-card" aria-labelledby="setup-title">
+        <section class="admin-card" aria-labelledby="setup-title"
+                 th:with="plainButton='shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500'">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
-                <h2 id="setup-title" class="text-base font-semibold text-slate-900" th:text="${setup.ready()} ? '숫자를 가져오지 못했습니다' : '아직 연결되지 않았습니다'">아직 연결되지 않았습니다</h2>
+                <h2 id="setup-title" class="text-base font-semibold text-slate-900" th:text="${setup.ready() and problem != null} ? '숫자를 가져오지 못했습니다' : (${setup.connected()} ? '볼 사이트를 고르세요' : '아직 연결되지 않았습니다')">아직 연결되지 않았습니다</h2>
             </div>
             <ol class="divide-y divide-slate-100">
                 <li id="step-measure" class="flex gap-4 px-5 py-4">
@@ -29,31 +31,54 @@
                             <a th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + '#setting-analytics.script'" class="admin-link">사이트 설정에서 넣기</a></p>
                     </div>
                 </li>
-                <li id="step-key" class="flex gap-4 px-5 py-4">
-                    <span th:replace="~{admin/google-analytics-setup :: mark(2, ${setup.keyEmail() != null})}"></span>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-semibold text-slate-900">서버에 열쇠 파일 두기</h3>
-                        <p class="mt-0.5 text-sm text-slate-600" th:if="${setup.keyEmail()}">파일을 읽었습니다. 이 주소를 구글 애널리틱스에 뷰어로 더하세요:
-                            <strong class="key-email break-all font-semibold text-slate-900" th:text="${setup.keyEmail()}">javaboard-ga@my-project.iam.gserviceaccount.com</strong></p>
-                        <p class="mt-0.5 text-sm text-rose-700" th:if="${setup.keyEmail() == null and setup.keyNamed()}">열쇠 파일을 읽지 못했습니다. .env의 JAVABOARD_GA_CREDENTIALS_FILE에 적은 경로와 파일 권한을 확인하세요.</p>
-                        <p class="mt-0.5 text-sm text-slate-600" th:if="${setup.keyEmail() == null and !setup.keyNamed()}">구글 클라우드에서 받은 서비스 계정 열쇠(JSON)를 서버에 두고, .env의 JAVABOARD_GA_CREDENTIALS_FILE에 경로를 적은 뒤 서버를 다시 켭니다.</p>
+                <li id="step-register" class="flex gap-4 px-5 py-4">
+                    <span th:replace="~{admin/google-analytics-setup :: mark(2, ${setup.registered()})}"></span>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-semibold text-slate-900">구글에 이 사이트 등록하기</h3>
+                        <p class="mt-0.5 text-sm text-slate-600" th:if="${setup.registered()}">클라이언트 ID와 비밀값이 들어 있습니다.</p>
+                        <th:block th:unless="${setup.registered()}">
+                            <p class="mt-0.5 text-sm text-slate-600">구글 클라우드에서 <strong class="font-semibold text-slate-900">개인용 앱</strong>을 만들 때 아래 주소를 "승인된 리디렉션 URI"에 넣습니다.</p>
+                            <div class="mt-2 flex max-w-2xl gap-2">
+                                <input id="callback" type="text" readonly aria-label="승인된 리디렉션 URI" class="admin-input !mt-0 min-w-0" th:value="${callback}">
+                                <button type="button" th:attr="data-copy=${callback}" th:class="${plainButton}">복사</button>
+                            </div>
+                            <p class="mt-2 break-words text-sm text-slate-600">받은 클라이언트 ID와 비밀값을 서버 .env의 JAVABOARD_GA_CLIENT_ID, JAVABOARD_GA_CLIENT_SECRET에 적고 서버를 다시 켭니다.</p>
+                        </th:block>
                     </div>
                 </li>
-                <li id="step-property" class="flex gap-4 px-5 py-4">
-                    <span th:replace="~{admin/google-analytics-setup :: mark(3, false)}"></span>
+                <li id="step-connect" class="flex gap-4 px-5 py-4" th:with="connected=${setup.connected() and !lost}">
+                    <span th:replace="~{admin/google-analytics-setup :: mark(3, ${connected})}"></span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-semibold" th:classappend="${setup.registered()} ? 'text-slate-900' : 'text-slate-500'">구글 계정으로 연결하기</h3>
+                        <p class="mt-0.5 text-sm text-slate-600" th:unless="${setup.registered()}">2번이 끝나면 할 수 있습니다.</p>
+                        <p class="mt-0.5 text-sm text-slate-600" th:if="${connected}"><strong class="account break-all font-semibold text-slate-900" th:text="${setup.email().isEmpty()} ? '구글' : ${setup.email()}">myname@gmail.com</strong> 계정으로 연결했습니다.
+                            <button type="button" data-manage class="disconnect admin-link">연결 끊기</button></p>
+                        <th:block th:if="${setup.registered() and !connected}">
+                            <p class="mt-0.5 text-sm text-slate-600">구글 화면에서 로그인하고 허용을 누릅니다. 애널리틱스 통계를 <strong class="font-semibold text-slate-900">보는 권한</strong>만 받고, 고치는 권한은 받지 않습니다.</p>
+                            <button type="button" id="connect" data-manage class="admin-button mt-2">구글 계정으로 연결</button>
+                            <p id="connect-problem" role="status" class="mt-2 text-sm text-rose-700" th:if="${lost or connectProblem != null}" th:text="${connectProblem ?: problem}">연결이 끊겼습니다.</p>
+                        </th:block>
+                    </div>
+                </li>
+                <li id="step-property" class="flex gap-4 px-5 py-4" th:if="${setup.connected() and !lost}">
+                    <span th:replace="~{admin/google-analytics-setup :: mark(4, false)}"></span>
                     <div class="min-w-0 flex-1">
-                        <h3 class="text-sm font-semibold text-slate-900"><label for="property-id">속성 ID 넣기</label></h3>
-                        <p class="mt-0.5 text-sm text-slate-600">숫자로만 된 값입니다. 구글 애널리틱스의 관리 → 속성 세부정보에 있습니다.</p>
+                        <h3 id="property-title" class="text-sm font-semibold text-slate-900">볼 사이트 고르기</h3>
+                        <p id="setup-problem" class="mt-0.5 text-sm text-rose-700" th:if="${problem}" th:text="${problem}">이 속성을 볼 권한이 없습니다.</p>
+                        <p class="mt-0.5 text-sm text-slate-600" th:if="${properties != null and properties.isEmpty()}">이 구글 계정으로 볼 수 있는 애널리틱스 속성이 없습니다. 연결을 끊고 애널리틱스를 쓰는 계정으로 다시 연결하세요.</p>
                         <!--/* google-analytics.js saves it through PUT /api/admin/google-analytics/property, which asks Google first. */-->
-                        <form id="property-form" data-manage autocomplete="off" class="mt-2 space-y-2">
-                            <div class="flex max-w-sm gap-2">
-                                <input id="property-id" name="propertyId" inputmode="numeric" maxlength="100" placeholder="예: 123456789" class="admin-input !mt-0"
-                                       th:value="${setup.propertyId()}" th:disabled="${setup.keyEmail() == null}">
-                                <button type="submit" class="admin-button shrink-0" th:disabled="${setup.keyEmail() == null}">저장하고 확인</button>
+                        <form id="property-form" th:if="${properties != null and !properties.isEmpty()}" autocomplete="off">
+                            <p class="mt-0.5 text-sm text-slate-600">이 구글 계정이 볼 수 있는 애널리틱스 속성입니다.</p>
+                            <div role="radiogroup" aria-labelledby="property-title" class="mt-2 max-w-md divide-y divide-slate-100 rounded-md border border-slate-200">
+                                <label th:each="property : ${properties}" class="flex items-center gap-3 px-3 py-2 text-sm">
+                                    <input type="radio" name="propertyId" th:value="${property.id()}" th:checked="${property.id() == setup.propertyId() or properties.size() == 1}">
+                                    <span class="min-w-0 break-words font-medium text-slate-900" th:text="${property.name()}">내 사이트</span>
+                                    <span class="text-slate-500" th:text="${property.id()}">123456789</span>
+                                </label>
                             </div>
                             <div th:replace="~{admin/dialogs :: errors('property-errors')}"></div>
+                            <button type="submit" data-manage class="admin-button mt-3">이 사이트로 보기</button>
                         </form>
-                        <p id="setup-problem" class="mt-2 text-sm text-rose-700" th:if="${problem}" th:text="${problem}">이 속성을 볼 권한이 없습니다.</p>
                     </div>
                 </li>
             </ol>

@@ -221,3 +221,4 @@
 - V214: `user_oauth_accounts`에 `revoke_token` VARCHAR(1000) NULL 추가(애플로 로그인한 회원만. 탈퇴할 때 애플의 연결을 끊는 데만 쓰고, 탈퇴하면 지움)
 - V215: `users`에 `idle_noticed_at` TIMESTAMP NULL 추가(오래 안 온 회원에게 정리를 안내한 때. 메일을 보내지 못했어도 적음)
 - V216: `boards.editor_image_max_kb`와 CHECK `ck_boards_editor_image_size` 삭제. 웹편집기 사진 한 장의 크기는 사이트 설정 `editor.image_max_mb` 하나로(처음 값은 그 사이트의 `attachment.max_file_mb`)
+- V218: `google_analytics_connections` 추가(관리자 구글 애널리틱스 화면이 읽는 구글 계정 하나. `email` 320자, 암호화한 `refresh_token` 3000자, `created_at`. 연결을 끊으면 행을 지움)

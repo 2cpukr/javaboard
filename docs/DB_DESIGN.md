@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (130개: 앱 128개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
+## 테이블 구성 (131개: 앱 129개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -57,6 +57,7 @@
 - 추천·비추천(V16): `article_votes`, `boards.use_recommend`·`use_disrecommend`·`show_votes_in_list`, `articles.recommend_count`·`disrecommend_count`
 - 스크랩(V38): `article_scraps`, `boards.use_scrap`
 - 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V130) `post_collection_old_addresses`
+- 구글 애널리틱스 연결(V218): `google_analytics_connections`. 행은 많아야 하나이고 `refresh_token`은 `JAVABOARD_GA_CLIENT_SECRET`으로 암호화
 - 사이트 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 사이트가 다는 댓글(V181): `article_comments.site_writer`

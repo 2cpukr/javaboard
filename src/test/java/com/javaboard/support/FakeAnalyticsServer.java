@@ -1,35 +1,64 @@
 package com.javaboard.support;
 
+import org.springframework.test.context.DynamicPropertyRegistry;
 import tools.jackson.databind.JsonNode;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.IntStream;
 
 /**
- * Stands in for the Google Analytics Data API with the numbers of a small site: {@link #PROPERTY} answers, any other
+ * Stands in for Google's consent page (it allows at once) and its Analytics APIs, with the numbers of a small site: {@link #PROPERTY} answers, any other
  * property is refused as one the account may not view; {@link #failWith} makes every report fail.
  */
 public final class FakeAnalyticsServer extends FakeGoogle {
 
     public static final String PROPERTY = "123456789";
+    public static final String CODE = "fake-code";
+    public static final String EMAIL = "myname@gmail.com";
+    public static final String REFRESH_TOKEN = "fake-refresh-token";
+    public static final String SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
+    private static final String CLIENT = "fake-client.apps.googleusercontent.com";
+    public static final String SECRET = "fake-client-secret";
     private static final int[] BY_HOUR = {14, 8, 5, 3, 3, 4, 8, 18, 38, 56, 62, 58, 54, 60, 64, 63, 60, 52, 44, 46, 58, 70, 62, 34};
     /** Sunday first, as Google counts. */
     private static final int[] BY_DAY = {62, 100, 105, 110, 104, 96, 66};
 
     /** The batches asked for. */
     public final List<JsonNode> batches = new CopyOnWriteArrayList<>();
+    /** The forms the token endpoint got, what the consent page was asked, the tokens taken back. */
+    public final List<Map<String, String>> tokens = new CopyOnWriteArrayList<>();
+    public final List<Map<String, String>> consents = new CopyOnWriteArrayList<>();
+    public final List<String> revoked = new CopyOnWriteArrayList<>();
+    /** What the property is called at Google. */
+    public volatile String propertyName = "내 사이트";
+    private volatile boolean takenBack;
+    private volatile String scope = "openid " + SCOPE;
     /** The status and body of every answer; {@code null}: the numbers. */
     private volatile Map.Entry<Integer, String> failure;
 
     public FakeAnalyticsServer() {
-        super("javaboard-ga", "https://www.googleapis.com/auth/analytics.readonly");
+        server.createContext("/auth", exchange -> {
+            var asked = fields(exchange.getRequestURI().getRawQuery());
+            consents.add(asked);
+            exchange.getResponseHeaders().add("Location", asked.get("redirect_uri") + "?code=" + CODE + "&state=" + asked.get("state"));
+            send(exchange, 302, "");
+        });
+        server.createContext("/revoke", exchange -> {
+            revoked.add(fields(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).get("token"));
+            send(exchange, 200, "{}");
+        });
+        answer("/v1beta/accountSummaries", exchange -> send(exchange, 200, json.writeValueAsString(Map.of("accountSummaries", List.of(
+                Map.of("propertySummaries", List.of(Map.of("property", "properties/" + PROPERTY, "displayName", propertyName),
+                        Map.of("property", "properties/555555555", "displayName", "개인 블로그"))), Map.of("account", "accounts/1"))))));
         answer("/v1beta/properties/", exchange -> {
             var asked = json.readTree(exchange.getRequestBody().readAllBytes());
             batches.add(asked);
@@ -43,6 +72,40 @@ public final class FakeAnalyticsServer extends FakeGoogle {
                 send(exchange, 200, json.writeValueAsString(Map.of("reports", reports)));
             }
         });
+    }
+
+    @Override
+    protected String token(Map<String, String> form) {
+        tokens.add(form);
+        if (!CLIENT.equals(form.get("client_id")) || !SECRET.equals(form.get("client_secret")) || takenBack) {
+            return null;
+        }
+        if ("refresh_token".equals(form.get("grant_type"))) {
+            return REFRESH_TOKEN.equals(form.get("refresh_token")) ? "{\"access_token\":\"" + ACCESS_TOKEN + "\",\"expires_in\":3600}" : null;
+        }
+        var claims = Base64.getUrlEncoder().withoutPadding().encodeToString(("{\"email\":\"" + EMAIL + "\"}").getBytes(StandardCharsets.UTF_8));
+        return CODE.equals(form.get("code")) ? json.writeValueAsString(Map.of("access_token", ACCESS_TOKEN, "expires_in", 3600,
+                "refresh_token", REFRESH_TOKEN, "scope", scope, "id_token", "e30." + claims + ".c2ln")) : null;
+    }
+
+    /** The settings of a site that has this Google's client. */
+    public void register(DynamicPropertyRegistry registry) {
+        registry.add("javaboard.analytics.google.client-id", () -> CLIENT);
+        registry.add("javaboard.analytics.google.client-secret", () -> SECRET);
+        registry.add("javaboard.analytics.google.sign-in-url", () -> baseUrl() + "/auth");
+        for (var base : List.of("token-base", "api-base", "admin-api-base")) {
+            registry.add("javaboard.analytics.google." + base, this::baseUrl);
+        }
+    }
+
+    /** As when the person takes the permission back at Google. */
+    public void takeBack(boolean back) {
+        takenBack = back;
+    }
+
+    /** What the next consent allows. */
+    public void allow(String scope) {
+        this.scope = scope;
     }
 
     public void failWith(int status, String body) {

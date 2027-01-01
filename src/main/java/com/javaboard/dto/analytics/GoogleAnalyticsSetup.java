@@ -4,14 +4,15 @@ package com.javaboard.dto.analytics;
  * How far the site is connected to Google Analytics.
  *
  * @param measuring  whether the pages send visits (a measurement ID is set)
- * @param keyNamed   whether the server names a key file
- * @param keyEmail   the address of the key's account, or {@code null} while the file cannot be read
+ * @param registered whether the server has the client ID and secret Google gave for this site
+ * @param connected  whether a Google account is connected
+ * @param email      its address; empty when Google did not tell it
  * @param propertyId the property to read, or an empty string
  */
-public record GoogleAnalyticsSetup(boolean measuring, boolean keyNamed, String keyEmail, String propertyId) {
+public record GoogleAnalyticsSetup(boolean measuring, boolean registered, boolean connected, String email, String propertyId) {
 
     /** Whether there is all it takes to ask Google. */
     public boolean ready() {
-        return keyEmail != null && !propertyId.isEmpty();
+        return connected && !propertyId.isEmpty();
     }
 }
