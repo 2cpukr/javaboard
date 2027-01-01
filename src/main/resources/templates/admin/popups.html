@@ -34,7 +34,7 @@
                         <th scope="col" class="px-2 py-3">크기·위치</th>
                         <th scope="col" class="px-2 py-3">기간</th>
                         <th scope="col" class="px-2 py-3">상태</th>
-                        <th scope="col" class="py-3 pl-2 pr-4 text-right">관리</th>
+                        <th scope="col" class="py-3 pl-2 pr-4">관리</th>
                     </tr>
                     </thead>
                     <tbody id="popups" class="divide-y divide-slate-100">
@@ -62,7 +62,7 @@
                             <div th:replace="~{admin/badges :: state(${popup.name}, ${popup.active}, ${popup.status}, null)}"></div>
                         </td>
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
-                            <div class="flex justify-end gap-1">
+                            <div class="flex gap-1">
                                 <a th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
                                    class="preview-popup admin-row-button">미리보기</a>
                                 <a th:href="@{/admin/popup-stats(popup=${popup.id})}"

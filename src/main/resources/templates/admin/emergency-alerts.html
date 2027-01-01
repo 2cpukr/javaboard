@@ -45,7 +45,7 @@
                         <tr>
                             <th scope="col" class="px-4 py-3">이메일</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3">받는 알림</th>
-                            <th scope="col" class="px-4 py-3 text-right">관리</th>
+                            <th scope="col" class="px-4 py-3">관리</th>
                         </tr>
                         </thead>
                         <tbody id="recipients" class="divide-y divide-slate-100">
@@ -57,7 +57,7 @@
                                       th:text="${label}">정기 작업 실패</span>
                                 <span th:if="${#lists.isEmpty(recipient.kinds())}" class="text-xs text-slate-500">받는 알림 없음</span>
                             </td>
-                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <button data-manage type="button"
                                         class="test-recipient admin-row-button mr-1"
                                         th:attr="data-id=${recipient.id()},data-name=${recipient.email()}">시험 발송</button>

@@ -110,7 +110,7 @@
                             <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${connection.write() ? '읽기와 쓰기' : '읽기'}">읽기</td>
                             <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.connectedAt()}">2026-12-15</td>
                             <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                            <td class="whitespace-nowrap px-4 py-3">
                                 <button data-manage type="button" th:attr="data-id=${connection.id()},data-name=|${connection.member()} · ${connection.app()}|"
                                         class="mcp-connection-end admin-row-button">끊기</button>
                             </td>
@@ -191,7 +191,7 @@
                                         <th:block th:if="${#strings.contains(row.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button></th:block>
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-right">
+                                    <td class="whitespace-nowrap px-4 py-3">
                                         <button data-manage type="button" th:attr="data-id=${row.id()},data-name=${row.ipAddress()},data-menu='mcp'"
                                                 class="mcp-block-ip block-address admin-row-button">차단</button>
                                     </td>

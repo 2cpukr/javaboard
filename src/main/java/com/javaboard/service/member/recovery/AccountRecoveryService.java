@@ -88,6 +88,11 @@ public class AccountRecoveryService implements AppliedLimits {
         return email.equals(profile.getEmail()) && Boolean.TRUE.equals(profile.getEmailVerified());
     }
 
+    /** Whether the member could ask for a password reset link by themselves now, a first password included. */
+    public boolean canReset(User user, UserProfile profile) {
+        return available() && profile.getEmail() != null && recoversWith(profile, profile.getEmail()) && recoverable(user);
+    }
+
     /** Mails the username of the member with this email, if there is one; every request is recorded ({@link MailRequestLog}). */
     @Transactional
     public void sendUsername(String email) {

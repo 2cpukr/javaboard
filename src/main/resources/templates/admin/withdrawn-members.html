@@ -30,7 +30,7 @@
                         <th scope="col" class="whitespace-nowrap px-4 py-3">닉네임 · 아이디 · 이메일</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">로그인 IP</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">탈퇴 · 완전 삭제 예정 · 로그인 · 가입일</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">관리</th>
                     </tr>
                     </thead>
                     <tbody id="withdrawn-members" class="divide-y divide-slate-100">
@@ -50,16 +50,15 @@
                                  th:title="${member.withdrawnAt}">탈퇴 2026-01-02 00:00</div>
                             <div th:if="${member.purgeDay}" class="purge-day mt-1 text-rose-700"
                                  th:text="|완전 삭제 예정 ${member.purgeDay}|">완전 삭제 예정 2026-02-01</div>
-                            <div class="last-login mt-1 text-slate-600"
-                                 th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
-                                <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
+                            <div class="last-login mt-1 text-slate-600">
+                                <th:block th:if="${member.lastLoginAt}">로그인 <span class="last-login-at" th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
                                 <span th:unless="${member.lastLoginAt}" class="text-slate-400">로그인 기록 없음</span>
                             </div>
-                            <div class="joined-at mt-0.5 text-slate-500"
-                                 th:text="${member.createdAt} ? '가입 ' + ${#strings.substring(member.createdAt, 0, 16)} : '-'"
-                                 th:title="${member.createdAt}">가입 2026-01-01 00:00</div>
+                            <div class="joined-at mt-0.5 text-slate-500">
+                                가입 <span class="joined-time" th:text="${member.createdAt} ? ${#strings.substring(member.createdAt, 0, 16)} : '-'">2026-01-01 00:00</span>
+                            </div>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <button data-manage type="button"
                                     class="restore-member admin-row-button"
                                     th:attr="data-id=${member.id},data-username=${member.username}">복구</button>
