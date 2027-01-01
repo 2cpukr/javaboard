@@ -133,6 +133,7 @@ class IdleMemberTest extends BoardWebTest {
         toldDaysAgo(id, 32);
         cleanup.run();
         assertThat(purged(id)).isTrue();
+        assertThat(told(id)).as("the notice goes with the rest").isFalse();
         assertThat(purged(lately)).isFalse();
         var row = jdbcTemplate.queryForMap("SELECT u.username, p.nickname, p.email FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?", id);
         assertThat(row.get("email")).isNull();
