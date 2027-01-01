@@ -79,6 +79,19 @@ public class PopupImageService {
         images.findByPopupId(popupId).stream().filter(image -> !shown.contains(image.getId())).forEach(PopupImage::letGo);
     }
 
+    /** Copies the popup's images for another popup, loose until that is saved with them: old number to new one. */
+    public Map<Long, Long> copies(Long popupId) {
+        var copies = new HashMap<Long, Long>();
+        for (var image : images.findByPopupId(popupId)) {
+            var name = store.copy(image.getStoredName());
+            if (name != null) {
+                LocalFiles.deleteOnRollback(store.find(name).orElseThrow().path());
+                copies.put(image.getId(), images.save(new PopupImage(name, image.getWidth(), image.getHeight())).getId());
+            }
+        }
+        return copies;
+    }
+
     public void deleteAll(Long popupId) {
         delete(images.findByPopupId(popupId));
     }

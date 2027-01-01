@@ -366,6 +366,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
             page.locator("a[href$='/boards/" + board + "/write']:visible").first().click();
             assertThat(page.locator("#title")).isFocused();
             assertThat(page.locator("#title")).isInViewport();
+            assertThat(page.locator("main[data-no-popups]")).hasCount(1); // No popup covers it (PopupBrowserTest).
         }
         page.keyboard().type("누르지 않고 쓴 제목");
         assertThat(page.locator("#title")).hasValue("누르지 않고 쓴 제목");
