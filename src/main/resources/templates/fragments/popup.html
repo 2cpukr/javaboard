@@ -58,13 +58,13 @@
         <div th:if="${popup.rich}" class="rich-content break-words" th:utext="${popup.html}"></div>
         <p th:unless="${popup.rich}" class="whitespace-pre-line break-words" th:text="${popup.text}">내용</p>
     </div>
-    <div class="popup-bar flex shrink-0 items-center justify-between gap-2 bg-indigo-600 px-3 py-2 text-sm text-white">
+    <div class="popup-bar flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 px-3 py-1.5 text-sm text-slate-600">
         <label th:if="${popup.hideLabel}" class="flex items-center gap-1.5">
             <input type="checkbox" class="popup-hide h-4 w-4 rounded border-slate-400">
             <span th:text="${popup.hideLabel}">오늘 하루 보지 않기</span>
         </label>
         <span th:unless="${popup.hideLabel}"></span>
-        <button type="button" class="popup-close rounded px-2 py-1 font-medium hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">닫기</button>
+        <button type="button" class="popup-close rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:bg-slate-100">닫기</button>
     </div>
 </th:block>
 </body>

@@ -8,13 +8,16 @@
 <!--/* Username recovery (AccountRecoveryController): the username goes to the member's email. "Sent" whatever was
        typed, so the page never tells who is a member. */-->
 <main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
-    <div class="pt-6">
+    <div class="social-join pt-6">
         <nav th:replace="~{fragments/recovery :: tabs('id')}"></nav>
-        <p th:if="${param.sent != null}" class="recovery-sent mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">가입하고 인증한 이메일이면 아이디를 보냈습니다.</p>
-        <form th:action="@{/find-id}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
+        <p th:if="${param.sent != null}" class="recovery-sent mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">가입하고 인증한 이메일이면 아이디를 보냈습니다.</p>
+        <form th:action="@{/find-id}" th:object="${form}" method="post" novalidate class="recovery-form">
+            <div class="sign-in-boxes" th:with="nameOver=${true}">
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
+            </div>
             <button th:replace="~{fragments/form :: submit('아이디 찾기')}"></button>
         </form>
+        <div th:replace="~{fragments/recovery :: ways}"></div>
     </div>
 </main>
 </body>

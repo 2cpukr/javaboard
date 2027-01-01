@@ -8,59 +8,61 @@
 <!--/* Reporting a post, a comment or a received message: one of the administrators' reasons or "기타", and what is
        wrong (required for "기타"). A member reports each once, and only as the report rules allow (never told until
        when). The controller gives where it is (placeName, placeUrl), the form's action and the way back. */-->
-<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6">
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <a th:href="${placeUrl}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${placeName}">게시판</a>
-        <h1 class="box-title mt-1" th:text="|${target.type().label()} 신고|">게시글 신고</h1>
-        <p class="report-target mt-3 break-words rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700" th:text="${target.summary()}">신고할 글</p>
+<main id="content" class="mx-auto w-full max-w-3xl px-4 sm:px-6">
+    <div class="parts-box report-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div class="border-b border-slate-100 px-4 py-3 sm:px-5">
+            <a th:href="${placeUrl}" class="hidden text-sm text-indigo-600 hover:underline lg:inline" th:text="${placeName}">게시판</a>
+            <h1 class="box-title lg:inline" th:text="|${target.type().label()} 신고|">게시글 신고</h1>
+        </div>
+        <p class="report-target break-words text-sm text-slate-900"><span class="mr-2 text-faint">신고할 것</span> <span th:text="${target.summary()}">신고할 글</span></p>
 
-        <p th:if="${target.reported()}" id="report-done" role="status"
-           class="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
-           th:text="|이미 신고한 ${target.type().label()}입니다. 관리자가 확인합니다.|">이미 신고한 게시글입니다.</p>
+        <div th:if="${target.reported() or target.refused()}">
+            <p th:if="${target.reported()}" id="report-done" role="status"
+               class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
+               th:text="|이미 신고한 ${target.type().label()}입니다. 관리자가 확인합니다.|">이미 신고한 게시글입니다.</p>
+            <p th:if="${target.refused()}" id="report-refused" role="status"
+               class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">지금은 신고할 수 없습니다.</p>
+            <div class="report-foot"><a th:href="@{/report-policy}" class="report-policy-link text-sm text-faint underline">신고 정책</a>
+                <a th:href="${back}" class="report-back rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">돌아가기</a></div>
+        </div>
 
-        <p th:if="${target.refused()}" id="report-refused" role="status"
-           class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">지금은 신고할 수 없습니다.</p>
-
-        <form th:unless="${target.reported() or target.refused()}" th:action="${action}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
+        <form th:unless="${target.reported() or target.refused()}" th:action="${action}" th:object="${form}" method="post" novalidate>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <fieldset th:with="hasError=${#fields.hasErrors('reason')}"
                       th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'reason-error' : null">
                 <legend class="text-sm font-medium text-slate-700">신고 항목<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                <div class="report-reasons mt-2 space-y-1">
-                    <label th:each="reason, row : ${target.reasons()}" class="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-slate-800 hover:bg-slate-50">
+                <div class="report-reasons">
+                    <label th:each="reason : ${target.reasons()}" class="text-sm text-slate-800">
                         <input type="radio" th:field="*{reason}" th:value="${reason}" required
-                               class="h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                               class="border-slate-300 text-indigo-600 focus:ring-indigo-500">
                         <span th:text="${reason}">스팸·광고</span>
                     </label>
-                    <label class="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-slate-800 hover:bg-slate-50">
+                    <label class="text-sm text-slate-800">
                         <input type="radio" th:field="*{reason}" th:value="${other}" required
-                               class="h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span><span th:text="${other}">기타</span> <span class="text-xs text-slate-500">(아래에 사유를 입력하세요)</span></span>
+                               class="border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span th:text="${other}">기타</span>
                     </label>
                 </div>
                 <ul th:if="${hasError}" id="reason-error" class="mt-1 space-y-0.5 text-sm text-rose-700">
                     <li th:each="message : ${#fields.errors('reason')}" th:text="${message}">오류</li>
                 </ul>
             </fieldset>
-            <div class="space-y-1.5" th:with="hasError=${#fields.hasErrors('detail')}">
+            <div class="mt-4 space-y-1.5" th:with="hasError=${#fields.hasErrors('detail')}">
                 <label for="report-detail" class="block text-sm font-medium text-slate-700">신고 사유</label>
-                <textarea id="report-detail" th:field="*{detail}" rows="5" maxlength="500"
-                          th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'detail-error' : 'detail-hint'"
-                          class="block w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                <textarea id="report-detail" th:field="*{detail}" rows="4" maxlength="500" placeholder="기타를 고르면 꼭 적어 주세요"
+                          th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'detail-error' : null"
+                          class="block w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                           th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
-                <p id="detail-hint" class="text-xs text-slate-500">'기타'를 고르면 꼭 입력하세요. 최대 500자.</p>
                 <ul th:if="${hasError}" id="detail-error" class="space-y-0.5 text-sm text-rose-700">
                     <li th:each="message : ${#fields.errors('detail')}" th:text="${message}">오류</li>
                 </ul>
             </div>
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
-            <button th:replace="~{fragments/form :: submit('신고하기')}"></button>
+            <div class="report-foot">
+                <a th:href="@{/report-policy}" class="report-policy-link text-sm text-faint underline">신고 정책</a>
+                <a th:href="${back}" class="report-back rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-500">신고하기</button>
+            </div>
         </form>
-        <p class="mt-4 text-center text-xs text-slate-500">
-            신고 전에 <a th:href="@{/report-policy}" class="report-policy-link font-medium text-indigo-600 hover:underline">신고 정책</a>을 확인하세요. 허위신고는 신고가 제한될 수 있습니다.
-        </p>
-        <a th:href="${back}" class="report-back mt-3 block rounded-lg px-4 py-3 text-center text-sm font-medium text-slate-600 hover:bg-slate-50"
-           th:text="${target.reported() or target.refused()} ? '돌아가기' : '취소'">취소</a>
     </div>
 </main>
 </body>

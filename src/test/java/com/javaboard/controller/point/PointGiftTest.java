@@ -102,7 +102,7 @@ class PointGiftTest extends WebIntegrationTest {
         long receiverBefore = points("pg-take");
         var client = signedIn("pg-give");
         var form = get(client, GIFT + "?to=" + java.net.URLEncoder.encode("선물받는이", java.nio.charset.StandardCharsets.UTF_8));
-        assertThat(form.body()).contains("value=\"선물받는이\"", "1,000~50,000점", "수수료(내가 더 냄)", "20,000점");
+        assertThat(form.body()).contains("value=\"선물받는이\"", "1,000~50,000점", "수수료는 선물하는 사람이 더 냅니다.", "20,000점");
 
         var sent = gift(client, "선물받는이", 10_000, null);
         assertThat(sent.statusCode()).isEqualTo(302);

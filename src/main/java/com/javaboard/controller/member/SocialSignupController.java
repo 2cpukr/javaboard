@@ -142,6 +142,7 @@ public class SocialSignupController {
             // The account with that email is gone (or changed its email): sign up instead.
             return "redirect:" + SocialLoginHandler.SIGNUP_PAGE;
         }
+        model.addAttribute("provider", providers.find(profile.provider()).orElseThrow());
         model.addAttribute("candidate", candidate.get());
         return LINK_VIEW;
     }

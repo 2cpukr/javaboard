@@ -34,3 +34,17 @@
 /* Whose account it is. */
 .social-join-member { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); }
 .social-join-member > .my-face-letter { display: flex; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--rounded-btn, 0.5rem); font-size: 1rem; }
+
+/* Finding a username or password (fragments/recovery.html): the two ways as words, the one in use underlined. */
+.recovery-tabs { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; font-size: 1rem; }
+.recovery-tabs > a { display: flex; min-height: 2.75rem; align-items: center; border-bottom: 2px solid transparent; color: var(--jb-slate-500); }
+.recovery-tabs > a:hover { color: var(--jb-slate-900); }
+.recovery-tabs > a[aria-current] { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
+/* Every box is needed there, so none says so. */
+.recovery-form .required-mark { display: none; }
+/* A box alone is round all around. */
+main .sign-in-boxes > div:only-child input { border-radius: var(--rounded-btn, 0.5rem); }
+/* What else there is to do, small and faint under the button, as on the login page. */
+.social-join-ways { display: flex; align-items: center; justify-content: flex-end; gap: 0.625rem; margin-top: 0.25rem; }
+.social-join-ways > :is(a, button) { padding: 0.75rem 0; line-height: 1.25rem; }
+.social-join-ways > :is(a, button):hover { color: var(--brand-700); }

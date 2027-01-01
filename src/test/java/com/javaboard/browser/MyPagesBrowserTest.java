@@ -124,8 +124,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                         .map(text => text.textContent.trim())""")).as(path + ": text of another size").isEmpty();
             assertThat((List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs ~ *')].filter(box => box.getClientRects().length)
-                        .map(box => box.getBoundingClientRect())
-                        .map((box, i, all) => i === 0 ? 0 : box.top - all[i - 1].bottom).slice(1)
+                        .map((box, i, all) => i === 0 || all[i - 1].matches('.sc-tabs') // whose words stand on the box under them, as 마이페이지's own
+                            ? null : box.getBoundingClientRect().top - all[i - 1].getBoundingClientRect().bottom).filter(gap => gap !== null)
                         .filter(gap => innerWidth < 1024 ? gap < 0 : Math.abs(gap - parseFloat(getComputedStyle(document.documentElement).fontSize)) > 0.5)"""))
                     .as(path + ": boxes further apart or closer than elsewhere").isEmpty();
             expectNoSidewaysScroll(path);

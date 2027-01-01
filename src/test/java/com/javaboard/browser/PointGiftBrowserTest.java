@@ -100,6 +100,22 @@ class PointGiftBrowserTest extends BrowserTestSupport {
         gift.click();
         page.waitForURL("**/my/points/gift?to=*");
         assertThat(page.locator(".name-chip span")).hasText("글쓴회원");
+        // What the gift costs is said on a wide screen, behind the question mark on a phone.
+        var said = page.locator(".point-gift-rules ~ p");
+        var ask = page.locator("[aria-controls=gift-notes]");
+        if (mobile) {
+            assertThat(said).isHidden();
+            ask.click();
+            assertThat(page.locator("#gift-notes")).containsText("수수료는 선물하는 사람이 더 냅니다.");
+            ask.click();
+            assertThat(page.locator("#gift-notes")).isHidden();
+        } else {
+            assertThat(said).isVisible();
+            assertThat(ask).isHidden();
+            org.assertj.core.api.Assertions.assertThat(page.evaluate("""
+                    () => new Set([...document.querySelectorAll('.name-box, #points, #message')].map(box => box.offsetHeight)).size"""))
+                    .as("the boxes are of one height").isEqualTo(1);
+        }
         // Another nickname: refused beside the box, not by sending the form.
         page.locator("[data-remove]").click();
         page.locator("#nickname").fill("없는닉네임");
