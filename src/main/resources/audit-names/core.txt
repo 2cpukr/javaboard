@@ -218,6 +218,7 @@ MEMBER_GROUP = 회원그룹
 MEMBER_LEVEL = 회원 레벨
 MESSAGE = 쪽지
 PARTITION = DB 파티션
+GOOGLE_ANALYTICS = 구글 애널리틱스 연결
 POLICY = 약관
 POPUP = 팝업
 REPORT = 신고
