@@ -1,6 +1,6 @@
 # 빠른 첫 반응 (Prefetch, Warm-up, Start-up cache, Prepared beans)
 
-글을 누르기 전, 서버를 켠 직후, 업데이트 직후에 기다리는 시간을 줄이는 네 가지입니다.
+글을 누르기 전, 서버를 켠 직후, 업데이트 직후에 기다리는 시간을 줄이는 네 가지와, 화면을 그릴 때마다 드는 시간을 줄이는 한 가지입니다.
 
 ## 글 미리 받기
 - 사이트 설정 `site.prefetch_posts`(그룹 "화면 구성", 기본 켬, `controller/site/PrefetchRules`). 켜져 있으면 모든 사이트 화면(`@SitePage`)이 `Speculation-Rules` 헤더로 규칙 파일을 알리고(`PrefetchAdvice`), 브라우저가 글 링크(`/boards/<코드>/<번호>`)를 미리 받습니다. 크롬·엣지만 하고 다른 브라우저는 헤더를 무시합니다. 인라인 스크립트를 막는 CSP 때문에 규칙은 화면 안이 아니라 파일에 둡니다.
@@ -18,6 +18,10 @@
 - User-Agent `javaboard-warm-up-bot`은 로봇이라 방문자·조회수·배너에 세지 않습니다. User-Agent 통계에는 켤 때마다 20여 번 보입니다.
 - 실패하면 로그 한 줄만 남기고 그만둡니다. 끄기: `javaboard.warm-up.enabled=false`. 포트를 정하지 않은 실행(테스트, `--create-admin`)에서는 하지 않습니다.
 - 효과: 켠 직후 첫 화면 0.78초에서 0.07초로, 첫 목록 0.25초에서 0.05초로.
+
+## 화면 속 식 기억하기
+- `config/PageExpressionCache`: 템플릿의 `${...}`·`~{...}` 식을 해석한 것을 5,000개까지 기억합니다. Thymeleaf의 처음 값 500개는 화면 몇 개만 열어도 넘쳐, 같은 식을 요청마다 다시 해석했습니다. 메모리가 모자라면 스스로 비웁니다(soft reference).
+- 효과: 화면마다 1~2ms(게시판 40개, 글 14만 개, 여러 화면을 섞어 연 중앙값: 비회원 8.5ms에서 7.4ms로, 회원 13.5ms에서 11.8ms로).
 
 ## 기동 캐시 미리 만들기
 - `deploy/javaboard-start.sh --prepare <새 jar>`: 사이트가 켜져 있는 동안 새 jar의 Java AOT 캐시를 `app.next/`에 만들고, 새 jar의 첫 기동이 그것을 씁니다(INSTALL 10.1). 빈 메모리 DB로 포트를 열기 직전까지만 켜 보므로 운영 DB·파일은 건드리지 않습니다.
