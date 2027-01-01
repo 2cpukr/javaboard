@@ -10,7 +10,7 @@ import java.util.Optional;
  * An AI's summary of a page as it is shown: plain text, cut to its room.
  *
  * @param source  the paper's or site's name; {@code null} when not known
- * @param summary {@code null} for a page the prompt says not to summarise (politics...): its source and title are shown alone
+ * @param summary {@code null} for a page the prompt says not to summarise (politics...) or with too little text: its source and title are shown alone
  */
 record WrittenSummary(String source, String title, String summary) {
 
@@ -20,6 +20,11 @@ record WrittenSummary(String source, String title, String summary) {
     /** Somebody's post ({@link PostSite}): whose it is and nothing else. */
     static WrittenSummary author(String author) {
         return new WrittenSummary(shown(author, LinkSummary.MAX_SOURCE).orElse(null), null, null);
+    }
+
+    /** A page with too little text to ask about: what it says of itself. Empty without a title. */
+    static Optional<WrittenSummary> titled(String source, String title) {
+        return shown(title, LinkSummary.MAX_TITLE).map(shown -> new WrittenSummary(shown(source, LinkSummary.MAX_SOURCE).orElse(null), shown, null));
     }
 
     /** What an AI is asked about a page: its own words only, no address, nothing of the post. */

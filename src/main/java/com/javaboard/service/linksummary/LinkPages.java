@@ -35,8 +35,12 @@ class LinkPages {
                 .flatMap(site -> site.author(address, question -> pages.readJson(question, refused)));
     }
 
-    /** A web page; empty when there is nothing to summarise. As {@link #author} otherwise. */
+    /**
+     * A web page, which may have too little text to summarise ({@link PageText#readable}); empty when it is none. As {@link #author} otherwise.
+     *
+     * @throws PageReader.Withheld when the site does not give the page
+     */
     Optional<LinkPage> read(URI address, Predicate<String> refused) {
-        return pages.read(address, refused).map(html -> LinkPage.of(address.getHost(), html)).filter(page -> page.text().readable());
+        return pages.read(address, refused).map(html -> LinkPage.of(address.getHost(), html));
     }
 }
