@@ -434,16 +434,15 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void aSuperAdminChoosesWhoGetsWhichEmergencyAlertsAndTheThrottlingRules() {
         page.navigate("/admin/emergency-alerts");
-        assertThat(page.locator("#token-missing")).isVisible();
+        assertThat(page.locator("#mail-missing")).isVisible();
 
         page.locator("#open-create").click();
         var dialog = page.locator("#recipient-dialog");
-        dialog.locator("input[name=name]").fill("브라우저 운영자");
-        dialog.locator("input[name=chatId]").fill("987654321");
+        dialog.locator("input[name=email]").fill("browser-operator@example.test");
         dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]").check();
         page.locator("#recipient-submit").click();
-        expectNotice("브라우저 운영자을(를) 추가했습니다.");
-        var row = page.locator("tr.recipient-row:has(.recipient-name:text-is('브라우저 운영자'))");
+        expectNotice("browser-operator@example.test을(를) 추가했습니다.");
+        var row = page.locator("tr.recipient-row:has(.recipient-email:text-is('browser-operator@example.test'))");
         assertThat(row.locator(".recipient-kinds")).containsText("스로틀링 급증");
         assertThat(row.locator(".recipient-kinds")).not().containsText("정기 작업 실패");
 
@@ -451,7 +450,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]")).isChecked();
         dialog.locator("input[name=kinds][value=JOB_FAILED]").check();
         page.locator("#recipient-submit").click();
-        expectNotice("브라우저 운영자을(를) 수정했습니다.");
+        expectNotice("browser-operator@example.test을(를) 수정했습니다.");
         assertThat(row.locator(".recipient-kinds")).containsText("정기 작업 실패");
 
         page.locator(".opt-tabs [data-tab=settings]").click();
@@ -469,7 +468,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator(".opt-tabs [data-tab=recipients]").click();
         row.locator(".delete-recipient").click();
         page.locator("#delete-confirm").click();
-        expectNotice("브라우저 운영자을(를) 삭제했습니다.");
+        expectNotice("browser-operator@example.test을(를) 삭제했습니다.");
         assertThat(row).hasCount(0);
     }
 

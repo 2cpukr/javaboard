@@ -126,7 +126,7 @@ class CoreTableDescriptions implements TableDescriptions {
             acl_policies=권한 규칙
             admin_alerts=관리자 알림
             emergency_alert_sends=긴급 알림 발송
-            telegram_recipients=텔레그램 받는 사람
+            emergency_recipients=긴급 알림 받는 사람
             admin_audit_logs=관리자 감사 로그
             member_audit_logs=회원 감사 로그
             board_audit_logs=게시판 감사 로그

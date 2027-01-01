@@ -3,9 +3,9 @@ plugins {
     // The fake SNS server (FakeSocialServer) is shared by the tests and the dev-only bootRunFakeSns task; it is never
     // packaged into the application jar.
     id 'java-test-fixtures'
-    id 'org.springframework.boot' version '4.2.0'
+    id 'org.springframework.boot' version '4.2.1'
     // Works out the beans while building, so the jar starts faster (processAot below, com.javaboard.config.PreparedStart).
-    id 'org.springframework.boot.aot' version '4.2.0'
+    id 'org.springframework.boot.aot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
     // Licenses of the libraries in the built jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
     id 'com.github.jk1.dependency-license-report' version '3.1.6'
@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.8.84-beta'
+version = '0.8.86-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -62,6 +62,10 @@ repositories {
     mavenCentral()
 }
 
+// Newer than the version Spring Boot 4.2.1 brings (3.1.9), for the fix of CVE-2026-142547. A site repository has the same line,
+// because Spring Boot's versions apply there again. Remove both once Spring Boot brings 3.1.10 or later.
+ext['jackson-bom.version'] = '3.1.10'
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     // Annotations only (descriptions on the admin API classes); no API document or Swagger UI is served.
@@ -106,11 +110,11 @@ dependencies {
     testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-test'
     testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
     // BrowserTestSupport is shared too; a site repository that has browser tests adds Playwright itself.
-    testFixturesCompileOnly 'com.microsoft.playwright:playwright:1.66.0'
+    testFixturesCompileOnly 'com.microsoft.playwright:playwright:1.66.1'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     // Browser tests of the admin page scripts (opt-in, see AdminBrowserTestSupport).
-    testImplementation 'com.microsoft.playwright:playwright:1.66.0'
+    testImplementation 'com.microsoft.playwright:playwright:1.66.1'
     testRuntimeOnly 'com.h2database:h2'
     // Runs the tests; TestGroupsTest also asks it which tests there are.
     testImplementation 'org.junit.platform:junit-platform-launcher'

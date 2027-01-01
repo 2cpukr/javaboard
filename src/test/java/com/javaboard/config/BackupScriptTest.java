@@ -39,12 +39,12 @@ class BackupScriptTest {
                 .replace("/var/backups/javaboard", backups.toString())
                 .replace("/etc/javaboard-backup.conf", temp.resolve("backup.conf").toString());
         Files.writeString(temp.resolve("backup.sh"), script);
-        Files.writeString(temp.resolve("backup.conf"), "TELEGRAM_BOT_TOKEN=token\nTELEGRAM_CHAT_ID=1\n");
+        Files.writeString(temp.resolve("backup.conf"), "MAIL_URL=smtps://mail.example.test\nMAIL_USER='sender:secret-key'\nMAIL_FROM=a@example.test\nMAIL_TO=b@example.test\n");
         var tools = Files.createDirectory(temp.resolve("tools"));
         executable(tools.resolve("sudo"), "#!/bin/sh\nshift 2\nexec \"$@\"\n");
         executable(tools.resolve("pg_dump"), "#!/bin/sh\necho dump\n[ ! -f \"$T/no-database\" ]\n");
         executable(tools.resolve("pg_restore"), "#!/bin/sh\n");
-        executable(tools.resolve("curl"), "#!/bin/sh\n: > \"$T/told\"\n");
+        executable(tools.resolve("curl"), "#!/bin/sh\n{ echo \"$@\"; cat; } > \"$T/told\"\n");
         executable(tools.resolve("tar"), """
                 #!/bin/sh
                 /usr/bin/env PATH=/usr/bin:/bin tar "$@" || exit
@@ -79,7 +79,9 @@ class BackupScriptTest {
         var old = old("files-old.tar.gz", 31);
         Files.writeString(temp.resolve("tar-code"), "2");
         run(2);
-        assertThat(temp.resolve("told")).exists();
+        assertThat(Files.readString(temp.resolve("told"))).contains("--mail-rcpt b@example.test", "smtps://mail.example.test",
+                "From: a@example.test\nTo: b@example.test\nSubject: =?UTF-8?B?", "종료 코드 2")
+                .as("arguments can be read by every account of the server").doesNotContain("secret-key");
         assertThat(made("files-2*")).isEmpty();
         assertThat(old).as("nothing is thrown away without a new one").exists();
 

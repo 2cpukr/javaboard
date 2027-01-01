@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.8.84-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.8.86-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -27,7 +27,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 
 ## 기술 스택
 
-- Java 25, Spring Boot 4.2.0, Spring Security 7, Spring Data JPA (Hibernate 7.4)
+- Java 25, Spring Boot 4.2.1, Spring Security 7, Spring Data JPA (Hibernate 7.4)
 - Thymeleaf 3.1 (서버 렌더링 화면), Tailwind CSS 3.4 (빌드한 CSS를 저장소에 포함), 웹편집기 Tiptap 3 (빌드한 스크립트를 저장소에 포함)
 - PostgreSQL 13 이상(개발 환경은 19.0, Ubuntu 26.04 기본은 18), Flyway 12 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)
@@ -180,7 +180,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - [배너](docs/features/04-banners.md)(위치마다, 이미지 또는 [애드센스](docs/features/04-banner-adsense.md), 노출·클릭 통계), [팝업](docs/features/04-popup-notices.md), [마케팅·공지 발송](docs/features/04-marketing-mailings.md)(알림·쪽지)
 - 통계: [현재 접속자](docs/features/04-current-visitors.md), [방문자](docs/features/04-daily-visitors.md), [앱](docs/features/04-app-traffic.md), [검색어](docs/features/04-search-statistics.md), [User-Agent](docs/features/04-user-agent-statistics.md), [구글 애널리틱스](docs/features/04-google-analytics.md)
 - [메일 설정](docs/features/02-mail-settings.md)과 [메일 요청 기록](docs/features/01-mail-request-records.md), [오래 안 온 회원 정리](docs/features/02-idle-members.md), [이용 제한](docs/features/01-site-restrictions.md)(가입 중단, 읽기 전용)
-- 서버 살피기: [시스템 상태](docs/features/08-system-status.md)와 정기 작업 결과, 텔레그램 긴급 알림, [오류](docs/features/01-error-records.md)·[느린 쿼리](docs/features/01-slow-query-records.md) 기록, [DB 파티션](docs/features/08-database-partitions.md)·[DB 테이블](docs/features/08-database-tables.md)
+- 서버 살피기: [시스템 상태](docs/features/08-system-status.md)와 정기 작업 결과, 메일 긴급 알림, [오류](docs/features/01-error-records.md)·[느린 쿼리](docs/features/01-slow-query-records.md) 기록, [DB 파티션](docs/features/08-database-partitions.md)·[DB 테이블](docs/features/08-database-tables.md)
 - 트래픽이 몰리면 비회원에게 조금 전 화면을 보이고 검색을 줄여 글 읽기와 쓰기를 살립니다([몰릴 때](docs/features/01-busy-times.md), [FAQ](FAQ.md#접속이-갑자기-몰리면대용량-트래픽-어떻게-되나요)). 부하 테스트는 [scripts/loadtest](scripts/loadtest/README.md)
 - [AI 연결(MCP)](docs/features/12-mcp-connector.md)(기본 끔): Claude·ChatGPT 같은 AI 앱이 글을 읽고, 따로 켜면 회원을 대신해 글과 댓글을 씁니다(아래 "API")
 - 내 사이트 화면: `custom/` 폴더나 내 사이트 저장소에 같은 경로로 넣은 파일이 기본 화면 대신 쓰입니다([DEVELOPMENT.md](DEVELOPMENT.md))

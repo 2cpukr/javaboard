@@ -428,7 +428,6 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_BREVO_SMTP_LOGIN`, `JAVABOARD_BREVO_SMTP_KEY`, `JAVABOARD_BREVO_WEBHOOK_TOKEN` | | [Brevo](https://www.brevo.com)로 메일을 보낼 때의 SMTP 로그인과 SMTP 키, 되돌아온 메일을 받을 때의 토큰. 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
 | `JAVABOARD_MAIL_PASSWORD` | | Resend·Brevo가 아닌 다른 메일 서버의 SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
 | `JAVABOARD_EMAIL_DOMAIN_CHECK` | `true` | 가입하거나 이메일을 바꿀 때 `@` 뒤 도메인이 메일을 받는 곳인지 서버의 DNS로 확인합니다. DNS가 답하지 않으면 통과시킵니다. 서버의 DNS가 바깥 도메인을 모르는 폐쇄망이면 `false`로 끕니다(그대로 두면 가입이 막힘) |
-| `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약, AI 광고 글 찾기, AI 답 보기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "AI 링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 어느 모델을 쓸지는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(AI 답 보기는 게시글, AI 광고 글 찾기는 게시글과 켜면 댓글과 사진도)이 그 AI로 갑니다 |
 | `JAVABOARD_OPENAI_MODEL`, `JAVABOARD_OPENAI_URL`, `JAVABOARD_DEEPSEEK_MODEL`, `JAVABOARD_DEEPSEEK_URL`, `JAVABOARD_CLAUDE_MODEL`, `JAVABOARD_CLAUDE_URL` | `gpt-6-luna`, `deepseek-flash`, `claude-haiku-5-5`와 각 회사 주소 | 주소를 바꿀 때만 넣습니다. 모델은 관리자 "AI 설정" 화면에서 더하고 고르며, 여기의 모델은 그 화면에서 저장하기 전의 처음 목록에만 쓰입니다. OpenAI 주소에는 같은 방식(chat completions)을 받는 다른 AI도 됩니다 |
 | `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, (설명 참고), `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 F). 다른 것으로 바꿀 때만 넣습니다. 키를 넣지 않으면 이 주소와 `JAVABOARD_OPENAI_URL`이 같을 때만 `JAVABOARD_OPENAI_API_KEY`를 쓰고, 다르면 키 없이 보냅니다(OpenAI 주소인데 키가 없으면 벡터를 만들지 않음). OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
@@ -1114,9 +1113,9 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 
 #### 장애 알림과 외부 감시
 
-서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB가 30초 넘게 답하지 않거나 쓰기를 받지 않음, DB 연결을 1분 넘게 기다림), 보안 경고(10분 동안 로그인 실패 100번, 봇 확인 Turnstile 불가). 기준은 관리자 사이트 설정 "긴급 알림"의 `alert.disk_min_free_percent`(기본 10%), `alert.db_pool_wait_seconds`(기본 60초), `alert.sign_in_failures`(기본 100번)로 바꿉니다. DB가 멈춘 동안에도 텔레그램은 갑니다: 받는 사람을 메모리에 1분마다 읽어 두고, DB는 따로 도는 스레드가 20초마다 확인합니다. 다시 정상이 되면 한 번 더 알리고, 그동안 DB에 적지 못한 관리자 알림을 모아 보여 줍니다.
+서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 메일로 오는 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB가 30초 넘게 답하지 않거나 쓰기를 받지 않음, DB 연결을 1분 넘게 기다림), 보안 경고(10분 동안 로그인 실패 100번, 봇 확인 Turnstile 불가). 기준은 관리자 사이트 설정 "긴급 알림"의 `alert.disk_min_free_percent`(기본 10%), `alert.db_pool_wait_seconds`(기본 60초), `alert.sign_in_failures`(기본 100번)로 바꿉니다. DB가 멈춘 동안에도 긴급 알림 메일은 갑니다: 받는 사람과 메일 서버를 메모리에 1분마다 읽어 두고, DB는 따로 도는 스레드가 20초마다 확인합니다. 다시 정상이 되면 한 번 더 알리고, 그동안 DB에 적지 못한 관리자 알림을 모아 보여 줍니다.
 
-서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일·텔레그램으로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 5~10초 뒤 503이므로 감시 서비스의 응답 제한 시간은 10초보다 길게). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
+서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 5~10초 뒤 503이므로 감시 서비스의 응답 제한 시간은 10초보다 길게). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
 
 ### 8.7 백업과 복원
 
@@ -1134,7 +1133,7 @@ sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/lo
 ```
 
 - 백업은 `/var/backups/javaboard`에 `<DB 이름>-날짜.dump`와 `files-날짜.tar.gz`로 생깁니다. DB 이름과 포트는 `/opt/javaboard/.env`의 DB 주소에서 읽습니다. DB가 다른 서버에 있으면 백업하지 않고 멈추므로 스크립트를 그 서버에 맞게 고칩니다.
-- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 텔레그램으로 알릴 수 있습니다: `/etc/javaboard-backup.conf`(root 소유, `chmod 600`)에 `TELEGRAM_BOT_TOKEN=`과 `TELEGRAM_CHAT_ID=` 두 줄을 넣습니다(없으면 알리지 않음). 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
+- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 메일로 알릴 수 있습니다: `/etc/javaboard-backup.conf`(root 소유, `chmod 600`)에 `MAIL_URL=smtps://smtp.resend.com:465`, `MAIL_USER='resend:<API 키>'`, `MAIL_FROM=<보내는 주소>`, `MAIL_TO=<받을 주소>` 네 줄을 넣습니다(없으면 알리지 않음). 다른 메일 서버는 `smtp://<서버>:587`과 `'<아이디>:<비밀번호>'`를 씁니다(암호화하지 않는 서버로는 보내지 않음). 주소에는 이름을 붙이지 않고 `noreply@example.com`처럼 적습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
 - `data`와 `custom`, 그리고 `.env`에서 다른 곳으로 정한 업로드 폴더와 `JAVABOARD_CUSTOM_DIR`을 묶습니다. 정한 폴더가 없으면 백업은 하고 그 이름을 알려 줍니다. 묶는 동안 파일이 새로 올라오거나 지워져도 백업은 성공으로 끝납니다. 30일이 된 백업은 지웁니다(탈퇴·파기 기록보다 오래 남지 않게). 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
 - 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
 - 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
@@ -1252,7 +1251,7 @@ sudo systemctl start javaboard
 - [ ] 시험용 게시판·글·배너·팝업·회원 정리(9.1 목록대로)
 - [ ] 검색엔진 노출: 봇 차단 화면(`/admin/bot-block`)의 robots.txt 내용 확인, Google Search Console·네이버 서치어드바이저에 `https://내주소/sitemap.xml` 제출(저절로 만들어짐)
 - [ ] 첫 백업을 받고 `pg_restore --list`로 확인
-- [ ] 장애 알림(8.6 "장애 알림과 외부 감시"): 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz` 등록, 텔레그램 봇 토큰을 넣고 관리자 **긴급 알림** 화면에서 받는 사람마다 "서버 시작"·"운영 경고"(그리고 필요한 다른 종류)를 체크한 뒤 **시험 발송**, 백업 스크립트의 실패 알림 설정(8.7, `/etc/javaboard-backup.conf`)
+- [ ] 장애 알림(8.6 "장애 알림과 외부 감시"): 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz` 등록, 관리자 **긴급 알림** 화면에서 받을 메일 주소를 넣고 "서버 시작"·"운영 경고"(그리고 필요한 다른 종류)를 체크한 뒤 **시험 발송**, 백업 스크립트의 실패 알림 설정(8.7, `/etc/javaboard-backup.conf`)
 - [ ] 아래 보안 점검표
 
 ### 9.3 보안 점검표

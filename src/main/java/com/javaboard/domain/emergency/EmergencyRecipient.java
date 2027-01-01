@@ -15,26 +15,22 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Someone who gets emergency alerts on Telegram (V87 {@code telegram_recipients}): a name for administrators, the
- * Telegram chat id and the alert kinds they chose ({@code EmergencyAlertKind} ids, comma separated).
+ * Someone who gets emergency alerts by mail (V219 {@code emergency_recipients}): the
+ * address and the alert kinds they chose ({@code EmergencyAlertKind} ids, comma separated).
  */
 @Entity
-@Table(name = "telegram_recipients")
-public class TelegramRecipient {
+@Table(name = "emergency_recipients")
+public class EmergencyRecipient {
 
-    public static final int MAX_NAME = 50;
-    public static final int MAX_CHAT_ID = 32;
+    public static final int MAX_EMAIL = 120;
     public static final int MAX_KINDS = 500;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false, length = MAX_NAME)
-    private String name;
-
-    @Column(name = "chat_id", nullable = false, unique = true, length = MAX_CHAT_ID)
-    private String chatId;
+    @Column(name = "email", nullable = false, unique = true, length = MAX_EMAIL)
+    private String email;
 
     @Column(name = "alert_kinds", nullable = false, length = MAX_KINDS)
     private String alertKinds;
@@ -45,16 +41,15 @@ public class TelegramRecipient {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected TelegramRecipient() {
+    protected EmergencyRecipient() {
     }
 
-    public TelegramRecipient(String name, String chatId, Collection<String> kinds) {
-        change(name, chatId, kinds);
+    public EmergencyRecipient(String email, Collection<String> kinds) {
+        change(email, kinds);
     }
 
-    public void change(String name, String chatId, Collection<String> kinds) {
-        this.name = name;
-        this.chatId = chatId;
+    public void change(String email, Collection<String> kinds) {
+        this.email = email;
         this.alertKinds = String.join(",", kinds);
     }
 
@@ -73,12 +68,8 @@ public class TelegramRecipient {
         return id;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public String getChatId() {
-        return chatId;
+    public String getEmail() {
+        return email;
     }
 
     public List<String> kinds() {
