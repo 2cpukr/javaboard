@@ -213,6 +213,25 @@ class AppSocialSignInTest extends AppSocialWebTest {
         assertThat(appCall("POST", "/api/v1/me/social/naver/link", null, OWNER).statusCode()).isEqualTo(401);
     }
 
+    /** The app opens the phone's own browser, where the member may be signed in on the site. */
+    @Test
+    void whoeverIsSignedInOnTheSiteInThatBrowserStaysSoWhateverTheAppDoes() throws Exception {
+        member("appsns-web", "앱과웹");
+        var browser = browser();
+        loginMember(browser, "appsns-web", "Member!pass1");
+        var other = new FakeSocialServer.User("appsns-web-n", "appsns.web@example.com", "앱쪽회원");
+        assertThat(query(startInApp(browser, "naver", other, Pkce.create()))).containsOnlyKeys("signup");
+        assertThat(get(browser, "/my/profile").body()).contains("앱과웹");
+
+        var token = appToken("appsns-web", "Member!pass1");
+        String path = JsonPath.read(appCall("POST", "/api/v1/me/social/naver/link", token, OWNER).body(), "$.path");
+        confirmLink(browser, path);
+        PROVIDERS.nextUser("naver", other);
+        assertThat(appAddress(providerAnswer(browser, "/oauth2/authorization/naver"))).isEqualTo(CALLBACK + "?linked=true");
+        assertThat(query(startInApp(browser, "naver", other, Pkce.create()))).containsOnlyKeys("code");
+        assertThat(get(browser, "/my/profile").body()).contains("앱과웹");
+    }
+
     @Test
     void anAccountWithoutAPasswordConfirmsWithItsSnsBeforeANewEmailOrWithdrawing() throws Exception {
         var user = new FakeSocialServer.User("880099", "appsns.reauth@example.com", "앱재확인");

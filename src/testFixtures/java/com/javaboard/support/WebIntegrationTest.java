@@ -51,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         // Tests sign up with example.com, which takes no mail, and never ask the real DNS (MemberEmailCheckTest).
-        properties = "javaboard.email-domain-check.enabled=false")
+        properties = {"javaboard.email-domain-check.enabled=false", NoLocksInReadOnly.PROPERTY})
 public abstract class WebIntegrationTest {
 
     /** The members' sign-in page. */

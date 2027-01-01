@@ -34,6 +34,14 @@ public interface SocialProvider {
     }
 
     /**
+     * Whether ending a person's connection with the site at the provider takes a token of theirs
+     * ({@code user_oauth_accounts.revoke_token}), so the one a sign-in brings is kept until the member withdraws.
+     */
+    default boolean revokesWithToken() {
+        return false;
+    }
+
+    /**
      * Whether the provider answers with a cross-site POST to the callback ({@code response_mode=form_post}); the
      * session cookie (SameSite=Lax) is not sent with it, so {@link FormPostCallbackBridge} turns it into a GET.
      */

@@ -1199,3 +1199,4 @@
 - [x] 애니메이션을 끈 휴대폰에서도 달팽이 경주와 사다리가 바로 끝나지 않고 움직이게 (2027-01-01-snail-reduced-motion.txt)
 - [x] 오늘의 링크 옆 상자에서 긴 주소가 상자 밖으로 나가지 않게 (2027-01-01-today-links-address.txt)
 - [x] 개인정보처리방침 견본의 위탁·국외 이전에 AI 업체 세 곳(OpenAI, Anthropic, Google)과 보내는 것, 바뀔 수 있음 (2027-01-01-privacy-ai-companies.txt)
+- [x] SNS 가입·연동·탈퇴 리뷰에서 찾은 6개 고치기: 앱 연동 오류, 로그인 풀림, 탈퇴 때 카카오·애플 연결 끊기, 애플 알림 (2027-01-01-sns-review-fixes.txt)

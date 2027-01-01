@@ -163,7 +163,7 @@ public class MemberSelfService {
      * Withdraws the member after checking the password, or for an account without one the confirmation once more
      * ({@link ReauthService}) (soft delete):
      * the account turns WITHDRAWN, can no longer sign in, and its sessions end. The data (SNS links included) stays
-     * until an administrator purges it.
+     * until an administrator purges it; the connection at the SNS itself ends ({@link MemberLeavingEvent}).
      */
     @Transactional
     public void withdraw(Long userId, WithdrawForm form, ReauthProof reauth) {
@@ -171,6 +171,7 @@ public class MemberSelfService {
         user.setStatus(MemberStatus.WITHDRAWN);
         user.setWithdrawnAt(Instant.now());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_WITHDRAW, user);
+        events.publishEvent(new MemberLeavingEvent(userId));
     }
 
     /**

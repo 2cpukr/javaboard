@@ -38,6 +38,8 @@ public class SocialCalls {
     private final RestClientAuthorizationCodeTokenResponseClient tokens = new RestClientAuthorizationCodeTokenResponseClient();
     private final DefaultOAuth2UserService users = new DefaultOAuth2UserService();
     private final OidcUserService oidcUsers = new OidcUserService();
+    @SuppressWarnings("removal")  // NimbusJwtDecoder takes nothing but RestOperations yet
+    private final RestTemplate others;
 
     @SuppressWarnings("removal")  // DefaultOAuth2UserService takes nothing but RestOperations yet
     public SocialCalls(@Value("${javaboard.social.timeout:10s}") Duration timeout) {
@@ -56,12 +58,19 @@ public class SocialCalls {
         userInfo.setErrorHandler(errors);
         users.setRestOperations(userInfo);
         oidcUsers.setOauth2UserService(users);
+        others = new RestTemplate(requests);
     }
 
     private static ClientHttpRequestFactory requests(Duration timeout) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
         factory.setReadTimeout(timeout);
         return factory;
+    }
+
+    /** Every other call to an SNS: ending a connection, Apple's keys for its notices. An answer of 400 and up throws. */
+    @SuppressWarnings("removal")
+    public RestTemplate others() {
+        return others;
     }
 
     /** Trades the code the browser brought back for the access token (and the ID token). */

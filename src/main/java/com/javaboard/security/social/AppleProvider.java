@@ -59,6 +59,11 @@ public class AppleProvider extends ConfiguredSocialProvider {
     }
 
     @Override
+    public boolean revokesWithToken() {
+        return true;
+    }
+
+    @Override
     public SocialProfile profile(OAuth2User user) {
         var attributes = user.getAttributes();
         return new SocialProfile(id(), text(attributes, "sub"), text(attributes, "email"), null,

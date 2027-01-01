@@ -109,6 +109,17 @@ public class KeepSignedIn implements SiteSettingDefinitions {
         }
     }
 
+    /**
+     * The browser only went to an SNS and back: its session goes on under a new id, whose cookie must outlive the
+     * browser again when the member is kept signed in.
+     */
+    void goOn(HttpServletRequest request) {
+        var session = request.getSession(false);
+        if (session != null && KeptSignInDay.kept(session)) {
+            request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);
+        }
+    }
+
     void keep(HttpServletRequest request) {
         var session = request.getSession(false);
         if (session != null && request.getParameter(PARAMETER) != null) {

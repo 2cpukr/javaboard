@@ -3,6 +3,7 @@ package com.javaboard.config;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.linksummary.LinkOpens;
@@ -67,6 +68,7 @@ import com.javaboard.security.social.SocialCalls;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProperties;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.security.social.SocialRevokeToken;
 import com.javaboard.security.social.SocialSession;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,6 +80,7 @@ import org.springframework.security.oauth2.client.web.DefaultOAuth2Authorization
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -95,6 +98,7 @@ import org.springframework.security.access.expression.method.MethodSecurityExpre
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -461,8 +465,10 @@ public class SecurityConfig {
                 .logout(signInForms.logout(AccountKind.MEMBER))
                 // SNS sign-in: /oauth2/authorization/<id> sends the browser to the provider, which sends it back to
                 // /login/oauth2/code/<id>. Only configured providers exist (SocialProviders). Access tokens are not
-                // kept: the provider is only asked who signed in.
+                // kept: the provider is only asked who signed in. Its own sign-in lasts for the request alone and never
+                // replaces a member's in the session (SocialLoginHandler signs the member in).
                 .oauth2Login(oauth -> oauth
+                        .withObjectPostProcessor(forTheRequestAlone())
                         .loginPage(AccountKind.MEMBER.loginPage())
                         .clientRegistrationRepository(socialProviders)
                         .authorizedClientRepository(new NoStoredClients())
@@ -498,6 +504,17 @@ public class SecurityConfig {
         var html = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
         html.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return html;
+    }
+
+    /** Set on the filter itself: the configurer's own setting is overridden by the chain's repository, the session. */
+    private static ObjectPostProcessor<OAuth2LoginAuthenticationFilter> forTheRequestAlone() {
+        return new ObjectPostProcessor<>() {
+            @Override
+            public <O extends OAuth2LoginAuthenticationFilter> O postProcess(O filter) {
+                filter.setSecurityContextRepository(new RequestAttributeSecurityContextRepository());
+                return filter;
+            }
+        };
     }
 
     /**
@@ -541,7 +558,7 @@ public class SecurityConfig {
         };
     }
 
-    /** Keeps no access tokens: the site only needs to know who signed in, never calls the provider afterwards. */
+    /** Keeps no access tokens: the site only needs to know who signed in ({@link SocialRevokeToken} for what ends it). */
     private static final class NoStoredClients implements OAuth2AuthorizedClientRepository {
 
         @Override
@@ -553,7 +570,7 @@ public class SecurityConfig {
         @Override
         public void saveAuthorizedClient(OAuth2AuthorizedClient authorizedClient, Authentication principal,
                                          HttpServletRequest request, HttpServletResponse response) {
-            // Nothing to keep.
+            SocialRevokeToken.hold(request, authorizedClient);
         }
 
         @Override

@@ -6,6 +6,7 @@ import com.javaboard.dto.member.MemberStatusUpdateRequest;
 import com.javaboard.dto.member.MemberView;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,10 +26,13 @@ public class MemberStatusAdminService {
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final MemberViews views;
+    private final ApplicationEventPublisher events;
 
     public MemberStatusAdminService(MemberLookup members, MemberSuspensions suspensions,
                                     MemberSignInLocks signInLocks, CurrentAdmin currentAdmin,
-                                    AuditRecorder auditRecorder, MemberViews views) {
+                                    AuditRecorder auditRecorder, MemberViews views,
+                                    ApplicationEventPublisher events) {
+        this.events = events;
         this.members = members;
         this.suspensions = suspensions;
         this.signInLocks = signInLocks;
@@ -81,5 +85,6 @@ public class MemberStatusAdminService {
         suspensions.forget(memberId);
 
         auditRecorder.recordAdminAction(AuditAction.MEMBER_DELETE, String.valueOf(user.getId()));
+        events.publishEvent(new MemberLeavingEvent(memberId));
     }
 }

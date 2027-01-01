@@ -32,9 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Anyone can reach the addresses Naver and Kakao report a disconnected person to, so only a proven notice changes a
+ * Anyone can reach the addresses Naver, Kakao and Apple report a disconnected person to, so only a proven notice changes a
  * link, and never the member's last way to sign in. Notices are made here as Naver's login guide (4.4) and Kakao's
- * document describe them. Usernames start with "sds-".
+ * and Apple's documents describe them. Usernames start with "sds-".
  */
 class SocialDisconnectSecurityTest extends SocialWebTest {
 
@@ -144,6 +144,31 @@ class SocialDisconnectSecurityTest extends SocialWebTest {
         assertThat(link(user, "kakao")).isNotNull();
         assertThat(report(KAKAO, KAKAO_KEY, fields)).isEqualTo(200);
         assertThat(link(user, "kakao")).isNull();
+    }
+
+    private int apple(String body) throws Exception {
+        return send(request("/webhooks/social/apple").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(body))).statusCode();
+    }
+
+    @Test
+    void applesNoticeCountsOnlyWithItsSignatureAndNotForAConnectionMadeAfterIt() throws Exception {
+        var user = member("sds-apple", true, "apple");
+        var id = "sds-apple-apple";
+        assertThat(apple("")).isEqualTo(403);
+        assertThat(apple("{\"payload\":\"a.b.c\"}")).isEqualTo(403);
+        assertThat(apple(PROVIDERS.forgedAppleNotice(id))).as("another key").isEqualTo(403);
+        assertThat(apple(PROVIDERS.appleNotice("email-disabled", id, Instant.now().plusSeconds(1)))).isEqualTo(200);
+        assertThat(apple(PROVIDERS.appleNotice("consent-revoked", id, Instant.now().minusSeconds(3600))))
+                .as("linked again since").isEqualTo(200);
+        assertThat(link(user, "apple")).isNotNull();
+
+        assertThat(apple(PROVIDERS.appleNotice("consent-revoked", id, Instant.now().plusSeconds(1)))).isEqualTo(200);
+        assertThat(link(user, "apple")).as("the member has a password").isNull();
+
+        var only = member("sds-apple-only", false, "apple");
+        assertThat(apple(PROVIDERS.appleNotice("account-deleted", "sds-apple-only-apple", Instant.now().plusSeconds(1)))).isEqualTo(200);
+        assertThat(link(only, "apple").getDisconnectedAt()).isNotNull();
     }
 
     @Test
