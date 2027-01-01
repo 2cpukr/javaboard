@@ -549,7 +549,11 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).satisfies(inOrder("href=\"/admin/member-groups\"", "href=\"/admin/members\"",
                 "href=\"/admin/withdrawn-members\"", "탈퇴 회원", "href=\"/admin/users\"", "href=\"/admin/audit-logs\""));
         assertThat(html).containsPattern("<a href=\"/admin/withdrawn-members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
-        assertThat(page()).contains("id=\"delete-dialog\"", "class=\"delete-member ");
+        // Both say for how long the username and email stay taken, by the setting.
+        var untilPurged = "30일 뒤 저절로 완전 삭제됩니다. 그때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.";
+        assertThat(html).contains(untilPurged);
+        assertThat(page()).contains("id=\"delete-dialog\"", "class=\"delete-member ", untilPurged,
+                "href=\"/admin/settings#setting-" + MemberAutoPurge.DAYS_KEY + "\"");
 
         try (var client = browser()) {
             var script = client.send(request("/admin/withdrawn-members-ui/withdrawn-members.js", "members-admin", PASSWORD).build(),

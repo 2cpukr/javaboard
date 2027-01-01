@@ -66,6 +66,14 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
         return days.get();
     }
 
+    /** For administrators: how long a withdrawn member's username and email stay taken. */
+    public String untilPurged() {
+        int wait = days();
+        return wait > 0
+                ? "%,d일 뒤 저절로 완전 삭제됩니다. 그때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.".formatted(wait)
+                : "저절로 완전 삭제되지 않습니다. 완전 삭제할 때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.";
+    }
+
     /** Purges the members due now; returns how many. */
     @JobLabel("탈퇴 회원 완전 삭제")
     @Scheduled(cron = "${javaboard.member.purge-cron:0 20 4 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")

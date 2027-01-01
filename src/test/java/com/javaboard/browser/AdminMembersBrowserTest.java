@@ -81,6 +81,33 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void otherScreensOpenInANewTabAndLeaveTheWorkHere() {
+        members().member("browser-new-tab", PASSWORD, "새탭으로보는이");
+        page.navigate("/admin/members");
+        var row = memberRow("browser-new-tab");
+        for (var link : java.util.List.of(".member-activity", ".member-points")) {
+            var tab = page.waitForPopup(() -> row.locator(link).click());
+            tab.waitForLoadState();
+            assertThat(tab.url()).containsPattern("/admin/(members/\\d+/activity|points\\?memberId=\\d+)$");
+            tab.close();
+        }
+        row.locator(".edit-info").click();
+        var nickname = page.locator("#info-dialog input[name=nickname]");
+        nickname.fill("쓰던닉네임");
+        var logs = page.waitForPopup(() -> page.locator("#info-sign-ins").click());
+        logs.waitForLoadState();
+        assertThat(logs.url()).containsPattern("/admin/security-logs\\?member=\\d+$");
+        logs.close();
+        assertThat(nickname).hasValue("쓰던닉네임");
+        page.locator("#info-dialog [data-close]").first().click();
+        agree();
+
+        row.locator(".delete-member").click();
+        assertThat(page.locator("#delete-again")).containsText("30일 뒤 저절로 완전 삭제됩니다.");
+        screenshot("admin-member-delete");
+    }
+
+    @Test
     void administratorsGivePointsToOneMemberAndSeeTheHistory() {
         if (userRepository.findByUsername("browser-points").isEmpty()) {
             members().member("browser-points", PASSWORD, "포인트받는이");
@@ -179,10 +206,9 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
 
         // "포인트" opens that member's point history (by id; the nickname stays masked).
         screenshot("admin-member-points-link");
-        memberRow("browser-member").locator(".member-points").click();
-        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "브*****");
-        screenshot("admin-member-points-page");
-        page.navigate("/admin/members");
+        var points = page.waitForPopup(() -> memberRow("browser-member").locator(".member-points").click());
+        assertThat(points.locator("#point-member")).hasAttribute("placeholder", "브*****");
+        points.close();
 
         memberRow("browser-member").locator(".edit-groups").click();
         var groups = page.locator("#groups-dialog");
