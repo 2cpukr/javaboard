@@ -73,11 +73,6 @@ class SignedInWithWebTest extends AppSocialWebTest {
         assertThat(location(answer)).endsWith("/my/profile?signedOut");
         assertThat(get(here, location(answer)).body()).contains("로그아웃했습니다.").doesNotContain("name=\"device\"");
         assertThat(get(other, INFO).statusCode()).isEqualTo(302);
-
-        loginMember(other, "way-end", PASSWORD);
-        assertThat(location(submitForm(here, INFO, "/my/sign-ins/end-others", Map.of("from", "info")))).endsWith("/my/profile?othersSignedOut");
-        assertThat(get(other, INFO).statusCode()).isEqualTo(302);
-        assertThat(get(here, INFO).body()).doesNotContain("id=\"end-other-sign-ins\"");
     }
 
     /** How each device of the box 로그인한 기기 was signed in, in its order. */

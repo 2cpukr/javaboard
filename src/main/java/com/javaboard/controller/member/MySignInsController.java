@@ -7,7 +7,6 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthTarget;
 import com.javaboard.security.SignedInWith;
 import com.javaboard.security.social.SocialProviders;
-import com.javaboard.service.app.OtherSignIns;
 import com.javaboard.service.app.SignInDevices;
 import com.javaboard.service.member.signin.SignInHistory;
 import com.javaboard.service.member.signin.UserAgentSummary;
@@ -33,13 +32,11 @@ import java.util.Optional;
 public class MySignInsController {
 
     private final SignInHistory signIns;
-    private final OtherSignIns others;
     private final SignInDevices devices;
 
-    public MySignInsController(SignInHistory signIns, OtherSignIns others, SignInDevices devices) {
+    public MySignInsController(SignInHistory signIns, SignInDevices devices) {
         this.devices = devices;
         this.signIns = signIns;
-        this.others = others;
     }
 
     @GetMapping("/my/sign-ins")
@@ -53,12 +50,6 @@ public class MySignInsController {
         model.addAttribute("nav", PageNavigation.of(rows.getNumber() + 1, rows.getTotalPages()));
         model.addAttribute("noSearch", ArticleSearch.NONE);
         return "my/sign-ins";
-    }
-
-    @PostMapping("/my/sign-ins/end-others")
-    public String endOthers(@RequestParam(defaultValue = "") String from, @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpSession session) {
-        others.end(principal.getUserId(), session.getId());
-        return "redirect:" + page(from) + "?othersSignedOut";
     }
 
     /** The page it was pressed on ({@code from=info}: 내 정보). */

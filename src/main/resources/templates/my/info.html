@@ -23,10 +23,10 @@
 <main id="content" class="my-page">
     <h1 class="sr-only">내 정보</h1>
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
-    <p th:if="${param.saved != null || param.signedOut != null || param.othersSignedOut != null || param.gone != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
+    <p th:if="${param.saved != null || param.signedOut != null || param.gone != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
        id="info-notice" role="status" data-toast class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
        th:text="${param.linked != null} ? 'SNS 계정을 연동했습니다.' : (${param.unlinked != null} ? 'SNS 연동을 해제했습니다.'
-                : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : (${param.signedOut != null or param.othersSignedOut != null} ? '로그아웃했습니다.' : (${param.gone != null} ? '이미 로그아웃된 기기입니다.' : '저장했습니다.'))))">저장했습니다.</p>
+                : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : (${param.signedOut != null} ? '로그아웃했습니다.' : (${param.gone != null} ? '이미 로그아웃된 기기입니다.' : '저장했습니다.'))))">저장했습니다.</p>
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
     <div class="my-info-boxes">
@@ -287,10 +287,6 @@
         </li>
     </ul>
     <p th:if="${moreDevices > 0}" id="more-devices" class="my-device-note" th:text="|외 ${moreDevices}대|">외 2대</p>
-    <form th:if="${myDevices.size() > 1}" th:action="@{/my/sign-ins/end-others}" method="post" class="my-device-all"
-          data-confirm="지금 쓰는 이 기기만 남기고 다른 컴퓨터, 휴대폰, 앱의 로그인을 모두 끊을까요? 연결한 AI 앱도 끊깁니다.">
-        <input type="hidden" name="from" value="info"><button type="submit" id="end-other-sign-ins" class="my-sns-button">다른 기기 모두 로그아웃</button>
-    </form>
     <p th:if="${failedSignIn != null}" id="failed-sign-in" class="my-device-note text-rose-700" th:text="|${failedSignIn.time().substring(5, 16)} 로그인 ${failedSignIn.result()}|">01-01 20:50 로그인 실패, 비밀번호가 틀림</p>
     </section>
     </div>

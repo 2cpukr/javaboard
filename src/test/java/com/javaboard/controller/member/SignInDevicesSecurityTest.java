@@ -50,7 +50,7 @@ class SignInDevicesSecurityTest extends WebIntegrationTest {
         members().member("devices-owner", PASSWORD, "기기주인");
         var here = signedIn("devices-owner");
         assertThat(get(here, PAGE).body()).contains("로그인한 기기", ">1대<", "지금 이 기기")
-                .as("nothing else to sign out").doesNotContain("end-other-sign-ins", "name=\"device\"");
+                .as("nothing else to sign out").doesNotContain("name=\"device\"");
         var elsewhere = signedIn("devices-owner");
         var web = others(here).getFirst();
         var phone = app("devices-owner");

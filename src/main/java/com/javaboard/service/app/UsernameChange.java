@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 /**
  * A member replacing the username generated at SNS sign-up, the same on the web and in the app: the change
  * ({@link MemberSelfService#changeUsername}), then the end of the web sessions signed in under the old name, which
- * {@link OtherSignIns#end} could not find any more. The app and AI apps are signed in by account, not by name, and stay.
+ * {@link SignInDevices} could not find any more. The app and AI apps are signed in by account, not by name, and stay.
  */
 @Service
 public class UsernameChange {
