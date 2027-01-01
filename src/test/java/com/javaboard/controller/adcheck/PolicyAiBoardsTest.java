@@ -94,4 +94,26 @@ class PolicyAiBoardsTest extends AdCheckTestSupport {
         when(ai.configured(any())).thenReturn(false);
         assertThat(page(browser(), "/legal/privacy")).contains("개인정보처리방침").doesNotContain("policy-ai-boards");
     }
+
+    /** User decision 2027-01-01: what is off has no line, and with everything off not even the heading is there. */
+    @Test
+    void aFeatureThatIsOffHasNoLine() throws Exception {
+        answerBoards.delete(answered);
+        try {
+            assertThat(part(page(browser(), "/legal/privacy"))).contains("광고 글 찾기").doesNotContain("AI 답 보기");
+        } finally {
+            answered = answerBoards.save(new AnswerBoard(open.getId(), ListAnswers.ADMINS));
+        }
+        var on = jdbcTemplate.queryForList("SELECT code FROM boards WHERE find_ads = TRUE", String.class);
+        jdbcTemplate.update("UPDATE boards SET find_ads = FALSE");
+        directory.forget();
+        try {
+            assertThat(part(page(browser(), "/legal/privacy"))).contains("AI 답 보기").doesNotContain("광고 글 찾기");
+            answerBoards.delete(answered);
+            assertThat(page(browser(), "/legal/privacy")).doesNotContain("policy-ai-boards", "지금 AI를 쓰는 게시판");
+        } finally {
+            answered = answerBoards.save(new AnswerBoard(open.getId(), ListAnswers.ADMINS));
+            find(on.toArray(String[]::new));
+        }
+    }
 }
