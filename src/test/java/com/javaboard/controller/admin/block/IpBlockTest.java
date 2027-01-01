@@ -174,8 +174,8 @@ class IpBlockTest extends WebIntegrationTest {
         var admin = admin("ipblock-admin");
         var path = "/api/admin/ip-blocks";
         try {
-            assertThat(api(admin, "PUT", path + "/protected", protectedBody("192.0.2.10\\n198.51.100.0/24")).statusCode()).isEqualTo(204);
-            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단하면 안 되는 IP", "192.0.2.10", "198.51.100.0/24");
+            assertThat(api(admin, "PUT", path + "/protected", protectedBody("192.0.2.10\\n198.51.100.9 / 24 # 본사 <2층>")).statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단하면 안 되는 IP", "192.0.2.10\n198.51.100.0/24 # 본사 &lt;2층&gt;");
 
             // The address itself, a range that holds it and an address in a protected range.
             for (var address : new String[]{"192.0.2.10", "192.0.2.0/24", "198.51.100.77"}) {
@@ -183,6 +183,10 @@ class IpBlockTest extends WebIntegrationTest {
                 assertThat(refused.statusCode()).as(address).isEqualTo(409);
                 assertThat(refused.body()).contains("차단하면 안 되는 IP로 지정되어 있어");
             }
+            // Refusing says why, where there is a reason.
+            assertThat(api(admin, "POST", path, block("198.51.100.77", null, null)).body()).contains("198.51.100.0/24 (본사 <2층>).");
+            assertThat(api(admin, "POST", path, block("192.0.2.10", null, null)).body()).contains(": 192.0.2.10. ");
+
             var other = api(admin, "POST", path, block("192.0.2.11", null, null));
             assertThat(other.statusCode()).isEqualTo(201);
             var id = JsonPath.parse(other.body()).read("$.id", Long.class);
@@ -197,6 +201,22 @@ class IpBlockTest extends WebIntegrationTest {
             protect("");
         }
         assertThat(api(admin, "POST", path, block("192.0.2.10", null, null)).statusCode()).isEqualTo(201);
+    }
+
+    @Test
+    void theReasonsToPressAreAListOfItsOwn() throws Exception {
+        var admin = admin("ipblock-admin");
+        var path = "/api/admin/ip-blocks/reasons";
+        try {
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\" VPN <b> \\n\\nVPN <b>\\n호스팅\"}").statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단 사유 (2)", "class=\"admin-row-button\">VPN &lt;b&gt;</button>")
+                    .doesNotContain("데이터센터");
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\"" + "가".repeat(31) + "\"}").statusCode()).isEqualTo(400);
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\"\"}").statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단 사유 (0)").doesNotContain("id=\"block-reasons\"");
+        } finally {
+            api(admin, "PUT", path, "{\"reasons\":\"데이터센터\\n수집 봇\\n공격 시도\\n광고 글\"}");
+        }
     }
 
     private static String protectedBody(String addresses) {

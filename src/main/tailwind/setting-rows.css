@@ -29,6 +29,10 @@
 .opt-number > input { width: 5rem; padding: 0.3125rem 0.5rem; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background: var(--jb-page); color: var(--jb-slate-900); text-align: right; }
 .opt-number > input:focus { border-color: var(--brand-500); outline: 1px solid var(--brand-500); }
 
+/* Words to press that fill the row's text box, below it. */
+.opt-picks { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 0.375rem; padding-bottom: 0.25rem; }
+.opt-picks > [aria-pressed="true"] { border-color: var(--brand-600); color: var(--brand-600); font-weight: 700; }
+
 /* The boxes lie unseen over their words, so a press and the focus reach them. */
 .opt-choice { display: inline-flex; flex: none; max-width: 100%; padding: 2px; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background: var(--jb-page); font-size: var(--jb-mark-size); }
 .opt-choice > label { position: relative; }
