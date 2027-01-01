@@ -17,6 +17,10 @@ public interface AppSignInCodeRepository extends JpaRepository<AppSignInCode, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AppSignInCode> findByCodeHash(String codeHash);
 
+    /** Only looked at, not taken: PostgreSQL refuses the lock above in a read-only transaction. */
+    @Query("select c from AppSignInCode c where c.codeHash = :codeHash")
+    Optional<AppSignInCode> look(@Param("codeHash") String codeHash);
+
     @Modifying
     @Query("delete from AppSignInCode c where c.expiresAt < :now")
     int deleteExpired(@Param("now") Instant now);

@@ -13,7 +13,8 @@
 - 관리자가 잠시 막은 것(가입, 쓰기, 회원 로그인): `service/restriction/SiteRestrictions`. 저절로 포인트나 수를 바꾸는 코드는 `readOnly()`를 보고 기다리고, 요청은 `SiteRestrictionFilter`가 이미 막음. 읽기 전용에도 받아야 하는 주소는 `security/restriction/OpenWhileReadOnly` 빈
 - 다른 게시판에서 옮겨 온 회원의 비밀번호: 저장 값은 `security/password/MigratedPasswordEncoder.migrated(종류, 옛 해시)`, 종류는 `MigratedPasswordHash` 빈(코어 `mysql`·`mysql-old`), 첫 로그인에 bcrypt로 바뀜(`MigratedPasswordUpgrade`)
 - SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성). SNS 서버를 부르는 일은 `SocialCalls`(제한 시간 있음).
-- SNS가 알려 주는 연결 끊기: 새 SNS는 `security/social/disconnect`에 `DisconnectNotice` 구현 빈만 추가(주소 `/webhooks/social/<id>`는 저절로), 회원 쪽 처리는 `service/member/SocialDisconnectService`
+- SNS가 알려 주는 연결 끊기: 새 SNS는 `security/social/disconnect`에 `DisconnectNotice` 구현 빈만 추가(주소 `/webhooks/social/<id>`는 저절로), 회원 쪽 처리는 `service/member/SocialDisconnectService`. 반대로 탈퇴한 회원의 연결을 SNS에서 끊는 것은 같은 폴더에 `SocialUnlink` 구현 빈만 추가
+- 회원이 떠날 때(스스로·관리자·가입 취소) 할 일: `MemberLeavingEvent`(회원 번호)를 `@EventListener`로 받음. 업무와 같은 트랜잭션이므로 바깥으로 보낼 것은 `OutboxQueue`에 넣음
 - 회원이 아이디를 바꾸기(SNS 가입 때 만든 아이디, 한 번): 웹·앱 모두 `service/app/UsernameChange`(바꾼 뒤 옛 아이디의 웹 로그인 정리)
   - 화면 버튼은 `fragments/social :: icons(동사)`(로그인 화면, 글자 없는 아이콘 한 줄)와 `list(SNS 목록, 동사)`(회원가입 화면), SNS 가입을 마치는 화면의 제목은 `title(SNS, 글)`, 취소는 `cancel`(모양 `.social-join`), 사이드바 카드에는 없음, 비밀번호 없이 로그인시키기는 `security/SessionSignIn`, SNS 로그인 기록(웹·앱)은 `security/social/SocialSignInRecorder`, 회원 쪽 처리는 `MemberSocialService`·`SocialLinkConfirmService`·`SocialAccountQueryService`.
   - 일부만 보이게 가리기(아이디 `me*****`, 이메일 `ab****@gmail.com`)는 `domain/common/Masked`

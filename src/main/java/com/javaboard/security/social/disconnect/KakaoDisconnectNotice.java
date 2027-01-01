@@ -37,13 +37,13 @@ class KakaoDisconnectNotice implements DisconnectNotice {
     }
 
     @Override
-    public Optional<String> provenUser(HttpServletRequest request) {
+    public Optional<Ended> read(HttpServletRequest request) {
         var sent = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (sent == null || !MessageDigest.isEqual(sent.strip().getBytes(StandardCharsets.UTF_8),
                 (SCHEME + adminKey.strip()).getBytes(StandardCharsets.UTF_8))) {
             return Optional.empty();
         }
-        return Optional.ofNullable(request.getParameter("user_id")).filter(StringUtils::hasText);
+        return Optional.ofNullable(request.getParameter("user_id")).filter(StringUtils::hasText).map(Ended::now);
     }
 
     @Override

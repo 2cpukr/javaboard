@@ -10,6 +10,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,9 +35,12 @@ public class MemberPurgeService {
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
+    private final ApplicationEventPublisher events;
 
     public MemberPurgeService(MemberLookup members, List<MemberDataCleaner> cleaners, FormerMemberAlias aliases,
-                              CurrentAdmin currentAdmin, AuditRecorder auditRecorder, EntityManager entityManager) {
+                              CurrentAdmin currentAdmin, AuditRecorder auditRecorder, EntityManager entityManager,
+                              ApplicationEventPublisher events) {
+        this.events = events;
         this.members = members;
         this.cleaners = cleaners;
         this.aliases = aliases;
@@ -86,6 +90,7 @@ public class MemberPurgeService {
         }
         user.setStatus(MemberStatus.WITHDRAWN);
         user.setWithdrawnAt(Instant.now());
+        events.publishEvent(new MemberLeavingEvent(memberId));
         forget(user);
         forgetNickname(user, profile);
         auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "unverified=true");

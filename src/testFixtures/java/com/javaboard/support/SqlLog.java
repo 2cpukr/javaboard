@@ -1,7 +1,5 @@
 package com.javaboard.support;
 
-import org.hibernate.resource.jdbc.spi.StatementInspector;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,7 +9,7 @@ import java.util.List;
  * runs; background jobs that run meanwhile are recorded too, so check for statements a page runs, not exact totals.
  * Turn it on for a test class with {@link WithSqlCounts} (or the same statement_inspector property among its own).
  */
-public class SqlLog implements StatementInspector {
+public class SqlLog extends NoLocksInReadOnly {
 
     private static volatile List<String> recording;
 
@@ -25,7 +23,7 @@ public class SqlLog implements StatementInspector {
         if (current != null) {
             current.add(sql);
         }
-        return sql;
+        return super.inspect(sql);
     }
 
     /** The statements run while {@code work} ran, in order. */

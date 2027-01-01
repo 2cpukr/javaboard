@@ -28,9 +28,12 @@ public class SocialDisconnectService {
         this.auditRecorder = auditRecorder;
     }
 
-    /** Does nothing for an SNS account no member is linked to, or one marked before. */
+    /**
+     * Does nothing for an SNS account no member is linked to, one marked before, or a connection that ended ({@code at})
+     * before the member last signed in with it or linked it: a notice that came late or twice.
+     */
     @Transactional
-    public void disconnected(String provider, String providerUserId) {
+    public void disconnected(String provider, String providerUserId, Instant at) {
         var owner = links.findUserId(provider, providerUserId);
         if (owner.isEmpty()) {
             return;
@@ -42,6 +45,9 @@ public class SocialDisconnectService {
             return;
         }
         var link = found.get();
+        if (at.isBefore(link.getConnectedAt()) || link.getLastLoginAt() != null && at.isBefore(link.getLastLoginAt())) {
+            return;
+        }
         var user = link.getUser();
         boolean kept = user.getStatus() != MemberStatus.ACTIVE || !user.hasPassword()
                 && !links.existsByUser_IdAndProviderNotAndDisconnectedAtIsNull(user.getId(), provider);

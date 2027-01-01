@@ -27,9 +27,9 @@ import java.io.IOException;
 import java.util.Optional;
 
 /**
- * What happens when an SNS provider sends the browser back. The provider's sign-in never stays in the session as it
- * is: the browser is either signed in as the linked member (like a form login) or left signed out with the SNS account
- * waiting ({@link SocialSession}) for one of the next pages.
+ * What happens when an SNS provider sends the browser back. The provider's sign-in never gets into the session
+ * (SecurityConfig keeps it for the request alone): the browser is either signed in as the linked member (like a form
+ * login) or left signed out with the SNS account waiting ({@link SocialSession}) for one of the next pages.
  * <ul>
  *   <li>a member confirming who they are (본인 재확인): it counts when the SNS account is linked to them, and they
  *   stay signed in;</li>
@@ -42,7 +42,8 @@ import java.util.Optional;
  * A provider error or a cancelled sign-in goes back to the login page ({@code ?error=social}), or to the member's page
  * when they were linking. An SNS sign-in or link the member app started ({@link AppHandoff}) goes straight to the app's
  * address instead of any of these pages: with a one-time code for a member, with a ticket for an account the app itself
- * signs up or links, or with the reason it failed.
+ * signs up or links, or with the reason it failed. That browser is the phone's own, so a member signed in on the site
+ * in it stays signed in.
  */
 @Component
 public class SocialLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
@@ -88,26 +89,33 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
                                         Authentication authentication) throws IOException {
         var token = (OAuth2AuthenticationToken) authentication;
         var provider = providers.find(token.getAuthorizedClientRegistrationId()).orElseThrow();
-        var profile = provider.profile(token.getPrincipal());
-        // Whatever follows, the provider's own sign-in must not stay in the session.
-        sessionSignIn.signOut(request, response);
+        var profile = provider.revokesWithToken()
+                ? provider.profile(token.getPrincipal()).withRevokeToken(SocialRevokeToken.of(request))
+                : provider.profile(token.getPrincipal());
+        var confirming = SocialSession.takeReauthRequest(request, provider.id());
+        var linkingMember = SocialSession.takeLinkRequest(request, provider.id());
+        boolean forApp = confirming.isEmpty()
+                && (linkingMember.isPresent() ? appHandoff.linking(request) : appHandoff.active(request));
+        if (forApp) {
+            sessionSignIn.leaveAsItWas(request);
+        } else {
+            sessionSignIn.signOut(request, response);
+        }
         if (profile.providerUserId() == null || profile.providerUserId().isBlank()) {
             log.warn("The {} sign-in answer had no user id", provider.id());
             redirects.sendRedirect(request, response, appHandoff.route(request, FAILED));
             return;
         }
-        var confirming = SocialSession.takeReauthRequest(request, provider.id());
         if (confirming.isPresent()) {
             redirects.sendRedirect(request, response, reauth(request, response, confirming.get(), profile));
             return;
         }
-        var linkingMember = SocialSession.takeLinkRequest(request, provider.id());
         if (linkingMember.isPresent()) {
             redirects.sendRedirect(request, response, link(request, response, linkingMember.get(), profile));
             return;
         }
         var resolution = memberSocialService.resolve(profile);
-        redirects.sendRedirect(request, response, appHandoff.active(request) ? toApp(request, resolution, profile)
+        redirects.sendRedirect(request, response, forApp ? toApp(request, resolution, profile)
                 : toSite(request, response, resolution, profile));
     }
 
@@ -191,7 +199,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         } catch (BusinessException e) {
             result = LINKS.path("socialError=" + (MemberSocialService.IDENTITY_TAKEN.equals(e.getMessage()) ? "taken" : "linked"));
         }
-        // Linked from the app: its browser was never signed in and goes back to the app.
+        // Linked from the app: its browser goes back to the app.
         if (appHandoff.linking(request)) {
             return appHandoff.routeLink(request, result);
         }
@@ -218,7 +226,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     /** Signs the browser back in as the member (the provider's sign-in replaced it for this request). */
     private boolean backToMember(HttpServletRequest request, HttpServletResponse response, Long userId) {
         var principal = sessionSignIn.memberPrincipal(userId).filter(DatabaseUserPrincipal::isEnabled);
-        principal.ifPresent(found -> sessionSignIn.signIn(request, response, found));
+        principal.ifPresent(found -> sessionSignIn.signBackIn(request, response, found));
         return principal.isPresent();
     }
 }
