@@ -11,15 +11,19 @@ function explanationOf(ask) {
     if (note.popover) {
         return note;
     }
-    const put = happened => {
+    let gone;
+    const stay = () => { gone = clearTimeout(gone); };
+    const put = () => {
         const { left, top, bottom, width, height } = ask.getBoundingClientRect();
         const there = document.elementFromPoint(left + width / 2, top + height / 2);
         if (ask.contains(there) || note.contains(there)) { // The box itself may lie over the mark until it is placed.
+            stay();
             // A box to fill in that stands under the name (on a phone, or several lines) stays in sight.
             const field = place.querySelector(FIELD);
             window.placeAskBox(note, ask, { from: place.getBoundingClientRect().left, over: field?.getBoundingClientRect().top >= bottom });
-        } else if (there || happened.type !== "resize") { // While a window changes its size the mark may be outside for a moment.
-            note.hidePopover(); // Scrolled out of sight, or under the header.
+        } else if (note.matches(":popover-open")) {
+            // Scrolled out of sight, or under the header; while the window changes its size it may only look so for a moment.
+            gone ??= setTimeout(() => note.hidePopover(), 200);
         }
     };
     note.popover = "auto";
@@ -29,6 +33,7 @@ function explanationOf(ask) {
         const opens = newState === "open";
         ask.setAttribute("aria-expanded", String(opens));
         const listen = opens ? "addEventListener" : "removeEventListener";
+        stay();
         window[listen]("resize", put);
         window[listen]("scroll", put, true);
         if (opens) {

@@ -884,7 +884,9 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[aria-label='파일 하나에 설명']").click();
         var link = board.locator(".board-setting-group[data-group=files] .site-file-limit");
         assertThat(board.locator(".board-setting-group[data-group=files]")).containsText("의 한도 20MB까지만 받습니다.");
+        assertThat(link).isVisible();
         screenshot("admin-board-file-limit");
+        assertThat(link).isVisible();
         var settings = page.waitForPopup(link::click);
         assertThat(settings.locator("[name='attachment.max_file_mb']")).isFocused();
         settings.close();
