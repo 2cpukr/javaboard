@@ -41,7 +41,7 @@
 
 <!--/* Before a secret post's title: the lock, or "광고" for an advertisement a manager confirmed (ArticleRow.confirmedAd), whose
        title is then faint and struck through (site.css; user decision 2027-01-01: kept in the lists as a warning). */-->
-<th:block th:fragment="closedMark(confirmedAd)"><span th:if="${confirmedAd}" class="reply-mark confirmed-mark mr-1 shrink-0 rounded bg-slate-100 px-1 text-tiny font-semibold text-slate-500" title="관리자가 광고로 확인한 글">광고</span><th:block
+<th:block th:fragment="closedMark(confirmedAd)"><span th:if="${confirmedAd}" class="reply-mark confirmed-mark mr-1 shrink-0 rounded bg-slate-100 px-1 text-tiny text-faint" title="관리자가 광고로 확인한 글">광고</span><th:block
         th:unless="${confirmedAd}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></th:block>
 
 <!--/* A post's 4:3 picture (gallery list and gallery latest posts), or an empty picture when it has none (or the
