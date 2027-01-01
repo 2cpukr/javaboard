@@ -40,6 +40,8 @@ class GoogleAnalyticsBrowserTest extends AdminBrowserTestSupport {
     void anAccountIsConnectedAPropertyPickedAndTheConnectionEnded() {
         page.setViewportSize(1360, 900);
         connect();
+        page.locator("#property-form button").click();
+        assertThat(page.locator("#property-errors")).containsText("볼 사이트를 고르세요");
         page.getByText("개인 블로그").click();
         page.locator("#property-form button").click();
         assertThat(page.locator("#property-errors")).containsText("이 속성을 볼 권한이 없습니다");

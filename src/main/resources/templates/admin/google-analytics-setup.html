@@ -71,7 +71,7 @@
                             <p class="mt-0.5 text-sm text-slate-600">이 구글 계정이 볼 수 있는 애널리틱스 속성입니다.</p>
                             <div role="radiogroup" aria-labelledby="property-title" class="mt-2 max-w-md divide-y divide-slate-100 rounded-md border border-slate-200">
                                 <label th:each="property : ${properties}" class="flex items-center gap-3 px-3 py-2 text-sm">
-                                    <input type="radio" name="propertyId" required th:value="${property.id()}" th:checked="${property.id() == setup.propertyId() or properties.size() == 1}">
+                                    <input type="radio" name="propertyId" th:value="${property.id()}" th:checked="${property.id() == setup.propertyId() or properties.size() == 1}">
                                     <span class="min-w-0 break-words font-medium text-slate-900" th:text="${property.name()}">내 사이트</span>
                                     <span class="text-slate-500" th:text="${property.id()}">123456789</span>
                                 </label>
