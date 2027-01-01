@@ -27,8 +27,10 @@
     .point-gift-boxes [id$="-hint"] { display: none; }
 }
 @media (min-width: 640px) {
-    /* As tall as the boxes under it, on any screen. */
-    .point-gift-boxes .name-box { --name-box: calc(1.5rem + 1.25rem + 2px); --name-chip: 1.75rem; padding-block: 0; }
+    /* The three boxes are of one height, whatever the theme's text is. */
+    .point-gift-boxes { --name-box: calc(1.5rem + 22px); --name-chip: 1.75rem; }
+    .point-gift-boxes .name-box { padding-block: 0; }
+    .point-gift-boxes .form-field > input { min-height: var(--name-box); }
     .point-gift-rules { display: flex; flex-wrap: wrap; }
     .point-gift-boxes > .form-field { display: grid; grid-template-columns: 8.5rem minmax(0, 22rem); align-items: center; column-gap: 0.5rem; }
     .point-gift-boxes > .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }

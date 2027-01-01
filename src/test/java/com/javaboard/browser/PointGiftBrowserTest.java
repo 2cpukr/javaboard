@@ -112,9 +112,9 @@ class PointGiftBrowserTest extends BrowserTestSupport {
         } else {
             assertThat(said).isVisible();
             assertThat(ask).isHidden();
-            org.assertj.core.api.Assertions.assertThat(page.evaluate("""
-                    () => new Set([...document.querySelectorAll('.name-box, #points, #message')].map(box => box.offsetHeight)).size"""))
-                    .as("the boxes are of one height").isEqualTo(1);
+            org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                    () => [...document.querySelectorAll('.name-box, #points, #message')].map(box => box.offsetHeight).join(' ')"""))
+                    .as("the boxes are of one height").matches("(\\d+) \\1 \\1");
         }
         // Another nickname: refused beside the box, not by sending the form.
         page.locator("[data-remove]").click();
