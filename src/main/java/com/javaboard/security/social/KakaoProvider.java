@@ -5,6 +5,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+
 /**
  * 카카오 로그인: the user is {@code id}, with {@code kakao_account.email} (only with the account_email consent, which
  * Kakao grants to business apps) and {@code kakao_account.profile.nickname}; the email counts as verified when
@@ -26,6 +28,12 @@ public class KakaoProvider extends ConfiguredSocialProvider {
                 .tokenUri("https://kauth.kakao.com/oauth/token")
                 .userInfoUri("https://kapi.kakao.com/v2/user/me")
                 .userNameAttributeName("id");
+    }
+
+    /** The Kakao account sign-in page shows whether signed in there or not. */
+    @Override
+    public Map<String, Object> signInAgainParameters() {
+        return Map.of("prompt", "login");
     }
 
     @Override

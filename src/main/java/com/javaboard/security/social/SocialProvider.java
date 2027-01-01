@@ -34,6 +34,15 @@ public interface SocialProvider {
     }
 
     /**
+     * Extra parameters that make the provider ask the person to sign in again although their browser is signed in
+     * there, for linking an account and for confirming who they are ({@link SocialSession#asksAgain}): an account
+     * that merely happens to be signed in on a shared computer must not count. Empty where the provider has no way to ask.
+     */
+    default Map<String, Object> signInAgainParameters() {
+        return Map.of();
+    }
+
+    /**
      * Whether ending a person's connection with the site at the provider takes a token of theirs
      * ({@code user_oauth_accounts.revoke_token}), so the one a sign-in brings is kept until the member withdraws.
      */

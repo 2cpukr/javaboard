@@ -16,7 +16,8 @@
 </head>
 <body>
 <!--/* 내 정보 (MyInfoPage): 프로필, who the member is here, and 계정, what they sign in with and since when (user decision 2026-12-31), beside
-       each other and AI under them, a row for each thing and nothing twice. A row with 변경 opens its form in its place and saves it alone
+       each other, the SNS accounts right under 프로필 (user decision 2027-01-01) and AI under them all, a row
+       for each thing and nothing twice. A row with 변경 opens its form in its place and saves it alone
        (fragments/my :: row); a line with 보기 leads to a page of its own (MyInfoLine). A form's boxes stand like the rows: the name, the
        box, the hint (my-page.css). The password is asked with the first change only, and next to it. */-->
 <main id="content" class="my-page">
@@ -29,6 +30,7 @@
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
     <div class="my-info-boxes">
+    <div class="my-info-side">
     <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-profile-title">
     <h2 id="my-profile-title" class="box-title border-b border-slate-100">프로필</h2>
     <!--/* The picture (MyIconController, MemberIconService) is larger on the sidebar's card, and small instead of the nickname next to
@@ -117,6 +119,63 @@
     <th:block th:each="line : ${profileLines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
     </section>
 
+    <!--/* The SNS accounts the member signs in with (MySocialController), in a box of their own, all of
+           them at once with a button each (user decisions 2027-01-01). The button asks for the password under its line until the member has confirmed, then it goes at once; for an account
+           without a password it leads to the confirmation (MyReauthPage). sns tells which line a refused password opens again. */-->
+    <section th:if="${!socialLinks.?[linked() or available()].isEmpty()}" id="my-social" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-social-title">
+    <h2 id="my-social-title" class="box-title border-b border-slate-100">SNS 연동</h2>
+    <div class="my-sns">
+        <ul aria-labelledby="my-social-title">
+            <li th:each="link : ${socialLinks}" th:if="${link.linked() or link.available()}" th:id="|social-${link.provider()}|"
+                th:with="word=${link.linked()} ? '해제' : '연동하기', does=|${link.label()} ${link.linked() ? '연동 해제' : '연동하기'}|, button=${link.linked()} ? 'social-unlink' : 'social-link'">
+                <form th:if="${confirmed}" th:action="@{/my/social/{id}/{do}(id=${link.provider()},do=${link.linked() ? 'unlink' : 'link'})}" method="post" class="my-sns-line"
+                      th:data-confirm="${link.linked()} ? |${link.label()} 연동을 해제할까요?|">
+                    <th:block th:replace="~{::snsAccount(${link})}"></th:block>
+                    <input type="hidden" name="edit" value="social">
+                    <button type="submit" class="my-sns-button" th:classappend="${button}" th:aria-label="${does}" th:text="${word}">연동하기</button>
+                </form>
+                <a th:if="${!confirmed and !profile.hasPassword()}" th:href="@{/my/profile(edit='social')}" class="my-sns-line">
+                    <th:block th:replace="~{::snsAccount(${link})}"></th:block>
+                    <span class="my-sns-button" th:text="${word}">연동하기</span>
+                </a>
+                <details th:if="${!confirmed and profile.hasPassword()}" class="my-row" name="my-info" th:open="${edit == 'social' and reauthTyped?.get('sns') == link.provider()}"
+                         th:with="refused=${edit == 'social' and reauthTyped?.get('sns') == link.provider() ? reauthMessage : null}">
+                    <summary class="my-sns-line"><th:block th:replace="~{::snsAccount(${link})}"></th:block><span class="my-sns-button" th:text="${word}">연동하기</span></summary>
+                    <form th:action="@{/my/social/{id}/{do}(id=${link.provider()},do=${link.linked() ? 'unlink' : 'link'})}" method="post" novalidate class="my-row-form">
+                        <p th:text="${link.linked()} ? |${link.label()}로 로그인할 수 없게 됩니다.| : |${link.label()} 로그인 화면으로 갑니다. 거기서 로그인하면 연동됩니다.|">네이버 로그인 화면으로 갑니다. 거기서 로그인하면 연동됩니다.</p>
+                        <input type="text" autocomplete="username" hidden th:value="${profile.username}">
+                        <input th:id="|social-${link.provider()}-password|" name="currentPassword" type="password" autocomplete="current-password" aria-required="true" aria-label="현재 비밀번호" placeholder="현재 비밀번호"
+                               th:attr="aria-invalid=${refused != null}, aria-describedby=${refused != null} ? 'currentPassword-error'"
+                               class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                               th:classappend="${refused != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
+                        <p th:if="${refused != null}" id="currentPassword-error" role="alert" class="text-sm text-rose-700" th:text="${refused}">비밀번호가 올바르지 않습니다.</p>
+                        <div class="my-row-end">
+                            <button type="submit" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50" th:classappend="${button}"
+                                    th:aria-label="${does}" th:text="${link.linked()} ? '연동 해제' : '연동하기'">연동하기</button>
+                            <a th:href="@{/my/profile}" class="my-row-close">취소</a>
+                            <input type="hidden" name="edit" value="social"><input type="hidden" name="sns" th:value="${link.provider()}">
+                        </div>
+                    </form>
+                </details>
+            </li>
+        </ul>
+        <!--/* The confirmation ran out while the page was open: no line was named. */-->
+        <p th:if="${edit == 'social' and reauthMessage != null and reauthTyped?.get('sns') == null}" id="social-expired" role="alert" class="text-sm text-rose-700" th:text="${reauthMessage}">다시 확인하세요.</p>
+        <p th:if="${param.socialError != null}" id="social-error" role="alert" class="text-sm text-rose-700" th:switch="${param.socialError[0]}">
+            <th:block th:case="'taken'">이미 다른 계정에 연동된 SNS 계정입니다.</th:block>
+            <th:block th:case="'linked'">이미 연동된 SNS입니다. 연동을 해제한 뒤 다시 연동하세요.</th:block>
+            <th:block th:case="'last'">로그인할 방법이 없어지므로 해제할 수 없습니다. 비밀번호를 설정하거나 다른 SNS를 연동한 뒤 해제하세요.</th:block>
+            <th:block th:case="'unavailable'">지금은 이 SNS를 연동할 수 없습니다.</th:block>
+            <th:block th:case="'notlinked'">연동되지 않은 SNS입니다.</th:block>
+            <th:block th:case="*">SNS 연동을 완료하지 못했습니다. 다시 시도하세요.</th:block>
+        </p>
+    </div>
+    </section>
+    <th:block th:if="false"><th:block th:fragment="snsAccount(link)"><span class="social-mark" th:classappend="|social-${link.provider()}|" aria-hidden="true" th:text="${link.mark()}">N</span>
+        <span class="my-sns-name" th:text="${link.label()}">네이버</span>
+        <span class="social-email my-sns-email" th:text="${link.linked()} ? (${link.email()} ?: '연동됨') : ''">na***@naver.com</span></th:block></th:block>
+    </div>
+
     <section id="my-account" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-account-title">
     <h2 id="my-account-title" class="box-title border-b border-slate-100">계정</h2>
     <!--/* A username made at SNS sign-up may be changed once; the others stay as they are. */-->
@@ -156,41 +215,6 @@
             <div th:replace="~{fragments/my :: rowButtons('password')}"></div>
         </form>
     </th:block>
-
-    <!--/* The SNS accounts the member signs in with (MySocialController). Each button sends the one form to its own address; the
-           disabled one keeps Enter in the password box from pressing the first of them. */-->
-    <th:block th:if="${!socialLinks.isEmpty()}"><th:block th:replace="~{fragments/my :: row('social', 'SNS 연동', ~{::socialNow}, ~{::socialBoxes}, true)}">
-        <th:block th:fragment="socialNow" th:with="linked=${socialLinks.?[linked()].![label()]}" th:text="${linked.isEmpty()} ? '없음' : ${#strings.listJoin(linked, ', ')}">네이버</th:block>
-        <form th:fragment="socialBoxes" th:action="@{/my/profile}" method="post" class="my-row-form">
-            <button type="submit" disabled hidden></button>
-            <th:block th:replace="~{fragments/my :: currentPassword('social')}"></th:block>
-            <div class="form-field">
-                <span class="my-row-name">SNS 연동</span>
-                <div>
-                    <ul class="space-y-2">
-                        <li th:each="link : ${socialLinks}" th:id="|social-${link.provider()}|" class="flex items-center gap-3">
-                            <span class="social-mark" th:classappend="|social-${link.provider()}|" aria-hidden="true" th:text="${link.mark()}">N</span>
-                            <span class="min-w-0 flex-1"><span class="text-slate-900" th:text="${link.label()}">네이버</span>
-                                <span th:if="${link.linked() and link.email() != null}" class="social-email block break-all text-xs text-slate-500" th:text="${link.email()}">member@example.com</span></span>
-                            <button th:if="${link.linked()}" type="submit" th:formaction="@{/my/social/{id}/unlink(id=${link.provider()})}" th:attr="aria-label=|${link.label()} 연동 해제|"
-                                    class="social-unlink my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연동 해제</button>
-                            <button th:if="${!link.linked() and link.available()}" type="submit" th:formaction="@{/my/social/{id}/link(id=${link.provider()})}" th:attr="aria-label=|${link.label()} 연동하기|"
-                                    class="social-link my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연동하기</button>
-                        </li>
-                    </ul>
-                    <p th:if="${param.socialError != null}" id="social-error" role="alert" class="mt-2 text-sm text-rose-700" th:switch="${param.socialError[0]}">
-                        <th:block th:case="'taken'">이미 다른 계정에 연동된 SNS 계정입니다.</th:block>
-                        <th:block th:case="'linked'">이미 연동된 SNS입니다. 연동을 해제한 뒤 다시 연동하세요.</th:block>
-                        <th:block th:case="'last'">로그인할 방법이 없어지므로 해제할 수 없습니다. 비밀번호를 설정하거나 다른 SNS를 연동한 뒤 해제하세요.</th:block>
-                        <th:block th:case="'unavailable'">지금은 이 SNS를 연동할 수 없습니다.</th:block>
-                        <th:block th:case="'notlinked'">연동되지 않은 SNS입니다.</th:block>
-                        <th:block th:case="*">SNS 연동을 완료하지 못했습니다. 다시 시도하세요.</th:block>
-                    </p>
-                </div>
-            </div>
-            <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a><input type="hidden" name="edit" value="social"></div>
-        </form>
-    </th:block></th:block>
 
     <!--/* The optional agreements administrators switched on (MyConsentsController), saved without the password. With marketing
            information alone it is about news: the ways it comes show only while the box is ticked, as at sign-up (site.css). */-->

@@ -33,3 +33,8 @@ for (const row of document.querySelectorAll(".my-row")) {
         row.querySelector("summary").focus();
     });
 }
+
+// Back from the SNS, from the confirmation or with a reason: the box is not at the top, so it is brought into view.
+if (new URLSearchParams(location.search).get("edit") === "social") {
+    document.querySelector("#my-social")?.scrollIntoView({block: "center"});
+}

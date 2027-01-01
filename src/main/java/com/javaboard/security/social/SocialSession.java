@@ -23,6 +23,7 @@ public final class SocialSession {
     private static final String PENDING = "javaboard.social.PENDING";
     private static final String LINK = "javaboard.social.LINK";
     private static final String REAUTH = "javaboard.social.REAUTH";
+    private static final String AGAIN = "javaboard.social.AGAIN";
     private static final String JOIN = "javaboard.social.JOIN";
     /** On the links of the sign-up page's SNS buttons (fragments/social.html). */
     public static final String JOIN_PARAMETER = "join";
@@ -95,6 +96,26 @@ public final class SocialSession {
         asked.ifPresent(found -> request.getSession().removeAttribute(REAUTH));
         return asked.filter(found -> found.provider().equals(provider) && Instant.now().isBefore(found.expiresAt()))
                 .map(LinkRequest::userId);
+    }
+
+    /** The SNS sign-in about to start is for the app to confirm who its member is ({@link #asksAgain}). */
+    public static void requestAgain(HttpServletRequest request) {
+        request.getSession(true).setAttribute(AGAIN, true);
+    }
+
+    /**
+     * Whether the SNS sign-in that starts now must be signed in to again, even in a browser signed in at the provider
+     * ({@link SocialProvider#signInAgainParameters}): linking an account or confirming who the member is.
+     */
+    public static boolean asksAgain(HttpServletRequest request, String provider) {
+        var forApp = attribute(request, AGAIN, Boolean.class);
+        forApp.ifPresent(found -> request.getSession().removeAttribute(AGAIN));
+        return forApp.isPresent() || waiting(request, LINK, provider) || waiting(request, REAUTH, provider);
+    }
+
+    private static boolean waiting(HttpServletRequest request, String name, String provider) {
+        return attribute(request, name, LinkRequest.class)
+                .filter(found -> found.provider().equals(provider) && Instant.now().isBefore(found.expiresAt())).isPresent();
     }
 
     /** An SNS sign-in starts: remembers whether a button of the sign-up page started it, until {@link #takeJoin}. */
