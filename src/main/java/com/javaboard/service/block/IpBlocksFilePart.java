@@ -46,7 +46,7 @@ class IpBlocksFilePart extends AccessBlockFilePart {
             return "지금 접속한 내 IP(" + upload.address() + ")가 들어 있습니다.";
         }
         return protectedAddresses.within(range)
-                .map(open -> "차단하면 안 되는 IP(" + open.text() + ")가 들어 있습니다.").orElse(null);
+                .map(open -> "차단하면 안 되는 IP가 들어 있습니다: " + open.label()).orElse(null);
     }
 
     @Override

@@ -33,20 +33,20 @@ public class ProtectedAddressAdminService {
     /** Saves the list typed one per line: 400 for a line that is no address, 409 for one that is blocked now. */
     @Transactional
     public void update(String addresses) {
-        var ranges = ProtectedAddresses.parse(addresses)
+        var typed = ProtectedAddresses.parse(addresses)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, FIELD, ProtectedAddresses.INVALID));
-        blockedNow(ranges).ifPresent(block -> {
+        blockedNow(typed).ifPresent(block -> {
             throw new BusinessException(HttpStatus.CONFLICT, FIELD,
                     "지금 차단 중인 IP입니다: " + block.text() + ". 차단 목록에서 먼저 삭제하세요.");
         });
-        changes.saveIfChanged(ProtectedAddresses.KEY, ProtectedAddresses.join(protectedAddresses.ranges()),
-                ProtectedAddresses.join(ranges));
+        changes.saveIfChanged(ProtectedAddresses.KEY, ProtectedAddresses.join(protectedAddresses.addresses()),
+                ProtectedAddresses.join(typed));
     }
 
-    private Optional<IpRange> blockedNow(List<IpRange> ranges) {
+    private Optional<IpRange> blockedNow(List<ProtectedAddress> addresses) {
         var now = Instant.now();
         return store.list(IpBlockAdminService.KIND).stream().filter(block -> block.activeAt(now))
                 .map(AccessBlock::getBlockValue).map(IpRange::parse).flatMap(Optional::stream)
-                .filter(block -> ranges.stream().anyMatch(block::overlaps)).findFirst();
+                .filter(block -> addresses.stream().anyMatch(address -> block.overlaps(address.range()))).findFirst();
     }
 }

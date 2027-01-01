@@ -58,7 +58,7 @@ public class IpBlockApiController {
 
     @PutMapping(value = "/protected", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "차단하면 안 되는 IP 저장", description = "한 줄에 하나씩 주소 또는 대역(/8~/32). 이 IP는 차단에 등록되지 않습니다(스로틀링은 그대로). "
+    @Operation(summary = "차단하면 안 되는 IP 저장", description = "한 줄에 하나씩 주소 또는 대역(/8~/32), 뒤에 한 칸 띄우고 사유(선택, 50자). 이 IP는 차단에 등록되지 않습니다(스로틀링은 그대로). "
             + "지금 차단 중인 IP면 409. CSRF 토큰이 필요하고 SITE_SETTING_UPDATE로 감사 기록됩니다.")
     public void updateProtected(@RequestBody ProtectedAddressesRequest body) {
         protectedAddresses.update(body.addresses());

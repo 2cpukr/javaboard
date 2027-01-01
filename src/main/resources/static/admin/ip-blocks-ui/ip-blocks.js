@@ -33,7 +33,7 @@ window.adminDialogs.editor({
     editButtons: "#open-protected",
     errors: document.querySelector("#protected-errors"),
     submit: document.querySelector("#protected-submit"),
-    labels: { addresses: "IP 주소·대역" },
+    labels: { addresses: "IP 주소·대역과 사유" },
     fill(fields, data) {
         fields.addresses.value = data.addresses ?? "";
     },
