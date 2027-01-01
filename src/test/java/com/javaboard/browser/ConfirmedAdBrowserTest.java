@@ -72,16 +72,15 @@ class ConfirmedAdBrowserTest extends BrowserTestSupport {
         var row = page.locator(".article-row").filter(new Locator.FilterOptions().setHasText("재택 부업 광고"));
         var title = row.locator(".post-title");
         assertThat(row.locator(".confirmed-mark")).hasText("광고");
-        assertThat(title).hasCSS("text-decoration-line", "line-through");
-        // The mark, the title and its line are the one faint tone, which the grey of an opened post does not darken.
+        assertThat(title).hasCSS("background-size", "100% 0.67px");
+        // The mark and the title are the one faint tone, which the grey of an opened post does not darken.
         var faint = String.valueOf(page.evaluate("() => { const probe = document.body.appendChild(document.createElement('i'));"
                 + " probe.className = 'text-faint'; return getComputedStyle(probe).color; }"));
         assertThat(row.locator(".confirmed-mark")).hasCSS("color", faint);
         assertThat(title).hasCSS("color", faint);
         title.evaluate("title => title.closest('a').classList.add('read-post')");
         assertThat(title).hasCSS("color", faint);
-        assertThat(title).hasCSS("text-decoration-color", faint);
-        assertThat(row.locator(".comment-mark")).not().hasCSS("text-decoration-line", "line-through");
+        assertThat(row.locator(".comment-mark")).not().hasCSS("background-size", "100% 0.67px");
         assertThat(row.locator(".secret-mark")).hasCount(0);
         // Beside each other, with a small gap on either side of the title that is not struck.
         var mark = row.locator(".confirmed-mark").boundingBox();
@@ -95,6 +94,6 @@ class ConfirmedAdBrowserTest extends BrowserTestSupport {
         assertThat(page.getByText("관리자가 광고로 확인한 글입니다. 글쓴이와 관리자만 볼 수 있습니다.")).isVisible();
         assertThat(page).hasURL(Pattern.compile("/boards/bad_list$"));
         assertThat(page.locator(".article-row").filter(new Locator.FilterOptions().setHasText("보통 비밀글"))
-                .locator(".post-title")).not().hasCSS("text-decoration-line", "line-through");
+                .locator(".post-title")).not().hasCSS("background-size", "100% 0.67px");
     }
 }
