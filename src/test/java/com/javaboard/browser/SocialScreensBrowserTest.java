@@ -211,6 +211,10 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#social-naver")).containsText("@example.com");
         assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
         assertThat(page.locator("#social-kakao button.social-link")).isVisible();
+        // A box of its own right under 프로필 (user decision 2027-01-01), in view although it is not at the top.
+        assertThat(page.locator("#my-social-title")).hasText("SNS 연동");
+        assertThat(page.locator("#my-account .my-sns")).hasCount(0);
+        assertThat(page.locator("#social-kakao")).isInViewport();
         expectNoSidewaysScroll(page.url());
         screenshot("my-social-mobile");
 
