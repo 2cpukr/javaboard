@@ -15,7 +15,7 @@
   - 같은 세션의 요청 둘이 같은 새 값을 동시에 더하면 나중 값을 남깁니다(`LightSessionsAutoConfiguration.valuesAddedTwice`). 문장은 Spring Session이 DB마다 주는 것(PostgreSQL, MySQL·MariaDB)이라 직접 쓴 방언이 없습니다. 테스트 DB인 H2에는 없어서 늦은 쪽이 409이므로, 확인은 실제 PostgreSQL에서 합니다(`PostgresFeaturesTest`).
   - 이미 로그인한 브라우저가 같은 계정의 로그인 폼을 또 보내면(먼저 간 로그인이 폼 토큰을 바꿔 CSRF 거부) 403 대신 그 로그인 화면을 열었던 화면(`?next=`)이나 첫 화면으로, 관리자는 대시보드로 갑니다(`security/SignedInAlreadyHandler`, 다른 탭에 남은 로그인 화면도 같음). 다른 계정을 적은 폼은 그대로 403입니다. 감사 `ACCESS_DENIED`/`CSRF_REJECTED`는 그대로 남습니다.
 - 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
-- 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
+- 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP와 시각·가입 시각을 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 시각은 숫자 모두, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
   - 전체 값은 "정보 조회" `POST /api/admin/members/{id}/info`·`/api/admin/withdrawn-members/{id}/info`(`MemberInfoViewService` → `MemberPrivateInfo`)로만 주고, 부를 때마다 관리자 감사 로그 `MEMBER_INFO_VIEW`·`WITHDRAWN_MEMBER_INFO_VIEW`(대상 회원 번호만, 값은 안 남김)를 남깁니다.
   - 관리자 한 명이 볼 수 있는 회원 수는 1시간 30명, 하루(24시간) 240명입니다(`MemberInfoViewLimit`, 세고 알리는 것은 상담 문의와 함께 쓰는 `PersonalViewPace`, 최고 관리자 포함, 회원·탈퇴 회원·로그 화면의 "개인정보 보기" 합쳐서, 사용자 결정 2026-12-23). 넘으면 429로 정보 조회만 거절하고 관리자 알림 `MEMBER_INFO_VIEW_LIMIT`(긴급 알림 "보안 경고", 관리자·기간마다 서버에서 10분에 한 번)을 냅니다.
     - 감사 로그에서 그 관리자가 본 회원을 중복 없이 셉니다(재시작·여러 서버에서도 이어짐, 기간 안에 본 회원을 다시 보는 것은 세지 않음). 동시에 온 요청은 `AdminAccounts.hold`로 차례로 셉니다.
@@ -26,7 +26,7 @@
 - 관리자 회원 정보 수정 창의 계정 부분(`MemberAccountApiController`, 메뉴 `members`, 사용자 결정 2026-12-20): `GET /api/admin/members/{id}/account`(`MemberAccountAdminService`: 이메일 인증 여부·시각, 비밀번호 유무, `SocialAccountQueryService.links` — SNS 이메일은 저장 때부터 가린 값).
   - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일이 없으면 칸을 숨기고 400; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
   - 이메일이 원래 없는 계정(서버에서 만든 관리자, 관리자에서 해지된 회원)은 비운 채 저장(`@ChangedEmailField`, `AccountService.changeEmail`: 있던 이메일을 비우면 400). 관리자 관리의 수정 창, 회원의 내 정보, 앱도 같음. 닉네임·이메일 줄이 없던 계정은 저장할 때 만듦.
-  - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 회원 본인 해제와 같은 규칙 — 비밀번호 없는 회원의 마지막 SNS는 400, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`).
+  - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`). 비밀번호 없는 회원의 마지막 SNS도 해제되고(본인 해제는 계속 400), 누르기 전 물음에 다시 들어올 방법이 `canResetPassword`(`AccountRecoveryService.canReset`)에 맞게 나옵니다. 새 SNS 계정으로 돌아오는 절차는 `SocialReturnAfterUnlinkTest`가 처음부터 끝까지 확인합니다.
   - 회원에게 알리지 않음.
   - 로그인 기록은 따로 만들지 않고 "로그인 기록 보기"(보안 로그 메뉴를 볼 수 있을 때만)는 `/admin/security-logs?member={id}`(회원 번호로 거른 보안 로그, 아이디는 가린 채).
   - 화면 `admin/members-ui/member-account.js`.

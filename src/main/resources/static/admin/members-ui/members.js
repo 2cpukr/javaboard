@@ -111,6 +111,7 @@ infoForm.addEventListener("submit", async event => {
     const fields = infoForm.elements;
     const nickname = fields.nickname.value;
     const email = fields.email.value;
+    let accountChanged = false;
     // Each part is saved by itself. When a later one is refused, saving again goes on from there: what was saved
     // is from then on what the form opened with, and the list behind it is out of date.
     async function save() {
@@ -121,11 +122,13 @@ infoForm.addEventListener("submit", async event => {
                 nicknameBefore: infoBefore.nickname, emailBefore: infoBefore.email
             }
         });
+        accountChanged ||= email !== infoBefore.email;
         Object.assign(infoBefore, { nickname, email });
+        accountChanged ||= Boolean(fields.password.value);
         fields.password.value = "";
         window.adminDialogs.outdated(infoDialog);
         await window.memberProfile.save(infoTargetId);
-        await window.memberAccount.save(infoTargetId);
+        await window.memberAccount.save(infoTargetId, accountChanged);
         if (fields.level.value !== infoBefore.level) {
             await request(`${encodeURIComponent(infoTargetId)}/level`, { method: "PATCH", json: { level: Number(fields.level.value) } });
             infoBefore.level = fields.level.value;

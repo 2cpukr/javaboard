@@ -1,12 +1,14 @@
 package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.dto.member.AdminMemberAccountView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,10 +30,13 @@ public class MemberAccountAdminService {
     private final DisplayTime displayTime;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
+    private final AccountRecoveryService recovery;
 
     public MemberAccountAdminService(MemberLookup members, UserProfileRepository profiles,
                                      SocialAccountQueryService socialLinks, DisplayTime displayTime,
-                                     CurrentAdmin currentAdmin, AuditRecorder auditRecorder) {
+                                     CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
+                                     AccountRecoveryService recovery) {
+        this.recovery = recovery;
         this.members = members;
         this.profiles = profiles;
         this.socialLinks = socialLinks;
@@ -43,7 +48,7 @@ public class MemberAccountAdminService {
     @Transactional(readOnly = true)
     public AdminMemberAccountView view(Long memberId) {
         var user = members.requireChangeable(memberId);
-        return viewOf(user.getId(), user.hasPassword());
+        return viewOf(user);
     }
 
     /** Sets the email verified or not; when it already is, nothing changes and nothing is audited. */
@@ -64,14 +69,16 @@ public class MemberAccountAdminService {
             auditRecorder.recordAdminAction(AuditAction.MEMBER_EMAIL_VERIFIED_SET, String.valueOf(user.getId()),
                     "verified=" + verified);
         }
-        return viewOf(user.getId(), user.hasPassword());
+        return viewOf(user);
     }
 
-    private AdminMemberAccountView viewOf(Long userId, boolean hasPassword) {
+    private AdminMemberAccountView viewOf(User user) {
+        var userId = user.getId();
         var profile = profiles.findById(userId);
         var at = profile.map(UserProfile::getEmailVerifiedAt).orElse(null);
         return new AdminMemberAccountView(profile.map(UserProfile::getEmailVerified).orElse(false),
-                at == null ? null : displayTime.formatMinutes(at), hasPassword, socialLinks.links(userId),
+                at == null ? null : displayTime.formatMinutes(at), user.hasPassword(),
+                profile.map(found -> recovery.canReset(user, found)).orElse(false), socialLinks.links(userId),
                 socialLinks.disconnected(userId));
     }
 }
