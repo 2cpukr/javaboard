@@ -148,9 +148,9 @@ class AccountRecoveryTest extends BoardWebTest {
         assertThat(findId("RCV-member@Example.test ")).isEqualTo("/find-id?sent");
         assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
             assertThat(mail.getTo()).containsExactly("rcv-member@example.test");
-            assertThat(mail.getSubject()).as("the default subject (메일 설정)").isEqualTo("아이디 안내");
+            assertThat(mail.getSubject()).as("the default subject (메일 설정)").isEqualTo("[Javaboard] 아이디 안내 입니다");
             assertThat(mail.getFrom()).isEqualTo("Javaboard <no-reply@example.test>");
-            assertThat(mail.getText()).contains("아이디: rcv-member", "https://board.example.test/login");
+            assertThat(mail.getText()).contains("아이디는 rcv-member 입니다", "https://board.example.test/login");
         });
         assertThat(findId("rcv-member@example.test")).as("once a minute").isEqualTo("/find-id?sent");
         for (var email : List.of("nobody@example.test", "rcv-admin@example.test", "rcv-blocked@example.test")) {
@@ -217,7 +217,7 @@ class AccountRecoveryTest extends BoardWebTest {
         assertThat(found.statusCode()).as(found.body()).isEqualTo(202);
         assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
             assertThat(mail.getTo()).containsExactly("rcv-member@example.test");
-            assertThat(mail.getText()).contains("아이디: rcv-member");
+            assertThat(mail.getText()).contains("아이디는 rcv-member 입니다");
         });
         assertThat(appCall("POST", "/api/v1/auth/find-username", null, "{\"email\":\"nobody@example.test\"}").statusCode())
                 .as("a stranger gets the same answer").isEqualTo(202);
@@ -358,7 +358,7 @@ class AccountRecoveryTest extends BoardWebTest {
             findId("rcv-member@example.test");
             findPassword("rcv-member", "rcv-member@example.test");
             assertThat(RecordingMail.SENT).as("only one reset mail a day").singleElement()
-                    .satisfies(mail -> assertThat(mail.getText()).contains("아이디: rcv-member"));
+                    .satisfies(mail -> assertThat(mail.getText()).contains("아이디는 rcv-member 입니다"));
         } finally {
             siteSettings().set(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "10");
             siteSettings().set(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "1");

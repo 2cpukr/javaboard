@@ -34,11 +34,12 @@ class MailRequestDeliveries implements MailDeliveryListener {
 
     @Override
     @Transactional
-    public void gaveUp(MailTrack track, MailFailure failure) {
+    public void gaveUp(MailTrack track, String to, MailFailure failure) {
+        var domain = MailRequests.domain(to);
         if (failure == null) {
-            requests.gaveUp(track.id(), at(track), MailRequestResult.FAILED, Instant.now());
+            requests.gaveUp(track.id(), at(track), MailRequestResult.FAILED, domain, Instant.now());
         } else {
-            requests.gaveUp(track.id(), at(track), MailRequestResult.FAILED, failure, Instant.now());
+            requests.gaveUp(track.id(), at(track), MailRequestResult.FAILED, failure, domain, Instant.now());
         }
     }
 

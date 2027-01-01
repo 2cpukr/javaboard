@@ -5,152 +5,73 @@
     <title th:text="'메일 요청 기록 | ' + ${@generalSiteSettings.title()}">메일 요청 기록 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+        <script defer th:if="${@adminMenuAccess.canManage('email-domain-blocks')}" th:src="@{/admin/mail-requests-ui/mail-requests.js}"></script>
     </th:block>
 </head>
 <body>
-<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+<!--/* blocks: this administrator may block email domains, which is another menu's permission. */-->
+<main id="content" th:with="blocks=${@adminMenuAccess.canManage('email-domain-blocks')}" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="admin-head">
             <h1 class="admin-title">메일 요청 기록</h1>
             <button th:replace="~{admin/setting-rows :: ask('메일 요청 기록')}"></button>
-            <p class="admin-head-note" id="mail-requests-note">이메일 인증, 아이디·비밀번호 찾기 메일을 요청한 기록입니다. 메일 주소는 되돌릴 수 없는 값으로만 남기고, 내용은 남기지 않습니다. 받는 쪽이 돌려보낸 메일은 Resend나 Brevo로 보낸 것만 "되돌아옴"으로 보입니다.
+            <p class="admin-head-note" id="mail-requests-note">이메일 인증, 아이디·비밀번호 찾기 메일을 요청한 기록입니다. 메일 주소는 되돌릴 수 없는 값으로만 남기고, 내용은 남기지 않습니다. 되돌아오거나 보내지 못한 메일만 도메인(@ 뒤)을 남깁니다. 받는 쪽이 돌려보낸 메일은 Resend나 Brevo로 보낸 것만 "되돌아옴"으로 보입니다.
                 <span th:text="${view.retentionMonths()}">24</span>개월 동안 보관합니다. <a th:replace="~{admin/setting-rows :: change('log.mail_request_retention_months', '보관 기간 바꾸기')}"></a></p>
         </header>
 
-        <div class="admin-card admin-find">
-            <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search" class="admin-filter">
-                <span th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></span>
-                <select name="kind" id="mail-request-kind" aria-label="종류">
-                    <option value="">모든 종류</option>
-                    <option th:each="choice : ${view.kinds()}" th:value="${choice.value()}" th:text="${choice.label()}"
-                            th:selected="${choice.value() == view.kind()}">종류</option>
-                </select>
-                <select name="field" id="mail-request-field" aria-label="찾을 것">
-                    <option value="ip" th:selected="${view.field() == 'ip'}">IP</option>
-                    <option value="username" th:selected="${view.field() == 'username'}">닉네임·아이디</option>
-                    <option value="email" th:selected="${view.field() == 'email'}">이메일</option>
-                </select>
-                <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off" class="w-56" aria-label="찾는 값"
-                       th:value="${view.value()}" th:placeholder="${view.same() != null ? view.shown() : '찾는 값'}">
-                <input th:if="${view.same() != null}" type="hidden" name="same" th:value="${view.same()}">
-                <button type="submit">찾기</button>
-                <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
-            </form>
-        </div>
-
-        <p th:if="${view.notice() != null}" id="mail-requests-notice" class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700" th:text="${view.notice()}">안내</p>
-
-        <section th:if="${view.searching()}" id="mail-requests-summary" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p class="text-sm text-slate-700">
-                <span class="font-semibold text-slate-900"
-                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '회원 ' : '이메일 ')} + ${view.shown()}">IP</span>
-                <span th:text="|· ${view.from()} ~ ${view.to()}|">기간</span>
-            </p>
-            <p id="mail-requests-total" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900"
-               th:text="|요청 ${#numbers.formatInteger(view.total().requests(), 1, 'COMMA')}회|">요청 0회</p>
-            <p class="mt-1 text-sm text-slate-500">
-                <th:block th:each="count, state : ${view.results()}"><span th:text="|${count.result()} ${#numbers.formatInteger(count.requests(), 1, 'COMMA')}|">보냄 0</span><span th:unless="${state.last}"> · </span></th:block>
-                <span th:if="${view.field() == 'email'}">(가입하지 않은 주소도 셉니다)</span>
-            </p>
-        </section>
-
-        <section class="admin-card" aria-labelledby="mail-daily-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="mail-daily-title" class="text-base font-semibold text-slate-900">일별 통계</h2>
-                <p class="mt-0.5 text-sm text-slate-500">요청 수, 아래는 메일 서버가 받아 간 수</p>
+        <section class="admin-card" aria-labelledby="mail-requests-title">
+            <div class="admin-find">
+                <h2 id="mail-requests-title" class="sr-only">메일 요청</h2>
+                <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search" class="admin-filter">
+                    <span th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></span>
+                    <select name="result" id="mail-request-result" aria-label="결과">
+                        <option th:each="choice : ${view.results()}" th:value="${choice.value()}" th:text="${choice.label()}"
+                                th:selected="${choice.value() == view.result()}">문제만</option>
+                    </select>
+                    <select name="kind" id="mail-request-kind" aria-label="종류">
+                        <option value="">모든 종류</option>
+                        <option th:each="choice : ${view.kinds()}" th:value="${choice.value()}" th:text="${choice.label()}"
+                                th:selected="${choice.value() == view.kind()}">종류</option>
+                    </select>
+                    <select name="field" id="mail-request-field" aria-label="찾을 것">
+                        <option th:each="choice : ${view.fields()}" th:value="${choice.value()}" th:text="${choice.label()}"
+                                th:selected="${choice.value() == view.field()}">도메인</option>
+                    </select>
+                    <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off" class="w-56" aria-label="찾는 값"
+                           th:value="${view.value()}" th:placeholder="${view.shown().isEmpty() ? '찾는 값' : view.shown()}">
+                    <input th:each="id : ${view.same()}" type="hidden" name="same" th:value="${id}">
+                    <button type="submit">찾기</button>
+                    <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}" class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+                </form>
+                <p class="admin-count" id="mail-requests-total" th:text="|총 ${#numbers.formatInteger(rows.totalElements, 1, 'COMMA')}건|">총 0건</p>
             </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="일별 통계 표">
-                <table class="admin-table">
-                    <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th scope="col" class="px-4 py-2">날짜</th>
-                        <th scope="col" class="px-4 py-2 text-right" th:each="label : ${view.kindLabels()}" th:text="${label}">종류</th>
-                        <th scope="col" class="px-4 py-2 text-right">합계</th>
-                    </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                    <tr th:each="day : ${view.days()}" class="mail-day-row">
-                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700" th:text="${day.date()}">2026-12-23</td>
-                        <td th:each="cell : ${day.cells()}" class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-slate-900">
-                            <span th:text="${#numbers.formatInteger(cell.requests(), 1, 'COMMA')}">0</span>
-                            <span class="block text-xs text-slate-500" th:text="|보냄 ${#numbers.formatInteger(cell.sent(), 1, 'COMMA')}|">보냄 0</span>
-                        </td>
-                        <td class="mail-day-total whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-slate-900">
-                            <span th:text="${#numbers.formatInteger(day.total().requests(), 1, 'COMMA')}">0</span>
-                            <span class="block text-xs font-normal text-slate-500" th:text="|보냄 ${#numbers.formatInteger(day.total().sent(), 1, 'COMMA')}|">보냄 0</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <div th:unless="${view.searching()}" class="grid gap-6 lg:grid-cols-2">
-            <section th:each="top : ${ {'ip', 'username'} }" class="admin-card"
-                     th:with="rows=${top == 'ip' ? view.topIps() : view.topUsernames()}, name=${top == 'ip' ? 'IP' : '아이디'}"
-                     th:attr="aria-labelledby=|mail-top-${top}-title|">
-                <div class="border-b border-slate-200 px-5 py-4">
-                    <h2 th:id="|mail-top-${top}-title|" class="text-base font-semibold text-slate-900" th:text="|많이 요청한 ${name}|">많이 요청한 IP</h2>
-                    <p class="mt-0.5 text-sm text-slate-500"
-                       th:text="${top == 'ip'} ? '이 기간 상위 10개' : '회원 아이디로 센 상위 10개(없는 아이디는 세지 않음)'">이 기간 상위 10개</p>
-                </div>
-                <div class="overflow-x-auto" tabindex="0" role="region" th:attr="aria-label=|많이 요청한 ${name} 표|">
-                    <table class="admin-table">
-                        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th scope="col" class="px-4 py-2" th:text="${name}">IP</th>
-                            <th scope="col" class="px-4 py-2 text-right">요청</th>
-                            <th scope="col" class="px-4 py-2 text-right">보냄</th>
-                            <th scope="col" class="px-4 py-2 text-right">안 보냄</th>
-                            <th scope="col" class="px-4 py-2"><span class="sr-only">기록</span></th>
-                        </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                        <tr th:each="row : ${rows}" th:class="|mail-top-${top}-row|">
-                            <td class="break-all px-4 py-2 font-medium text-slate-900"><th:block th:if="${top == 'ip'}"><a th:replace="~{admin/personal-info :: ip(${row.value()}, 'mail-requests', ${row.row()})}">203.0.113.45</a></th:block><th:block th:unless="${top == 'ip'}" th:text="${row.value()}">alice</th:block></td>
-                            <td class="px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.requests(), 1, 'COMMA')}">0</td>
-                            <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.sent(), 1, 'COMMA')}">0</td>
-                            <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.notSent(), 1, 'COMMA')}">0</td>
-                            <td class="whitespace-nowrap px-4 py-2">
-                                <a class="font-medium text-indigo-600 hover:underline"
-                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, kind=${view.kind()}, field=${top}, same=${row.row()})}">기록 보기</a>
-                            </td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(rows)}">
-                            <td colspan="5" class="px-4 py-10 text-center text-slate-500">이 기간에 요청이 없습니다.</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-        <section class="admin-card" aria-labelledby="mail-recent-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="mail-recent-title" class="text-base font-semibold text-slate-900">최근 요청</h2>
-                <p class="mt-0.5 text-sm text-slate-500"
-                   th:text="|이 기간 요청 ${#numbers.formatInteger(view.total().requests(), 1, 'COMMA')}회 중 최근 50건|">최근 요청</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="최근 요청 표">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="메일 요청 표">
                 <table class="admin-table">
                     <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                     <tr>
                         <th scope="col" class="px-4 py-2">일시</th>
                         <th scope="col" class="px-4 py-2">종류</th>
                         <th scope="col" class="px-4 py-2">결과</th>
+                        <th scope="col" class="px-4 py-2">메일 도메인</th>
                         <th scope="col" class="px-4 py-2">회원 아이디</th>
                         <th scope="col" class="px-4 py-2">IP</th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${view.recent()}" class="mail-recent-row align-top" data-personal-row>
+                    <tr th:each="row : ${rows.content}" class="mail-request-row align-top" data-personal-row>
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">2026-12-23 14:02:11</td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.kind()}">비밀번호 재설정</td>
-                        <td class="px-4 py-2">
+                        <td class="whitespace-nowrap px-4 py-2">
                             <span class="mail-result inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
                                   th:classappend="${row.tone() == 'sent'} ? 'bg-emerald-50 text-emerald-700' : (${row.tone() == 'failed'} ? 'bg-rose-50 text-rose-700' : (${row.tone() == 'limited'} ? 'bg-amber-50 text-amber-700' : (${row.tone() == 'sending'} ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600')))"
                                   th:text="${row.result()}">보냄</span>
                             <span th:if="${row.reason() != null}" class="mail-reason block text-xs text-slate-500" th:text="${row.reason()}">접속 실패</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-900">
+                            <th:block th:if="${row.domain() != null}"><span class="mail-domain font-mono" th:text="${row.domain()}">mailinator.com</span>
+                                <span th:if="${row.blocked()}" class="domain-blocked ml-2 inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">차단됨</span>
+                                <button data-manage th:if="${blocks and !row.blocked()}" type="button" th:attr="data-id=${row.domain()},data-name=${row.domain()},data-reason=${row.blockReason()}"
+                                        class="block-domain admin-row-button ml-2">도메인 차단</button></th:block>
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700">
                             <span data-personal="username" th:text="${row.username() ?: '-'}">alice</span>
@@ -161,14 +82,28 @@
                             <th:block th:if="${row.username() == null and row.ip() != null and #strings.contains(row.ip(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(view.recent())}">
-                        <td colspan="5" class="px-4 py-10 text-center text-slate-500">이 기간에 요청이 없습니다.</td>
+                    <tr th:if="${rows.content.isEmpty()}">
+                        <td colspan="6" class="px-4 py-10 text-center text-slate-500"
+                            th:text="${view.result() == 'all' ? '이 조건에 맞는 요청이 없습니다.' : '이 조건에 맞는 문제 있는 메일이 없습니다.'}">이 조건에 맞는 요청이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${view.url()})}"></nav>
+            </div>
         </section>
     </div>
+
+    <dialog th:if="${blocks}" id="block-dialog" aria-labelledby="block-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="block-title" class="text-lg font-semibold text-slate-900">이메일 도메인 차단</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="block-name" class="font-mono font-semibold text-slate-900"></strong>을 차단할까요? 이 도메인의 메일로는 가입하거나 이메일을 바꿀 수 없게 됩니다.</p>
+            <p class="mt-2 text-sm text-slate-600">지금 이 도메인을 쓰는 회원 <strong id="block-members" role="status" class="font-semibold text-slate-900"></strong></p>
+            <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('block-confirm', '차단')}"></div>
+        </div>
+    </dialog>
 </main>
 </body>
 </html>

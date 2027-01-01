@@ -30,6 +30,7 @@ class MailRequestBounces {
     public void onBounced(MailBouncedEvent event) {
         var now = Instant.now();
         requests.findLatest(MailRequests.emailHash(event.email()), MailRequestResult.SENT, now.minus(LATEST), Limit.of(1))
-                .forEach(row -> requests.bounced(row.id(), row.createdAt(), MailRequestResult.BOUNCED, event.bounce().failure(), now));
+                .forEach(row -> requests.bounced(row.id(), row.createdAt(), MailRequestResult.BOUNCED, event.bounce().failure(),
+                        MailRequests.domain(event.email()), now));
     }
 }

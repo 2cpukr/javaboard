@@ -1,10 +1,15 @@
 package com.javaboard.service.mail;
 
 import com.javaboard.domain.mail.MailFailure;
+import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.system.AdminAlerts;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Component;
 
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
 
@@ -22,12 +27,15 @@ class MailDispatch {
     private final MailUsage usage;
     private final MailTransport transport;
     private final AdminAlerts alerts;
+    private final GeneralSiteSettings site;
 
-    MailDispatch(MailRoutes routes, MailUsage usage, MailTransport transport, AdminAlerts alerts) {
+    MailDispatch(MailRoutes routes, MailUsage usage, MailTransport transport, AdminAlerts alerts,
+                 GeneralSiteSettings site) {
         this.routes = routes;
         this.usage = usage;
         this.transport = transport;
         this.alerts = alerts;
+        this.site = site;
     }
 
     /** Sends and waits; the first server's {@code MailException} when none took it, {@link IllegalStateException} when mail is not set up. */
@@ -66,12 +74,25 @@ class MailDispatch {
 
     private void send(MailRoute route, String to, String subject, String text) {
         var message = new SimpleMailMessage();
-        message.setFrom(route.server().from());
+        message.setFrom(sender(route.server().from()));
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
         transport.send(route.server(), route.password(), message);
         usage.sent(route.provider());
+    }
+
+    /** The sender as readers see it: the site's name when only an address was saved (사용자 결정 2027-01-01). */
+    private String sender(String from) {
+        try {
+            var address = new InternetAddress(from);
+            if (address.getPersonal() == null) {
+                address.setPersonal(site.title(), StandardCharsets.UTF_8.name());
+            }
+            return address.toString();
+        } catch (AddressException | UnsupportedEncodingException e) {
+            return from;
+        }
     }
 
     /** Those with mails left today first, otherwise as chosen; nothing is counted when there is no choice. */

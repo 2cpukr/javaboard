@@ -46,7 +46,7 @@ class ReauthTest extends SocialWebTest {
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping addresses;
 
-    private static final Pattern CODE = Pattern.compile("확인 코드: ([A-Z0-9]{8})");
+    private static final Pattern CODE = Pattern.compile("확인 코드는 ([A-Z0-9]{8}) 입니다");
 
     @BeforeEach
     void clearMail() {

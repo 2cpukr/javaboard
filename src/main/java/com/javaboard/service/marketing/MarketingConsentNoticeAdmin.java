@@ -2,6 +2,7 @@ package com.javaboard.service.marketing;
 
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.common.Placeholders;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.service.settings.SettingChanges;
@@ -50,6 +51,7 @@ public class MarketingConsentNoticeAdmin {
                 "subject", EmailVerificationSettings.INVALID_SUBJECT));
         var text = MarketingConsentNotice.body(body).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
                 "body", MarketingConsentNotice.INVALID_BODY));
-        return new MarketingConsentNotice.Text(line, text);
+        return new MarketingConsentNotice.Text(Placeholders.requireKnown("subject", line, MarketingConsentNotice.PLACEHOLDERS),
+                Placeholders.requireKnown("body", text, MarketingConsentNotice.PLACEHOLDERS));
     }
 }

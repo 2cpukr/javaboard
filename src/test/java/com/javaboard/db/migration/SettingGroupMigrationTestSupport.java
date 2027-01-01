@@ -37,11 +37,16 @@ abstract class SettingGroupMigrationTestSupport {
 
     protected void settings(String group, String... keys) {
         for (int i = 0; i < keys.length; i++) {
-            jdbc.update("DELETE FROM site_settings WHERE setting_key = ?", keys[i]);
-            jdbc.update("INSERT INTO site_settings (setting_key, setting_value, value_type, group_id, sort_order, updated_at) "
-                    + "VALUES (?, ?, 'STRING', (SELECT id FROM site_setting_groups WHERE name = ?), ?, TIMESTAMP '2026-01-01 00:00:00')",
-                    keys[i], "값 " + keys[i], group, i);
+            setting(group, keys[i], "값 " + keys[i], i);
         }
+    }
+
+    /** One setting with this value, in place of the one a migration stored. */
+    protected void setting(String group, String key, String value, int order) {
+        jdbc.update("DELETE FROM site_settings WHERE setting_key = ?", key);
+        jdbc.update("INSERT INTO site_settings (setting_key, setting_value, value_type, group_id, sort_order, updated_at) "
+                + "VALUES (?, ?, 'STRING', (SELECT id FROM site_setting_groups WHERE name = ?), ?, TIMESTAMP '2026-01-01 00:00:00')",
+                key, value, group, order);
     }
 
     protected List<String> groups() {

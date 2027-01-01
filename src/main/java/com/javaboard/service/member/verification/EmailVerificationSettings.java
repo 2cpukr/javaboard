@@ -31,9 +31,13 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public static final int MAX_HOURS = 168;
     public static final int MAX_SUBJECT_LENGTH = 150;
     public static final int MAX_BODY_LENGTH = 5000;
-    static final String DEFAULT_SUBJECT = "[" + SITE_NAME + "] 이메일 인증";
-    static final String DEFAULT_BODY = SITE_NAME + " 회원가입 이메일 인증입니다.\n\n아래 링크를 열어 인증을 마치세요. 링크는 " + HOURS
-            + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + LINK + "\n\n가입하지 않았다면 이 메일을 무시하세요.";
+    /** What every member mail begins with (사용자 결정 2027-01-01). */
+    static final String GREETING = "안녕하세요.\n\n" + SITE_NAME + " 입니다.\n\n";
+    static final String DEFAULT_SUBJECT = "[" + SITE_NAME + "] 회원가입 이메일 인증 입니다";
+    static final String DEFAULT_BODY = GREETING + "회원가입 이메일 인증은 아래 링크를 클릭하면 됩니다.\n링크는 " + HOURS
+            + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + LINK + "\n\n가입하지 않았다면 이 메일을 무시하면 됩니다.";
+    /** Every placeholder the mail may use. */
+    public static final List<String> PLACEHOLDERS = List.of(SITE_NAME, LINK, HOURS);
     public static final String INVALID_HOURS = "인증 링크 유효 시간은 " + MIN_HOURS + "~" + MAX_HOURS + "시간이어야 합니다.";
     public static final String INVALID_SUBJECT = "제목은 " + MAX_SUBJECT_LENGTH + "자 이내 한 줄로 입력하세요.";
     public static final String INVALID_BODY = invalidText(LINK);

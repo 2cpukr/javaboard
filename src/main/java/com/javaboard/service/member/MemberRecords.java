@@ -5,6 +5,8 @@ import com.javaboard.repository.member.SessionAccount;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.block.EmailDomain;
+import com.javaboard.service.block.EmailDomainUsers;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +27,7 @@ import java.util.Set;
  * column) keep their own queries.
  */
 @Component
-public class MemberRecords {
+public class MemberRecords implements EmailDomainUsers {
 
     private final UserRepository users;
     private final UserProfileRepository profiles;
@@ -77,6 +79,13 @@ public class MemberRecords {
         profiles.findIdByNickname(AccountRules.normalizeNickname(name)).ifPresent(ids::add);
         users.findIdByUsername(AccountRules.normalizeUsername(name)).ifPresent(ids::add);
         return ids;
+    }
+
+    /** Members not withdrawn. */
+    @Override
+    @Transactional(readOnly = true)
+    public long count(EmailDomain domain) {
+        return profiles.countByEmailLike("%@" + domain.name(), "%." + domain.name());
     }
 
     @Transactional(readOnly = true)

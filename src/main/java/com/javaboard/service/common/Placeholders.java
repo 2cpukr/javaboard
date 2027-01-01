@@ -1,11 +1,33 @@
 package com.javaboard.service.common;
 
+import com.javaboard.exception.BusinessException;
+import org.springframework.http.HttpStatus;
+
+import java.util.List;
 import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 /** Fills placeholders such as {@code {아이디}} in a text an administrator wrote (mail and notice templates). */
 public final class Placeholders {
 
+    private static final Pattern WORD = Pattern.compile("\\{[^{}\n]+}");
+
     private Placeholders() {
+    }
+
+    /**
+     * {@code text}, refused with 400 on {@code field} when it has a word in braces that is none of {@code usable}: it
+     * would reach the reader as typed.
+     */
+    public static String requireKnown(String field, String text, List<String> usable) {
+        var unknown = WORD.matcher(text).results().map(MatchResult::group).filter(word -> !usable.contains(word)).distinct()
+                .toList();
+        if (!unknown.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, field, "쓸 수 없는 말이 있습니다: " + String.join(" ", unknown)
+                    + ". 넣을 수 있는 말: " + String.join(" ", usable));
+        }
+        return text;
     }
 
     /**

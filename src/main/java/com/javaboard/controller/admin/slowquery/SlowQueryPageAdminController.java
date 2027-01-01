@@ -18,7 +18,7 @@ import java.time.LocalDate;
  * The slow query records screen: the statements the database cancelled (time limit, lock wait limit) and the ones
  * that took longer than the threshold, with how long, where they ran and who was signed in.
  */
-@AdminMenu(value = SlowQueryQueryService.MENU, label = "느린 쿼리 기록", group = "감사 기록", order = 85, superAdminOnly = true,
+@AdminMenu(value = SlowQueryQueryService.MENU, label = "느린 쿼리 기록", group = "감사 기록", order = 86, superAdminOnly = true,
         icon = "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z")
 @AdminPage
 public class SlowQueryPageAdminController {

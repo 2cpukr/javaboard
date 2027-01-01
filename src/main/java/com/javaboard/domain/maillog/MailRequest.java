@@ -19,7 +19,7 @@ import java.time.temporal.ChronoUnit;
  * One request for a verification, 본인 확인, username or password reset mail (V122 {@code mail_request_logs}): its
  * kind and result, why it failed (our mail server's answer: a {@link MailFailure} and the SMTP reply code, never the
  * reply text), how many tries it took, the member if one matched, the request's IP and the SHA-256 of the typed
- * address ({@code emailHash}, so attempts for an address are counted without keeping it). No link, code or mail body.
+ * address ({@code emailHash}, so attempts for an address are counted without keeping it; its domain only of a mail that did not arrive). No link, code or mail body.
  * The result changes as the mail queue sends it ({@code MailRequestRepository.delivered}).
  */
 @Entity
@@ -53,6 +53,10 @@ public class MailRequest {
 
     @Column(name = "email_hash", updatable = false, length = 64)
     private String emailHash;
+
+    /** Of a mail that came back or could not be sent only (사용자 결정 2027-01-01). */
+    @Column(name = "email_domain", length = 100)
+    private String emailDomain;
 
     @Column(name = "ip_address", updatable = false, length = 100)
     private String ipAddress;
@@ -93,6 +97,7 @@ public class MailRequest {
     public int getAttempts() { return attempts; }
     public Long getUserId() { return userId; }
     public String getEmailHash() { return emailHash; }
+    public String getEmailDomain() { return emailDomain; }
     public String getIpAddress() { return ipAddress; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

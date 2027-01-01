@@ -106,7 +106,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     /** Also at the narrowest an admin screen gets, with every condition a screen can have. */
     @ParameterizedTest
     @ValueSource(strings = {"security-logs", "security-logs?hours=24&q=a", "audit-logs", "member-audit-logs?hours=24", "board-audit-logs",
-            "error-logs", "mail-requests", "rate-limits", "attachment-downloads", "slow-queries", "members", "points", "mcp/written",
+            "error-logs", "mail-requests", "mail-request-stats", "rate-limits", "attachment-downloads", "slow-queries", "members", "points", "mcp/written",
             "agent-search", "agent-search?q=a"})
     void theSearchButtonStaysOnTheLineOfItsBoxes(String screen) {
         page.setViewportSize(1264, 900);
@@ -314,30 +314,43 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             var now = java.time.Instant.now();
             mailRequests.sent(sent.getId(), sent.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.SENT, now);
             mailRequests.failed(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.mail.MailFailure.RECIPIENT, 550, now);
-            mailRequests.gaveUp(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.FAILED, now);
+            mailRequests.gaveUp(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.FAILED, "trash.example", now);
         });
         try {
             page.navigate("/admin/dashboard");
-            openFromMenu("mail-requests");
-            page.waitForURL("**/admin/mail-requests");
-            assertThat(page.locator("#mail-requests-note")).containsText("되돌릴 수 없는 값");
+            openFromMenu("mail-request-stats");
+            page.waitForURL("**/admin/mail-request-stats");
+            assertThat(page.locator("#mail-stats-note")).containsText("요청한 횟수");
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
-            assertThat(page.locator(".mail-reason")).containsText("받는 주소 거절 (응답 550)");
-            screenshot("admin-mail-requests");
-            expectNoSidewaysScroll("admin-mail-requests");
-
+            screenshot("admin-mail-request-stats");
+            expectNoSidewaysScroll("admin-mail-request-stats");
             page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
             page.waitForURL("**/admin/mail-requests?*field=ip*");
-            assertThat(page.locator("#mail-requests-total")).hasText("요청 3회");
+            assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 
             page.locator("#mail-request-field").selectOption("email");
             page.locator("#mail-request-value").fill("Stranger@example.test");
             page.locator("#mail-requests-search button[type=submit]").click();
+            page.waitForURL("**/admin/mail-requests?*field=email*");
+            assertThat(page.locator("#mail-requests-total")).hasText("총 4건");
+            org.assertj.core.api.Assertions.assertThat(page.url()).doesNotContain("tranger");
+
+            openFromMenu("mail-requests");
             page.waitForURL("**/admin/mail-requests");
-            assertThat(page.locator("#mail-requests-total")).hasText("요청 4회");
-            org.assertj.core.api.Assertions.assertThat(page.url()).doesNotContain("stranger");
+            assertThat(page.locator("#mail-requests-total")).hasText("총 1건");
+            assertThat(page.locator(".mail-reason")).containsText("받는 주소 거절 (응답 550)");
+            screenshot("admin-mail-requests");
+            expectNoSidewaysScroll("admin-mail-requests");
+            page.locator(".block-domain").click();
+            assertThat(page.locator("#block-dialog")).containsText("trash.example을 차단할까요?");
+            assertThat(page.locator("#block-members")).hasText("0명");
+            page.locator("#block-confirm").click();
+            assertThat(page.locator(".domain-blocked")).hasText("차단됨");
+            page.navigate("/admin/email-domain-blocks");
+            assertThat(page.locator("tr", new Page.LocatorOptions().setHasText("trash.example"))).containsText("보내지 못한 메일: 받는 주소 거절");
         } finally {
             mailRequests.deleteAllInBatch();
+            jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value = 'trash.example'");
         }
     }
 
