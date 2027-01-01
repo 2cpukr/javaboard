@@ -84,7 +84,7 @@ public class PollController {
     @GetMapping("/boards/{code}/{id}/poll/edit")
     public String editForm(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         var editing = query.editing(board, id, principal.getUserId());
         return form(model, board, id, editing.locked(), editing.form());
     }
@@ -93,7 +93,7 @@ public class PollController {
     public String edit(@PathVariable String code, @PathVariable Long id, @ModelAttribute("form") PollForm form,
                        BindingResult result, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                        Authentication authentication, Model model, RedirectAttributes flash) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         var editing = checkEdited(board, id, principal, form, result);
         return save(result, model, board, id, editing.locked(), form, flash,
                 editing.locked() ? "투표 마감 일시를 바꿨습니다." : "투표를 수정했습니다.",
@@ -106,7 +106,7 @@ public class PollController {
                                                   @ModelAttribute("form") PollForm form, BindingResult result,
                                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                                   Authentication authentication, HttpServletRequest request) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         var editing = checkEdited(board, id, principal, form, result);
         return SentAnswer.of(result, request, () -> {
             change(editing, board, id, principal, form);
@@ -137,7 +137,7 @@ public class PollController {
     public String close(@PathVariable String code, @PathVariable Long id,
                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                         RedirectAttributes flash) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         return act(board, id, flash, "투표를 마감했습니다.", () -> polls.close(board, id, principal.getUserId()));
     }
 
@@ -145,7 +145,7 @@ public class PollController {
     public String delete(@PathVariable String code, @PathVariable Long id,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                          RedirectAttributes flash) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         return act(board, id, flash, "투표를 삭제했습니다.",
                 () -> polls.delete(board, id, principal.getUserId(), access.permissions(authentication, board)));
     }
@@ -169,12 +169,6 @@ public class PollController {
             flash.addFlashAttribute("pollError", PollVoteService.ALREADY_VOTED);
         }
         return backToPoll(board, id);
-    }
-
-    private Board readable(String code, Authentication authentication) {
-        var board = access.open(code);
-        BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        return board;
     }
 
     /** Saves and goes back to the post, or shows the form again with what was entered and why it was refused. */

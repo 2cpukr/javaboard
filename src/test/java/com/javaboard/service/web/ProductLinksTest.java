@@ -34,6 +34,16 @@ class ProductLinksTest {
     }
 
     @Test
+    void everyShopsShortHostIsAsked() {
+        for (var host : new String[]{"link.coupang.com", "coupa.ng", "s.click.aliexpress.com", "a.aliexpress.com",
+                "amzn.to", "amzn.eu", "amzn.asia", "a.co", "LINK.COUPANG.COM"}) {
+            shops.asked.clear();
+            replaced("https://" + host + "/a/blocked");
+            assertThat(shops.asked).as(host).containsExactly("/a/blocked");
+        }
+    }
+
+    @Test
     void theEditorsDocumentToo() {
         var form = new ArticleForm("제목", "상품", false);
         form.setContentDoc("{\"attrs\":{\"href\":\"https://link.coupang.com/a/product\"},\"text\":\"상품\"}");

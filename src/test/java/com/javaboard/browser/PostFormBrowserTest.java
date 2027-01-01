@@ -132,7 +132,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
             page.mouse().move(0, 0);
             page.keyboard().insertText("보세요 https://news.example.com/a");
             page.keyboard().press("Enter");
-            page.keyboard().insertText("https://x.com/hong/status/20");
+            page.keyboard().insertText("https://www.instagram.com/reel/C9xAbCdEf12/");
             page.waitForTimeout(900);
             assertThat(note).hasCount(0);
             page.keyboard().press("Enter");

@@ -97,8 +97,7 @@ public class CommentController {
 
     private Saved edited(String code, Long id, Long commentId, CommentForm form, BindingResult result,
                          DatabaseUserPrincipal principal, Authentication authentication) {
-        var board = access.open(code);
-        BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        var board = access.openReadable(code, authentication);
         return save(result, () -> {
             media.readShortLinks(board, form);
             service.edit(board, id, commentId, principal.getUserId(), form);

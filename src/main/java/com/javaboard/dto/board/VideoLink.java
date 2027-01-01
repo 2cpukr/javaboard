@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -25,16 +27,23 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
 
     /** The sites a comment may link to, with the name shown on the link to the video. */
     public enum Site {
-        YOUTUBE("유튜브"), TIKTOK("틱톡"), INSTAGRAM("인스타그램");
+        YOUTUBE("유튜브", "youtube.com", "youtu.be"), TIKTOK("틱톡", "tiktok.com"), INSTAGRAM("인스타그램", "instagram.com");
 
         private final String label;
+        private final List<String> hosts;
 
-        Site(String label) {
+        Site(String label, String... hosts) {
             this.label = label;
+            this.hosts = List.of(hosts);
         }
 
         public String label() {
             return label;
+        }
+
+        /** The hosts of every site, subdomains left out. */
+        public static List<String> allHosts() {
+            return Arrays.stream(values()).flatMap(site -> site.hosts.stream()).toList();
         }
     }
 

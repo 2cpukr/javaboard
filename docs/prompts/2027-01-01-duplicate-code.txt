@@ -1,0 +1,17 @@
+그리고 불필요하게 중복된 프로그램이 있는지도 체크해줘
+(찾은 네 가지를 보고: "1~4 모두 고치기")
+
+사용자 결정:
+- 찾은 중복 네 가지를 모두 고침. 쇼핑몰은 뺌.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- AI 요약을 안 하는 동영상 사이트 목록이 서버·웹·앱에 따로 있고 이미 어긋나 있었음: 서버는 인스타그램 릴스와 게시물을 요약하지 않는데, 글쓰기에서는 "10초쯤 뒤 AI 요약이 보인다"고 안내함. 사이트의 호스트를 VideoLink.Site에 적고, 글쓰기 화면과 앱에 주는 목록(noSummarySites)에 넣음. link-note.js와 앱의 link_note.dart에 적힌 목록은 없앰(앱은 javaboard-flutter의 따로 PR). 옛 앱도 새 서버에 붙으면 바로 고쳐짐. "오늘의 링크"가 쓰는 목록(LinkSummarySettings.withoutSummary)은 그대로.
+- ProductLinks: 짧은 제휴 주소를 글에서 찾는 식을 상점 목록(SHOPS)에서 만듦. 한쪽에만 더해 글 저장이 오류가 나는 일이 없어짐.
+- 안 쓰는 코드: fragments/form의 adminRadio 조각(문서 두 곳도 맞춤), McpClient.hasWritten().
+- 권한 확인: 추첨·투표·Q&A 채택·댓글 수정은 있던 BoardAccess.openReadable로. 새 글을 쓸 권한은 새 공통 코드 BoardAccess.requireWrite로(글쓰기, 장터 끌어 올리기 웹·앱, 상담 문의 웹·앱). 답글 권한만으로도 되는 openWritable과는 다름.
+- 로그인한 회원 번호: WriteWaits, RequestOrigin, BlockedMembersAdvice, LiveVisitors가 SignedInMember.id를 씀(Authentication을 받는 것을 더함).
+
+화면 모양, 안내 문구, 권한 결과는 그대로.
+
+테스트: 바뀐 영역(게시판, 추첨, 투표, Q&A, 장터, 쪽지, 앱 API, 링크 요약, 오류 기록, 현재 접속자 등) 854개와 브라우저 PostFormBrowserTest 28개 통과. 더한 것: ProductLinksTest(상점의 짧은 주소마다 물어보는지), VideoLinkTest(사이트마다 호스트가 있는지), LinkSummaryWebTest(목록에 동영상 사이트), PostFormBrowserTest(인스타그램 링크에는 안내가 뜨지 않음).

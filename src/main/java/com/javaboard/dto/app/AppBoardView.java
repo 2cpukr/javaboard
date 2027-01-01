@@ -36,7 +36,7 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                            @Schema(description = "회원이 켜 둔 목록의 체크 버튼. 처음 목록을 이대로 부름(비회원은 모두 꺼짐)") ListChoice listChoice,
                            @Schema(description = "글 하나에 붙일 수 있는 첨부 파일 수. 첨부를 쓰지 않는 게시판은 0", example = "5") int maxFiles,
                            @Schema(description = "비회원의 목록에도 글쓰기 단추를 두고, 누르면 로그인한 뒤 쓰게 함. 로그인했으면 false") boolean signInToWrite,
-                           @Schema(description = "새 글에 홀로 있는 링크에 AI 요약이 붙는 게시판이면 요약하지 않는 사이트의 목록(빈 목록일 수 있음). "
+                           @Schema(description = "새 글에 홀로 있는 링크에 AI 요약이 붙는 게시판이면 요약하지 않는 사이트(동영상 사이트 포함)의 목록. "
                                    + "글쓰기 화면이 요약이 언제 나오는지 알릴 때 씀. 요약이 붙지 않으면 null") List<String> noSummarySites) {
 
     /** What a new post takes: the category first when the board uses them, then the skin's fields. */
