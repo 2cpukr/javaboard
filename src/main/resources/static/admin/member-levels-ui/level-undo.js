@@ -47,14 +47,14 @@
             confirm.disabled = true;
             window.adminApi.showErrors(errors, error, {});
         }
-        bulk?.close();
-        dialog.showModal();
+        window.adminDialogs.ask(dialog, open, confirm);
     });
 
     confirm.addEventListener("click", async () => {
         confirm.disabled = true;
         try {
             await send({ method: "POST" });
+            bulk?.close();
             window.adminNotice.reloadWith("레벨 변경을 되돌렸습니다.");
         } catch (error) {
             window.adminApi.showErrors(errors, error, {});

@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -237,7 +238,21 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(card.locator(".board-order-row").first()).containsText("브라우저 둘째");
         assertThat(card.locator(".board-order-row").first().locator(".move-item[data-direction=UP]")).isDisabled();
         page.navigate("/admin/boards");
-        page.locator("tr.board-row:has-text('browser_second') .delete-board").click();
+        // Asked in a small box by the pressed button; a press elsewhere answers no.
+        var delete = page.locator("tr.board-row:has-text('browser_second') .delete-board");
+        delete.click();
+        var asked = page.locator("#delete-dialog");
+        assertThat(asked).hasClass(Pattern.compile("\\bask-box\\b"));
+        var button = delete.boundingBox();
+        var box = asked.boundingBox();
+        assertThat(Math.min(Math.abs(box.y - button.y - button.height), Math.abs(button.y - box.y - box.height)))
+                .as("right under or above the button").isBetween(4.0, 12.0);
+        assertThat(box.x + box.width).as("clear of the room kept for a scrollbar")
+                .isLessThanOrEqualTo(((Number) page.evaluate("document.documentElement.getBoundingClientRect().right")).doubleValue());
+        screenshot("admin-ask-box");
+        page.mouse().click(5, 5);
+        assertThat(asked).isHidden();
+        delete.click();
         page.locator("#delete-confirm").click();
         expectNotice("게시판 '브라우저 둘째'을(를) 삭제했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .delete-board").click();
