@@ -98,7 +98,11 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 /* 사이트 모음 (collection/site.html, site-all.html): in the site's own frame. */
 .sc-tabs { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.1rem; scrollbar-width: none; }
 /* On 마이페이지 the page itself keeps its boxes apart. */
-.my-page > .sc-tabs { margin-bottom: 0; }
+/* On 마이페이지 they are words like the tabs above them (user decision 2027-01-01), close to the box they belong to. */
+.my-page > .sc-tabs { gap: 1.375rem; margin-bottom: -1rem; padding: 0 1.25rem; }
+.my-page > .sc-tabs a { display: flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--jb-slate-500); }
+.my-page > .sc-tabs a:hover { color: var(--brand-700); }
+.my-page > .sc-tabs a[aria-current] { background: none; color: var(--brand-700); font-weight: 700; }
 .sc-tabs a { position: relative; flex: none; white-space: nowrap; border: 1px solid var(--jb-slate-200); background: var(--jb-page); border-radius: 99px; padding: 0.5rem 0.95rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; color: var(--jb-slate-600); }
 .sc-tabs a:hover { background: var(--jb-slate-50); color: var(--jb-slate-900); }
 .sc-tabs a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
@@ -191,11 +195,15 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-moves button:disabled { opacity: 0.3; }
 
 /* The box above the tabs of 내 글 모음 (my/collection-frame.html) */
-.pc-desk-head { display: flex; align-items: center; gap: 0.9rem; }
-.pc-desk-head > div:not(.pc-desk-buttons) { flex: 1; min-width: 0; }
+.pc-desk-head { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 1.25rem; }
+.pc-desk-buttons { margin-left: auto; }
+.pc-desk-buttons .pc-button { padding-block: 0.3rem; }
+.pc-desk-body { position: relative; padding: 0.625rem 1.25rem 0.75rem; }
 #desk-logo { flex: none; }
-#desk-logo img { display: block; width: 3.2rem; height: 3.2rem; border-radius: 0.65rem; object-fit: cover; }
-.pc-state { margin-left: 0.5rem; font-weight: 400; color: var(--jb-slate-500); white-space: nowrap; }
+#desk-logo { margin-right: 0.5rem; }
+#desk-logo img { display: block; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; object-fit: cover; }
+.pc-state-line { display: flex; align-items: center; margin-left: 0.5rem; }
+.pc-state { font-weight: 400; color: var(--jb-slate-500); white-space: nowrap; }
 .pc-state::before { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.35rem; border-radius: 99px; background: var(--jb-slate-400); vertical-align: 1px; }
 .pc-state-open::before { background: var(--jb-success-600); }
 .pc-where { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin-top: 0.15rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.6; color: var(--jb-slate-600); overflow-wrap: anywhere; }
@@ -207,7 +215,8 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-desk-more { margin-top: 0.9rem; border-top: 1px solid var(--jb-slate-100); padding-top: 0.2rem; }
 .pc-input { flex: 1; min-width: 0; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); background: var(--jb-page); padding: 0.55rem 0.75rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; color: var(--jb-slate-900); }
 .pc-input:focus { outline: 2px solid var(--brand-500); outline-offset: -1px; }
-.pc-visits-note { margin: 0 1.25rem; }
+.pc-visits-note { margin: 0.75rem 0; }
+@media (min-width: 1024px) { .pc-visits-note { margin-inline: 1.25rem; } }
 @media (scripting: none) { .pc-scripted { display: none; } }
 @media (scripting: enabled) and (max-width: 640px) { .pc-picked > li > .pc-order { display: none; } }
 
@@ -275,10 +284,8 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-preview-page > .sc-banner:first-child, .pc-preview-page > .sc-head:first-child { margin-top: 1.5rem; }
 
 @media (max-width: 640px) {
-    .pc-desk-head { flex-wrap: wrap; }
-    .pc-desk-head > .pc-desk-buttons { flex: 1 0 100%; }
-    .pc-desk-buttons > * { flex: 1; }
-    .pc-desk-buttons .pc-button { width: 100%; }
+    .pc-desk-body > .press-note { top: -0.25rem; right: auto; left: 1rem; }
+    .pc-desk-body > .press-note::before { content: none; }
     .pc-desk-more label { flex-basis: 100%; }
     .pc-picked > li { gap: 0.6rem; }
     .pc-picked > li > div > a { white-space: normal; }
@@ -325,3 +332,23 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 #footer-text[hidden] {
     display: none;
 }
+
+/* The button that opens a collection or saves it is edged, not filled, where it is managed: the site's own pages have calm buttons. */
+.my-page .pc-button-main, .my-page .pc-button-main:hover { border-color: var(--brand-800); background: var(--jb-page); color: var(--brand-800); filter: none; }
+/* No boxes on a phone, as on the other pages (phone-sheet.css). */
+@media (max-width: 1023px) {
+    .my-page > .pc-card { padding-inline: 0; border: 0; border-radius: 0; background: none; }
+    .my-page > .sc-tabs { margin-bottom: 0; padding: 0; border-bottom: 1px solid var(--jb-slate-200); }
+    .my-page > .sc-tabs a { min-height: 2.75rem; }
+    .pc-desk-head, .pc-desk-body { padding-inline: 1rem; }
+}
+/* On a narrow phone the state stands under the name, beside the buttons. */
+@media (max-width: 479px) {
+    #site-columns #content .pc-desk-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 0; }
+    #desk-logo, .pc-desk-buttons { grid-row: 1 / span 2; }
+    .pc-desk-head > .box-title, .pc-state-line { grid-column: 2; margin-left: 0; }
+    .pc-desk-buttons { grid-column: 3; }
+    .pc-state-line { height: 1.25rem; }
+}
+.sc-all-box > .sc-all, .sc-all-box > .pc-empty { padding: 1rem var(--box-inset, 1.25rem) 1.25rem; }
+.sc-all-box > .pc-empty { border: 0; }

@@ -9,18 +9,23 @@
 <!-- 정비 스위치 파일(maintenance.on)이 있을 때 nginx가 보이는 화면입니다(503). 앱이 꺼져 있어도 보여야 하므로 CSS를
      이 파일 안에 둡니다. 사이트에 맞게 바꾸려면 INSTALL.md 8.4 "장애·정비 화면"을 봅니다. -->
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: #f8fafc; color: #1e293b; font: 15px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  main { max-width: 28rem; margin: 1.5rem; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; text-align: center; }
-  h1 { margin: 0 0 .75rem; font-size: 1.25rem; }
-  p { margin: .5rem 0; color: #475569; }
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:#f5f7fb;color:#64748b;font:14px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+  main{box-sizing:border-box;width:100%;max-width:384px;padding:40px 24px;border:1px solid #cfd8e6;border-radius:6px;text-align:center}
+  svg{color:#2456b8}
+  h1{margin:20px 0 8px;font-size:18px;line-height:1.4;color:#1f2f5c}
+  p{margin:0}
 </style>
 </head>
 <body>
 <main>
+  <svg width="200" height="155" viewBox="0 0 176 136" aria-hidden="true">
+  <circle cx="88" cy="68" r="66" fill="currentColor" opacity=".1"/><circle cx="22" cy="34" r="4" fill="currentColor" opacity=".25"/><circle cx="156" cy="40" r="6" fill="currentColor" opacity=".18"/><circle cx="30" cy="112" r="6" fill="currentColor" opacity=".18"/>
+
+  <g stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="48" y="24" width="76" height="26" rx="4" fill="#fff"/><rect x="48" y="55" width="76" height="26" rx="4" fill="#fff"/><rect x="48" y="86" width="76" height="26" rx="4" fill="#fff"/><path d="M84 37h28M84 68h28M84 99h12" stroke-width="4" stroke-linecap="round" opacity=".35"/></g>
+  <g fill="currentColor"><circle cx="60" cy="37" r="3.5"/><circle cx="60" cy="68" r="3.5"/><circle cx="60" cy="99" r="3.5"/><circle cx="126" cy="102" r="23"/></g><path d="M134.500 92.500a7.500 7.500 0 0 0-10 9.500l-9 9a2.800 2.800 0 0 0 4 4l9-9a7.500 7.500 0 0 0 9.500-10l-4.500 4.500l-3.500-3.500z" fill="#fff"/>
+  </svg>
   <h1>점검 중입니다</h1>
-  <p>더 나은 서비스를 위해 서버를 점검하고 있습니다.</p>
-  <p>점검이 끝나면 이 화면이 저절로 사이트로 바뀝니다(1분마다 다시 열림).</p>
+  <p>끝나면 이 화면이 저절로 사이트로 바뀝니다.</p>
 </main>
 </body>
 </html>

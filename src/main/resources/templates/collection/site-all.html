@@ -9,10 +9,9 @@
 <!--/* Every open 사이트 모음 (SiteCollectionPageController), each with the first pictures this viewer sees there. */-->
 <main id="content">
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
-    <header class="sc-head sc-head-all">
-        <h1>모음</h1>
-        <p>회원들의 글을 주제별로 골라 모았습니다.</p>
-    </header>
+    <section class="sc-all-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="collections-title">
+    <h1 id="collections-title" class="page-name box-title border-b border-slate-100 px-4 py-3 sm:px-5">모음</h1>
+    <p class="hidden px-5 pt-3 text-sm text-faint sm:block">회원들의 글을 주제별로 골라 모았습니다.</p>
     <p th:if="${#lists.isEmpty(pages)}" class="pc-empty">아직 열린 모음이 없습니다.</p>
     <ul th:unless="${#lists.isEmpty(pages)}" class="sc-all">
         <li th:each="page : ${pages}"><a th:href="@{${page.look().path()}}" th:with="pictures=${page.pictures()}">
@@ -25,6 +24,7 @@
                         th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</span></span>
             </span></a></li>
     </ul>
+    </section>
 </main>
 </body>
 </html>

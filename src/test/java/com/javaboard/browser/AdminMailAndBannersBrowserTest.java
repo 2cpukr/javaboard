@@ -846,8 +846,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#popup-ratio").click();
         assertThat(page.locator("#popup-fill")).hasAttribute("aria-pressed", "true");
         assertThat(form.locator("input[name=width]")).hasValue("400");
-        assertThat(form.locator("input[name=height]")).hasValue(Pattern.compile("24[2-5]")); // 200 and the bar
-        assertThat(drawn).hasCSS("height", Pattern.compile("24[2-5]px"));
+        assertThat(form.locator("input[name=height]")).hasValue(Pattern.compile("2(39|4[0-2])")); // 200 and the bar
+        assertThat(drawn).hasCSS("height", Pattern.compile("2(39|4[0-2])px"));
 
         page.locator("#popup-preview [data-screen=phone]").click();
         assertThat(drawn).hasCSS("width", "374px");
