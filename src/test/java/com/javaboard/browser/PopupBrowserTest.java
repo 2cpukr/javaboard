@@ -122,7 +122,8 @@ class PopupBrowserTest extends BrowserTestSupport {
             var button = close.boundingBox();
             assertThat(button.y + button.height).as(size[0] + "x" + size[1]).isLessThanOrEqualTo(size[1]);
         }
-        assertThat(layer().boundingBox().height).as("its own size again").isEqualTo(360);
+        // Its own size again; the smaller one fits a larger screen too, so the wait above does not see to that.
+        page.waitForCondition(() -> layer().boundingBox().height == 360);
     }
 
     @Test
