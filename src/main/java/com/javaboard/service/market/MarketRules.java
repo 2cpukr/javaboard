@@ -1,6 +1,7 @@
 package com.javaboard.service.market;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.service.board.TopPosts;
 import com.javaboard.service.message.BlockRules;
 import com.javaboard.service.point.BoardPointSettingsService;
 import com.javaboard.service.point.PointSettings;
@@ -23,14 +24,18 @@ public class MarketRules {
     /** Asked for when needed: a board's points hang on the skins, and a skin on these rules. */
     private final ObjectProvider<BoardPointSettingsService> boardPoints;
 
-    public MarketRules(BlockRules blocks, PointSettings points, ObjectProvider<BoardPointSettingsService> boardPoints) {
+    private final ObjectProvider<TopPosts> topPosts;
+
+    public MarketRules(BlockRules blocks, PointSettings points, ObjectProvider<BoardPointSettingsService> boardPoints,
+                       ObjectProvider<TopPosts> topPosts) {
+        this.topPosts = topPosts;
         this.blocks = blocks;
         this.points = points;
         this.boardPoints = boardPoints;
     }
 
     List<String> of(Board board, boolean seller, long refundPercent, boolean signedIn) {
-        return seller ? forSeller(board, refundPercent) : forBuyer(signedIn);
+        return seller ? forSeller(board, refundPercent) : forBuyer(board, signedIn);
     }
 
     private List<String> forSeller(Board board, long refundPercent) {
@@ -50,9 +55,12 @@ public class MarketRules {
         return List.copyOf(rules);
     }
 
-    private List<String> forBuyer(boolean signedIn) {
+    private List<String> forBuyer(Board board, boolean signedIn) {
         var rules = new ArrayList<>(List.of("완료나 미판매로 끝나면 글이 닫혀 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있습니다.",
                 "댓글을 달아 두면 거래가 끝날 때 알림을 받습니다."));
+        if (topPosts.stream().anyMatch(source -> !source.of(board).isEmpty())) {
+            rules.add("목록 맨 위의 \"광고\"는 판매자가 값을 내고 올린 글입니다. \"일반판매\"를 체크해도 보입니다.");
+        }
         if (signedIn && blocks.enabled()) {
             rules.add("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.");
         }

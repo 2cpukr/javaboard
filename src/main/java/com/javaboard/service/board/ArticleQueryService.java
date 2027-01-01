@@ -78,7 +78,7 @@ public class ArticleQueryService {
      * place (user decision 2026-12-26); a search looks through every post, notices included, but not others' secret
      * posts unless {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs
      * besides notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is
-     * {@link #searched}, best called there.
+     * {@link #searched}, best called there. Below the notices stand the posts a site shows first ({@link TopPosts}).
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
@@ -112,7 +112,7 @@ public class ArticleQueryService {
         // Numbered down from the last post counted; with more than that, from the end of the last page.
         long numbered = found.capped() || found.stoppedAt() > 0 ? (long) found.pages() * board.getPageRows() : found.total();
         var result = new PageImpl<>(found.posts(), PageRequest.of(found.page() - 1, board.getPageRows()), numbered);
-        return view(board, List.of(), result, viewerId, search).counted(found.total(), found.capped(), found.stoppedAt());
+        return view(board, List.of(), List.of(), result, viewerId, search).counted(found.total(), found.capped(), found.stoppedAt());
     }
 
     private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator,
@@ -131,25 +131,28 @@ public class ArticleQueryService {
         boolean noticesHere = noticesOnEveryPage || result.getNumber() == 0 || result.getTotalPages() == 0;
         var notices = noticesHere && search.withNotices() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
                 : List.<ArticleSummary>of();
-        return view(board, notices, result, viewerId, search);
+        var top = noticesHere && !noticesOnEveryPage && search.withNotices() && board.getListScope() == ListScope.ALL
+                ? listPages.top(board) : List.<ArticleSummary>of();
+        return view(board, notices, top, result, viewerId, search);
     }
 
     /** A page of the board's posts found by another list (e.g. a skin's own), as list rows numbered like the board's. */
     @Transactional(readOnly = true)
     public ArticleListView view(Board board, Page<ArticleSummary> result, Long viewerId) {
-        return view(board, List.of(), result, viewerId, ArticleSearch.NONE);
+        return view(board, List.of(), List.of(), result, viewerId, ArticleSearch.NONE);
     }
 
-    private ArticleListView view(Board board, List<ArticleSummary> notices, Page<ArticleSummary> result, Long viewerId,
-                                 ArticleSearch search) {
-        var posts = Stream.concat(notices.stream(), result.getContent().stream()).toList();
+    private ArticleListView view(Board board, List<ArticleSummary> notices, List<ArticleSummary> top, Page<ArticleSummary> result,
+                                 Long viewerId, ArticleSearch search) {
+        var posts = Stream.of(notices, top, result.getContent()).flatMap(List::stream).toList();
         var shown = new Shown(posts, viewerId);
         long first = result.getTotalElements() - result.getPageable().getOffset();
         var rows = new ArrayList<ArticleRow>();
         for (int i = 0; i < result.getContent().size(); i++) {
             rows.add(row(result.getContent().get(i), first - i, shown, board.getNewMark()));
         }
-        return new ArticleListView(notices.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(), List.copyOf(rows),
+        return new ArticleListView(notices.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(),
+                top.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(), List.copyOf(rows),
                 result.getTotalElements(), false, 0, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search,
                 skinFields.badges(board, posts), null);
     }

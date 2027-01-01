@@ -20,7 +20,7 @@ class BoardListPagesTest {
 
     private final ArticleSummaryRepository summaries = mock(ArticleSummaryRepository.class);
     private final BoardPostCounts counts = mock(BoardPostCounts.class);
-    private final BoardListPages pages = new BoardListPages(summaries, mock(ArticleRepository.class), counts);
+    private final BoardListPages pages = new BoardListPages(summaries, mock(ArticleRepository.class), counts, mock());
     private final Board board = mock(Board.class);
 
     @Test
