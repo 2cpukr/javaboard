@@ -51,7 +51,7 @@
             dialog.showModal();
         } catch (error) {
             if (error.fields) { // Only what was just written can be wrong, so the bar is there to tell it.
-                window.adminApi.showErrors(document.querySelector("#settings-errors"), error, { subject: "제목", body: "본문" });
+                window.adminApi.showErrors(document.querySelector("#settings-errors"), error, { subject: "제목", body: "본문" }, notice);
             } else {
                 window.adminNotice.failed(error);
             }

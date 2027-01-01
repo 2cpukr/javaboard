@@ -3,7 +3,7 @@
 // A post's button that opens a form (a[data-form-window]: 투표 수정, 추첨 수정) shows it in a window over the post, which stays in
 // view, instead of going to the form's page. The form is that page's own (form[data-window-form], its heading #form-title),
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
-// (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is
+// (board.js sendInPlace): why it is refused shows at its box (form-errors.js), or above the buttons when it is about no box, with all that was written, and once done the post is
 // loaded again at the answer's address with data-done of the link as a toast. A window that is closed keeps what was
 // written in it for the next press, but for one whose stored values were changed elsewhere by then (another mark in the
 // form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. A button
@@ -117,7 +117,13 @@ function formWindow(link, page) {
         problem.textContent = text;
         problem.hidden = !text;
     }
-    previewIn(dialog, form, say);
+    /** Why the values are refused, at their boxes; what is about none of them above the buttons. */
+    function refuse(answer, otherwise) {
+        if (!window.javaboardFormErrors?.place(form, answer?.fields)) {
+            say(answer?.error || otherwise);
+        }
+    }
+    previewIn(dialog, form, say, refuse);
 
     let sending = false;
     form.addEventListener("submit", async event => {
@@ -134,7 +140,7 @@ function formWindow(link, page) {
         const result = await sendInPlace(form);
         if (!result?.address) {
             sending = false;
-            say(result?.error || "보내지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
+            refuse(result, "보내지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
             return;
         }
         if (!link.href) {
@@ -156,7 +162,7 @@ function formWindow(link, page) {
  * The form's 미리보기: the address answers the form's values with what the post would show, which stands in the window in
  * place of the boxes until 돌아가기, nothing in it to be pressed; what is wrong with the values is said as when sending.
  */
-function previewIn(dialog, form, say) {
+function previewIn(dialog, form, say, refuse) {
     const open = form.querySelector("[data-window-preview]");
     if (!open) {
         return;
@@ -198,7 +204,7 @@ function previewIn(dialog, form, say) {
         asking = false;
         const shown = new DOMParser().parseFromString(text, "text/html").querySelector("body > section");
         if (!shown || !dialog.open) {
-            say(inPlaceAnswer(text)?.error || "미리보기를 받지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
+            refuse(inPlaceAnswer(text), "미리보기를 받지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
             return;
         }
         // Only to be looked at, and no part of the form it stands in.

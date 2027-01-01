@@ -71,7 +71,7 @@ public class EditorPolicyAdminService {
         int size = imageLimit.megabytes();
         if (request.imageMaxMb() != null && request.imageMaxMb() != size) {
             size = request.imageMaxMb();
-            settings.updateSetting(new SiteSettingUpdateRequest(EditorImageLimit.KEY, String.valueOf(size)));
+            settings.updateSetting("imageMaxMb", new SiteSettingUpdateRequest(EditorImageLimit.KEY, String.valueOf(size)));
         }
         return view(Set.copyOf(allowed), features.phoneTools().stream().filter(allowed::contains).toList(), size);
     }

@@ -147,8 +147,9 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         field(form, "startsDay").fill("");
         field(form, "startsDay").pressSequentially("01");
         page.locator("#banner-submit").click();
-        var errors = page.locator("#banner-errors");
-        assertThat(errors.locator("li")).hasText(new String[]{"이름: 적어 주세요.", "이미지: 파일을 골라 주세요.", "시작하는 날: 날짜를 끝까지 적어 주세요."});
+        var errors = page.locator(".field-tip");
+        assertThat(errors).hasText("적어 주세요."); // The first one's.
+        assertThat(page.locator("#banner-errors")).isHidden();
         assertThat(form.locator(".admin-invalid[aria-invalid=true]")).hasCount(3);
         assertThat(says).hasText("시작하는 날: 날짜를 끝까지 적어 주세요.");
         screenshot("admin-banner-missing");
@@ -353,9 +354,9 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(says).hasText("저장하면 지금부터 끌 때까지 계속 첫 화면에 뜹니다.");
         field(form, "name").fill("연말 휴무 안내");
         page.locator("#popup-submit").click();
-        assertThat(page.locator("#popup-errors li")).hasText(new String[]{"그림: 그림을 올리거나 글을 적어 주세요."});
+        assertThat(page.locator(".field-tip")).hasText("그림을 올리거나 글을 적어 주세요.");
         form.locator("textarea[name=plainText]").fill("안내");
-        assertThat(page.locator("#popup-errors")).isHidden();
+        assertThat(page.locator(".field-tip")).isHidden();
         form.locator("textarea[name=plainText]").fill("");
 
         var status = page.locator("#background-status");

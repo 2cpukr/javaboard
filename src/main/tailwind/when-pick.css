@@ -30,3 +30,5 @@
 }
 /* A notice taken down has no period (board/view.html). */
 form:has([name="scope"][value=""]:checked) [data-when] { display: none; }
+/* The box of the form that it stands for was refused by the server. */
+.form-field:has(> input[aria-invalid="true"]) > .when-parts input.when-box { border-color: var(--jb-error-400, #fb7185); background-color: var(--jb-error-50, #fff1f2); }

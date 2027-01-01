@@ -64,7 +64,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         edit.locator("input[name=passwordConfirm]").fill("N3w!different");
         page.locator("#edit-submit").click();
         // Checked in the page before anything is sent.
-        assertThat(page.locator("#edit-errors")).containsText("새 비밀번호와 확인 값이 일치하지 않습니다.");
+        assertThat(page.locator(".field-tip")).containsText("새 비밀번호와 확인 값이 일치하지 않습니다.");
 
         edit.locator("input[name=password]").fill("");
         edit.locator("input[name=passwordConfirm]").fill("");

@@ -187,7 +187,7 @@
                 </div>
                 <div class="opt-row">
                     <div class="opt-name"><span id="period-name">기간<span th:replace="~{fragments/form :: requiredMark}"></span></span></div>
-                    <div class="opt-choice" role="radiogroup" aria-labelledby="period-name">
+                    <div class="opt-choice" data-sends="expiresOn" role="radiogroup" aria-labelledby="period-name">
                         <label th:each="period : ${ {{'none', '계속'}, {'7', '7일'}, {'30', '30일'}, {'day', '날짜 지정'}} }"><input type="radio" name="period" required th:value="${period[0]}"><span th:text="${period[1]}">7일</span></label>
                     </div>
                     <p id="block-ends" hidden role="status" class="opt-line"></p>
