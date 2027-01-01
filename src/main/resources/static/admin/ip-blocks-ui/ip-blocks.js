@@ -2,6 +2,24 @@
 
 const request = window.adminApi.client("../api/admin/ip-blocks");
 
+// The reasons to press: one fills the box, pressed again it empties it. Typing the same word marks it too.
+const reasonBox = document.querySelector("#block-reason");
+const reasonButtons = [...document.querySelectorAll("#block-reasons button")];
+
+function markReason() {
+    for (const button of reasonButtons) {
+        button.setAttribute("aria-pressed", String(button.textContent === reasonBox.value.trim()));
+    }
+}
+
+reasonBox.addEventListener("input", markReason);
+for (const button of reasonButtons) {
+    button.addEventListener("click", () => {
+        reasonBox.value = button.getAttribute("aria-pressed") === "true" ? "" : button.textContent;
+        reasonBox.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+}
+
 window.adminDialogs.editor({
     dialog: document.querySelector("#block-dialog"),
     title: document.querySelector("#block-title"),
@@ -17,6 +35,7 @@ window.adminDialogs.editor({
             fields.reason.value = data.reason ?? "";
             fields.expiresOn.value = data.expiresOn ?? "";
         }
+        markReason();
     },
     save: (id, fields) => request(id ? encodeURIComponent(id) : "", {
         method: id ? "PUT" : "POST",

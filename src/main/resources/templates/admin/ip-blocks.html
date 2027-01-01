@@ -97,7 +97,10 @@
                 <div class="opt-row">
                     <div class="opt-name"><label for="block-reason">사유</label> <button th:replace="~{admin/setting-rows :: ask('사유')}"></button></div>
                     <input id="block-reason" name="reason" autocomplete="off" maxlength="255" class="admin-input">
-                    <p class="opt-more">관리용 메모입니다. 차단된 사람에게는 보이지 않습니다.</p>
+                    <div id="block-reasons" class="opt-picks" role="group" aria-label="자주 쓰는 사유">
+                        <button th:each="reason : ${reasons}" type="button" aria-pressed="false" class="admin-row-button" th:text="${reason}">데이터센터</button>
+                    </div>
+                    <p class="opt-more">관리용 메모입니다. 차단된 사람에게는 보이지 않습니다. 누르면 칸에 들어가고, 직접 써도 됩니다. 직접 쓴 사유는 다음부터 여기에 나옵니다.</p>
                 </div>
                 <div class="opt-row">
                     <div class="opt-name"><label for="block-expires">막는 마지막 날</label> <button th:replace="~{admin/setting-rows :: ask('막는 마지막 날')}"></button></div>

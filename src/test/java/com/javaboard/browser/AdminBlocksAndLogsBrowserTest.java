@@ -69,6 +69,36 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(lines).isHidden();
     }
 
+    /** A reason is pressed or typed; the one in the box is marked, and pressed again it goes. */
+    @Test
+    void aReasonForAnIpBlockIsPressedOrTyped() {
+        page.navigate("/admin/ip-blocks");
+        page.locator("#open-create").click();
+        var reason = page.locator("#block-reason");
+        var robot = page.locator("#block-reasons button", new Page.LocatorOptions().setHasText("수집 봇"));
+        robot.click();
+        assertThat(reason).hasValue("수집 봇");
+        assertThat(robot).hasAttribute("aria-pressed", "true");
+        screenshot("admin-ip-block-reasons");
+        robot.click();
+        assertThat(reason).hasValue("");
+        reason.fill("우리끼리 쓰는 사유");
+        page.locator("#block-address").fill("198.18.7.0/24");
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-dialog")).isHidden();
+
+        // What was typed is offered from then on, and editing marks the block's own reason.
+        var row = page.locator(".ip-block-row", new Page.LocatorOptions().setHasText("198.18.7.0/24"));
+        row.locator(".edit-block").click();
+        assertThat(page.locator("#block-reasons [aria-pressed=true]")).hasText("우리끼리 쓰는 사유");
+        page.setViewportSize(390, 900);
+        expectNoSidewaysScroll("admin-ip-block-reasons-390");
+        page.locator("#block-dialog [data-close]").first().click();
+        row.locator(".delete-block").click();
+        page.locator("#delete-confirm").click();
+        assertThat(row).hasCount(0);
+    }
+
     /** What a screen is for stands behind the question mark by its title, below the title on a line of its own. */
     @Test
     void theQuestionMarkByTheTitleShowsAndHidesWhatTheScreenIsFor() {
