@@ -142,8 +142,8 @@
             <div class="opt-card mt-4">
                 <div class="opt-row opt-tall">
                     <div class="opt-name"><label for="protected-addresses">IP 주소·대역과 사유</label> <button th:replace="~{admin/setting-rows :: ask('IP 주소·대역과 사유')}"></button></div>
-                    <textarea id="protected-addresses" name="addresses" rows="6" spellcheck="false" placeholder="203.0.113.7 사무실" class="admin-input font-mono"></textarea>
-                    <p class="opt-more">한 줄에 하나씩. IP 뒤에 한 칸 띄우고 사유를 적습니다. 사유는 안 적어도 됩니다. 203.0.113.7은 그 주소만, 203.0.113.0/24는 203.0.113.0~255 전체입니다. 127.0.0.1은 서버 자신이니 그대로 두세요.</p>
+                    <textarea id="protected-addresses" name="addresses" rows="6" spellcheck="false" placeholder="203.0.113.7 # 사무실" class="admin-input font-mono"></textarea>
+                    <p class="opt-more">한 줄에 하나씩. 사유는 203.0.113.7 # 사무실처럼 # 뒤에 적습니다. 사유는 안 적어도 됩니다. 203.0.113.7은 그 주소만, 203.0.113.0/24는 203.0.113.0~255 전체입니다. 127.0.0.1은 서버 자신이니 그대로 두세요.</p>
                 </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('protected-submit', '저장')}"></div>

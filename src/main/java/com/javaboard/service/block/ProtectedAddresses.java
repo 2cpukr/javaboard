@@ -23,7 +23,7 @@ public class ProtectedAddresses implements SiteSettingDefinitions {
     public static final String KEY = "ip_block.protected_addresses";
     public static final int MAX_ADDRESSES = 100;
     public static final String INVALID = "차단하면 안 되는 IP는 한 줄에 하나씩 " + MAX_ADDRESSES
-            + "개까지, 192.168.1.1 또는 192.168.1.0/24 사무실처럼 입력하세요(IPv4, 대역은 /8~/32). 사유는 "
+            + "개까지, 192.168.1.1 또는 192.168.1.0/24 # 사무실처럼 입력하세요(IPv4, 대역은 /8~/32). 사유는 "
             + ProtectedAddress.MAX_REASON + "자까지이고 사유에 다른 IP는 적을 수 없습니다.";
     private static final String DEFAULT = "127.0.0.1";
     private static final int MAX_LINE = 40 + ProtectedAddress.MAX_REASON;
@@ -61,7 +61,7 @@ public class ProtectedAddresses implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", DEFAULT,
-                "차단하면 안 되는 IP (한 줄에 하나, 대역도 됨, 뒤에 사유. IP 차단에 등록되지 않음, 스로틀링은 그대로, 관리자 > IP 차단 화면에서 수정)",
+                "차단하면 안 되는 IP (한 줄에 하나, 대역도 됨, # 뒤에 사유. IP 차단에 등록되지 않음, 스로틀링은 그대로, 관리자 > IP 차단 화면에서 수정)",
                 value -> parse(value).map(ProtectedAddresses::join), INVALID));
     }
 

@@ -174,8 +174,8 @@ class IpBlockTest extends WebIntegrationTest {
         var admin = admin("ipblock-admin");
         var path = "/api/admin/ip-blocks";
         try {
-            assertThat(api(admin, "PUT", path + "/protected", protectedBody("192.0.2.10\\n198.51.100.9 / 24  본사 <2층>")).statusCode()).isEqualTo(204);
-            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단하면 안 되는 IP", "192.0.2.10\n198.51.100.0/24 본사 &lt;2층&gt;");
+            assertThat(api(admin, "PUT", path + "/protected", protectedBody("192.0.2.10\\n198.51.100.9 / 24 # 본사 <2층>")).statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단하면 안 되는 IP", "192.0.2.10\n198.51.100.0/24 # 본사 &lt;2층&gt;");
 
             // The address itself, a range that holds it and an address in a protected range.
             for (var address : new String[]{"192.0.2.10", "192.0.2.0/24", "198.51.100.77"}) {
