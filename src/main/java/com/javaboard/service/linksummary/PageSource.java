@@ -19,7 +19,9 @@ final class PageSource {
     private static final int MAX_READ = 200_000;
     /** Two of them fit in {@code LinkSummary.MAX_SOURCE}. */
     private static final int MAX_NAME = 40;
-    private static final Pattern META = Pattern.compile("<meta\\b([^>]{1,2000})>", Pattern.CASE_INSENSITIVE);
+    /** A tag with no end this near is broken, and the next one is read on its own. */
+    private static final int MAX_META = 2000;
+    private static final Pattern META = Pattern.compile("<meta\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME = Pattern.compile("\\b(?:property|name)\\s*=\\s*[\"']?([\\w:.-]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern CONTENT = Pattern.compile("\\bcontent\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
     /** A portal's name for its news, as {@code og:site_name} or behind the paper's: 네이버, 네이버 뉴스, Daum | 뉴스; not 네이버 블로그. */
@@ -79,15 +81,36 @@ final class PageSource {
     /** The first value of each name. */
     static Map<String, String> metas(String html) {
         var found = new HashMap<String, String>();
-        META.matcher(html.substring(0, Math.min(html.length(), MAX_READ))).results().forEach(meta -> {
-            var name = NAME.matcher(meta.group(1));
-            var content = CONTENT.matcher(meta.group(1));
-            if (name.find() && content.find()) {
-                var value = content.group(1) != null ? content.group(1) : content.group(2);
-                found.putIfAbsent(name.group(1).toLowerCase(Locale.ROOT),
-                        HtmlUtils.htmlUnescape(value).replaceAll("[\\s\\p{Cntrl}\\p{Z}]+", " ").strip());
+        var page = html.substring(0, Math.min(html.length(), MAX_READ));
+        var tag = META.matcher(page);
+        // Each ">" is looked for once: a page of nothing but "<meta " would have every one of them read on to find its own.
+        var close = -1;
+        var read = -1;
+        while (tag.find()) {
+            if (tag.start() < read) {
+                continue; // inside the tag before it
             }
-        });
+            if (close < tag.end()) {
+                close = page.indexOf('>', tag.end());
+            }
+            if (close < 0) {
+                break;
+            }
+            if (close - tag.end() <= MAX_META) {
+                readMeta(page.substring(tag.end(), close), found);
+                read = close;
+            }
+        }
         return found;
+    }
+
+    private static void readMeta(String attributes, Map<String, String> found) {
+        var name = NAME.matcher(attributes);
+        var content = CONTENT.matcher(attributes);
+        if (name.find() && content.find()) {
+            var value = content.group(1) != null ? content.group(1) : content.group(2);
+            found.putIfAbsent(name.group(1).toLowerCase(Locale.ROOT),
+                    HtmlUtils.htmlUnescape(value).replaceAll("[\\s\\p{Cntrl}\\p{Z}]+", " ").strip());
+        }
     }
 }
