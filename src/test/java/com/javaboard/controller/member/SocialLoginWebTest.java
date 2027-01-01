@@ -453,12 +453,14 @@ class SocialLoginWebTest extends SocialWebTest {
         var browser = browser();
         loginMember(browser, "linking-member", PASSWORD);
         var page = get(browser, SOCIAL_ROW).body();
-        assertThat(page).containsPattern("<details [^>]*id=\"row-social\"[^>]*open")
-                .contains("formaction=\"/my/social/kakao/link\"", "연동하기", "id=\"social-password\"");
+        // Every SNS of the site is in sight, each with its own password box under it.
+        assertThat(page).contains("action=\"/my/social/kakao/link\"", "action=\"/my/social/google/link\"", "연동하기", "id=\"social-kakao-password\"");
 
-        // The row's one password box goes with whichever button is pressed.
-        assertThat(location(submitForm(browser, SOCIAL_ROW, "/my/social/kakao/link", Map.of("edit", "social", "currentPassword", ""))))
-                .isEqualTo(SOCIAL_ROW);
+        // A refused password opens the line it was typed in.
+        assertThat(location(submitForm(browser, SOCIAL_ROW, "/my/social/kakao/link",
+                Map.of("edit", "social", "sns", "kakao", "currentPassword", "")))).isEqualTo(SOCIAL_ROW);
+        assertThat(get(browser, SOCIAL_ROW).body())
+                .containsPattern("(?s)id=\"social-kakao\">\\s*<details [^>]*open(?:(?!id=\"social-google\").)*id=\"currentPassword-error\"");
         PROVIDERS.nextUser("kakao", user("3003", "kakao-of-linking@example.com", "링크"));
         var start = submitForm(browser, SOCIAL_ROW, "/my/social/kakao/link", Map.of("edit", "social", "currentPassword", PASSWORD));
         assertThat(continuesTo(start)).isEqualTo("/oauth2/authorization/kakao");
@@ -466,7 +468,7 @@ class SocialLoginWebTest extends SocialWebTest {
 
         // Still signed in as the same member, with the link listed.
         page = get(browser, "/my/profile?linked").body();
-        assertThat(page).contains("SNS 계정을 연동했습니다.", "kak*************@example.com", "formaction=\"/my/social/kakao/unlink\"")
+        assertThat(page).contains("SNS 계정을 연동했습니다.", "kak*************@example.com", "action=\"/my/social/kakao/unlink\"")
                 .as("the SNS account's email is kept masked").doesNotContain("kakao-of-linking@example.com");
         assertThat(links.findByProviderAndProviderUserId("kakao", "3003").orElseThrow().getUser().getId()).isEqualTo(member.getId());
         assertThat(lastAudit("MEMBER_SOCIAL_LINK")).containsEntry("user_id", member.getId())
@@ -478,7 +480,7 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(links.findByProviderAndProviderUserId("kakao", "3003")).isEmpty();
         assertThat(lastAudit("MEMBER_SOCIAL_UNLINK")).containsEntry("detail", "username=linking-member, provider=kakao");
         assertThat(get(browser, "/my/profile?unlinked").body()).contains("SNS 연동을 해제했습니다.")
-                .contains("formaction=\"/my/social/kakao/link\"");
+                .contains("action=\"/my/social/kakao/link\"");
     }
 
     @Test
@@ -492,8 +494,7 @@ class SocialLoginWebTest extends SocialWebTest {
         PROVIDERS.nextUser("naver", user("naver-owned", "naver.owned@example.com", "다른회원"));
         submitForm(browser, "/my/profile", "/my/social/naver/link", Map.of());
         assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo(SOCIAL_ROW + "&socialError=taken");
-        assertThat(get(browser, SOCIAL_ROW + "&socialError=taken").body()).contains("이미 다른 계정에 연동된 SNS 계정입니다.")
-                .containsPattern("<details [^>]*id=\"row-social\"[^>]*open");
+        assertThat(get(browser, SOCIAL_ROW + "&socialError=taken").body()).contains("이미 다른 계정에 연동된 SNS 계정입니다.");
 
         PROVIDERS.nextError("google", "access_denied");
         submitForm(browser, "/my/profile", "/my/social/google/link", Map.of());

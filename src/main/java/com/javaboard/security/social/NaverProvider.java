@@ -6,6 +6,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 네이버 로그인: the user info answer wraps the user in {@code response} (id, email, nickname). Naver does not say
@@ -27,6 +28,12 @@ public class NaverProvider extends ConfiguredSocialProvider {
                 .tokenUri("https://nid.naver.com/oauth2.0/token")
                 .userInfoUri("https://openapi.naver.com/v1/nid/me")
                 .userNameAttributeName("response");
+    }
+
+    /** 네이버 로그인 재인증: the ID and password are asked whatever the browser's sign-in. */
+    @Override
+    public Map<String, Object> signInAgainParameters() {
+        return Map.of("auth_type", "reauthenticate");
     }
 
     @Override

@@ -202,11 +202,11 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         // passes through a page of the site, because a form may not redirect to another site (CSP form-action).
         page.locator("#my-info-link").click();
         page.waitForURL("**/my/profile");
-        page.locator("#row-social").click();
+        page.locator("#social-naver a").click();
         page.waitForURL("**/my/profile?edit=social");
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-1", "naver.browser@example.com", "브라우저회원"));
         page.locator("#reauth-naver").click();
-        assertThat(page.locator("#social-naver")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+        assertThat(page.locator("#social-naver button")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
         // The address the provider shared is kept masked (Masked.email).
         assertThat(page.locator("#social-naver")).containsText("@example.com");
         assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
@@ -214,10 +214,10 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(page.url());
         screenshot("my-social-mobile");
 
-        // Linking another SNS account goes the same way and comes back with it named in the row.
+        // Linking another SNS account goes the same way and comes back with it linked.
         PROVIDERS.nextUser("kakao", new FakeSocialServer.User("4004", "kakao.browser@example.com", "브라우저회원"));
         page.locator("#social-kakao button.social-link").click();
-        assertThat(page.locator("#row-social .my-fact-now")).hasText("네이버, 카카오", new LocatorAssertions.HasTextOptions().setTimeout(15_000));
+        assertThat(page.locator("#social-kakao button.social-unlink")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
         assertThat(page.locator("#info-notice")).hasText("SNS 계정을 연동했습니다.");
     }
 

@@ -120,6 +120,7 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Configuration(proxyBeanMethods = false)
@@ -521,7 +522,8 @@ public class SecurityConfig {
      * Authorization requests with each provider's extra parameters (Apple's {@code response_mode=form_post}). A provider
      * that is not configured gets no request: the address is then like any other unknown page instead of a 500. "로그인 유지"
      * ticked on the login page comes with the start of the sign-in ({@link KeepSignedIn#onSocialStart}),
-     * and so does that it was the sign-up page's button ({@link SocialSession#startJoin}).
+     * and so does that it was the sign-up page's button ({@link SocialSession#startJoin}). To link an account or confirm
+     * who the member is, the provider is told to ask for the sign-in again ({@link SocialSession#asksAgain}).
      */
     private static OAuth2AuthorizationRequestResolver authorizationRequests(SocialProviders providers,
                                                                              KeepSignedIn keepSignedIn) {
@@ -540,11 +542,20 @@ public class SecurityConfig {
                     if (start != null) {
                         keepSignedIn.onSocialStart(request);
                         SocialSession.startJoin(request);
+                        return askingAgain(request, start);
                     }
-                    return start;
+                    return null;
                 } catch (IllegalArgumentException unknownProvider) {
                     return null;
                 }
+            }
+
+            private OAuth2AuthorizationRequest askingAgain(HttpServletRequest request, OAuth2AuthorizationRequest start) {
+                String id = start.getAttribute(OAuth2ParameterNames.REGISTRATION_ID);
+                var again = SocialSession.asksAgain(request, id)
+                        ? providers.find(id).orElseThrow().signInAgainParameters() : Map.<String, Object>of();
+                return again.isEmpty() ? start : OAuth2AuthorizationRequest.from(start)
+                        .additionalParameters(parameters -> parameters.putAll(again)).build();
             }
 
             @Override

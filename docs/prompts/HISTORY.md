@@ -1209,3 +1209,4 @@
 - [x] FAQ를 지금 코드와 맞춰 고치고 묶음을 다시 나누기, INSTALL의 pgvector를 부록 F로 (2027-01-01-faq-review.txt)
 - [x] 모든 화면의 링크 미리보기에 사이트 공유 그림 넣기, 사진 없는 글도 (2027-01-01-link-preview-every-page.txt)
 - [x] 문서 정리: README 기능 소개 줄이기, 큰 문서 나누기, DB 표와 마이그레이션 이력 채우기, 끝난 일 지우기 (2027-01-01-docs-tidy.txt)
+- [x] SNS 연동·본인 확인 때 SNS에서 다시 로그인하게, 내 정보에 연동할 SNS를 모두 보이기 (2027-01-01-sns-link-sign-in-again.txt)

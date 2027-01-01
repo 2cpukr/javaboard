@@ -21,7 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * The row "SNS 연동" of 내 정보 ({@link MyInfoPage}): linking and unlinking SNS accounts. Linking sends the member to the
- * provider through a page of this site ({@link SocialStart}); the answer comes back to {@link SocialLoginHandler}, which
+ * provider, which asks them to sign in there again ({@link SocialSession#asksAgain}), through a page of this site
+ * ({@link SocialStart}); the answer comes back to {@link SocialLoginHandler}, which
  * links it and returns to the page. Results show there as {@code ?linked} or {@code ?unlinked}, a refusal in the row as
  * {@code socialError=<code>}.
  */
