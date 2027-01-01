@@ -114,7 +114,7 @@
                         <span th:if="${answers.hasKey()}" class="text-slate-500">주소와 모델은 서버의 .env에서 바꿉니다</span>
                         <span th:unless="${answers.hasKey()}" id="no-key" class="text-amber-700">서버 .env에 이 AI의 키가 없어서 만들지 않습니다(INSTALL.md 부록 F).</span></dd>
                     <dt class="font-medium text-slate-700">답하는 AI</dt>
-                    <dd>"설정" 탭의 "쓸 모델", 처음에는 <a th:href="@{/admin/ai}" class="font-medium text-indigo-700 hover:underline">AI 설정</a>의 "먼저 쓸 모델"
+                    <dd>"설정" 탭의 "쓸 모델", 처음에는 <a th:href="@{/admin/ai}" target="_blank" rel="noopener" class="font-medium text-indigo-700 hover:underline">AI 설정<span class="sr-only">(새 탭)</span></a>의 "먼저 쓸 모델"
                         <span th:unless="${answers.answers()}" class="text-amber-700">키가 없어서 버튼을 보이지 않습니다.</span></dd>
                     <dt class="font-medium text-slate-700">저장한 벡터</dt>
                     <dd class="flex flex-wrap items-center justify-between gap-3">

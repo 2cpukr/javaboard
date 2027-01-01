@@ -13,7 +13,7 @@
             <h1 class="admin-title">User-Agent 찾기</h1>
             <button th:replace="~{admin/setting-rows :: ask('User-Agent 찾기')}"></button>
             <div class="admin-head-tools gap-x-4">
-                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="admin-link">봇 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" target="_blank" rel="noopener" class="admin-link">봇 차단 →<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note" th:text="|요청이 많은 User-Agent부터 ${topAgents}개까지 보입니다. User-Agent를 누르면 어떤 IP에서 왔는지 봅니다. 많이 오는 봇은 봇 차단에서 막습니다.|">요청이 많은 User-Agent부터 100개까지 보입니다.</p>
         </header>

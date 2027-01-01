@@ -291,7 +291,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("첫 화면 맨 위 위치를 껐습니다.");
         assertThat(row.locator(".place-off")).isVisible();
         screenshot("admin-banner-slots-off");
-        row.locator(".move-group").first().click();
+        followNewTab(row.locator(".move-group").first());
         assertThat(page.locator("#group-dialog")).isVisible();
         assertThat(page.locator("#banner-preview-status")).hasText("꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '첫 화면 맨 위' 위치를 켜세요.");
         page.navigate("/admin/banner-slots");

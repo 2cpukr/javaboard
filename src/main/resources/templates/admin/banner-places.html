@@ -16,7 +16,7 @@
 
 <!--/* Of a group whose place is on sale (BannerSalesDesk.OnSale): how it stands, and the way to the screen that sells it. */-->
 <th:block th:fragment="onSale(offer)">
-    <a th:if="${offer.href}" th:href="@{${offer.href}}" class="on-sale text-xs font-medium text-indigo-600 hover:underline" th:text="${offer.words}">파는 중, 1주 80,000원</a>
+    <a th:if="${offer.href}" th:href="@{${offer.href}}" target="_blank" rel="noopener" class="on-sale text-xs font-medium text-indigo-600 hover:underline" th:text="${offer.words}">파는 중, 1주 80,000원</a>
     <span th:unless="${offer.href}" class="on-sale text-xs text-slate-500" th:text="${offer.words}">파는 중, 1주 80,000원</span>
 </th:block>
 

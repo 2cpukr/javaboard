@@ -16,6 +16,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -135,5 +136,12 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
     protected void expectNotice(String message) {
         assertThat(page.locator(".site-toast")).isVisible();
         assertThat(page.locator(".site-toast")).hasText(message);
+    }
+
+    /** Follows a link that opens a new tab, and goes on in this one. */
+    protected void followNewTab(Locator link) {
+        var address = link.getAttribute("href");
+        page.waitForPopup(link::click).close();
+        page.navigate(address);
     }
 }

@@ -381,7 +381,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             screenshot("admin-mail-request-stats");
             expectNoSidewaysScroll("admin-mail-request-stats");
-            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
+            followNewTab(page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']"));
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 
