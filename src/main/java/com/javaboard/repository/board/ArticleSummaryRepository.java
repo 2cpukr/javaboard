@@ -147,6 +147,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
             + "group by a.board.id")
     List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
 
+    /** Some of the member's posts that are not secret, as many as the limit says. */
+    @Query("select a.id from ArticleSummary a where a.author.id = :authorId and a.secret = false")
+    List<Long> findOpenIdsByAuthor(Long authorId, Limit limit);
+
     /**
      * The member's posts on a 중고장터 board by trade status ({@code extra_1}): rows of status and count. Not posts
      * without one (written under another skin), notices, nor unsold ones put up again as another ({@code extra_2}).

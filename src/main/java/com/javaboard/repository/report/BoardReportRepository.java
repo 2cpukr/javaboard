@@ -34,6 +34,9 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     /** Whether the AI reported this target and its report does not have that status. */
     boolean existsByTargetTypeAndTargetIdAndByAiTrueAndStatusNot(ReportTarget targetType, Long targetId, ReportStatus status);
 
+    /** Whether the AI reported something of this member's and that report does not have that status. */
+    boolean existsByTargetAuthorIdAndByAiTrueAndStatusNot(Long targetAuthorId, ReportStatus status);
+
     /** The AI's reports of any of these targets that do not have that status. */
     List<BoardReport> findByTargetTypeAndTargetIdInAndByAiTrueAndStatusNot(ReportTarget targetType, Collection<Long> targetIds,
                                                                            ReportStatus status);
