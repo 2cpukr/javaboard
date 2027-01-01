@@ -69,6 +69,50 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(lines).isHidden();
     }
 
+    /** A reason is pressed or typed; the one in the box is marked, and pressed again it goes. */
+    @Test
+    void aReasonForAnIpBlockIsPressedOrTyped() {
+        page.navigate("/admin/ip-blocks");
+        page.locator("#open-create").click();
+        var reason = page.locator("#block-reason");
+        var robot = page.locator("#block-reasons button", new Page.LocatorOptions().setHasText("수집 봇"));
+        robot.click();
+        assertThat(reason).hasValue("수집 봇");
+        assertThat(robot).hasAttribute("aria-pressed", "true");
+        screenshot("admin-ip-block-reasons");
+        robot.click();
+        assertThat(reason).hasValue("");
+        reason.fill("우리끼리 쓰는 사유");
+        page.locator("#block-address").fill("198.18.7.0/24");
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-dialog")).isHidden();
+
+        // What was typed is not offered by itself but once it is in the list; taken out again, the block keeps it.
+        assertThat(page.locator("#block-reasons")).not().containsText("우리끼리");
+        reasons("수집 봇\n우리끼리 쓰는 사유");
+        var row = page.locator(".ip-block-row", new Page.LocatorOptions().setHasText("198.18.7.0/24"));
+        row.locator(".edit-block").click();
+        assertThat(page.locator("#block-reasons [aria-pressed=true]")).hasText("우리끼리 쓰는 사유");
+        page.setViewportSize(390, 900);
+        expectNoSidewaysScroll("admin-ip-block-reasons-390");
+        page.locator("#block-dialog [data-close]").first().click();
+        page.setViewportSize(1440, 900);
+        reasons("데이터센터\n수집 봇\n공격 시도\n광고 글");
+        assertThat(row).containsText("우리끼리 쓰는 사유");
+        row.locator(".delete-block").click();
+        page.locator("#delete-confirm").click();
+        assertThat(row).hasCount(0);
+    }
+
+    private void reasons(String lines) {
+        page.locator("#open-reasons").click();
+        page.locator("#reasons-list").fill(lines);
+        screenshot("admin-ip-block-reason-list");
+        page.locator("#reasons-submit").click();
+        assertThat(page.locator("#reasons-dialog")).isHidden();
+        assertThat(page.locator("#open-reasons")).hasText("차단 사유 (" + lines.lines().count() + ")");
+    }
+
     /** What a screen is for stands behind the question mark by its title, below the title on a line of its own. */
     @Test
     void theQuestionMarkByTheTitleShowsAndHidesWhatTheScreenIsFor() {

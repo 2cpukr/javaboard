@@ -67,7 +67,7 @@ public class IpBlockAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", IpRange.INVALID));
         protectedAddresses.within(range).ifPresent(open -> {
             throw new BusinessException(HttpStatus.CONFLICT, "address", "차단하면 안 되는 IP로 지정되어 있어 차단할 수 없습니다: "
-                    + open.text() + ". 차단하려면 그 목록에서 먼저 빼세요.");
+                    + open.label() + ". 차단하려면 그 목록에서 먼저 빼세요.");
         });
         return range;
     }

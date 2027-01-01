@@ -66,6 +66,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("users", "standing-dialog", ".edit-standing[data-username='{admin}']", "[name=active]").storing(ANOTHER),
             dialog("points", "grant-dialog", "#open-grant", "[name=reason]"),
             dialog("ip-blocks", "block-dialog", ".edit-block[data-id='{ipBlock}']", "[name=reason]").storing("다른 탭 이유"),
+            dialog("ip-blocks", "reasons-dialog", "#open-reasons", "[name=reasons]").storing("호스팅 업체"),
             dialog("ip-blocks", "protected-dialog", "#open-protected", "[name=addresses]").storing("203.0.113.250"),
             dialog("email-domain-blocks", "block-dialog", ".edit-block[data-id='{domainBlock}']", "[name=reason]").storing("다른 탭 이유"),
             dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=name]").storing("다른 탭 이름"),
