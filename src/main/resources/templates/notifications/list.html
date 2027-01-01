@@ -44,6 +44,7 @@
            th:text="${param.deleted != null} ? '알림을 삭제했습니다.' : (${param.cleared != null} ? '알림을 모두 삭제했습니다.'
                : (${param.allRead != null} ? '알림을 모두 읽음으로 표시했습니다.' : '알림 받는 방법을 저장했습니다.'))">알림을 삭제했습니다.</p>
         <p th:if="${param.missing != null}" role="alert" class="border-b border-amber-100 bg-amber-50 px-5 py-2.5 text-sm text-amber-800">이미 삭제된 알림입니다.</p>
+        <p th:if="${param.membersOnly != null}" role="alert" class="border-b border-amber-100 bg-amber-50 px-5 py-2.5 text-sm text-amber-800">관리자 로그인으로는 열 수 없는 화면입니다.</p>
 
         <ul class="notification-list divide-y divide-slate-100" aria-label="알림 목록">
             <li th:each="item : ${list.items}" class="notification flex items-start gap-3 px-4 py-3 sm:px-5"

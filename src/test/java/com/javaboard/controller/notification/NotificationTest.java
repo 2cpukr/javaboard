@@ -50,6 +50,8 @@ class NotificationTest extends BoardWebTest {
         members(members);
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("ntf-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        members().admin("ntf-top", PASSWORD, AdminRole.SUPER_ADMIN);
+        members().nickname("ntf-top", "알림최고");
         board = board(openGroup("ntf_group", "알림 그룹"), "ntf_board", "알림 게시판", true);
         allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("ntf-quote-m"));
         grantDefaults("BOARD", board.getId());
@@ -364,6 +366,60 @@ class NotificationTest extends BoardWebTest {
         submitForm(browser, "/notifications", "/notifications/settings", Map.of("channels", "LOGIN_ALERT",
                 "groupsShown", "COMMENTS", "groupsBefore", "", "groups", "COMMENTS"));
         assertThat(page(member("ntf-kind-a"), "/")).contains("id=\"login-alert\"");
+    }
+
+    /** Administrators write posts and comments too: the bell, the page and the login alert are theirs as well (user decision 2027-01-01). */
+    @Test
+    void theTopAdministratorIsNotifiedLikeAMember() throws Exception {
+        var top = administrator("ntf-top");
+        long article = write(top, board, "최고 관리자의 글", "본문");
+        assertThat(page(top, "/")).containsPattern("notification-link[^>]*>").doesNotContain("id=\"login-alert\"", "message-link");
+        var commenter = member("ntf-third");
+        comment(commenter, article, "최고 관리자에게 댓글", null);
+        long second = comment(commenter, article, "두 번째 댓글", null);
+
+        var later = administrator("ntf-top");
+        assertThat(page(later, "/")).contains("알림 (안 읽은 알림 2개)", "id=\"login-alert\"");
+        var list = page(later, "/notifications");
+        assertThat(list).contains("최고 관리자에게 댓글", "value=\"LOGIN_ALERT\"", "value=\"COMMENTS\"", "고른 종류만 로그인 창으로");
+        assertThat(list).as("no message box, app, site mailing, board work or AI app to be told about")
+                .doesNotContain("value=\"APP_PUSH\"", "value=\"MESSAGES\"", "value=\"SITE_NEWS\"", "value=\"BOARD_WORK\"", "value=\"AI_APPS\"");
+        submitForm(later, "/notifications", "/notifications/settings", Map.of());
+        assertThat(jdbcTemplate.queryForList("SELECT channel FROM notification_channel_settings WHERE user_id = ?",
+                String.class, userIdOf("ntf-top"))).as("only what the page showed is saved").containsExactly("LOGIN_ALERT");
+
+        assertThat(page(later, "/boards/ntf_board/" + article)).as("the post's page shows both").containsPattern("data-notifications=\"[^\"]*ids=\\d+,\\d+");
+        var id = notifications("ntf-top").stream().filter(row -> row.get("TARGET_ID").equals(second)).findFirst().orElseThrow().get("ID");
+        assertThat(location(get(later, "/notifications/" + id + "/open"))).endsWith("/boards/ntf_board/" + article + "?c=" + second);
+        assertThat(unread("ntf-top")).isEqualTo(1);
+        assertThat(get(later, "/my").statusCode()).as("the member pages stay closed").isEqualTo(403);
+    }
+
+    /** Another administrator's are the ones of their member account; what leads to a page of 마이페이지 says it cannot open. */
+    @Test
+    void anAdministratorIsToldWhenANotificationLeadsToAMemberPage() throws Exception {
+        long user = userIdOf("ntf-admin");
+        jdbcTemplate.update("INSERT INTO notifications (user_id, notification_type, target_id, link, summary, created_at) "
+                + "VALUES (?, 'AI_APP', 1, '/my/profile#my-ai', '앱', CURRENT_TIMESTAMP), (?, 'POINT', 2, '/my/points', '+1점', CURRENT_TIMESTAMP)", user, user);
+        var admin = administrator("ntf-admin");
+        assertThat(page(admin, "/notifications")).contains("value=\"APP_PUSH\"", "value=\"MESSAGES\"");
+        var rows = notifications("ntf-admin");
+        assertThat(location(get(admin, "/notifications/" + rows.get(0).get("ID") + "/open"))).endsWith("/notifications?membersOnly");
+        assertThat(page(admin, "/notifications?membersOnly")).contains("관리자 로그인으로는 열 수 없는 화면입니다.");
+        assertThat(location(get(admin, "/notifications/" + rows.get(1).get("ID") + "/open"))).endsWith("/my/points");
+        assertThat(location(get(admin, "/notifications/" + notificationOfAnother() + "/open"))).as("never another's").endsWith("?missing");
+    }
+
+    private long notificationOfAnother() {
+        jdbcTemplate.update("INSERT INTO notifications (user_id, notification_type, target_id, link, summary, created_at) "
+                + "VALUES (?, 'POINT', 3, '/my/points', '+2점', CURRENT_TIMESTAMP)", userIdOf("ntf-page-b"));
+        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM notifications", Long.class);
+    }
+
+    private HttpClient administrator(String username) throws Exception {
+        var client = browser();
+        login(client, username, PASSWORD);
+        return client;
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.javaboard.domain.notification.NotificationGroup;
 import com.javaboard.service.board.ManagedBoards;
 import org.springframework.stereotype.Component;
 
-/** Board work is told only to members who manage a board. */
+/** Board work is told only to members who manage a board, not to the top administrator (BoardManagers), who has the admin screens. */
 @Component
 class BoardWorkOffer implements NotificationGroupOffer {
 
@@ -22,6 +22,6 @@ class BoardWorkOffer implements NotificationGroupOffer {
     @Override
     public boolean offeredTo(Long memberId) {
         var boards = managedBoards.of(memberId);
-        return boards == null || !boards.isEmpty();
+        return boards != null && !boards.isEmpty();
     }
 }
