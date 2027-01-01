@@ -64,7 +64,7 @@
                                     th:attr="data-id=${member.id},data-username=${member.username}">복구</button>
                             <button data-manage type="button"
                                     class="purge-member admin-row-button ml-1"
-                                    th:attr="data-id=${member.id},data-username=${member.username},data-confirm-text=${member.id}">완전 삭제</button>
+                                    th:attr="data-id=${member.id},data-username=${member.username}">완전 삭제</button>
                         </td>
                     </tr>
                     <tr th:if="${members.content.isEmpty()}">
@@ -106,9 +106,10 @@
                 <li>감사 로그와 방문 기록은 남고, 회원 연결만 끊깁니다.</li>
                 <li>삭제 후에는 같은 아이디·이메일로 다시 가입할 수 있습니다.</li>
             </ul>
-            <label for="purge-typed" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 목록의 회원 번호(ID)를 입력하세요</label>
-            <input id="purge-typed" type="text" inputmode="numeric" autocomplete="off"
+            <label for="purge-typed" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 회원 아이디 전체를 입력하세요</label>
+            <input id="purge-typed" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="purge-typed-help"
                    class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <p id="purge-typed-help" class="mt-1 text-xs text-slate-500">목록에서는 아이디가 가려져 있습니다. 창을 닫고 "정보 조회"로 누구인지 확인한 뒤 입력하세요.</p>
             <div th:replace="~{admin/dialogs :: errors('purge-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('purge-confirm', '완전 삭제')}"></div>
         </div>

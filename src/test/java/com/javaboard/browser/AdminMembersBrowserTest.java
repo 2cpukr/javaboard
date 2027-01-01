@@ -407,16 +407,16 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#delete-confirm").click();
         expectNotice("회원 'br************'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.");
 
-        // A purge waits until the member's number is typed.
+        // A purge needs the member's whole username, which the server compares: the list and the dialog show it masked.
         page.navigate("/admin/withdrawn-members");
         var row = memberRow("browser-member");
-        var number = row.locator(".purge-member").getAttribute("data-confirm-text");
         row.locator(".purge-member").click();
         assertThat(page.locator("#purge-username")).hasText("br************");
         assertThat(page.locator("#purge-confirm")).isDisabled();
-        page.locator("#purge-typed").fill("1" + number);
-        assertThat(page.locator("#purge-confirm")).isDisabled();
-        page.locator("#purge-typed").fill(number);
+        page.locator("#purge-typed").fill("br************");
+        page.locator("#purge-confirm").click();
+        assertThat(page.locator("#purge-errors")).containsText("이 회원의 아이디가 아닙니다.");
+        page.locator("#purge-typed").fill("browser-member");
         screenshot("admin-withdrawn-purge");
         page.locator("#purge-confirm").click();
         expectNotice("탈퇴 회원 'br************'을(를) 완전 삭제했습니다.");
