@@ -77,7 +77,7 @@ class AdPauseTest extends AdCheckTestSupport {
     @Test
     void eachTimeStopsWritingLonger() throws Exception {
         var writer = member("adpse-writer");
-        for (int hours : new int[]{1, 24, 48, 48}) {
+        for (int hours : new int[]{1, 24, 72, 72}) {
             caught(writer);
             assertThat(mayWrite(writer)).as("caught").isFalse();
             earlier(Duration.ofHours(hours).minusMinutes(5));

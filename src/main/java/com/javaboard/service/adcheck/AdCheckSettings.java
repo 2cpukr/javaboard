@@ -38,8 +38,8 @@ public class AdCheckSettings implements SiteSettingDefinitions {
             "AI로 광고 글을 찾을 때 사진도 봄 (true/false, 기본 false. 글은 앞의 사진 3장, 댓글은 1장을 AI에 보내고 사진 속 개인정보는 가리지 못함)");
     private static final NumberSetting REPORT = new NumberSetting(REPORT_KEY, 80, 1, 100);
     private static final NumberSetting SECRET = new NumberSetting(SECRET_KEY, 90, 0, 100);
-    private static final NumberSetting SKIP_DAYS = new NumberSetting(SKIP_DAYS_KEY, 120, 0, 3650);
-    private static final NumberSetting SKIP_POSTS = new NumberSetting(SKIP_POSTS_KEY, 30, 0, 1000);
+    private static final NumberSetting SKIP_DAYS = new NumberSetting(SKIP_DAYS_KEY, 60, 0, 3650);
+    private static final NumberSetting SKIP_POSTS = new NumberSetting(SKIP_POSTS_KEY, 10, 0, 1000);
     private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, 500, 1, 100_000);
 
     private final AiModelChoice model;
@@ -81,10 +81,10 @@ public class AdCheckSettings implements SiteSettingDefinitions {
                 SECRET.definition("AI가 준 광고 점수가 이 점수 이상이면 신고 관리에 올리면서 비밀글(댓글은 비밀 댓글)로도 바꿈 (0~100, 기본 90, 0은 바꾸지 않음. "
                         + "글쓴이와 관리자만 보고, 관리자가 다시 공개할 때까지 글쓴이가 풀지 못함)",
                         "비밀글로 바꿀 점수는 0~100 사이의 정수로 입력하세요."),
-                SKIP_DAYS.definition("가입한 지 이만큼 지나고 글과 댓글도 많이 쓴(" + SKIP_POSTS_KEY + ") 회원의 글은 AI로 광고인지 보지 않음(일) (0~3650, 기본 120, "
+                SKIP_DAYS.definition("가입한 지 이만큼 지나고 글과 댓글도 많이 쓴(" + SKIP_POSTS_KEY + ") 회원의 글은 AI로 광고인지 보지 않음(일) (0~3650, 기본 60, "
                         + "0은 모든 회원의 글을 봄. 광고로 걸린 적이 있는 회원은 늘 봄)", "가입한 지는 0~3650 사이의 정수로 입력하세요."),
                 SKIP_POSTS.definition("공개된 글과 댓글을 합쳐 이만큼 쓰고 가입한 지도 오래된(" + SKIP_DAYS_KEY + ") 회원의 글은 AI로 광고인지 보지 않음(개) "
-                        + "(0~1000, 기본 30, 0은 모든 회원의 글을 봄)", "쓴 글과 댓글은 0~1000 사이의 정수로 입력하세요."));
+                        + "(0~1000, 기본 10, 0은 모든 회원의 글을 봄)", "쓴 글과 댓글은 0~1000 사이의 정수로 입력하세요."));
     }
 
     /** Which AI model looks at the posts. */
