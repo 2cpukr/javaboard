@@ -1,5 +1,6 @@
 package com.javaboard.security.social;
 
+import com.javaboard.security.SignedInWith;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,11 @@ public class SocialProviders implements ClientRegistrationRepository {
     /** The name shown for a provider id; the id itself for one that no longer exists. */
     public String label(String id) {
         return find(id).map(SocialProvider::label).orElse(id);
+    }
+
+    /** What a member signed in with, as shown: "아이디" or the SNS's name; {@code null} when it was not kept ({@link SignedInWith}). */
+    public String signInLabel(String method) {
+        return method == null ? null : SignedInWith.USERNAME.equals(method) ? "아이디" : label(method);
     }
 
     @Override

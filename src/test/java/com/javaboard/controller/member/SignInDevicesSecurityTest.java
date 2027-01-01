@@ -72,6 +72,16 @@ class SignInDevicesSecurityTest extends WebIntegrationTest {
         assertThat(me(phone)).isEqualTo(401);
     }
 
+    /** The browser in use is always there, also when its session is not found by the username any more. */
+    @Test
+    void theDeviceInUseIsListedWhateverTheLookUpSays() throws Exception {
+        members().member("devices-renamed", PASSWORD, "기기이름바뀜");
+        var here = signedIn("devices-renamed");
+        jdbcTemplate.update("UPDATE users SET username = 'devices-renamed2' WHERE username = 'devices-renamed'");
+        assertThat(get(here, PAGE).body()).contains("로그인한 기기", ">1대<", "지금 이 기기").doesNotContain("name=\"device\"");
+        assertThat(get(here, "/my/profile").body()).contains("class=\"my-device-here\"");
+    }
+
     @Test
     void anotherMembersDeviceAndTheOneInUseAreNotEnded() throws Exception {
         members().member("devices-mine", PASSWORD, "기기내것");

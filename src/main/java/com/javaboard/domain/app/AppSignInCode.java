@@ -34,6 +34,10 @@ public class AppSignInCode {
     @Column(name = "challenge", nullable = false, length = 64)
     private String challenge;
 
+    /** The SNS the member signed in with (V217), for the app's sign-in; {@code null} for a ticket of another kind. */
+    @Column(name = "sign_in_method", length = 20)
+    private String signInMethod;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
@@ -43,8 +47,9 @@ public class AppSignInCode {
     protected AppSignInCode() {
     }
 
-    public AppSignInCode(Long userId, String codeHash, String challenge, Instant expiresAt) {
+    public AppSignInCode(Long userId, String signInMethod, String codeHash, String challenge, Instant expiresAt) {
         this.userId = userId;
+        this.signInMethod = signInMethod;
         this.codeHash = codeHash;
         this.challenge = challenge;
         this.expiresAt = expiresAt;
@@ -59,6 +64,7 @@ public class AppSignInCode {
 
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
+    public String getSignInMethod() { return signInMethod; }
     public String getCodeHash() { return codeHash; }
     public String getChallenge() { return challenge; }
     public Instant getExpiresAt() { return expiresAt; }

@@ -97,8 +97,8 @@ public class AppAuthController {
             + "signInCallback을 엽니다: 회원이면 ?code=..., 회원이 아니면 ?signup=...(SNS 가입 화면), 실패하면 ?error=.... "
             + "받은 code와 verifier로 토큰을 받습니다. 코드는 한 번, 몇 분만 씁니다.")
     public AppSignInView socialExchange(@Valid @RequestBody AppSocialExchangeRequest exchange, HttpServletRequest request) {
-        var userId = signInCodes.redeem(exchange.code(), exchange.verifier());
-        return signIn.handedOver(userId, exchange.deviceName(), request);
+        var member = signInCodes.redeem(exchange.code(), exchange.verifier());
+        return signIn.handedOver(member.userId(), member.provider(), exchange.deviceName(), request);
     }
 
     @PostMapping(value = "/api/v1/auth/refresh", consumes = MediaType.APPLICATION_JSON_VALUE,

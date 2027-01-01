@@ -40,6 +40,7 @@ public class LastLoginSuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
+        SignedInWith.remember(request, SignedInWith.USERNAME);
         if (authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
             record(lastLoginService, auditRecorder, request, principal, action,
                     request.getAttribute(DETAIL_ATTRIBUTE) instanceof String detail ? detail : null);

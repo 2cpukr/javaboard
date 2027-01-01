@@ -17,6 +17,11 @@ public interface MyInfoLine {
         return false;
     }
 
+    /** Whether 내 정보 has a box of its own for it ({@link MyInfoSection}), so that the line stands on 마이페이지 only. */
+    default boolean ownBox() {
+        return false;
+    }
+
     /**
      * @param id     the id of the link
      * @param now    how it stands, in a word or two
