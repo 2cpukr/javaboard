@@ -64,10 +64,6 @@
         && (field.type !== "file" || field.value)).map(field => ["checkbox", "radio"].includes(field.type) ? field.checked : field.value));
 
     function watch(box, state) {
-        const leave = box.querySelector("[data-close]");
-        if (leave?.dataset.cancels) {
-            leave.textContent = leave.dataset.cancels; // 닫기 once the one before was saved.
-        }
         watched.set(box, { state, kept: state(), done: null });
         tell(box);
     }
@@ -292,9 +288,6 @@
         }
         const untouched = held || form.state() === sent; // Not written in meanwhile.
         Object.assign(form, { kept: sent, done });
-        const leave = box.querySelector("[data-close]");
-        leave.dataset.cancels ??= leave.textContent;
-        leave.textContent = "닫기";
         await after(stored);
         if (untouched) {
             form.kept = form.state(); // after() may have set fields.

@@ -1225,4 +1225,5 @@
 - [x] 오류 기록 화면의 "보안 로그" 링크 없애기 (2027-01-01-error-logs-no-security-link.txt)
 - [x] 긴급 알림 화면에 "설정 방법" 매뉴얼 링크, 매뉴얼에 긴급 알림 켜기 순서 (2027-01-01-emergency-alert-manual.txt)
 - [x] 관리자 구글 애널리틱스를 키 파일 대신 구글 계정 로그인으로 연결하기 (2027-01-01-google-login-analytics.txt)
+- [x] 관리자 등록·수정 창의 "취소"를 늘 "닫기"로 바꾸기 (2027-01-01-dialogs-say-close.txt)
 - [x] 긴급 알림을 텔레그램 대신 메일로 (2027-01-01-emergency-alerts-by-mail.txt)

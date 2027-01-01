@@ -14,7 +14,7 @@ import static java.util.stream.Collectors.groupingBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A form dialog of the admin pages asks before what was typed in it is lost (Esc, 취소, another page), which
+ * A form dialog of the admin pages asks before what was typed in it is lost (Esc, 닫기, another page), which
  * {@code adminDialogs} does for every one it opens (admin/common-ui/dialogs.js). Only the scripts listed here call
  * {@code showModal()} themselves, each for a dialog in which nothing waits to be saved.
  */
