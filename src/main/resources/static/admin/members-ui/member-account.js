@@ -1,7 +1,8 @@
 "use strict";
 
 // The account part of the member edit dialog (admin/members.html): on opening it shows whether the member's email is
-// verified, their SNS links with "해제" (DELETE /api/admin/members/{id}/social/{provider}, at once) and points
+// verified, their SNS links with "해제" (DELETE /api/admin/members/{id}/social/{provider}, at once), the day a
+// member ended one at the SNS itself, and points
 // "로그인 기록 보기" at the security log of that member; on saving it sends the verified box when it was changed
 // (PUT /api/admin/members/{id}/email-verified). members.js calls read, show and save.
 window.memberAccount = (() => {
@@ -15,7 +16,7 @@ window.memberAccount = (() => {
     const fields = verifiedBox.closest("form").elements;
     let loaded = null;
 
-    function socialRow(memberId, link) {
+    function socialRow(memberId, link, disconnected) {
         const row = document.createElement("li");
                 const text = document.createElement("span");
         const name = document.createElement("span");
@@ -28,6 +29,12 @@ window.memberAccount = (() => {
             ? ` ${[link.email, link.connectedAt ? `${link.connectedAt.substring(0, 10)} 연결` : null].filter(Boolean).join(" · ")}`
             : " 연결 안 됨";
         text.append(detail);
+        if (link.linked && disconnected) {
+            const ended = document.createElement("span");
+            ended.className = "social-ended block text-xs text-amber-700";
+            ended.textContent = `${disconnected} ${link.label}에서 연결 끊음`;
+            text.append(ended);
+        }
         row.append(text);
         if (link.linked) {
             const button = document.createElement("button");
@@ -64,7 +71,7 @@ window.memberAccount = (() => {
     }
 
     function showLinks(memberId, account) {
-        socialList.replaceChildren(...account.links.map(link => socialRow(memberId, link)));
+        socialList.replaceChildren(...account.links.map(link => socialRow(memberId, link, (account.disconnected || {})[link.provider])));
         socialBox.hidden = account.links.length === 0;
     }
 

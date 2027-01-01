@@ -66,6 +66,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "POST /oauth/register",
             // Resend and Brevo report mails that came back: each report proves itself (MailWebhookSecurityTest).
             "POST /webhooks/mail/",
+            // Naver and Kakao report members who ended the connection there: each notice proves itself (SocialDisconnectSecurityTest).
+            "POST /webhooks/social/",
             // The member app.
             "GET /api/v1/app", "GET /api/v1/home", "GET /api/v1/recent", "GET /api/v1/search", "GET /api/v1/search/popular", "GET /api/v1/attendance",
             "GET /api/v1/games", "GET /api/v1/games/snail", "GET /api/v1/games/vote", "GET /api/v1/games/vote/photos/{id}", "GET /api/v1/banners", "GET /api/v1/popups", "GET /api/v1/points/policy",
