@@ -685,6 +685,15 @@ main .sign-in-boxes input[name] { height: 3.5rem; padding-top: 1.5rem; padding-b
 .sign-in-boxes > div:first-child input { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .sign-in-boxes > div:last-child input { border-top-left-radius: 0; border-top-right-radius: 0; }
 
+/* The sign-up page's SNS buttons: a button never grows because there are few of them (user decision 2027-01-01). A
+   fourth of the row each, the line in the middle; on a phone only the mark fits (the link keeps its name for readers). */
+.social-list { --beside: 0rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.social-list > li { width: calc((100% + var(--beside) - 1.5rem) / 4); }
+@media (max-width: 1023px) {
+    .social-list .social-button { padding-left: 0; padding-right: 0; }
+    .social-list .social-mark + span { display: none; }
+}
+
 /* At sign-up the ways to receive marketing information show only while that consent is ticked. */
 .policy-consent:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
 
@@ -697,6 +706,9 @@ main .sign-in-boxes input[name] { height: 3.5rem; padding-top: 1.5rem; padding-b
     .form-rows { margin-top: 0.5rem; }
     .form-rows-title { column-gap: 1rem; }
     .form-rows-title > .box-title { width: var(--form-label); flex-shrink: 0; }
+    .social-list { flex: 1; }
+    /* Fewer than a full line stand in the middle of the page, over "또는": the title's width is left free on the right too. */
+    .form-rows-title > .social-list:not(:has(> :nth-child(4))) { --beside: calc(var(--form-label) + 1rem); padding-right: var(--beside); }
     .form-rows > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
     .form-rows .form-field { display: grid; grid-template-columns: var(--form-label) var(--form-input) minmax(0, 1fr); align-items: center; column-gap: 1rem; }
     .form-rows .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }

@@ -99,9 +99,45 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(page.url());
 
         page.setViewportSize(360, 740);
-        assertThat(buttons.nth(3).boundingBox().y).as("one under another on a phone").isGreaterThan(buttons.nth(0).boundingBox().y);
+        assertThat(buttons.nth(3).boundingBox().y).as("one line on a phone too").isCloseTo(buttons.nth(0).boundingBox().y, within(1.0));
+        assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("카카오로 가입"))).isVisible();
+        assertThat(page.getByText("카카오로 가입")).isHidden();
         assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll(page.url());
+    }
+
+    /** One provider does not stretch over the line (사용자 결정 2027-01-01). */
+    @Test
+    void aSignUpButtonKeepsItsWidthInTheMiddleHoweverFewProvidersThereAre() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 720));
+        page.navigate("/register");
+        var wide = page.locator(".social-list .social-button").first().boundingBox().width;
+        page.setViewportSize(360, 740);
+        var narrow = page.locator(".social-list .social-button").first().boundingBox().width;
+        try {
+            for (var provider : List.of("kakao", "google", "apple")) {
+                siteSettings().set("social." + provider + ".enabled", "false");
+            }
+            page.navigate("/register");
+            expectOneButtonInTheMiddle(narrow);
+            assertThat(page.locator(".social-list .social-button").boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
+            page.setViewportSize(1280, 720);
+            expectOneButtonInTheMiddle(wide);
+            screenshot("register-one-provider-desktop");
+        } finally {
+            for (var provider : List.of("kakao", "google", "apple")) {
+                siteSettings().set("social." + provider + ".enabled", "true");
+            }
+        }
+    }
+
+    private void expectOneButtonInTheMiddle(double width) {
+        var buttons = page.locator(".social-list .social-button");
+        assertThat(buttons).hasCount(1);
+        var button = buttons.boundingBox();
+        assertThat(button.width).as("as wide as one of four").isCloseTo(width, within(1.0));
+        var or = page.getByText("또는", new Page.GetByTextOptions().setExact(true)).boundingBox();
+        assertThat(button.x + button.width / 2).as("over the word between").isCloseTo(or.x + or.width / 2, within(1.5));
     }
 
     @Test
