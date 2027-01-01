@@ -21,6 +21,6 @@
   - 참가자 모두에게 알림 `LADDER`(V79 제약).
   - 추첨의 모양과 폭(웹만, 사용자 결정 2026-12-30): 바깥 테두리와 바탕이 없고, 글과는 얇고 흐린 점선(`.giveaway-line`)으로 나눔. PC에서는 `22rem`, 왼쪽 맞춤이고, 사다리만 4명부터 한 줄에 `7.25rem`씩 넓어져 10명이면 글의 폭을 다 씀. 휴대폰에서는 글의 폭을 다 씀. 결과·취소·미리보기도 같음(`src/main/tailwind/ladder.css`).
   - 고른 자리의 닉네임(내 자리도 "나"가 아니라 닉네임, 색으로 구별; 사용자 결정 2026-12-30)은 신청하는 때부터, 결과는 추첨 뒤에 글에 보임(다른 방식과 달리, 사다리라서). 가로대는 추첨 때에야 그리므로 그 전에는 아무도(서버도) 모름.
-  - 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 찬 자리 `seats`, 추첨 뒤 칸별 이름·결과 `lanes`)로 시작 번호와 결과를 그리고(`src/main/tailwind/ladder.css`, 자리는 라디오 단추라 스크립트 없이도 신청됨), 추첨 뒤 `site-ui/ladder.js`가 SVG로 가로대와 내가 내려가는 길(내가 없으면 모두 차례로)을 보여 줌(목록의 이름을 누르면 그 길, 움직임 줄이기면 바로).
+  - 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 찬 자리 `seats`, 추첨 뒤 칸별 이름·결과 `lanes`)로 시작 번호와 결과를 그리고(`src/main/tailwind/ladder.css`, 자리는 라디오 단추라 스크립트 없이도 신청됨), 추첨 뒤 `site-ui/ladder.js`가 SVG로 가로대와 내가 내려가는 길(내가 없으면 모두 차례로)을 보여 줌(목록의 이름을 누르면 그 길; 내려가는 모습이 사다리의 내용이라 휴대폰의 "애니메이션 삭제"나 움직임 줄이기 설정이 켜져 있어도 내려감).
   - 결과는 서버가 정한 목록이 기준.
 - 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·수정·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/board/AppGiveawayController`, `fragments/giveaway.html`.
