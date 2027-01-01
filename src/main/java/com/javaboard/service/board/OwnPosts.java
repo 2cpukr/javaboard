@@ -8,6 +8,7 @@ import com.javaboard.dto.board.OwnPost;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.comment.CommentClosing;
 import com.javaboard.service.board.skin.BoardSkins;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,9 +29,11 @@ public class OwnPosts {
     private final BoardSkins skins;
     private final CommentClosing closing;
     private final ReportedAds ads;
+    private final ApplicationEventPublisher events;
 
     public OwnPosts(ArticleService service, ArticleQueryService query, BoardSkins skins, CommentClosing closing,
-                    ReportedAds ads) {
+                    ReportedAds ads, ApplicationEventPublisher events) {
+        this.events = events;
         this.ads = ads;
         this.closing = closing;
         this.service = service;
@@ -65,6 +68,9 @@ public class OwnPosts {
             throw new BusinessException(HttpStatus.CONFLICT, "비밀글로 바꾸거나 해제할 수 없는 글입니다.");
         }
         service.markSecret(board, id, memberId, secret, own && board.sharesSecretPosts(), own || permissions.moderate());
+        if (article.isSecret() && !secret && !permissions.moderate()) {
+            events.publishEvent(new ArticleOpenedEvent(board, id));
+        }
     }
 
     /** Not a trade that is over: it is secret because of that (중고장터); nor a post the AI reported as an advertisement. */
