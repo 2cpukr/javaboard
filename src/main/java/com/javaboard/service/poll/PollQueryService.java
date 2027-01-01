@@ -95,12 +95,6 @@ public class PollQueryService {
         return PollEditing.of(form, editTime.over(poll.getCreatedAt(), votes.existsByPollId(poll.getId()), now));
     }
 
-    /** Whether the post has a poll. */
-    @Transactional(readOnly = true)
-    public boolean exists(Long articleId) {
-        return polls.existsByArticleId(articleId);
-    }
-
     private static PollView.Option option(PollOption option, boolean shown, Map<Long, Long> counts, long voters,
                                           Set<Long> mine) {
         long count = counts.getOrDefault(option.getId(), 0L);

@@ -1230,3 +1230,4 @@
 - [x] 할 일이 끝난 지난 마이그레이션 테스트 38개 지우기 (2027-01-01-finished-migration-tests.txt)
 - [x] 팔린 배너를 배너 관리에서 잠그고 배너 그룹·위치에 파는 중인지 보이기(확장 지점 BannerSales·BannerRooms) (2027-01-02-sold-banners.txt)
 - [x] 패키지 업데이트와 CVE 점검, 모두 올리기 (2027-01-01-package-updates.txt)
+- [x] 안 쓰는 메서드·값·import와 테스트 찌꺼기 지우기 (2027-01-01-unused-code.txt)

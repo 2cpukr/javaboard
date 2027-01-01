@@ -42,11 +42,6 @@ public class PostPartEditTime implements SiteSettingDefinitions {
                 "투표·추첨을 고칠 수 있는 시간은 0~10080 사이의 정수(분)로 입력하세요."));
     }
 
-    /** The site setting. */
-    public int minutes() {
-        return minutes.get();
-    }
-
     /** The site setting in words ("1시간", "30분"), {@code null} when nothing may be changed. */
     public String words() {
         int length = minutes.get();

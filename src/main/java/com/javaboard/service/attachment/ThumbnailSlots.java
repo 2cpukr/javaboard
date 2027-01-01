@@ -90,22 +90,18 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     /**
      * Runs {@code work} only if a slot is free right now (for work that can wait, such as {@link ThumbnailQueue});
-     * {@code ran} is false when none was, and the work did not run.
+     * empty when none was and the work did not run, or when it gave null.
      */
-    public <T> Attempt<T> tryRun(Supplier<T> work) {
+    public <T> Optional<T> tryRun(Supplier<T> work) {
         var current = current();
         if (!current.semaphore().tryAcquire()) {
-            return new Attempt<>(false, null);
+            return Optional.empty();
         }
         try {
-            return new Attempt<>(true, work.get());
+            return Optional.ofNullable(work.get());
         } finally {
             current.semaphore().release();
         }
-    }
-
-    /** What {@link #tryRun} did: whether a slot was free, and what the work gave (null for nothing). */
-    public record Attempt<T>(boolean ran, T value) {
     }
 
     /** The slots for the current limit; a changed limit starts new slots (work running in the old ones finishes). */

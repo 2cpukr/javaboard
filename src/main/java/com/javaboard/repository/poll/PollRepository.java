@@ -18,8 +18,6 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
 
     Optional<Poll> findByArticleId(Long articleId);
 
-    boolean existsByArticleId(Long articleId);
-
     /**
      * Ids of polls that closed between {@code since} and {@code now} and whose close was not notified yet, oldest
      * first (a poll that closed long before, e.g. while the server was off for days, is not told).

@@ -61,13 +61,4 @@ public final class RecentCache<K, V> {
     public synchronized void removeIf(Predicate<K> key) {
         entries.keySet().removeIf(key);
     }
-
-    /** Keeps {@code value} unless a live value is kept for {@code key}; true when it was kept now. */
-    public synchronized boolean putIfAbsent(K key, V value) {
-        if (get(key).isPresent()) {
-            return false;
-        }
-        put(key, value);
-        return true;
-    }
 }

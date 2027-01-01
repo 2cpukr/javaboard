@@ -217,10 +217,4 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         }
         assertThat(keysIn(messages)).isEqualTo(inMessages);
     }
-
-    private static String row(String html, String key) {
-        var start = html.indexOf("data-key=\"" + key + "\"");
-        assertThat(start).as(key).isNotNegative();
-        return html.substring(start, html.indexOf("</tr>", start));
-    }
 }

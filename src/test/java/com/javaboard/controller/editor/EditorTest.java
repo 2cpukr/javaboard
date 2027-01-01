@@ -19,7 +19,6 @@ import com.javaboard.service.editor.EditorImageCleaner;
 import com.javaboard.service.editor.EditorImageLimit;
 import com.javaboard.service.editor.EditorImageMemberCleaner;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
-import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.wordfilter.WordFilterList;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -70,8 +69,6 @@ class EditorTest extends BoardWebTest {
     @Autowired
     private EditorFeatures features;
 
-    @Autowired
-    private WordFilter wordFilter;
 
     private Board rich;
     private Board plain;

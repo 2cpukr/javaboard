@@ -152,11 +152,6 @@ public class Popup {
         this.hideDays = hideDays;
     }
 
-    /** Active and inside its period at {@code now}. */
-    public boolean isShowingAt(Instant now) {
-        return isActive() && (startsAt == null || !now.isBefore(startsAt)) && (endsAt == null || now.isBefore(endsAt));
-    }
-
     public Long getId() { return id; }
     public String getName() { return name; }
     public PopupType getType() { return type; }

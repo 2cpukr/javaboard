@@ -8,6 +8,5 @@ import com.javaboard.domain.board.Board;
  * images, a poll) onto the copy. On a move ({@code move}) the original is deleted right after, so what only one post
  * may have (its popular post entry) moves to the copy. {@code sourceBoardId} is the original's board.
  */
-public record ArticleCopiedEvent(Long sourceId, Board target, Long copyId, Long managerId, boolean move,
-                                 Long sourceBoardId) {
+public record ArticleCopiedEvent(Long sourceId, Board target, Long copyId, boolean move, Long sourceBoardId) {
 }

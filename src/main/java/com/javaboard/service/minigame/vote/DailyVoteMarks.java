@@ -1,7 +1,6 @@
 package com.javaboard.service.minigame.vote;
 
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
-import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.minigame.vote.DailyVoteMark;
 import com.javaboard.domain.minigame.vote.DailyVoteMark.Kind;
 import com.javaboard.domain.report.ReportTarget;

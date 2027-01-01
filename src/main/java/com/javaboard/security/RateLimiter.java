@@ -133,12 +133,10 @@ public final class RateLimiter {
     public record Refusal(Duration retryAfter, boolean started, boolean alerts) {
     }
 
-    /** Counts one request of the client against these limits; how long it must wait when refused. */
-    public Optional<Duration> check(String client, List<Limit> counted) {
-        return refusal(client, counted).map(Refusal::retryAfter);
-    }
-
-    /** Like {@link #check}, saying also whether this request went over ({@link Refusal#started()}). */
+    /**
+     * Counts one request of the client against these limits; when refused, how long it must wait and whether this
+     * request went over ({@link Refusal#started()}).
+     */
     public Optional<Refusal> refusal(String client, List<Limit> counted) {
         var now = clock.instant();
         var until = blocked.get(client);

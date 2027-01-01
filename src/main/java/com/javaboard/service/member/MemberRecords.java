@@ -54,19 +54,8 @@ public class MemberRecords implements EmailDomainUsers {
     }
 
     @Transactional(readOnly = true)
-    public Optional<User> findByUsername(String username) {
-        return users.findByUsername(username);
-    }
-
-    @Transactional(readOnly = true)
     public Optional<Long> idOfUsername(String username) {
         return users.findIdByUsername(username);
-    }
-
-    /** The username of the account with this whole nickname. */
-    @Transactional(readOnly = true)
-    public Optional<String> usernameOf(String nickname) {
-        return profiles.findUsernameByNickname(AccountRules.normalizeNickname(nickname));
     }
 
     /**

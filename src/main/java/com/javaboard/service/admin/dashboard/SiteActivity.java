@@ -26,9 +26,7 @@ public class SiteActivity {
     static final Duration RECENT = Duration.ofHours(24);
     static final int ACTIVE_DAYS = 7;
 
-    /** The counts, and when they were counted. */
-    public record Summary(long members, long newMembers, long articles, long comments, long activeMembers,
-                          Instant countedAt) {
+    public record Summary(long members, long newMembers, long articles, long comments, long activeMembers) {
     }
 
     private final UserProfileRepository profiles;
@@ -64,6 +62,6 @@ public class SiteActivity {
         var since = now.minus(RECENT);
         LocalDate from = LocalDate.now(storageTimeZone.zone()).minusDays(ACTIVE_DAYS - 1);
         return new Summary(profiles.countActiveMembers(), profiles.countActiveMembersJoinedSince(since),
-                articles.countWrittenSince(since), comments.countWrittenSince(since), visits.countMembersSince(from), now);
+                articles.countWrittenSince(since), comments.countWrittenSince(since), visits.countMembersSince(from));
     }
 }

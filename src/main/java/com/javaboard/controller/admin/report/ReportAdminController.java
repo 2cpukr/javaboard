@@ -27,11 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Admin - Reports", description = "신고 항목 관리 API")
 public class ReportAdminController {
 
-    private final ReportReasons reasons;
     private final ReportReasonAdminService admin;
 
-    public ReportAdminController(ReportReasons reasons, ReportReasonAdminService admin) {
-        this.reasons = reasons;
+    public ReportAdminController(ReportReasonAdminService admin) {
         this.admin = admin;
     }
 

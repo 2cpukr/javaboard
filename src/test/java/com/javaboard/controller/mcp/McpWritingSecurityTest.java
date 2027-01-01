@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class McpWritingSecurityTest extends McpTestSupport {
 
     private Board writable;
-    private Board readOnly;
     private long post;
     private String writer;
     private String reader;
@@ -33,7 +32,7 @@ class McpWritingSecurityTest extends McpTestSupport {
         members(Map.of("mcpx-writer", "엠씨쓰는이", "mcpx-reader", "엠씨읽는이", "mcpx-off", "엠씨꺼진때", "mcpx-many", "엠씨많이"));
         var group = openGroup("mcpx_group", "엠씨피 쓰기 그룹");
         writable = board(group, "mcpx_free", "엠씨피 쓰기", true);
-        readOnly = board(group, "mcpx_read", "엠씨피 읽기만", true);
+        board(group, "mcpx_read", "엠씨피 읽기만", true);
         writable(true);
         post = write(member("mcpx-reader"), writable, "댓글 받을 글", "읽는이가 쓴 본문");
         on();

@@ -24,9 +24,7 @@ import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -38,7 +36,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
 
 /**
  * The member app's start: app information, sign-in (password, or the code an SNS sign-in in the app's browser handed
@@ -85,9 +82,8 @@ public class AppAuthController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "로그인", description = "회원 아이디·비밀번호로 로그인하고 토큰을 받습니다. 웹과 같은 로그인 시도 제한이 "
             + "적용됩니다(차단 중 429). 관리자 계정은 쓸 수 없습니다.")
-    public AppSignInView login(@Valid @RequestBody AppLoginRequest login, HttpServletRequest request,
-                               HttpServletResponse response) throws IOException, ServletException {
-        return signIn.signIn(login, request, response);
+    public AppSignInView login(@Valid @RequestBody AppLoginRequest login, HttpServletRequest request) {
+        return signIn.signIn(login, request);
     }
 
     @PostMapping(value = "/api/v1/auth/social/exchange", consumes = MediaType.APPLICATION_JSON_VALUE,

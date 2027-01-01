@@ -1,7 +1,6 @@
 package com.javaboard.controller.admin.settings;
 
 import com.javaboard.controller.admin.AdminWebTestSupport;
-import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.service.settings.SiteSettingService;

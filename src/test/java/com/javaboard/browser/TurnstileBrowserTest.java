@@ -12,8 +12,6 @@ import com.microsoft.playwright.Route;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -33,8 +31,6 @@ class TurnstileBrowserTest extends BrowserTestSupport {
     private static final String SECRET = "browser-test-secret";
     private static final FakeTurnstileServer CLOUDFLARE = new FakeTurnstileServer(SECRET);
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     @DynamicPropertySource
     static void verifyUrl(DynamicPropertyRegistry registry) {

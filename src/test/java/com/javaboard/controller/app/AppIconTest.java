@@ -29,8 +29,6 @@ class AppIconTest extends BoardWebTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private MemberIconSettings settings;
 
     @Autowired
     private MemberIconService icons;

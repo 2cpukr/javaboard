@@ -44,7 +44,6 @@ class SocialLoginOffWarningTest extends SocialWebTest {
     @Autowired private AdminUserRepository adminUserRepository;
     @Autowired private UserOAuthAccountRepository links;
     @Autowired private SiteSettingRepository settings;
-    @Autowired private SocialLoginSettings socialSettings;
     @Autowired private PasswordEncoder passwordEncoder;
 
     @BeforeAll

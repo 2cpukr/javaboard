@@ -21,9 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -123,11 +121,6 @@ public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
                 chain.doFilter(request, response);
             }
         };
-    }
-
-    /** Counts one request of the client; how long it must wait when refused. */
-    Optional<Duration> check(String client, boolean changes) {
-        return limiter.check(client, limits(changes));
     }
 
     private List<RateLimiter.Limit> limits(boolean changes) {

@@ -1,7 +1,6 @@
 package com.javaboard.config;
 
 import com.zaxxer.hikari.HikariDataSource;
-import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;

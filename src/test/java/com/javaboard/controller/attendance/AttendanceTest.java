@@ -301,9 +301,4 @@ class AttendanceTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_once o JOIN users u ON u.id = o.user_id "
                 + "WHERE u.username = 'attend-race'", Long.class)).isOne();
     }
-
-    private Long checkId(String username, LocalDate day) {
-        return jdbcTemplate.queryForObject("SELECT id FROM attendance_checks WHERE check_date = ? AND user_id = "
-                + "(SELECT id FROM users WHERE username = ?)", Long.class, day, username);
-    }
 }

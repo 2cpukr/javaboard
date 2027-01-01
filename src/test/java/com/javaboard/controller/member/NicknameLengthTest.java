@@ -42,8 +42,6 @@ class NicknameLengthTest extends WebIntegrationTest {
     private AdminUserRepository adminUserRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
-    @Autowired
-    private NicknameLengthLimit limit;
 
     @BeforeAll
     void seed() {
