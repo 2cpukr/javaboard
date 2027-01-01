@@ -1197,4 +1197,5 @@
 - [x] 회원가입 화면의 SNS 버튼을 몇 개든 줄의 1/4 너비로 가운데에, 휴대폰은 표시만 (2027-01-01-sns-button-size.txt)
 - [x] 광고로 확인된 글의 제목, 취소선, "광고" 표를 흐린 색 하나로 (2027-01-01-confirmed-ad-faint.txt)
 - [x] 애니메이션을 끈 휴대폰에서도 달팽이 경주와 사다리가 바로 끝나지 않고 움직이게 (2027-01-01-snail-reduced-motion.txt)
+- [x] 오늘의 링크 옆 상자에서 긴 주소가 상자 밖으로 나가지 않게 (2027-01-01-today-links-address.txt)
 - [x] 개인정보처리방침 견본의 위탁·국외 이전에 AI 업체 세 곳(OpenAI, Anthropic, Google)과 보내는 것, 바뀔 수 있음 (2027-01-01-privacy-ai-companies.txt)

@@ -41,6 +41,10 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
     /** Of the summaries' lines: the first and last link of the box differ by their borders. */
     private static final String SAME_HEIGHT = "() => new Set([...document.querySelectorAll('#today-links .today-link-summary')].map(line => line.offsetHeight)).size === 1";
 
+    /** Neither a long address nor a title without a space stands out of its box. */
+    private static final String INSIDE = "() => [...document.querySelectorAll('.today-link-title > a')].filter(link => link.offsetParent)"
+            + ".every(link => link.getBoundingClientRect().right <= link.closest('li').getBoundingClientRect().right + 0.5)";
+
     @Autowired
     private TransactionTemplate transactionTemplate;
 
@@ -67,7 +71,7 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
                 if (i == 1) { // Nobody could read it.
                     told.tried(Instant.now(), null, false, null, null, null);
                 } else {
-                    told.tried(Instant.now(), Instant.now(), false, "하드웨어데일리", "서버용 메모리 값 내림 " + i, "석 달 만에 4% 내림. 봄까지 더 내릴 전망.");
+                    told.tried(Instant.now(), Instant.now(), false, "하드웨어데일리", (i == 0 ? "REGISTERED_ECC_".repeat(8) : "") + "서버용 메모리 값 내림 " + i, "석 달 만에 4% 내림. 봄까지 더 내릴 전망.");
                 }
                 entityManager.persist(told);
                 entityManager.persist(new PostLink(post.getId(), board.getId(), key, "https://news.example.com/a-very-long-address-that-has-no-room-on-a-phone/and-goes-on/" + i, "news.example.com",
@@ -98,6 +102,7 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
         assertThat((Boolean) page.locator("#today-links").evaluate("box => box.scrollWidth <= box.clientWidth")).isTrue();
         assertThat(page.locator("#today-links .today-link-author:visible")).hasCount(0);
         assertThat((Boolean) page.evaluate(SAME_HEIGHT)).as("with a summary or without, in a half box").isTrue();
+        assertThat((Boolean) page.evaluate(INSIDE)).as("in a half box").isTrue();
         screenshot("today-links-half");
         siteSettings().put(HomeLayout.ROWS, "recent2\nlinks");
         page.navigate("/");
@@ -109,6 +114,8 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
         var box = page.locator("#today-links-side");
         assertThat(box.locator("li")).hasCount(3);
         assertThat(box.boundingBox().y).as("under the menu").isGreaterThan(page.locator("#board-menu").boundingBox().y);
+        screenshot("today-links-side");
+        assertThat((Boolean) page.evaluate(INSIDE)).as("in the narrow box").isTrue();
         var post = box.locator(".today-link-post > a").first();
         assertThat((Boolean) post.evaluate("link => link.offsetHeight < 22 && link.scrollWidth > link.clientWidth")).as("a long title is cut on its line").isTrue();
         box.getByText("더보기").click();
@@ -136,6 +143,7 @@ class TodayLinksBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".today-link-source").first().boundingBox().y - strip.y - strip.height).as("only the check's line where the name was").isBetween(30.0, 54.0);
         assertThat(page.locator(".today-links .list-check")).isVisible();
         expectNoSidewaysScroll("links " + width);
+        assertThat((Boolean) page.evaluate(INSIDE)).as("on a phone").isTrue();
         screenshot("today-links-" + width);
         page.locator(".top-search").click();
         page.locator("#search-query").fill("메모리 값 내림 2");
