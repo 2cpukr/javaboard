@@ -10,7 +10,7 @@
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
-- 사이트 설정 editor.image_max_mb(EditorImageLimit, 기본 20, 1~100)를 더하고 /admin/editor의 "사진"에서 바꿈. V215가 그 사이트의 attachment.max_file_mb 값으로 시작하게 하고 boards.editor_image_max_kb를 지움.
+- 사이트 설정 editor.image_max_mb(EditorImageLimit, 기본 20, 1~100)를 더하고 /admin/editor의 "사진"에서 바꿈. V216가 그 사이트의 attachment.max_file_mb 값으로 시작하게 하고 boards.editor_image_max_kb를 지움.
 - UploadSizeFilter는 편집기 사진 주소에서는 이 한도를, 다른 올리기에서는 attachment.max_file_mb를 봄.
 - 게시판의 "파일 하나에"는 사이트 설정 "파일 1개"를 넘으면 어디서 늘리는지 바로 아래에 알리고 저장도 거절(BoardFileSizes). 그대로 둔 값은 통과해 다른 설정을 저장할 수 있음.
 - "한 번에 올리는 전체" 설명에 Cloudflare 무료 요금제 100MB(공식 문서에서 확인).
@@ -18,4 +18,4 @@
 - 설정 화면에서 고른 단추에 마우스를 올리면 글자가 안 보이던 것을 고침(setting-rows.css).
 - BoardEditor의 인자 둘 생성자는 2cpu-custom 테스트가 아직 써서 @Deprecated로 남김.
 
-테스트: EditorTest, BoardAdminTest, FlywayMigrationTest(V215), AdminMenuPermissionTest, AdminBoardsBrowserTest, EditorPicturesBrowserTest.
+테스트: EditorTest, BoardAdminTest, FlywayMigrationTest(V216), AdminMenuPermissionTest, AdminBoardsBrowserTest, EditorPicturesBrowserTest.

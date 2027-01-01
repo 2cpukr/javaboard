@@ -28,7 +28,17 @@ window.javaboardLadder = (() => {
         // A new one's first come and random start with their own numbers, until the writer changes one: then it stays.
         const starting = new Set([entrants, cost].filter(box => box && starts(box).first
             && (ladder || box.value === starts(box).first)));
+        // Each method has its own explanation of a box: only the chosen one's is read with it.
+        const notes = new Map([entrants, cost].filter(Boolean).map(box => [box, [...box.closest(".giveaway-row").querySelectorAll(".press-note")]]));
+        function explain() {
+            for (const [box, all] of notes) {
+                const others = (box.getAttribute("aria-describedby") ?? "").split(" ").filter(id => id && !all.some(note => note.id === id));
+                const shown = all.filter(note => getComputedStyle(note.parentElement).display !== "none").map(note => note.id);
+                box.setAttribute("aria-describedby", [...shown, ...others].join(" "));
+            }
+        }
         function say() {
+            explain();
             if (isLadder() !== ladder) {
                 ladder = !ladder;
                 [entrants.value, others] = [others, entrants.value];
