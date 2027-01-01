@@ -19,11 +19,11 @@ import java.time.LocalDateTime;
 
 @Schema(description = "팝업 등록·수정 요청")
 public record PopupRequest(
-        @NotBlank(message = "팝업 이름을 입력하세요.") @Size(max = 100, message = "팝업 이름은 100자 이하여야 합니다.")
+        @NotBlank(message = "팝업 이름을 입력하세요.") @Size(max = MAX_NAME, message = "팝업 이름은 100자 이하여야 합니다.")
         @PlainText(message = "팝업 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Schema(description = "관리용 이름, 화면 안에 뜨는 창에서는 화면 낭독기가 읽는 이름", example = "설 연휴 배송 안내")
         String name,
-        @Schema(description = "WINDOW(새 창), LAYER(화면 안에 뜨는 창) 또는 TOP_BAR(사이트 맨 위 띠), 없으면 LAYER", example = "LAYER")
+        @Schema(description = "LAYER(화면 안에 뜨는 창) 또는 TOP_BAR(사이트 맨 위 띠), 없으면 LAYER", example = "LAYER")
         PopupType type,
         @Schema(description = "HOME(첫 화면) 또는 ALL(모든 페이지), 없으면 HOME", example = "HOME")
         PopupPlacement placement,
@@ -73,6 +73,7 @@ public record PopupRequest(
         Boolean active
 ) {
     public static final int MIN_SIZE = 100;
+    public static final int MAX_NAME = 100;
     public static final int MAX_SIZE = 2000;
     public static final int MAX_POSITION = 5000;
     public static final int MAX_CONTENT = 10_000;

@@ -1,0 +1,17 @@
+팦업관리도 관리자, 사용저 관점에서 라부를 하고, 개선점을 찾아줘
+(점검 결과 여섯 가지) 1~6번 모두 고치기
+
+사용자 결정:
+- 여섯 가지 모두 고침. 화면이 바뀌는 4번("새 창" 없애기)과 6번(팝업 복사)은 시안을 먼저 보고 따로 함. 이 작업은 1·2·3·5번.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 1 닫은 팝업이 화면을 옮길 때마다 다시 뜨고 로그인·글쓰기 칸을 가리던 것: 닫으면 그 방문 동안 안 뜸(브라우저의 localStorage에만 기억, 그 팝업이 있는 화면을 한 시간 동안 안 열면 다시 뜸). 칸을 적는 화면은 <main data-no-popups>로 표시하고 레이어와 새 창을 띄우지 않음(맨 위 띠는 그대로).
+- 2 휴대폰을 돌리거나 창을 줄이면 "닫기"가 화면 밖에 남던 것: 크기가 바뀌면 다시 맞춤. 휴대폰의 주소 줄이 숨고 나오는 것만으로는 움직이지 않음.
+- 3 "오늘 하루 보지 않기"를 체크하고 Esc로 닫으면 버려지던 것: "닫기"와 같은 일을 함. 앱의 바깥 누르기는 javaboard-flutter에서.
+- 5 글 안에 건 링크가 클릭 통계에 안 잡히던 것: POST /popups/{id}/clicked를 더함. 팝업의 링크 주소와 합쳐 브라우저마다 하루 한 번.
+
+공통 코드: today.js에 keepFor(이름, 분).
+변경 파일: site-ui/popup.js·today.js, fragments/popup.html, 칸을 적는 화면 템플릿 14개(표시 한 낱말), PopupController, SitePopups, SecurityConfig, AppPopupList(설명), 문서.
+테스트: PopupBrowserTest(새 파일) 5, PopupTest, SiteFeaturesBrowserTest·AdminMailAndBannersBrowserTest의 팝업 테스트, PostFormBrowserTest. 전체는 PR의 검사가 돌림.
+확인하지 못한 것: 진짜 아이폰과 갤럭시.

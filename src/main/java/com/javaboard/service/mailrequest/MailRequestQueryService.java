@@ -9,7 +9,6 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.block.BlockedEmailDomains;
 import com.javaboard.service.block.EmailDomain;
 import com.javaboard.service.mailrequest.MailRequestFilter.Field;
-import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.partition.LogRetention;
@@ -184,7 +183,7 @@ public class MailRequestQueryService {
 
     private String shown(Field field, MailRequest record) {
         return switch (field) {
-            case USERNAME -> record.getUserId() == null ? "" : masked(members.usernames(List.of(record.getUserId())), record.getUserId());
+            case USERNAME -> record.getUserId() == null ? "" : shownName(opened, members.usernames(List.of(record.getUserId())), record.getUserId());
             case IP -> opened.ip(record.getIpAddress());
             case DOMAIN, EMAIL -> "찾은 주소";
         };
@@ -206,10 +205,10 @@ public class MailRequestQueryService {
                 row.getIpAddress()));
     }
 
-    /** A member's username as the screens show it, masked. */
-    static String masked(Map<Long, String> usernames, Long userId) {
+    /** A member's username as the screens show it, masked unless this administrator opened the member. */
+    static String shownName(OpenedPersonal opened, Map<Long, String> usernames, Long userId) {
         var username = usernames.get(userId);
-        return username == null ? "#" + userId : FormerMemberAlias.masked(username);
+        return username == null ? "#" + userId : opened.username(userId, username);
     }
 
     private MailRequestsView.Row row(MailRequest row, Map<Long, String> usernames) {
@@ -233,6 +232,7 @@ public class MailRequestQueryService {
                 domain == null ? null : new EmailDomain(domain).display(), domain != null && blockedDomains.isBlocked("@" + domain),
                 (result == MailRequestResult.BOUNCED ? "되돌아온 메일" : "보내지 못한 메일")
                         + (row.getFailure() == null ? "" : ": " + row.getFailure().label()),
-                row.getUserId() == null ? null : masked(usernames, row.getUserId()), opened.ip(row.getIpAddress()));
+                row.getUserId() == null ? null : shownName(opened, usernames, row.getUserId()),
+                row.getUserId() != null && !opened.member(row.getUserId()), opened.ip(row.getIpAddress()));
     }
 }

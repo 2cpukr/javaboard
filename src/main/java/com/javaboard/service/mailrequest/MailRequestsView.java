@@ -20,10 +20,11 @@ public record MailRequestsView(LocalDate from, LocalDate to, String result, Stri
 
     /**
      * One request: when, kind, result (and why it failed), the domain of a mail that did not arrive ({@code blocked}:
-     * members may not use it any more), the member's username and the IP masked. {@code blockReason} is the note of a
+     * members may not use it any more), the member's username
+     * ({@code named}: masked, a button shows it) and the IP, masked unless this administrator opened them. {@code blockReason} is the note of a
      * block made from this row.
      */
     public record Row(Long id, String time, String kind, String result, String tone, String reason, String domain,
-                      boolean blocked, String blockReason, String username, String ip) {
+                      boolean blocked, String blockReason, String username, boolean named, String ip) {
     }
 }

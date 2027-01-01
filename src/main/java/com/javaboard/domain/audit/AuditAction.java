@@ -268,7 +268,7 @@ public enum AuditAction implements AuditActionType {
     BANNER_UPDATE("PUT", "/api/admin/banners/{id}", "BANNER"),
     BANNER_DELETE("DELETE", "/api/admin/banners/{id}", "BANNER"),
 
-    /** Popup notices; detail {@code type=WINDOW|LAYER}, or {@code active=true|false} when only switched on or off. */
+    /** Popup notices; detail {@code type=LAYER|TOP_BAR}, or {@code active=true|false} when only switched on or off. */
     POPUP_CREATE("POST", "/api/admin/popups", "POPUP"),
     POPUP_UPDATE("PUT", "/api/admin/popups/{id}", "POPUP"),
     POPUP_PLACE("PATCH", "/api/admin/popups/{id}/place", "POPUP"),

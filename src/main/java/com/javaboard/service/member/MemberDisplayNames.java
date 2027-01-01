@@ -92,9 +92,12 @@ public class MemberDisplayNames {
     private final MemberBioSwitch bioSwitch;
     private final MemberIconSettings iconSettings;
     private final LevelIconStore iconFiles;
+    private final OpenedPersonal opened;
 
     public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminAccounts admins,
-                              MemberBioSwitch bioSwitch, MemberIconSettings iconSettings, LevelIconStore iconFiles) {
+                              MemberBioSwitch bioSwitch, MemberIconSettings iconSettings, LevelIconStore iconFiles,
+                              OpenedPersonal opened) {
+        this.opened = opened;
         this.bioSwitch = bioSwitch;
         this.iconSettings = iconSettings;
         this.iconFiles = iconFiles;
@@ -163,17 +166,36 @@ public class MemberDisplayNames {
         return GONE.equals(name) ? null : name;
     }
 
-    /** {@link #nameOf} as the log screens show it ({@link MemberMask#nickname}); a gone member stays {@value #GONE}. */
+    /**
+     * {@link #nameOf} as the log screens show it to the signed-in administrator: whole when they opened the member
+     * within the hour ({@link OpenedPersonal}), masked otherwise; a gone member stays {@value #GONE}.
+     */
+    public String shownNameOf(Map<Long, String> names, Long userId) {
+        return opened.member(userId) ? nameOf(names, userId) : maskedNameOf(names, userId);
+    }
+
+    /** Whether {@link #shownNameOf} masked a nickname, so the row needs its "개인정보 보기". */
+    public boolean masks(Map<Long, String> names, Long userId) {
+        return knownNameOf(names, userId) != null && !opened.member(userId);
+    }
+
+    /** {@link #nameOf} masked for everyone ({@link MemberMask#nickname}); a gone member stays {@value #GONE}. */
     public static String maskedNameOf(Map<Long, String> names, Long userId) {
         var name = knownNameOf(names, userId);
         return name == null ? GONE : MemberMask.nickname(name);
     }
 
-    /** The account as admin screens name it masked: its nickname, or its username while it has none. */
+    /**
+     * The account as admin screens name it masked (whole while the administrator has it open, {@link #shownNameOf}):
+     * its nickname, or its username while it has none.
+     */
     @Transactional(readOnly = true)
     public String masked(User user) {
         var nickname = known(user.getId());
-        return nickname == null ? FormerMemberAlias.masked(user.getUsername()) : MemberMask.nickname(nickname);
+        if (nickname == null) {
+            return opened.username(user.getId(), user.getUsername());
+        }
+        return opened.member(user.getId()) ? nickname : MemberMask.nickname(nickname);
     }
 
     /** A member found by public id: their id (for the server only) and nickname. */

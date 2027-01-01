@@ -1,0 +1,18 @@
+관리자 페이지의 ?는 레이어 팝업으로 안뜨고, 밑으로 내려오네. 어느 방식이 더 좋은거야?
+(제목 옆의 ?는 그 옆에 뜨는 작은 상자가 더 좋다고 답함)
+ㅇㅇ. 수정해줘
+여기 ?도 밑으로 내려오네. 레이어 팝업으로 바꿔야 할 거 같아. 관리자 페이지에서 ?를 눌렀을때 밑으로 내려오는 것들을 모두 레이어 파업으로 바꿔줘
+
+사용자 결정:
+- 제목 옆 ?의 시안대로 바꿈. 설정 줄과 등록·수정 창의 ?도 모두 같은 작은 상자로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 관리자 화면의 모든 물음표는 누르면 화면 위에 작은 상자로 뜸. 아래 목록이나 칸이 밀리지 않음. 다른 곳을 누르거나 Esc, 물음표를 다시 누르면 닫힘.
+- 등록·수정 창 안에서 Esc는 상자만 닫고 창은 남음. 마우스로 누르면 그 줄의 입력 칸에 커서가 가서 설명을 보며 바로 적을 수 있고, Tab으로 다음 줄에 가면 닫힘.
+- 휴대폰처럼 입력 칸이 이름 아래에 있으면 상자가 칸을 가리지 않게 물음표 위로 뜸.
+- 설명은 브라우저의 popover로 띄우고(common-ui/setting-rows.js), 템플릿은 그대로 둠.
+
+새로 분리한 공통 코드: 상자를 단추 옆에 놓는 placeAskBox(site-ui/ask-box.js), 상자 모양 .note-box.
+
+테스트: AdminBlocksAndLogsBrowserTest, AdminSettingsBrowserTest, AdminBoardsBrowserTest, AdminLayoutBrowserTest, AdminMembersBrowserTest, AdminFormsBrowserTest, AdminScreenShapeTest. 관리자 메뉴 68개 화면의 물음표 687개가 모두 제 설명을 찾는지 확인.

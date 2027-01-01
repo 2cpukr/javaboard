@@ -87,6 +87,11 @@ public class AdminUser {
         return Boolean.TRUE.equals(isActive) ? adminRole.alsoMember() : isAppointed();
     }
 
+    /** Whether administrators give the account points: every one in use, the top administrator too (it earns them like a member). */
+    public boolean takesPoints() {
+        return Boolean.TRUE.equals(isActive) || memberSide();
+    }
+
     /**
      * Whether the member admin screens manage the account like any member: only a dismissed appointee. Active
      * administrators are managed on the administrator screen (so an administrator with the member menu cannot block

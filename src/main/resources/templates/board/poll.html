@@ -15,7 +15,7 @@
        its time is over) only the end can change and the rest is shown as it is. A new poll goes with the post being
        written and is only checked here. The post form and the post show this form in a window over themselves
        (site-ui/form-window.js, by data-window-form, data-window-note and data-window-foot). */-->
-<main id="content" th:with="postUrl=${editing} ? @{/boards/{code}/{id}(code=${board.code},id=${articleId})} : @{/boards/{code}/write(code=${board.code})},
+<main id="content" data-no-popups th:with="postUrl=${editing} ? @{/boards/{code}/{id}(code=${board.code},id=${articleId})} : @{/boards/{code}/write(code=${board.code})},
         action=${editing} ? @{/boards/{code}/{id}/poll/edit(code=${board.code},id=${articleId})}
             : @{/boards/{code}/write/poll(code=${board.code})}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">

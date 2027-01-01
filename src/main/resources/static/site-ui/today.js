@@ -1,6 +1,6 @@
 "use strict";
 
-// What this browser did today, and other notes that end with a day (popup.js, slots.js). A note is a localStorage entry
+// What this browser did today, and other notes that end with a day or after some minutes (popup.js, slots.js). A note is a localStorage entry
 // under "javaboard.popup." or "javaboard.slot." holding the time it ends. The server counts "once a day per browser" by
 // itself, by a random mark it gives the browser for the day; the notes only save it reports it would not count.
 (() => {
@@ -19,6 +19,12 @@
         const until = new Date();
         until.setHours(24, 0, 0, 0);
         until.setDate(until.getDate() + days - 1);
+        write(name, until.getTime());
+    }
+
+    const keepFor = (name, minutes) => write(name, Date.now() + minutes * 60_000);
+
+    function write(name, until) {
         try {
             for (let i = localStorage.length - 1; i >= 0; i--) {
                 const old = localStorage.key(i);
@@ -26,7 +32,7 @@
                     localStorage.removeItem(old);
                 }
             }
-            localStorage.setItem(name, String(until.getTime()));
+            localStorage.setItem(name, String(until));
         } catch {
             // Storage is off: it happens, and counts, again next time.
         }
@@ -48,5 +54,5 @@
         send().then(answer => answer.status === 202 ? send() : null).catch(() => {});
     }
 
-    window.javaboardToday = { kept, keep, first, tell };
+    window.javaboardToday = { kept, keep, keepFor, first, tell };
 })();

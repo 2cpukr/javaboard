@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 /**
- * Points an administrator gives one member, e.g. to congratulate them (negative: takes them; the balance may go
- * negative). They expire like earned points, are audited without the reason, and the member is notified with it.
+ * Points an administrator gives one member or administrator (the top one too), e.g. to congratulate them (negative:
+ * takes them; the balance may go negative). They expire like earned points, are audited without the reason, and the member is notified with it.
  * Works whether or not the point system is on.
  */
 @Service
@@ -72,7 +72,7 @@ public class PointAdminService {
     /** The one found, if points can be given to them. */
     private Optional<User> taking(Optional<User> found) {
         return found.filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
-                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true));
+                .filter(user -> admins.of(user.getId()).map(admin -> admin.takesPoints()).orElse(true));
     }
 
     private User receiver(Optional<User> found) {
