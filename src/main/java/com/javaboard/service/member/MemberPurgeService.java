@@ -98,6 +98,33 @@ public class MemberPurgeService {
     }
 
     /**
+     * Purges a member who stopped coming ({@code IdleMemberCleanup}): still active, last here before {@code lastVisitBefore},
+     * and told before {@code noticedBefore} without coming since. Without a wait as a withdrawn member, as they were told
+     * already. {@code nicknameToo}: a member who never wrote anything, whose nickname others may take. False when the
+     * member is not (or no longer) such a one.
+     */
+    @Transactional
+    public boolean purgeIdle(Long memberId, Instant lastVisitBefore, Instant noticedBefore, boolean nicknameToo) {
+        // Locked: a sign-in at the same moment goes first (and keeps the member) or finds them gone.
+        var user = entityManager.find(User.class, memberId, LockModeType.PESSIMISTIC_WRITE);
+        if (user == null || user.getStatus() != MemberStatus.ACTIVE || user.getPurgedAt() != null
+                || !user.lastVisitAt().isBefore(lastVisitBefore) || user.getIdleNoticedAt() == null
+                || !user.getIdleNoticedAt().isBefore(noticedBefore) || !user.lastVisitAt().isBefore(user.getIdleNoticedAt())) {
+            return false;
+        }
+        var profile = entityManager.find(UserProfile.class, memberId);
+        user.setStatus(MemberStatus.WITHDRAWN);
+        user.setWithdrawnAt(Instant.now());
+        events.publishEvent(new MemberLeavingEvent(memberId));
+        forget(user);
+        if (nicknameToo && profile != null) {
+            forgetNickname(user, profile);
+        }
+        auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "idle=true");
+        return true;
+    }
+
+    /**
      * A member the {@link MemberLedger} notes as withdrawn ({@code at}) or purged, put back by a restored database:
      * withdrawn again (with the noted time) and, when {@code purge}, purged again, the nickname too when the database
      * has them as a sign-up never finished, as {@link #cancelUnverified} does (what they did after the backup is gone

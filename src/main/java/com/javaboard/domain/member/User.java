@@ -101,6 +101,10 @@ public class User {
     @Column(name = "last_login_ip", length = 45)
     private String lastLoginIp;
 
+    /** When the member was told that the account goes for not coming any more (V215, {@code IdleMemberCleanup}). */
+    @Column(name = "idle_noticed_at", updatable = false)
+    private Instant idleNoticedAt;
+
     @Column(name = "terms_agreed_at")
     private Instant termsAgreedAt;
 
@@ -175,6 +179,9 @@ public class User {
     public Instant getLoginFailedSince() { return loginFailedSince; }
     public Instant getLastLoginAt() { return lastLoginAt; }
     public String getLastLoginIp() { return lastLoginIp; }
+    public Instant getIdleNoticedAt() { return idleNoticedAt; }
+    /** The last day the member came (signing in, or opening the site or the app while signed in); joining counts. */
+    public Instant lastVisitAt() { return lastLoginAt == null || lastLoginAt.isBefore(createdAt) ? createdAt : lastLoginAt; }
     public Instant getTermsAgreedAt() { return termsAgreedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
