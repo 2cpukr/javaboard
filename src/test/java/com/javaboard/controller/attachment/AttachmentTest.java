@@ -529,7 +529,7 @@ class AttachmentTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("att-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "att-admin", PASSWORD, "")
+        assertThat(purge(leaver, "att-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attachment_downloads WHERE attachment_id = ? "
                 + "AND user_id IS NULL", Integer.class, fileId)).isEqualTo(1);
