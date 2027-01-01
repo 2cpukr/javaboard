@@ -290,7 +290,6 @@ public class User {
         this.loginFailedSince = null;
         this.lastLoginAt = null;
         this.lastLoginIp = null;
-        this.idleNoticedAt = null;
         this.termsAgreedAt = null;
         this.purgedAt = now;
     }
