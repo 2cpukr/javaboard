@@ -178,7 +178,7 @@ class ArticleScrapTest extends BoardWebTest {
         var user = userRepository.findByUsername("scrap-leaver").orElseThrow();
         user.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(user);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + user.getId(), ADMIN, PASSWORD, "").statusCode())
+        assertThat(purge(user, ADMIN, PASSWORD).statusCode())
                 .isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_scraps WHERE user_id = ?", Integer.class,
                 user.getId())).as("a purged member's scraps go").isZero();

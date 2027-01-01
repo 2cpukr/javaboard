@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -250,6 +251,12 @@ public abstract class WebIntegrationTest {
         var request = request(path, username, password).header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .method(method, HttpRequest.BodyPublishers.ofString(body));
         return send(withCsrf(request, username, password));
+    }
+
+    /** An administrator purges a withdrawn member for good, naming them by their username. */
+    protected HttpResponse<String> purge(User member, String admin, String password) throws IOException, InterruptedException {
+        return sendJson("POST", "/api/admin/withdrawn-members/" + member.getId() + "/purge", admin, password,
+                "{\"username\":\"" + member.getUsername() + "\"}");
     }
 
     /** A member app API call ({@code /api/v1}): JSON, signed in with the access token when one is given. */

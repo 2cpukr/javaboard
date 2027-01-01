@@ -240,7 +240,7 @@ class BoardVoteTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("vote-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "vote-admin", PASSWORD, "")
+        assertThat(purge(leaver, "vote-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(counts(article)).containsEntry("UP", 0).containsEntry("DOWN", 1);
         assertThat(votes(article)).isEqualTo(1);

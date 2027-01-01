@@ -232,7 +232,7 @@ class MemberLevelUndoTest extends WebIntegrationTest {
         call("POST", BULK, "{\"from\":9,\"to\":4}");
         assertThat(count("member_levels_before")).isEqualTo(1);
         jdbcTemplate.update("UPDATE users SET status = 'WITHDRAWN' WHERE id = ?", gone);
-        assertThat(call("DELETE", "/api/admin/withdrawn-members/" + gone, "").statusCode()).isBetween(200, 204);
+        assertThat(call("POST", "/api/admin/withdrawn-members/" + gone + "/purge", "{\"username\":\"lvundo-gone\"}").statusCode()).isBetween(200, 204);
         assertThat(count("member_levels_before")).isZero();
         assertThat(call("POST", BULK + "/undo/" + latest(), "").statusCode()).isEqualTo(204);
     }
