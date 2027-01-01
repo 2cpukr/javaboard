@@ -147,6 +147,10 @@ member.signature_enabled = 서명
 member.signup_limits = IP마다 가입 제출 제한 | lines
 member.purge_after_days = 탈퇴한 회원 완전 삭제 | 일 뒤
 member.unverified_purge_days = 이메일 인증 안 한 가입 취소 | 일 뒤
+[오래 안 온 회원]
+member.idle_months = 글과 댓글을 하나도 쓰지 않은 회원 정리 | 개월 뒤
+member.idle_writer_months = 글이나 댓글을 쓴 회원 정리 | 개월 뒤
+member.idle_mail_daily = 하루에 보낼 안내 메일 | 통까지
 [회원순위]
 ranking.size = 보일 인원 | 명
 
