@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Who opens a post's content: everyone unless it is secret ({@link SecretAccess}), its board shows members only their
@@ -26,13 +27,17 @@ import java.util.List;
 @Component
 public class SecretReaders {
 
+    static final String CONFIRMED_AD = "관리자가 광고로 확인한 글입니다. 글쓴이와 관리자만 볼 수 있습니다.";
     static final String OWN_ONLY = "글쓴이와 관리자만 볼 수 있는 글입니다.";
 
     private final BoardSkins skins;
     private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
+    private final ReportedAds ads;
 
-    public SecretReaders(BoardSkins skins, ArticleSummaryRepository summaries, ArticleCommentRepository comments) {
+    public SecretReaders(BoardSkins skins, ArticleSummaryRepository summaries, ArticleCommentRepository comments,
+                         ReportedAds ads) {
+        this.ads = ads;
         this.comments = comments;
         this.skins = skins;
         this.summaries = summaries;
@@ -49,6 +54,17 @@ public class SecretReaders {
         if (refusal != null) {
             throw refusal;
         }
+    }
+
+    /** Whether the post is secret as an advertisement an administrator or board manager confirmed ({@link ReportedAds}). */
+    boolean confirmedAd(ArticleHead article) {
+        return !confirmedAds(List.of(article)).isEmpty();
+    }
+
+    /** Of these posts, those that are so (ids); nothing is asked when none is secret. */
+    Set<Long> confirmedAds(List<? extends ArticleHead> posts) {
+        var secret = posts.stream().filter(ArticleHead::isSecret).map(ArticleHead::getId).toList();
+        return secret.isEmpty() ? Set.of() : ads.confirmed(secret);
     }
 
     /**
@@ -98,8 +114,11 @@ public class SecretReaders {
         if (notice != null) {
             return new ClosedPostException(notice);
         }
+        if (confirmedAd(article)) {
+            return new EndedPostException(CONFIRMED_AD, false);
+        }
         var ended = skin.endedNotice(article);
-        return ended == null ? new SecretPostException() : new EndedPostException(ended);
+        return ended == null ? new SecretPostException() : new EndedPostException(ended, true);
     }
 
     /** Only who saw the post could comment on it, so they did before it was made secret. */

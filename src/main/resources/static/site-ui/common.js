@@ -456,7 +456,7 @@ document.addEventListener("click", event => {
 
 // 글쓰기, 답글 and 끌어 올리기 (links marked data-write-link) are asked the same way: a member who may not write yet is told
 // from when they may, beside the button, before anything is written (WriteRefusalController).
-// A secret post's title in a list (fragments/board :: secretMark) that this reader may not open: they stay on the page and
+// A secret post's title in a list (fragments/board :: closedMark) that this reader may not open: they stay on the page and
 // a toast by the title says why, instead of a page that says only that. The lists are the same for everyone, so the
 // server is asked when the title is pressed (SecretPostController); when it opens, or cannot be asked, the link goes on
 // as any. A new tab or window is not asked for: its page tells.
@@ -465,7 +465,7 @@ document.addEventListener("click", event => {
     let opening = false;
     document.addEventListener("click", async event => {
         const link = event.target.closest?.("a[href]");
-        const title = link?.querySelector(".secret-mark")?.parentElement;
+        const title = link?.querySelector(".secret-mark, .confirmed-mark")?.parentElement;
         if (opening || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
                 || !link || link.target || link.origin !== location.origin
                 || !(title ? /\/boards\/[^/]+\/\d+$/.test(link.pathname) : "writeLink" in link.dataset)) {

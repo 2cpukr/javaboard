@@ -41,10 +41,12 @@ public class ArticleService {
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
+    private final ReportedAds ads;
 
     public ArticleService(ArticleRepository articles, ArticleCommentRepository comments, ArticleQueryService query,
                           MemberRecords users, AuditRecorder auditRecorder, ArticleVoteRepository votes,
-                          ApplicationEventPublisher events, PostingLimits limits) {
+                          ApplicationEventPublisher events, PostingLimits limits, ReportedAds ads) {
+        this.ads = ads;
         this.limits = limits;
         this.votes = votes;
         this.articles = articles;
@@ -96,7 +98,8 @@ public class ArticleService {
     /**
      * Refuses an edit by anyone but the author, and on a 1:1 문의 board (own posts only) once the question is answered
      * (someone else commented), so the answer keeps matching the question. A board may ask the same of every post with
-     * so many comments and replies of others ({@link Board#getEditLockComments()}); not of its managers.
+     * so many comments and replies of others ({@link Board#getEditLockComments()}); not of its managers. One the AI
+     * reported as an advertisement stays as it was reported ({@link ReportedAds}).
      */
     @Transactional(readOnly = true)
     public void requireEditable(Board board, ArticleHead article, Long editorId, boolean manager) {
@@ -110,6 +113,9 @@ public class ArticleService {
     /** Why its author may not edit the post now, {@code null} when they may. */
     @Transactional(readOnly = true)
     public String editRefusal(Board board, ArticleHead article, Long authorId, boolean manager) {
+        if (!manager && ads.reported(article.getId())) {
+            return "광고로 신고된 글은 수정할 수 없습니다.";
+        }
         boolean inquiry = board.getListScope() == ListScope.OWN;
         if (!inquiry && (manager || board.getEditLockComments() == 0)) {
             return null;
@@ -144,13 +150,16 @@ public class ArticleService {
     /**
      * The author or a board manager deletes a post that has no replies, with its comments. The author cannot take
      * as many comments of other members as the board says ({@link Board#getDeleteLockComments()}) with it (the site's own
-     * do not count); a board manager can.
+     * do not count), nor a post the AI reported as an advertisement ({@link ReportedAds}); a board manager can.
      */
     @Transactional
     public void delete(Board board, Long id, Long memberId, BoardPermissions permissions) {
         var article = query.find(board, id);
         boolean own = article.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 글만 삭제할 수 있습니다.");
+        if (!permissions.manage() && ads.reported(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "광고로 신고된 글은 삭제할 수 없습니다.");
+        }
         requireNoReplies(article, "답글이 달린 글은 삭제할 수 없습니다.");
         int from = board.getDeleteLockComments();
         if (!permissions.manage() && from > 0 && comments.countLiveByOthers(board.getId(), id, memberId) >= from) {

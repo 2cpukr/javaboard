@@ -45,7 +45,7 @@
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <p class="line-text w-full min-w-0 break-words leading-[1.45] text-slate-900 md:w-auto md:flex-1">
             <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
-            <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+            <th:block th:if="${row.secret}"><th:block th:replace="~{fragments/board :: closedMark(${row.confirmedAd})}"></th:block></th:block>
             <span class="line-words" th:text="${row.authorKey != null and blockedKeys != null and blockedKeys.contains(row.authorKey)} ? '차단한 회원의 글입니다.' : ${row.title}">한 줄</span>
             <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
         </p>

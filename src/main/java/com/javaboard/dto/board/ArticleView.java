@@ -34,6 +34,7 @@ import java.util.List;
  * @param commentsClosed who closed its comments (nobody writes one then), {@code null} while they are open
  * @param canCloseComments the viewer may close its comments, or open them again
  * @param links what its links lead to, shown under their addresses where they stand alone on a line
+ * @param confirmedAd secret as an advertisement a manager confirmed: marked "광고" instead of the lock
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, @JsonIgnore Integer authorLevel,
@@ -43,7 +44,8 @@ public record ArticleView(Long id, String title, String content, String contentH
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
                           String authorIcon, @JsonIgnore boolean authorGone, @JsonIgnore NoticeScope noticeScope,
                           @JsonIgnore String noticeStartsAt, @JsonIgnore String noticeEndsAt,
-                          CommentsClosed commentsClosed, boolean canCloseComments, List<LinkBox> links) {
+                          CommentsClosed commentsClosed, boolean canCloseComments, List<LinkBox> links,
+                          boolean confirmedAd) {
 
     /**
      * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's
@@ -52,14 +54,14 @@ public record ArticleView(Long id, String title, String content, String contentH
     public ArticleView blocked(String name, String text) {
         return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, List.of(), authorKey, false, null, null, authorGone,
-                noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, List.of());
+                noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, List.of(), confirmedAd);
     }
 
     /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
     public ArticleView withContentHtml(String html) {
         return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, extras, authorKey, authorProfile, authorSignature,
-                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, links);
+                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, links, confirmedAd);
     }
 
     /**

@@ -39,6 +39,11 @@
         aria-hidden="true" class="inline-block h-[1.05em] w-[1.05em] align-[-0.13em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path
         stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg></span>
 
+<!--/* Before a secret post's title: the lock, or "광고" for an advertisement a manager confirmed (ArticleRow.confirmedAd), whose
+       title is then faint and struck through (site.css; user decision 2027-01-01: kept in the lists as a warning). */-->
+<th:block th:fragment="closedMark(confirmedAd)"><span th:if="${confirmedAd}" class="reply-mark confirmed-mark mr-1 shrink-0 rounded bg-slate-100 px-1 text-tiny font-semibold text-slate-500" title="관리자가 광고로 확인한 글">광고</span><th:block
+        th:unless="${confirmedAd}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></th:block>
+
 <!--/* A post's 4:3 picture (gallery list and gallery latest posts), or an empty picture when it has none (or the
        visitor may not read it). The small copy (400px, ?size=small) unless the card is wide on a sharp screen. */-->
 <th:block th:fragment="picture(src)">
@@ -97,7 +102,7 @@
                 <th:block th:if="${row.depth > 0}"><span th:each="level : ${#numbers.sequence(1, row.depth)}"
                       class="inline-block w-3 shrink-0" aria-hidden="true"></span>
                 <span class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-tiny font-semibold text-slate-500">답글</span></th:block>
-                <th:block th:if="${row.secret and !(past == true and badge.done())}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate" th:text="${row.title}">제목</span
+                <th:block th:if="${row.secret and (row.confirmedAd or !(past == true and badge.done()))}"><th:block th:replace="~{fragments/board :: closedMark(${row.confirmedAd})}"></th:block></th:block><span class="post-title truncate" th:text="${row.title}">제목</span
                 ><!--/* After a post's title in a list or gallery card: its comment count and "N" for a
                        fresh post. No space before or between them: a phone's line would break there and leave them alone (site.css). */--><th:block
                     th:fragment="marks(row)"><!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
