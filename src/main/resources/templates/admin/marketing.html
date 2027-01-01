@@ -42,7 +42,7 @@
                         <th scope="col" class="px-4 py-3">상태</th>
                         <th scope="col" class="px-4 py-3 text-right">성공</th>
                         <th scope="col" class="px-4 py-3 text-right">실패</th>
-                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="px-4 py-3">관리</th>
                     </tr>
                     </thead>
                     <tbody id="campaigns" class="divide-y divide-slate-100">
@@ -62,7 +62,7 @@
                         </td>
                         <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.sent()}">0</td>
                         <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.failed()}">0</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <button th:if="${item.cancelable()}" data-manage type="button"
                                     class="cancel-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">취소</button>

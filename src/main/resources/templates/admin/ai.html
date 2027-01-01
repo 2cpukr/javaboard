@@ -57,7 +57,7 @@
                                     <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
                                         <input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
                                                th:aria-label="|${one.ai()} ${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-right"><span th:if="${one.used()}" class="text-slate-500">쓰는 중</span>
+                                    <td class="whitespace-nowrap px-4 py-3"><span th:if="${one.used()}" class="text-slate-500">쓰는 중</span>
                                         <button th:unless="${one.used()}" type="button" data-manage class="delete-model rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" th:data-id="${one.id()}" th:data-name="|${one.ai()} ${one.name()}|">삭제</button></td>
                                 </tr>
                                 </tbody>

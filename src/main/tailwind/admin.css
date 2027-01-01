@@ -214,7 +214,7 @@ body { font-size: var(--jb-text-size); }
     /* The 관리 column (buttons) of a wide list table: stays at the right edge while the rest scrolls sideways under it.
        Not on phones, where it would cover the row. */
     .admin-table-actions {
-        @apply whitespace-nowrap px-4 py-3 text-right md:sticky md:right-0;
+        @apply whitespace-nowrap px-4 py-3 md:sticky md:right-0;
     }
 
     td.admin-table-actions {

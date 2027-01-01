@@ -602,7 +602,7 @@ class MemberManagementTest extends WebIntegrationTest {
                 "<span class=\"username ", ">li***********</span>",
                 "<div class=\"email ", ">li****@example.com</div>")).contains("data-info-url=\"/api/admin/members/").doesNotContain("listed-member");
         assertThat(html).contains("members-ui/member-info.js", "class=\"member-info-note ");
-        assertThat(html).containsPattern("<div class=\"joined-at [^\"]*\"\\s+title=\"가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
+        assertThat(html).contains("가입 <span class=\"joined-time\">****-**-** **:**</span>");
         assertThat(html).doesNotContain("colspan=\"8\"");
         // Member menus are grouped together, then the admin menus (admin accounts, audit log).
         assertThat(html).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/settings\"",
@@ -666,18 +666,17 @@ class MemberManagementTest extends WebIntegrationTest {
         String after = row(page(), "last-login-member");
         // The IP has its own column, ahead of the status / login time / join date column.
         assertThat(after).satisfies(inOrder("<span class=\"last-login-ip ", ">203.0.113.*</span>", "</td>",
-                "member-status-badge", "<div class=\"last-login ", "로그인 <span>2026-11-30 09:15</span>",
+                "member-status-badge", "<div class=\"last-login ", "로그인 <span class=\"last-login-at\">****-**-** **:**</span>",
                 "<div class=\"joined-at ", "가입 "));
-        assertThat(after).contains("title=\"마지막 로그인 2026-11-30 09:15:42\"")
-                .doesNotContain("로그인 기록 없음", "class=\"no-login-ip ");
+        assertThat(after).doesNotContain("2026-11-30", "09:15", "로그인 기록 없음", "class=\"no-login-ip ");
     }
 
     @Test
     void memberInfoIsShownOnlyOnRequestAndAudited() throws Exception {
         Long id = createMember("reveal-member");
-        jdbcTemplate.update("update users set last_login_ip = '198.51.100.23' where id = ?", id);
+        jdbcTemplate.update("update users set last_login_ip = '198.51.100.23', last_login_at = timestamp '2026-11-30 09:15:42' where id = ?", id);
         assertThat(row(page(), "reveal-member")).contains(">198.51.100.*</span>")
-                .doesNotContain("reveal-member", "198.51.100.23");
+                .doesNotContain("reveal-member", "198.51.100.23", "2026-11-30");
 
         // Every request is audited with the member's id only, never the values.
         int before = auditRepository.findAll().size();
@@ -688,6 +687,8 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(json.read("$.nickname", String.class)).isEqualTo("reveal-member-nick");
         assertThat(json.read("$.email", String.class)).isEqualTo("reveal-member@example.com");
         assertThat(json.read("$.lastLoginIp", String.class)).isEqualTo("198.51.100.23");
+        assertThat(json.read("$.lastLoginAt", String.class)).isEqualTo("2026-11-30 09:15:42");
+        assertThat(json.read("$.createdAt", String.class)).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}");
         assertThat(info(API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(200);
         var views = auditRepository.findAll().stream()
                 .filter(log -> "MEMBER_INFO_VIEW".equals(log.getAction()) && String.valueOf(id).equals(log.getTargetId())).toList();
@@ -712,7 +713,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
         assertThat(info(API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(404);
         assertThat(row(page(WITHDRAWN_PAGE), "reveal-member")).contains(">re***********</span>", "class=\"reveal-info ",
-                "data-info-url=\"/api/admin/withdrawn-members/" + id + "/info\"").doesNotContain("reveal-member@");
+                "data-info-url=\"/api/admin/withdrawn-members/" + id + "/info\"", ">****-**-** **:**</span>").doesNotContain("reveal-member@", "2026-11-30");
         var withdrawn = info(WITHDRAWN_API + "/" + id + "/info", "members-admin", true);
         assertThat(withdrawn.statusCode()).isEqualTo(200);
         assertThat(JsonPath.parse(withdrawn.body()).read("$.email", String.class)).isEqualTo("reveal-member@example.com");
@@ -861,14 +862,15 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
-    void thePasswordlessMembersLastSnsCannotBeUnlinked() throws Exception {
+    void administratorsAlsoUnlinkThePasswordlessMembersLastSns() throws Exception {
         Long id = createMember("acct-sns-only");
         var user = userRepository.findById(id).orElseThrow();
         user.setPasswordHash(null);
         userRepository.save(user);
         oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(user, "kakao", "acct-sns-only-kakao", null));
-        assertThat(delete(API + "/" + id + "/social/kakao", true).statusCode()).isEqualTo(400);
-        assertThat(oauthLinks.findByUser_IdAndProvider(id, "kakao")).isPresent();
+        assertThat(delete(API + "/" + id + "/social/kakao", true).statusCode()).isEqualTo(200);
+        assertThat(oauthLinks.findByUser_IdAndProvider(id, "kakao")).isEmpty();
+        assertThat(auditFor("MEMBER_SOCIAL_ADMIN_UNLINK", id).getDetail()).endsWith("provider=kakao");
     }
 
     /** Administrators made on the server have no email, and are members once dismissed. */

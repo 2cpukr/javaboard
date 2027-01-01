@@ -37,7 +37,7 @@
                             <th scope="col" class="px-4 py-2 text-right">행(추정)</th>
                             <th scope="col" class="px-4 py-2 text-right">크기</th>
                             <th scope="col" class="px-4 py-2">상태</th>
-                            <th scope="col" class="px-4 py-2 text-right">관리</th>
+                            <th scope="col" class="px-4 py-2">관리</th>
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -51,7 +51,7 @@
                                 <span class="partition-state" th:text="${partition.state()}">지난 달</span>
                                 <span th:if="${partition.refusal()}" class="partition-refusal block text-xs text-amber-700" th:text="${partition.refusal()}">사유</span>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right">
+                            <td class="whitespace-nowrap px-4 py-2">
                                 <button data-manage th:if="${partition.deletable()}" type="button"
                                         class="drop-partition admin-row-button"
                                         th:attr="data-id=|${table.name()}/${partition.month()}|,data-name=${partition.name()}">삭제</button>
