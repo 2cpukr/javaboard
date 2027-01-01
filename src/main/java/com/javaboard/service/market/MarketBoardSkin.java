@@ -105,7 +105,7 @@ public class MarketBoardSkin implements BoardSkin {
                 SkinOption.number(RELIST_PERCENT, "끌어 올리기 포인트(새 글의 %)", 0, 1000, 100),
                 SkinOption.number(RELIST_DAYS, "끌어 올리기 간격(일)", 0, 365, 0),
                 SkinOption.group(RELIST_GROUP, "끌어 올릴 수 있는 회원그룹", "없음",
-                        "고른 그룹의 회원만 끌어 올릴 수 있고, 올리면 지난 글은 비밀글로 닫힙니다. 이 회원은 끝낼 때 포인트를 돌려받지 않습니다."));
+                        "고른 그룹의 회원만 끌어 올릴 수 있고, 끌어 올리면 지난 글은 비밀글로 닫힙니다. 이 회원은 끝낼 때 포인트를 돌려받지 않습니다."));
     }
 
     @Override
