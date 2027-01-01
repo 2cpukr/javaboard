@@ -18,7 +18,9 @@ import java.util.Map;
 public record AppArticlePage(
         @Schema(description = "그룹·전체 공지(다른 게시판의 글, boardCode로 열기). 검색 중이 아니면 페이지마다, 게시판 공지 위에")
         List<RecentArticle> globalNotices,
-        List<ArticleRow> notices, List<ArticleRow> rows, long total,
+        List<ArticleRow> notices,
+        @Schema(description = "공지 바로 아래에 \"광고\" 표시를 붙여 보일 글(첫 쪽, 검색 중이 아닐 때). 사이트가 광고를 두지 않으면 빈 목록. rows의 제자리에도 그대로 있음")
+        List<ArticleRow> top, List<ArticleRow> rows, long total,
         @Schema(description = "검색 결과가 센 것보다 많음: total은 그 이상이고, 마지막 쪽 다음 쪽을 요청하면 더 찾음(stoppedAt이 0일 때). 검색이 아니면 false")
         boolean capped,
         @Schema(description = "검색으로 볼 수 있는 최대 수(사이트 설정). 결과가 더 있어 거기서 멈췄으면 그 수이고, 마지막 쪽에서 \"관리자에게 문의\"를 안내함. 아니면 0")
@@ -31,15 +33,15 @@ public record AppArticlePage(
         Map<Long, String> pictures) {
 
     public static AppArticlePage of(List<RecentArticle> globalNotices, ArticleListView list) {
-        return new AppArticlePage(globalNotices, list.notices(), list.rows(), list.total(), list.capped(), list.stoppedAt(), list.navigation().current(),
+        return new AppArticlePage(globalNotices, list.notices(), list.top(), list.rows(), list.total(), list.capped(), list.stoppedAt(), list.navigation().current(),
                 list.navigation().total(), Map.of(), Map.of());
     }
 
     public AppArticlePage withBadges(Map<Long, RowBadge> shown) {
-        return new AppArticlePage(globalNotices, notices, rows, total, capped, stoppedAt, page, totalPages, shown, pictures);
+        return new AppArticlePage(globalNotices, notices, top, rows, total, capped, stoppedAt, page, totalPages, shown, pictures);
     }
 
     public AppArticlePage withPictures(Map<Long, String> shown) {
-        return new AppArticlePage(globalNotices, notices, rows, total, capped, stoppedAt, page, totalPages, badges, shown);
+        return new AppArticlePage(globalNotices, notices, top, rows, total, capped, stoppedAt, page, totalPages, badges, shown);
     }
 }
