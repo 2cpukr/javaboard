@@ -20,7 +20,7 @@ import java.util.List;
  * each run of one ({@link ScheduledTaskObservationContext}). A run that ends in an exception raises a
  * {@link AdminAlerts#JOB_FAILED} alert named by the method's {@link JobLabel}
  * (one that failed for want of a database connection is told with the database's trouble, {@link DatabaseWatch}), with the error's place but not its message, which goes to
- * Telegram too; every run of a job on a calendar
+ * mail too; every run of a job on a calendar
  * ({@code cron}) is also written to {@link JobRuns} with how it ended, but of one that runs every few minutes
  * ({@link JobLabel#frequent}) only the failures. Runs started otherwise (startup events) are not
  * observed. A job of a module that keeps its own records is told to the module instead ({@link ModuleLogRouter}).

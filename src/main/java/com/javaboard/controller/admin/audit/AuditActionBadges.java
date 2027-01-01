@@ -158,10 +158,10 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.PARTITION_DROP, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.ADMIN_ALERT_CONFIRM, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.BLOCK_ALERT_CONFIRM, "bg-amber-50 text-amber-700 ring-amber-200");
-        CLASSES.put(AuditAction.TELEGRAM_RECIPIENT_CREATE, "bg-amber-50 text-amber-700 ring-amber-200");
-        CLASSES.put(AuditAction.TELEGRAM_RECIPIENT_UPDATE, "bg-amber-50 text-amber-700 ring-amber-200");
-        CLASSES.put(AuditAction.TELEGRAM_RECIPIENT_DELETE, "bg-amber-50 text-amber-700 ring-amber-200");
-        CLASSES.put(AuditAction.TELEGRAM_TEST, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.EMERGENCY_RECIPIENT_CREATE, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.EMERGENCY_RECIPIENT_UPDATE, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.EMERGENCY_RECIPIENT_DELETE, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.EMERGENCY_TEST, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.BANNER_GROUP_CREATE, "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200");
         CLASSES.put(AuditAction.BANNER_GROUP_UPDATE, "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200");
         CLASSES.put(AuditAction.BANNER_GROUP_DELETE, "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200");

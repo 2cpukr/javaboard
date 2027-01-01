@@ -1,0 +1,27 @@
+telegram에 시험메시지 보내려고 하니 오류가 나옴
+telegram의 포트를 풀수는 없어
+누군가 서버의 정보를 텔레그램으로 옮길수 있는거라
+(긴급 알림을 텔레그램 대신 무엇으로 받을지 물음) 메일
+긴급 알림을 텔레그램에서 메일로 수정해줘
+텔레그램 긴급 알림은 없애고
+그게 가장 깔끔한거 같아. 텔레그램 설정해보니, 쉽지 않고, 군데군데 빈틈이 많아 보였어
+ㅇㅇ. 메일주소만 넣는거고, 메일은 폰에 알림 걸어두라고 하면 되니
+(시안 세 장) 이대로 만들기
+
+사용자 결정:
+- 긴급 알림은 메일로만. 텔레그램 기능은 모두 없앰(JAVABOARD_TELEGRAM_BOT_TOKEN도 없어짐).
+- 받는 사람은 메일 주소와 받을 알림만. 이름은 적지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- V219: telegram_recipients를 없애고 emergency_recipients를 더함. 받는 사람은 새로 적어야 함.
+- 메일 큐는 DB에 있어 쓰지 않음. 받는 사람과 메일 서버를 1분마다 메모리에 읽어 두고 바로 보내므로 DB가 멈춘 동안에도 감(PostgreSQL을 끄고 시험용 메일 서버로 확인).
+- 메일 서버를 바꾼 알림은 바꾸기 전 서버로 먼저 감. 관리자 계정을 빼앗은 사람이 메일 서버를 바꿔 알림을 숨기지 못하게 함.
+- 메일 서비스의 하루 한도를 다 쓰지 않게, 같은 서버 오류는 10분마다가 아니라 다른 알림처럼 새로 생겼거나 하루 넘게 이어질 때만 보냄.
+- 서버의 백업 스크립트(deploy/javaboard-backup.sh)도 실패를 메일로 알림. /etc/javaboard-backup.conf의 값 이름이 바뀜. 이미 설치한 스크립트는 다시 복사해야 함.
+- MailUsage: DB 연결을 못 얻어도 보낸 메일을 다시 보내지 않게 함.
+- 새로 분리한 공통 코드: service/mail/UrgentMail(큐를 기다릴 수 없는 메일). 재사용: MailDispatch, MailTestProblem, EmailField, AccountRules.normalizeEmail.
+- ServerErrorTelegramAlert의 이름이 ServerErrorAlert로 바뀌어 javashop의 ShopModuleLogs도 고침.
+
+테스트: EmergencyAlertsTest, MailAdminTest, BackupScriptTest, AdminSettingsBrowserTest, AdminForms 브라우저 테스트.
+남은 일: 실제 Resend로 긴급 알림을 받아 보는 것은 시험 서버에서.

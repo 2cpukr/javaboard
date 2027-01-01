@@ -1,10 +1,11 @@
 package com.javaboard.service.emergency;
 
 import com.javaboard.domain.emergency.EmergencyAlertSend;
-import com.javaboard.domain.emergency.TelegramRecipient;
+import com.javaboard.domain.emergency.EmergencyRecipient;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.emergency.EmergencyAlertSendRepository;
-import com.javaboard.repository.emergency.TelegramRecipientRepository;
+import com.javaboard.repository.emergency.EmergencyRecipientRepository;
+import com.javaboard.service.mail.UrgentMail;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
@@ -19,13 +20,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Function;
 
 /**
- * Sends emergency alerts on Telegram to the recipients who chose their kind ({@link EmergencyAlertKind}). Each event is
+ * Mails emergency alerts to the recipients who chose their kind ({@link EmergencyAlertKind}). Each event is
  * sent once: its {@code dedupeKey} is written first ({@code emergency_alert_sends}, unique, so a second server or a
- * repeat finds it and sends nothing), then the messages go out off the caller's thread ({@code javaboard.emergency.async},
- * tests send at once) and the number of failures is written back. Sending never throws, so it cannot stop the work
- * that raised it. Who gets what is also kept in memory, read again every {@code javaboard.emergency.recipient-refresh}
+ * repeat finds it and sends nothing), then the mails go out off the caller's thread ({@code javaboard.emergency.async},
+ * tests send at once; not through the mail queue, which is in the database) and the number of failures is written back. Sending never throws, so it cannot stop the work
+ * that raised it. Who gets what and the mail servers are also kept in memory, read again every {@code javaboard.emergency.recipient-refresh}
  * (1 minute), for the alerts about the database itself ({@link #sendWithoutDatabase}). Records older than {@value #KEEP_DAYS} days are deleted as new ones are written.
  */
 @Service
@@ -33,41 +35,44 @@ public class EmergencyAlerts {
 
     static final int KEEP_DAYS = 90;
     static final int SHOWN = 30;
+    private static final String FOOT = "\n\n받는 사람과 받을 알림은 관리자 \"긴급 알림\"에서 바꿀 수 있습니다.";
     private static final Logger log = LoggerFactory.getLogger(EmergencyAlerts.class);
 
-    private record Remembered(String siteName, List<TelegramRecipient> recipients) {
-        List<TelegramRecipient> of(String kind) {
-            return recipients.stream().filter(recipient -> recipient.receives(kind)).toList();
+    private record Remembered(String siteName, UrgentMail.Servers servers, List<EmergencyRecipient> recipients) {
+        Receivers of(String kind) {
+            return new Receivers(kind, servers, recipients.stream().filter(recipient -> recipient.receives(kind)).toList());
         }
     }
 
-    /** Who gets alerts of a kind as they were when read ({@link #receivers}). */
+    /** Who gets alerts of a kind, and the mail servers, as they were when read ({@link #receivers}). */
     public static final class Receivers {
 
         private final String kind;
-        private final List<TelegramRecipient> to;
+        private final UrgentMail.Servers servers;
+        private final List<EmergencyRecipient> to;
 
-        private Receivers(String kind, List<TelegramRecipient> to) {
+        private Receivers(String kind, UrgentMail.Servers servers, List<EmergencyRecipient> to) {
             this.kind = kind;
+            this.servers = servers;
             this.to = to;
         }
     }
 
-    private final TelegramRecipientRepository recipients;
+    private final EmergencyRecipientRepository recipients;
     private final EmergencyAlertSendRepository sends;
-    private final TelegramSender sender;
+    private final UrgentMail mail;
     private final NewTransaction transaction;
     private final GeneralSiteSettings site;
     private final boolean async;
     /** The site's name and the recipients as last read. */
-    private volatile Remembered remembered = new Remembered("", List.of());
+    private volatile Remembered remembered = new Remembered("", UrgentMail.Servers.NONE, List.of());
 
-    public EmergencyAlerts(TelegramRecipientRepository recipients, EmergencyAlertSendRepository sends,
-                           TelegramSender sender, NewTransaction transaction, GeneralSiteSettings site,
+    public EmergencyAlerts(EmergencyRecipientRepository recipients, EmergencyAlertSendRepository sends,
+                           UrgentMail mail, NewTransaction transaction, GeneralSiteSettings site,
                            @Value("${javaboard.emergency.async:true}") boolean async) {
         this.recipients = recipients;
         this.sends = sends;
-        this.sender = sender;
+        this.mail = mail;
         this.transaction = transaction;
         this.site = site;
         this.async = async;
@@ -76,7 +81,7 @@ public class EmergencyAlerts {
     /** Whether anyone gets alerts of {@code kind}, so a kind can skip the work of finding out whether to send. */
     public boolean anyReceives(String kind) {
         try {
-            return !read().of(kind).isEmpty();
+            return !read().of(kind).to.isEmpty();
         } catch (RuntimeException e) {
             log.error("Emergency alert recipients not read: {}", e.getMessage());
             return false;
@@ -85,40 +90,49 @@ public class EmergencyAlerts {
 
     /**
      * Who gets alerts of {@code kind} by what is committed now, for an alert about a change that takes some of them
-     * away: read before the change commits, given to {@link #send(Receivers, String, String, String)} after.
+     * away or points the mails to another server: read before the change commits, given to {@link #send(Receivers, String, String, String)} after.
      */
     public Receivers receivers(String kind) {
         try {
-            return new Receivers(kind, read().of(kind));
+            return read().of(kind);
         } catch (RuntimeException e) {
             log.error("Emergency alert recipients not read: {}", e.getMessage());
-            return new Receivers(kind, List.of());
+            return new Receivers(kind, UrgentMail.Servers.NONE, List.of());
         }
     }
 
     /** Sends {@code title} and {@code message} of {@code kind} once per {@code dedupeKey}. */
     public void send(String kind, String dedupeKey, String title, String message) {
-        send(receivers(kind), dedupeKey, title, message);
+        mail(receivers(kind), dedupeKey, title, message);
     }
 
-    /** {@link #send(String, String, String, String)} to the recipients read earlier. */
+    /**
+     * {@link #send(String, String, String, String)} to the recipients read earlier through the mail servers of then,
+     * and those of now when they no longer take it (or there were none).
+     */
     public void send(Receivers receivers, String dedupeKey, String title, String message) {
+        var now = receivers(receivers.kind);
+        mail(new Receivers(receivers.kind, receivers.servers.then(now.servers), receivers.to), dedupeKey, title, message);
+    }
+
+    private void mail(Receivers receivers, String dedupeKey, String title, String message) {
         try {
             var kind = receivers.kind;
             var to = receivers.to;
             if (to.isEmpty()) {
                 return;
             }
-            if (!sender.configured()) {
-                log.warn("Emergency alert {} not sent: no Telegram bot token", dedupeKey);
+            if (!receivers.servers.any()) {
+                log.warn("Emergency alert {} not sent: mail is not set up", dedupeKey);
                 return;
             }
             var id = claim(kind, dedupeKey, title, to.size());
             if (id == null) {
                 return;
             }
+            var subject = subject(remembered.siteName(), title);
             var text = text(title, message);
-            start(() -> saveFailures(id, deliver(to, text)));
+            start(() -> saveFailures(id, failures(to, recipient -> mail.send(receivers.servers, recipient, subject, text))));
         } catch (RuntimeException e) {
             log.error("Emergency alert {} not sent: {}", dedupeKey, e.getMessage());
         }
@@ -130,9 +144,10 @@ public class EmergencyAlerts {
      */
     public void sendWithoutDatabase(String kind, String title, String message) {
         var known = remembered;
-        var to = known.of(kind);
-        if (!to.isEmpty() && sender.configured()) {
-            start(() -> deliver(to, text(known.siteName(), title, message)));
+        var receivers = known.of(kind);
+        if (!receivers.to.isEmpty() && receivers.servers.any()) {
+            start(() -> failures(receivers.to, recipient -> mail.sendWithoutDatabase(receivers.servers, recipient,
+                    subject(known.siteName(), title), text(title, message))));
         }
     }
 
@@ -140,13 +155,11 @@ public class EmergencyAlerts {
     @Scheduled(fixedDelayString = "${javaboard.emergency.recipient-refresh:1m}",
             initialDelayString = "${javaboard.emergency.recipient-refresh:1m}")
     public void remember() {
-        if (sender.configured()) {
-            read();
-        }
+        read();
     }
 
     private Remembered read() {
-        return remembered = transaction.get(() -> new Remembered(site.title(), recipients.findAllByOrderByIdAsc()));
+        return remembered = transaction.get(() -> new Remembered(site.title(), mail.servers(), recipients.findAllByOrderByIdAsc()));
     }
 
     private void start(Runnable work) {
@@ -157,13 +170,19 @@ public class EmergencyAlerts {
         }
     }
 
-    /** The message as recipients see it: the site's name, the title and the message. */
-    String text(String title, String message) {
-        return text(transaction.get(site::title), title, message);
+    /** Mails {@code title} and {@code message} to one address as an alert would go now, and waits for the server. */
+    UrgentMail.Result test(String email, String title, String message) {
+        var now = read();
+        return mail.send(now.servers(), email, subject(now.siteName(), title), text(title, message));
     }
 
-    private static String text(String siteName, String title, String message) {
-        return "[" + siteName + "] 긴급 알림: " + title + (message == null || message.isBlank() ? "" : "\n" + message);
+    /** One line: a title may hold what came with a request. */
+    private static String subject(String siteName, String title) {
+        return ("[" + siteName + "] 긴급 알림: " + title).replaceAll("\\s+", " ");
+    }
+
+    private static String text(String title, String message) {
+        return title + (message == null || message.isBlank() ? "" : "\n\n" + message) + FOOT;
     }
 
     /** Writes the send, or {@code null} when it was already written (here or by another server). */
@@ -182,10 +201,10 @@ public class EmergencyAlerts {
     }
 
     /** Sends to each recipient and returns how many did not get it. */
-    private int deliver(List<TelegramRecipient> to, String text) {
+    private static int failures(List<EmergencyRecipient> to, Function<String, UrgentMail.Result> send) {
         int failures = 0;
         for (var recipient : to) {
-            if (!sender.send(recipient.getChatId(), text).sent()) {
+            if (!send.apply(recipient.getEmail()).sent()) {
                 failures++;
             }
         }

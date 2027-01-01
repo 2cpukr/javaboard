@@ -175,10 +175,6 @@ javaboard:
       smtp-login: ${JAVABOARD_BREVO_SMTP_LOGIN:}
       smtp-key: ${JAVABOARD_BREVO_SMTP_KEY:}
       webhook-token: ${JAVABOARD_BREVO_WEBHOOK_TOKEN:}
-  # 긴급 알림 (service/emergency): the site's Telegram bot token from BotFather. Only read from here (keep it in .env);
-  # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
-  telegram:
-    bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
   # The AIs that summarise links in posts (site setting link_summary.enabled) and look for advertisements (Board.findAds); which of them is asked,
   # and which stands in for it, are the site settings ai.first and ai.second.
   # A model here is only the one the list starts with (site setting ai.models, changed on the screen AI 설정). The openai address may be any service that takes OpenAI's chat completions.

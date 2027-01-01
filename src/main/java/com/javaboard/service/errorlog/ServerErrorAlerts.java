@@ -15,11 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Raises the admin alert {@link #KIND} for a server error (사용자 요청: 머리글 빨간 줄 + 텔레그램). The same error, by
+ * Raises the admin alert {@link #KIND} for a server error (사용자 요청: 머리글 빨간 줄 + 긴급 알림). The same error, by
  * its {@link ErrorPlace}, raises at most once per {@link #GAP} on this server, so a broken page hit
  * by every visitor does not write an alert per request; repeats are counted on the open alert. The alert holds the
- * error's type, place and request path, never the exception message (it may carry personal data and goes to
- * Telegram): the full error is in 오류 기록.
+ * error's type, place and request path, never the exception message (it may carry personal data and goes out by
+ * mail): the full error is in 오류 기록.
  */
 @Component
 public class ServerErrorAlerts implements AdminAlertLinkSource {

@@ -18,7 +18,7 @@ import java.util.Set;
  * so raising cannot stop the work that raised it; a repeat of an open alert of the same kind and key is counted on it.
  * Administrators see and confirm them on two screens ({@link AdminAlertLists}). Scheduled jobs raise {@link #JOB_MISSED} and
  * {@link #JOB_FAILED} ({@link ScheduledJobWatch} watches every {@code @Scheduled} method). Each raise is published as
- * {@link AdminAlertRaised} (긴급 알림 send some kinds on Telegram).
+ * {@link AdminAlertRaised} (긴급 알림 send some kinds by mail).
  * Confirmed alerts are deleted after {@value #KEEP_DAYS} days.
  */
 @Service

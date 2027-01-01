@@ -69,7 +69,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("ip-blocks", "reasons-dialog", "#open-reasons", "[name=reasons]").storing("호스팅 업체"),
             dialog("ip-blocks", "protected-dialog", "#open-protected", "[name=addresses]").storing("203.0.113.250"),
             dialog("email-domain-blocks", "block-dialog", ".edit-block[data-id='{domainBlock}']", "[name=reason]").storing("다른 탭 이유"),
-            dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=name]").storing("다른 탭 이름"),
+            dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=email]").storing("other-tab@example.test"),
             dialog("ai", "model-dialog", "#open-create", "[name=name]"),
             dialog("site-collections", "collection-dialog", "#new-collection", "[name=title]"),
             dialog("settings", "setting-group-dialog", null, "[name=groupId]").in("site-settings")
@@ -170,7 +170,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
         rows.putAll(Map.of("board", first, "boardGroup", group, "member", account, "admin", "browser-form-admin" + number));
         make("ipBlock", "ip-blocks", "{\"address\":\"203.0.113.20" + number + "\"}");
         make("domainBlock", "email-domain-blocks", "{\"domains\":\"browser-forms" + number + ".example\"}");
-        make("recipient", "emergency-alerts/recipients", "{\"name\":\"창 시험\",\"chatId\":\"123456" + number + "\",\"kinds\":[]}");
+        make("recipient", "emergency-alerts/recipients", "{\"email\":\"browser-forms" + number + "@example.test\",\"kinds\":[]}");
         make("bannerGroup", "banner-groups", "{\"code\":\"browser_forms" + number + "\",\"name\":\"창 시험\","
                 + "\"slots\":[\"ARTICLE_TOP:PC\"],\"active\":false}");
         make("banner", "banners", "{\"groupId\":" + rows.get("bannerGroup") + ",\"name\":\"창 시험\",\"type\":\"ADSENSE\","
