@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /** The member's SNS links for their page: every configured provider, linked or not, then links of providers turned off. */
 @Service
@@ -42,5 +44,12 @@ public class SocialAccountQueryService {
                     link.getProviderEmail(), displayTime.format(link.getConnectedAt()), false));
         }
         return views;
+    }
+
+    /** The day, by provider, of links kept although the member ended them at the SNS ({@link SocialDisconnectService}). */
+    @Transactional(readOnly = true)
+    public Map<String, String> disconnected(Long userId) {
+        return links.findAllByUser_IdOrderByConnectedAtAsc(userId).stream().filter(link -> link.getDisconnectedAt() != null)
+                .collect(Collectors.toMap(link -> link.getProvider(), link -> displayTime.formatDate(link.getDisconnectedAt())));
     }
 }

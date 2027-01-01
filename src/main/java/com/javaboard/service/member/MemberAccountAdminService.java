@@ -71,6 +71,7 @@ public class MemberAccountAdminService {
         var profile = profiles.findById(userId);
         var at = profile.map(UserProfile::getEmailVerifiedAt).orElse(null);
         return new AdminMemberAccountView(profile.map(UserProfile::getEmailVerified).orElse(false),
-                at == null ? null : displayTime.formatMinutes(at), hasPassword, socialLinks.links(userId));
+                at == null ? null : displayTime.formatMinutes(at), hasPassword, socialLinks.links(userId),
+                socialLinks.disconnected(userId));
     }
 }
