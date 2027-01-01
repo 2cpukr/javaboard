@@ -16,7 +16,8 @@ import java.util.Optional;
 
 /**
  * The picture that stands for the site in a link preview (Open Graph {@code og:image}) of a page without a picture of
- * its own: the home page and the board lists ({@code fragments/site-share :: site}). Without one, a messenger picks any
+ * its own: the home page and the board lists ({@code fragments/site-share :: site}), a post without a picture
+ * ({@code PostShares}) and every other page ({@code fragments/site-share :: page}). Without one, a messenger picks any
  * picture on the page, such as a banner. It is the one the administrator uploaded (setting {@code site.share_picture},
  * {@link SharePictureService}), else the site repository's own file ({@code custom/static/site-ui/share-picture.png}),
  * else the uploaded site icon, else the bundled javaboard picture. Never WebP, which KakaoTalk does not take; 1200x630
@@ -52,7 +53,7 @@ public class SharePicture implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "사이트 공유 그림: 첫 화면·게시판 목록 주소를 카카오톡 등에 보낼 때 나오는 그림. 비우면 사이트 아이콘, 그것도 없으면 기본 로고",
+                "사이트 공유 그림: 사이트 주소를 카카오톡 등에 보낼 때 나오는 그림(사진이 있는 글은 그 사진). 비우면 사이트 아이콘, 그것도 없으면 기본 로고",
                 setting::check, "사이트 공유 그림은 \"수정\"을 눌러 그림을 올리세요."));
     }
 

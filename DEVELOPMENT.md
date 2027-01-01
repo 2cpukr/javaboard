@@ -307,6 +307,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 | 복사해 둔 파일 | 바꿀 것 |
 |---|---|
 | `fragments/share.html` | `site-ui/share.js` 앞에 `site-ui/copy-text.js`를 불러오는 줄을 더합니다. 없으면 "URL" 버튼이 동작하지 않습니다. |
+| `index.html`, `board/list.html`, `assets`에 `og:` 태그를 쓴 화면 | 모든 화면의 `head`에 링크 미리보기가 저절로 들어갑니다. 틀을 부를 때 `ownPreview=true`를 넘기세요. 안 넘기면 두 번 나옵니다. |
 | `fragments/footer.html` | 약관 링크를 `${@siteFooter.links()}` 반복으로 바꿉니다. 아니면 포인트 정책 링크가 보이지 않습니다. |
 | `fragments/head.html` | `site-ui/header.js` 줄을 지우고, 배너 스크립트를 `banner.js`에서 `slots.js`로 바꿉니다. |
 | `fragments/header.html` | 계정 링크(마이페이지·쪽지·로그아웃)는 사이드바 프로필 카드에 있어 없앴습니다. `fragments/header-actions.html`을 부르는 줄도 지웁니다(빈 조각만 남음). |
