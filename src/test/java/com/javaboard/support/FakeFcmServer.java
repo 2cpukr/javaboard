@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Stands in for Firebase Cloud Messaging (HTTP v1) and keeps the messages it was sent. Tokens in {@link #gone} answer
  * 404 UNREGISTERED.
  */
-public final class FakeFcmServer extends FakeGoogle {
+public final class FakeFcmServer extends FakeServiceAccount {
 
     public final List<JsonNode> messages = new CopyOnWriteArrayList<>();
     public final Set<String> gone = ConcurrentHashMap.newKeySet();

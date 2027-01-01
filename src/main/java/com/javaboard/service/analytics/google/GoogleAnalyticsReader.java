@@ -1,5 +1,6 @@
 package com.javaboard.service.analytics.google;
 
+import com.javaboard.dto.analytics.GoogleAnalyticsProperty;
 import com.javaboard.dto.analytics.GoogleAnalyticsView;
 import com.javaboard.dto.analytics.GoogleAnalyticsView.Day;
 import com.javaboard.dto.analytics.GoogleAnalyticsView.Hour;
@@ -61,7 +62,7 @@ public class GoogleAnalyticsReader {
         this.api = api;
     }
 
-    /** Refuses a property the key's account cannot read. */
+    /** Refuses a property the connected account cannot read. */
     public void check(String property) {
         api.reports(property, List.of(Report.of(List.of(Report.range("now", 1, 1)), List.of(), VISITORS)));
     }
@@ -84,7 +85,7 @@ public class GoogleAnalyticsReader {
         var before = ranges.getOrDefault("before", List.of(0.0, 0.0, 0.0, 0.0));
         var byDay = byDay(first.get(1), days);
         var hours = Report.rows(second.get(2));
-        return new GoogleAnalyticsView(days, count(now.get(0), before.get(0)), count(now.get(1), before.get(1)),
+        return new GoogleAnalyticsView(nameOf(property), days, count(now.get(0), before.get(0)), count(now.get(1), before.get(1)),
                 count(now.get(2), before.get(2)), stay(now, before), byDay, chart(byDay),
                 topPosts(Report.rows(first.get(2))),
                 shares(Report.rows(first.get(3)), row -> GoogleAnalyticsNames.source(row.name(0), row.name(1)), NAMES, GoogleAnalyticsNames.OTHER, List.of()),
@@ -93,6 +94,15 @@ public class GoogleAnalyticsReader {
                 shares(Report.rows(second.get(1)), row -> GoogleAnalyticsNames.region(row.name(0), row.name(1)), REGIONS,
                         GoogleAnalyticsNames.ELSEWHERE_IN_KOREA, List.of(GoogleAnalyticsNames.ABROAD, "알 수 없음")),
                 week(hours), busiest(hours), Instant.now());
+    }
+
+    /** The name the property has at Google; its number when that cannot be told, as the numbers matter more. */
+    private String nameOf(String property) {
+        try {
+            return api.properties().stream().filter(one -> one.id().equals(property)).findFirst().map(GoogleAnalyticsProperty::name).orElse(property);
+        } catch (GoogleAnalyticsRefusal refusal) {
+            return property;
+        }
     }
 
     private static Map<String, Object> posts(int days) {

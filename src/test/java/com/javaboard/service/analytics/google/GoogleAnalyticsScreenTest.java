@@ -1,24 +1,24 @@
 package com.javaboard.service.analytics.google;
 
+import com.javaboard.domain.analytics.GoogleAnalyticsConnection;
+import com.javaboard.dto.analytics.GoogleAnalyticsProperty;
+import com.javaboard.security.SecretBox;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.support.FakeAnalyticsServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** What the Google Analytics screen keeps, the key file it reads, and Google's names in Korean. */
+/** What the Google Analytics screen keeps, the account it reads with, and Google's names in Korean. */
 class GoogleAnalyticsScreenTest {
 
     private final FakeAnalyticsServer google = new FakeAnalyticsServer();
@@ -28,14 +28,25 @@ class GoogleAnalyticsScreenTest {
         google.stop();
     }
 
-    private GoogleAnalyticsScreen screen(Path keyFile, Duration keep) {
-        var api = new GoogleAnalyticsApi(keyFile.toString(), google.baseUrl());
-        return new GoogleAnalyticsScreen(null, api, new GoogleAnalyticsReader(api), null, keep);
+    /** The API with an account whose access token the stand-in takes. */
+    private GoogleAnalyticsApi api() {
+        var account = new GoogleAnalyticsAccount(new GoogleOAuthApp("", "", "", ""), null) {
+            @Override
+            String accessToken() {
+                return "fake-access-token";
+            }
+        };
+        return new GoogleAnalyticsApi(account, google.baseUrl(), google.baseUrl());
+    }
+
+    private GoogleAnalyticsScreen screen(Duration keep) {
+        var api = api();
+        return new GoogleAnalyticsScreen(null, null, api, new GoogleAnalyticsReader(api), null, keep);
     }
 
     @Test
     void theLastNumbersStayWithTheReasonWhenGoogleFailsLater() throws Exception {
-        var screen = screen(google.credentials(), Duration.ofMillis(1));
+        var screen = screen(Duration.ofMillis(1));
         var first = screen.numbers(FakeAnalyticsServer.PROPERTY, 28);
         assertThat(first.problem()).isNull();
         Thread.sleep(5);
@@ -48,16 +59,18 @@ class GoogleAnalyticsScreenTest {
     }
 
     @Test
-    void aKeyFilePutRightLaterIsReadWithoutARestart(@TempDir Path folder) throws Exception {
-        var file = folder.resolve("ga.json");
-        var api = new GoogleAnalyticsApi(file.toString(), google.baseUrl());
-        assertThat(api.keyNamed()).isTrue();
-        assertThat(api.account()).isEmpty();
-        Files.writeString(file, "{\"type\":\"service_account\"}");
-        assertThat(api.account()).isEmpty();
-        Files.copy(google.credentials(), file, StandardCopyOption.REPLACE_EXISTING);
-        assertThat(api.account()).hasValueSatisfying(account -> assertThat(account.email()).isEqualTo(google.email()));
-        assertThat(new GoogleAnalyticsApi(" ", google.baseUrl()).keyNamed()).isFalse();
+    void aTokenSealedWithAnotherSecretAsksToConnectAgain() {
+        var stored = new GoogleAnalyticsConnection("a@example.com", new SecretBox("old".getBytes(), "javaboard-google-analytics").seal("id", "token"));
+        var connections = new GoogleAnalyticsConnections(null, null, null, null) {
+            @Override
+            public Optional<GoogleAnalyticsConnection> current() {
+                return Optional.of(stored);
+            }
+        };
+        var account = new GoogleAnalyticsAccount(new GoogleOAuthApp("id", "new", "", google.baseUrl()), connections);
+        assertThatThrownBy(account::accessToken).isInstanceOf(GoogleAnalyticsRefusal.Disconnected.class);
+        // Without the client nothing is connected, whatever is stored.
+        assertThat(new GoogleAnalyticsAccount(new GoogleOAuthApp(" ", "", "", ""), connections).email()).isEmpty();
     }
 
     @Test
@@ -79,7 +92,12 @@ class GoogleAnalyticsScreenTest {
     /** A new property has nobody yet: every part is there, empty. */
     @Test
     void aPropertyWithoutVisitorsIsEmptyNotBroken() throws Exception {
-        var api = new GoogleAnalyticsApi(google.credentials().toString(), google.baseUrl()) {
+        var api = new GoogleAnalyticsApi(null, google.baseUrl(), google.baseUrl()) {
+            @Override
+            List<GoogleAnalyticsProperty> properties() {
+                return List.of();
+            }
+
             @Override
             List<JsonNode> reports(String property, List<Map<String, Object>> requests) {
                 return requests.stream().map(asked -> (JsonNode) JsonMapper.builder().build().createObjectNode()).toList();

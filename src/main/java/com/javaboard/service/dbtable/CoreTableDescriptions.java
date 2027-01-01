@@ -112,6 +112,7 @@ class CoreTableDescriptions implements TableDescriptions {
             daily_visit_stats=방문 통계
             current_visitors=현재 접속자
             user_agent_daily_stats=User-Agent 통계
+            google_analytics_connections=구글 애널리틱스에 연결한 구글 계정
             user_agent_ip_stats=User-Agent별 IP
             app_daily_traffic=앱 트래픽과 방문자
             app_daily_screens=앱에서 본 화면

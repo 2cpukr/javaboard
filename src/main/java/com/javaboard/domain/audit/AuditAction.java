@@ -78,6 +78,10 @@ public enum AuditAction implements AuditActionType {
     ADMIN_GITHUB_LINK("GET", "/admin/login/github/callback", "ADMIN_USER"),
     ADMIN_GITHUB_UNLINK("GET", "/admin/login/github/callback", "ADMIN_USER"),
 
+    /** The Google account the admin screen reads Analytics with, connected (no address in the detail) and disconnected. */
+    GOOGLE_ANALYTICS_CONNECT("GET", "/admin/google-analytics/callback", "GOOGLE_ANALYTICS"),
+    GOOGLE_ANALYTICS_DISCONNECT("DELETE", "/api/admin/google-analytics/connection", "GOOGLE_ANALYTICS"),
+
     MEMBER_CREATE("POST", "/api/admin/members", "MEMBER"),
     MEMBER_INFO_UPDATE("PUT", "/api/admin/members/{id}", "MEMBER"),
     /** An administrator seeing a member's nickname, username, email and IP whole (the lists show them masked). */

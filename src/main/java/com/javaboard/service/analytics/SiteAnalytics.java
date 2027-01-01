@@ -85,7 +85,7 @@ public class SiteAnalytics implements SiteSettingDefinitions {
                 SiteAnalytics::measurementId,
                 "구글 애널리틱스 측정 ID(G-로 시작)를 찾을 수 없습니다. 코드를 그대로 붙이거나 측정 ID만 입력하세요."),
                 new SiteSettingDefinition(PROPERTY_KEY, "STRING", "",
-                        "구글 애널리틱스 속성 ID(숫자): 관리자 통계 → 구글 애널리틱스 화면이 이 속성의 숫자를 구글에서 읽어 옴. 서버에 열쇠 파일(JAVABOARD_GA_CREDENTIALS_FILE)이 있어야 하고, 비우면 끔",
+                        "구글 애널리틱스 속성 ID(숫자): 관리자 통계 → 구글 애널리틱스 화면이 이 속성의 숫자를 구글에서 읽어 옴. 그 화면에서 구글 계정을 연결하고 사이트를 고르면 저절로 들어감. 비우면 끔",
                         SiteAnalytics::propertyId, PROPERTY_REFUSED),
                 APP,
                 PUBLIC_TITLES,

@@ -1,10 +1,10 @@
 package com.javaboard.service.analytics.google;
 
+import com.javaboard.dto.analytics.GoogleAnalyticsProperty;
 import com.javaboard.dto.analytics.GoogleAnalyticsSetup;
 import com.javaboard.dto.analytics.GoogleAnalyticsView;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.common.KeptValue;
-import com.javaboard.service.google.GoogleServiceAccount;
 import com.javaboard.service.settings.SettingChanges;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -35,15 +35,17 @@ public class GoogleAnalyticsScreen {
     }
 
     private final SiteAnalytics analytics;
+    private final GoogleAnalyticsAccount account;
     private final GoogleAnalyticsApi api;
     private final GoogleAnalyticsReader reader;
     private final SettingChanges changes;
     private final Duration keep;
     private volatile Kept kept = new Kept("", Map.of(), Map.of());
 
-    public GoogleAnalyticsScreen(SiteAnalytics analytics, GoogleAnalyticsApi api, GoogleAnalyticsReader reader,
+    public GoogleAnalyticsScreen(SiteAnalytics analytics, GoogleAnalyticsAccount account, GoogleAnalyticsApi api, GoogleAnalyticsReader reader,
                                  SettingChanges changes, @Value("${javaboard.analytics.google.keep:1h}") Duration keep) {
         this.analytics = analytics;
+        this.account = account;
         this.api = api;
         this.reader = reader;
         this.changes = changes;
@@ -51,8 +53,14 @@ public class GoogleAnalyticsScreen {
     }
 
     public GoogleAnalyticsSetup setup() {
-        return new GoogleAnalyticsSetup(!analytics.id().isEmpty(), api.keyNamed(),
-                api.account().map(GoogleServiceAccount::email).orElse(null), analytics.property());
+        var email = account.email();
+        return new GoogleAnalyticsSetup(!analytics.id().isEmpty(), account.registered(), email.isPresent(), email.orElse(""),
+                analytics.property());
+    }
+
+    /** What the connected account may view, asked for when one is to be chosen. */
+    public List<GoogleAnalyticsProperty> properties() {
+        return api.properties();
     }
 
     public static int period(Integer days) {
@@ -79,11 +87,20 @@ public class GoogleAnalyticsScreen {
         return new Numbers(view, of.problems().get(days));
     }
 
-    /** Saves the property once Google has shown it to the key's account; refused otherwise. */
-    public void connect(String typed) {
+    /** Saves the property once Google has shown it to the connected account; refused otherwise. */
+    public void choose(String typed) {
         var property = SiteAnalytics.requirePropertyId(typed);
         reader.check(property);
         changes.saveIfChanged(SiteAnalytics.PROPERTY_KEY, analytics.property(), property);
+    }
+
+    /** Ends the connection and forgets its numbers; false when Google could not be told. */
+    public boolean disconnect() {
+        boolean told = account.disconnect();
+        synchronized (this) {
+            kept = new Kept("", Map.of(), Map.of());
+        }
+        return told;
     }
 
     private synchronized Kept keptOf(String property) {

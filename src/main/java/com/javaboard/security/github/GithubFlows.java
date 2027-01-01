@@ -1,5 +1,6 @@
 package com.javaboard.security.github;
 
+import com.javaboard.security.OAuthState;
 import com.javaboard.security.admin.AdminAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
@@ -8,10 +9,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Optional;
 
 /**
@@ -61,7 +60,6 @@ public class GithubFlows {
     static final String FLOW_ATTRIBUTE = "javaboard.github.FLOW";
     static final String OTP_SWITCH_ATTRIBUTE = "javaboard.github.OTP_SWITCH";
 
-    private final SecureRandom random = new SecureRandom();
     private final GithubAccounts accounts;
     private final AdminAccess access;
 
@@ -75,9 +73,7 @@ public class GithubFlows {
      * {@code form-action 'self'} also covers where a form's redirects end, so the browser would stay where it is.
      */
     public String start(HttpServletRequest request, Purpose purpose, long userId, Model model) {
-        var bytes = new byte[24];
-        random.nextBytes(bytes);
-        var state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        var state = OAuthState.create();
         request.getSession().setAttribute(FLOW_ATTRIBUTE, new Flow(state, purpose, userId, Instant.now()));
         boolean choose = purpose == Purpose.LINK || purpose == Purpose.RELINK || purpose == Purpose.SET_UP_AT_SIGN_IN;
         model.addAttribute("githubStart", accounts.authorizeUrl(callback(request), state, choose));
@@ -91,7 +87,7 @@ public class GithubFlows {
             return Optional.empty();
         }
         session.removeAttribute(FLOW_ATTRIBUTE);
-        if (state == null || !java.security.MessageDigest.isEqual(state.getBytes(), flow.state().getBytes())
+        if (!OAuthState.matches(flow.state(), state)
                 || flow.started().plus(Duration.ofMinutes(MINUTES)).isBefore(Instant.now())) {
             return Optional.empty();
         }
