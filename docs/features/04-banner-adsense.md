@@ -1,0 +1,14 @@
+# 애드센스와 광고 차단기 (AdSense and ad blockers)
+
+- 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 그림의 너비·높이는 앞에 0을 붙여 적음(`width="0728"`): 브레이브·uBlock의 `img[width="728"][height="90"]`, AdGuard의 468×60 같은 규칙이 배너를 테두리 줄만 남기고 숨기던 것(2026-12-27), 브라우저가 읽는 크기는 같음. 배너가 아닌 화면도 `id`·`class`를 `ad-`로 시작하거나 목록에 있는 이름(`permission-bar`, `share-bar`)으로 짓지 않습니다(`TemplateBlockedNamesTest`).
+- 애드센스는 구글 주소라 차단을 피할 수 없습니다.
+- 애드센스가 막힌 자리(사용자 결정 2026-12-27): 같은 자리의 이미지 배너가 있으면 그것(`ShownBanner.instead`, 그 요청에 나올 수 있는 이미지 배너 가운데 같은 방법으로 고름, `<ins>` 뒤 `<template>`이라 막혔을 때만 그림을 받음), 없으면 부탁 한 줄. 부탁은 애드센스가 여러 개여도 한 화면에 한 번이고 상자 없이 글만. 문구는 설정 `banner.blocked_notice`(`BlockedAdNotice`, 100자, 비우면 없음), 배너 위치 관리에서 바꿈(`PUT /api/admin/banner-slots/blocked-notice`, 감사 `SITE_SETTING_UPDATE`).
+  - "해제 방법"을 누르면 `site-ui/slot-help.js`를 그때 받아 브라우저별 방법을 보임(방문자의 브라우저 먼저). 만든 곳의 안내나 화면에서 확인한 것만 적음.
+  - 막혔다고 보는 것(`site-ui/slots.js`): 구글 스크립트를 받지 못함, `<ins>`만 `display:none`, 차단기가 대신 넣은 흉내 스크립트(`<ins>` 바로 아래 크기 없는 `iframe#aswift_…`; 진짜는 `div` 안에 있음). 구글이 비워 둔 칸(`data-ad-status="unfilled"`)이나 아직 답이 없는 칸은 막힌 것이 아님.
+  - 애드센스 노출은 구글 스크립트가 온 뒤에만 셈(막힌 칸은 세지 않음). 대신 나온 이미지 배너는 여느 배너처럼 셈. 누가 차단기를 쓰는지는 서버에 알리지도 남기지도 않음.
+  - 구글 정책: 광고 옆에 광고를 보거나 눌러 달라는 말, 후원해 달라는 말은 쓸 수 없음. 허용해 달라는 안내는 구글도 제공함.
+- 애드센스를 한 화면에 하나만 보기(회원마다, 사용자 결정 2026-12-27, 처음에는 꺼짐 = 모두 보임): 내 정보의 "구글 광고" 줄(02-my-account.md). 고른 회원의 화면은 `.site-slot`에 `data-one`이 붙고, `site-ui/slots.js`의 `keepOne`이 이 화면에 나오는 자리 가운데 하나만 남김: 본문 맨 위(HOME_TOP·BOARD_TOP·ARTICLE_TOP), 없으면 COMMENTS_BOTTOM·HOME_COLUMN·HEADER_LARGE·HEADER_SMALL·SIDEBAR_BOTTOM 순서. 나머지 애드센스는 그 자리의 이미지 배너(`<template>`)로 바뀌고, 없으면 자리째 빠짐(노출로 세지 않음). 직접 받은 이미지 배너는 그대로. 앱에는 애드센스가 없어 상관없음.
+  - 광고를 적게 보는 것을 차단 해제나 광고 보기의 대가로 말하지 않음(구글 정책). "해제 방법" 상자 끝에는 이 설정이 있다는 것만 알림.
+- 새 위치·조각을 더할 때도 이 이름 규칙을 지킵니다.
+- ads.txt·app-ads.txt(사용자 결정 2026-12-28, nginx에 파일을 두는 대신 관리자 설정): 설정 `banner.ads_txt`(`AdsTxt`, 사이트 설정 화면에서 바꿈, 처음에는 빈 값)의 글을 `GET /ads.txt`(`AdsTxtController`, 누구나, User-Agent 차단에 걸리지 않음)가 냄. 비어 있으면 404(빈 파일은 "아무도 광고를 팔 수 없음"이라는 뜻). 광고 시스템이 읽을 수 없는 줄(`ca-pub-…`, 붙여 넣은 광고 코드)은 저장하지 않음. 앱 광고용 `GET /app-ads.txt`는 설정 `banner.app_ads_txt`로 똑같이 냄(앱에 광고를 띄우는 기능은 아직 없음).
+- CSP: 애드센스 배너가 게시 중일 때만 공개 화면(`@AnalyticsPage`, 구글 애널리틱스와 같은 화면: 첫 화면, 게시판 목록·글 보기, 약관·방침·정책)에 `PageContentSecurityPolicy.AD_PAGE_POLICY`(구글 광고 주소, 인라인 스타일; `BannerPageAdvice`, 판단은 `controller/site/PublicPages`). 그 밖의 화면(로그인·가입·찾기·재설정·인증·수신거부 링크, 마이페이지·쪽지·알림, 검색, 입력·오류 화면)은 엄격한 정책을 받고 `SiteBanners.show`가 애드센스 칸을 그리지 않습니다(머리글·사이드바 위치라도). 그래서 링크 토큰·검색어·회원 화면 주소가 구글로 가지 않습니다(사용자 결정 2026-12-20). 직접 올린 이미지 배너는 모든 화면에 그대로 보입니다. 관리자 화면·API는 늘 엄격합니다.
