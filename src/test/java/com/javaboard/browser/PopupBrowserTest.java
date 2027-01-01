@@ -1,10 +1,5 @@
 package com.javaboard.browser;
 
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.domain.member.User;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.popup.PopupCounter;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
@@ -15,8 +10,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,22 +27,13 @@ class PopupBrowserTest extends BrowserTestSupport {
     private static final String ADMIN = "browser-popup-admin";
 
     @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-    @Autowired
-    private TransactionTemplate transactionTemplate;
-    @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private PopupCounter popupCounter;
 
     @BeforeAll
     void seed() {
-        transactionTemplate.executeWithoutResult(status -> grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN))));
+        menuAdmin(ADMIN, PASSWORD);
     }
 
     @AfterEach
