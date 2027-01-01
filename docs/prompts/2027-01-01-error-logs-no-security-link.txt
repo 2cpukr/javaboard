@@ -1,0 +1,12 @@
+왼쪽에 오류기록 메뉴 위에 보안기록이 있슴. 링크 있을 이유 없슴
+(오류 기록 화면 오른쪽 위의 "보안 로그 →"에 표시한 사진)
+
+사용자 결정:
+- 오류 기록 화면의 "보안 로그 →" 링크를 없앰. 왼쪽 메뉴에 보안 로그가 있음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- admin/error-logs.html의 머리글에서 링크를 지움. 제목만 남음.
+- 매뉴얼 사진 error-logs.png, error-logs-not-found.png를 다시 찍음.
+
+테스트: ErrorLogTest(링크가 없는지 확인을 더함), TemplateContentSecurityPolicyTest, TemplateLanguageTest, AdminBlocksAndLogsBrowserTest.
