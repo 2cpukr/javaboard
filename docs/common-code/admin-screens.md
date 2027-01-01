@@ -35,3 +35,4 @@
   - `notice.js`(사이트와 같은 토스트를 화면 아래 가운데에): `adminNotice.show`/`failed(오류)`(누른 것이 안 된 까닭)/`reloadWith(문구, 줄 번호)`(새로 열릴 때까지 화면을 막음, 다른 폼에 쓰던 것은 남김, 문구가 없으면 새로 열기만; `location.reload()` 대신 씀)/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
   - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤, 긴 메뉴의 그룹 접기(다음 화면에도 그대로)와 메뉴 찾기. 메뉴 내용을 새로 받은 화면은 `adminMenu.replace(노드들)`로 바꿈(펼친 그룹 유지)
 - 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.
+- 고른 값에 대해 알려 줄 것(막지 않는 주의): `window.adminFieldNote(칸).say(줄들, { show: true })`(`common-ui/field-note.js`). 칸 바로 밑에 작은 상자가 뜨고 칸에 주황 테두리가 남으며, 다른 곳을 누르면 닫히고 칸으로 돌아오면 다시 뜹니다. 상자만 필요하면 `adminFieldBox(칸, 글, { tone })`(`common-ui/field-box.js`, 모든 관리자 화면).

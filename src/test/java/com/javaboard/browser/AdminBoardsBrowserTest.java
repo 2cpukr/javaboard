@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +62,13 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         group.locator("input[name=code]").fill("browser_group");
         group.locator("input[name=name]").fill("브라우저 그룹");
         saveAndClose("#group-submit", "게시판 그룹 '브라우저 그룹'을(를) 등록했습니다.");
+        page.locator("#open-create").click();
+        group.locator("input[name=code]").fill("browser_other");
+        group.locator("input[name=name]").fill("옮길 그룹");
+        saveAndClose("#group-submit", "게시판 그룹 '옮길 그룹'을(를) 등록했습니다.");
+        page.locator(".board-group-row:has-text('browser_other') .edit-acl").click();
+        page.locator("#acl-dialog select.acl-level[data-permission=WRITE]").selectOption("3");
+        saveAndLeave("#acl-save", "'옮길 그룹' 권한을 저장했습니다.");
 
         // A new group starts with everyone reading and members writing, replying and commenting.
         page.locator(".board-group-row:has-text('browser_group') .edit-acl").click();
@@ -115,6 +123,17 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(row).containsText("그룹과 같음");
         assertThat(row.locator(".comment-display")).hasText("숨김");
 
+        // Moving it to another group says what becomes of its permissions, before it is saved.
+        row.locator(".edit-board").click();
+        var moving = board.locator(".field-tip");
+        assertThat(moving).isHidden();
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("옮길 그룹"));
+        assertThat(moving).containsText("'옮길 그룹' 그룹과 같아집니다.");
+        assertThat(moving).containsText("글쓰기: 회원만 → Lv 3부터");
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+        assertThat(moving).isHidden();
+        board.locator("[data-close]").click();
+
         // While the board follows its group, the table starts from the group's checkboxes; saving makes them its own.
         row.locator(".edit-acl").click();
         assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
@@ -146,16 +165,44 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // The permission overview lists the board under its group and opens the same permission table.
         page.navigate("/admin/acl");
         var overviewRow = page.locator("tr.acl-row:has-text('브라우저 자유')");
-        assertThat(overviewRow.locator(".acl-state")).hasText("브라우저 그룹 그룹과 같음");
+        assertThat(overviewRow.locator(".acl-state")).hasText("그룹과 같음");
         overviewRow.locator(".edit-acl").click();
         assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
         acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
         saveAndLeave("#acl-save", "'브라우저 자유' 권한을 저장했습니다.");
-        assertThat(overviewRow.locator(".acl-state")).hasText("따로 정함");
+        assertThat(overviewRow.locator(".acl-differs")).hasText("회원만");
+        // Only the boards with permissions of their own, still so after the page is loaded again.
+        page.locator("#acl-own-only").check();
+        page.reload();
+        assertThat(page.locator("#acl-own-only")).isChecked();
+        assertThat(overviewRow).isVisible();
+        assertThat(page.locator("tr.acl-row[data-own=false][data-type=BOARD]:visible")).hasCount(0);
+        // What does not fit together is said, and the group's own beside a select that says something else.
+        overviewRow.locator(".edit-acl").click();
+        assertThat(acl.locator("select.acl-level[data-permission=DOWNLOAD]")).hasClass(Pattern.compile("field-noted"));
+        assertThat(acl.locator(".field-tip:popover-open")).hasCount(0);
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("3");
+        assertThat(acl.locator(".field-tip:popover-open")).containsText("\"파일 내려받기\" 권한이 \"글 읽기\"보다 넓습니다.");
+        // It does not hold Escape back: the window asks at once about what was not saved.
+        page.keyboard().press("Escape");
+        assertThat(acl.locator(".field-tip:popover-open")).hasCount(0);
+        page.locator(".ask-box-no").click();
+        assertThat(acl).isVisible();
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        assertThat(acl.locator("label:has([data-permission=READ]) .acl-parent-level")).hasText("그룹은 누구나");
+        acl.locator("select.acl-level[data-permission=DOWNLOAD]").selectOption("2");
+        assertThat(acl.locator(".field-noted, .field-tip:popover-open")).hasCount(0);
+        // Back to what the group has: it follows the group again.
+        acl.locator("select.acl-level[data-permission=DOWNLOAD]").selectOption("1");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("1");
+        page.locator("#acl-save").click();
+        assertThat(acl.locator("#acl-status")).containsText("이제 그룹을 따라갑니다.");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        saveAndLeave("#acl-save", "'브라우저 자유' 권한을 저장했습니다.");
         page.locator("#acl-subject").selectOption("LEVEL:1");
         page.locator("#acl-subject-form button[type=submit]").click();
-        assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("허용");
-        assertThat(overviewRow.locator("td.acl-cell").nth(1)).containsText("거부");
+        assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("됨");
+        assertThat(overviewRow.locator("td.acl-cell").nth(1)).containsText("안 됨");
         screenshot("admin-acl-overview");
         page.navigate("/admin/boards");
 

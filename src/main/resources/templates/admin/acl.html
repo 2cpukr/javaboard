@@ -5,6 +5,7 @@
        (adminAcl.attach). A page that uses it takes the scripts into its assets and adds the dialog once. */-->
 <th:block th:fragment="scripts">
     <script defer th:src="@{/site-ui/name-box.js}"></script>
+    <script defer th:src="@{/admin/common-ui/field-note.js}"></script>
     <script defer th:src="@{/admin/common-ui/acl-keepers.js}"></script>
     <script defer th:src="@{/admin/common-ui/acl.js}"></script>
 </th:block>
@@ -14,6 +15,11 @@
     <div class="p-6">
         <h2 id="acl-title" class="text-lg font-semibold text-slate-900">권한</h2>
         <p id="acl-status" class="mt-1 text-sm text-slate-600" aria-live="polite"></p>
+        <!--/* A group: which boards change with it and which stay. */-->
+        <div id="acl-below" hidden class="mt-1 text-sm text-slate-600">
+            <p id="acl-below-following"></p>
+            <p id="acl-below-separate" class="text-slate-500"></p>
+        </div>
         <p id="acl-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
         <div th:replace="~{admin/dialogs :: errors('acl-errors')}"></div>
         <div id="acl-content" hidden>
@@ -28,6 +34,7 @@
                 </div>
                 <p class="name-box-status" role="status"></p>
                 <p id="acl-parent-keepers" class="mt-1 text-xs text-slate-500"></p>
+                <button type="button" id="acl-take-keepers" hidden class="admin-row-button mt-1">넣기</button>
                 <!--/* MANAGE given to a level: not offered here, only shown where a rule of before gives it. */-->
                 <div id="acl-level-manage" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     <label class="flex items-start gap-2">

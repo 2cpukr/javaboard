@@ -4,14 +4,17 @@
 // adminAcl.attach(".edit-acl") opens templates/admin/acl.html :: dialog for each button: data-type and data-key name
 // the resource (GET/PUT /api/admin/acl/{type}/{key}), data-name titles the dialog, and data-parent-key and
 // data-parent-name name the resource it follows while it has no rules of its own. A resource that follows its parent
-// starts from the parent's permissions; saving a change makes them its own, and "같게 하기" removes its rules.
+// starts from the parent's permissions; saving a change makes them its own, and "같게 하기" removes its rules, as does
+// saving exactly what the parent has. A group names the boards that change with it.
 // Saving leaves the dialog open with what is stored then; the list is loaded again once it is closed.
 // An administrator who may only look (data-read-only="true", or a read-only page) sees them without saving.
 //
 // Three parts: who looks after it (members with MANAGE, by nickname; they are given every permission, as MANAGE alone
 // does not let them read), who may do the rest (one select per permission, "level n and above"; saving keeps one grant
 // per permission at the lowest level chosen), and the member groups with a permission of their own (checkboxes). MANAGE
-// is not offered by level: one that is there already is shown and can be taken away.
+// is not offered by level: one that is there already is shown and can be taken away. Beside a select stands what the
+// group says where it says something else, and under it what does not fit together (not refused, field-note.js).
+// adminAcl.who(rows, permission) says who may, for other scripts of these pages (board-group-change.js).
 (() => {
     const request = window.adminApi.client("../api/admin/acl");
     const asks = {
@@ -43,6 +46,10 @@
     let matrix = null;
     let start = "";
     let readOnly = false;
+    /** Who looks after the group but not after this board. */
+    let leftOut = [];
+    /** The box under each level select (field-note.js). */
+    const notes = new Map();
 
     const keepers = window.adminAclKeepers({
         box: part("keeper-box"),
@@ -59,6 +66,10 @@
     const kind = () => kinds[target.type]?.name ?? "대상";
     const manages = row => row.granted.includes(MANAGE);
     const names = rows => rows.map(row => row.label).join(", ");
+    const NOBODY_ELSE = "맡은 사람만";
+
+    /** The lowest level a permission is given to, or undefined. */
+    const lowest = (rows, permission) => rows.find(row => row.subjectType === LEVEL && row.granted.includes(permission));
 
     function element(tag, text, className) {
         const made = document.createElement(tag);
@@ -70,14 +81,16 @@
     /** rows: what the resource has, or what it follows; the subjects without a permission come from its own table. */
     function render(rows) {
         const levels = matrix.rows.filter(row => row.subjectType === LEVEL);
-        const lowest = permission => rows.find(row => row.subjectType === LEVEL && row.granted.includes(permission));
         const members = rows.filter(row => row.subjectType === USER);
         part("keepers").hidden = !matrix.permissions.includes(MANAGE);
         keepers.fill(members.filter(manages), readOnly);
+        notes.forEach(note => note.remove());
+        notes.clear();
         part("levels").replaceChildren(...matrix.permissions.filter(permission => permission !== MANAGE)
-            .map(permission => levelRow(permission, levels, lowest(permission))));
+            .map(permission => levelRow(permission, levels, lowest(rows, permission))));
+        describeLevels();
 
-        const managing = lowest(MANAGE);
+        const managing = lowest(rows, MANAGE);
         part("level-manage").hidden = !managing;
         part("level-manage-box").checked = Boolean(managing);
         part("level-manage-box").value = managing?.subjectKey ?? "";
@@ -99,11 +112,47 @@
         for (const row of levels) {
             select.append(new Option(row.label, row.subjectKey));
         }
-        select.append(new Option("맡은 사람만", ""));
+        select.append(new Option(NOBODY_ELSE, ""));
         select.value = chosen?.subjectKey ?? "";
         select.disabled = readOnly;
-        label.append(element("span", asks[permission] ?? permission, "text-sm text-slate-700"), select);
+        select.addEventListener("change", describeLevels);
+        notes.set(select, window.adminFieldNote(select));
+        label.append(element("span", asks[permission] ?? permission, "text-sm text-slate-700"),
+            element("span", "", "acl-parent-level ml-auto text-xs text-indigo-700"), select);
         return label;
+    }
+
+    /** What does not fit together, by the permission whose select says it; not refused. */
+    function oddLevels(level) {
+        const odd = new Map(["REPLY", "COMMENT", "DOWNLOAD"].filter(permission => level[permission] < level.READ)
+            .map(permission => [permission, `"글 읽기"보다 넓습니다. 글을 못 읽는 사람은 "${asks[permission]}"도 쓸 수 없습니다.`]));
+        if (odd.size) {
+            odd.set("READ", `${[...odd.keys()].map(permission => `"${asks[permission]}"`).join(", ")} 권한이 "글 읽기"보다 넓습니다. 글을 못 읽는 사람은 쓸 수 없습니다.`);
+        }
+        if (level.LIST > level.READ) {
+            odd.set("LIST", "\"목록 보기\"가 \"글 읽기\"보다 좁습니다. 글은 읽을 수 있는데 목록과 메뉴에 게시판이 안 보이는 사람이 생깁니다.");
+        }
+        return odd;
+    }
+
+    /** What the group says where a select says something else, and what does not fit; shown under the one just picked. */
+    function describeLevels(event) {
+        const selects = [...dialog.querySelectorAll(".acl-level")];
+        const level = {};
+        for (const select of selects) {
+            const above = lowest(matrix.parentRows, select.dataset.permission);
+            select.previousElementSibling.textContent = target.parentKey && matrix.parentRows.length
+                && (above?.subjectKey ?? "") !== select.value ? `그룹은 ${above?.label ?? NOBODY_ELSE}` : "";
+            level[select.dataset.permission] = select.value ? Number(select.value) : Infinity;
+        }
+        const odd = oddLevels(level);
+        for (const select of selects) {
+            const { permission } = select.dataset;
+            const picked = select === event?.target;
+            // The others are measured by 글 읽기: that one is only told about when it is the one picked.
+            const told = permission === "READ" ? picked && [odd.get("READ"), odd.get("LIST")] : [odd.get(permission)];
+            notes.get(select).say((told || []).filter(Boolean), { show: picked });
+        }
     }
 
     function renderGroups(rows) {
@@ -161,12 +210,17 @@
         if (!matrix.inherited && target.parentKey) {
             text = `이 ${kind()}만 따로 정한 권한입니다. '${parent}' 그룹의 권한을 바꿔도 여기는 그대로입니다.`;
         } else if (!matrix.inherited && target.type === "BOARD_GROUP") {
-            text = "이 그룹의 권한입니다. 권한을 따로 정하지 않은 게시판은 모두 이대로 합니다.";
+            text = "이 그룹의 권한입니다.";
         } else if (matrix.inherited) {
             text = target.parentKey ? `지금은 '${parent}' 그룹과 같습니다. 바꾸면 이 ${kind()}만 달라집니다.`
                 : "정한 권한이 없어 아무도 쓸 수 없습니다. 골라서 저장하세요.";
         }
         part("status").textContent = text;
+        part("below").hidden = !matrix.following.length && !matrix.separate.length;
+        part("below-following").textContent = matrix.following.length
+            ? `저장하면 함께 바뀌는 게시판 ${matrix.following.length}개: ${matrix.following.join(", ")}` : "함께 바뀌는 게시판이 없습니다.";
+        part("below-separate").textContent = matrix.separate.length
+            ? `그대로인 게시판 ${matrix.separate.length}개(따로 정함): ${matrix.separate.join(", ")}` : "";
         part("keepers-title").textContent = `이 ${kind()}을 맡은 사람`;
         part("keepers-about").textContent = kinds[target.type]?.about ?? "";
         part("hidden").hidden = matrix.hiddenRules === 0;
@@ -186,9 +240,11 @@
             lines.push(`${names(both)} 님은 '${target.parentName}' 그룹을 맡아 이 ${kind()}도 함께 맡습니다.`);
         }
         if (left.length) {
-            lines.push(`'${target.parentName}' 그룹을 맡은 ${names(left)} 님은 이 ${kind()}을 맡지 않습니다.`
-                + (readOnly ? "" : " 맡기려면 위에 넣으세요."));
+            lines.push(`'${target.parentName}' 그룹을 맡은 ${names(left)} 님은 이 ${kind()}을 맡지 않습니다.`);
         }
+        part("take-keepers").hidden = readOnly || left.length === 0;
+        part("take-keepers").textContent = `${names(left)} 넣기`;
+        leftOut = left;
         part("parent-keepers").textContent = lines.join(" ");
     }
 
@@ -209,7 +265,7 @@
         save.hidden = readOnly;
         part("title").textContent = `${target.name} 권한`;
         part("status").textContent = "불러오는 중…";
-        part("content").hidden = part("hidden").hidden = errors.hidden = inherit.hidden = true;
+        part("content").hidden = part("hidden").hidden = part("below").hidden = errors.hidden = inherit.hidden = true;
         save.disabled = true;
         dialog.showModal();
         try {
@@ -240,6 +296,10 @@
         after({ view }) {
             errors.hidden = true;
             show(view);
+            if (chosen.length && view.inherited) {
+                part("status").textContent = `'${target.parentName}' 그룹과 똑같아서 이제 그룹을 따라갑니다. 그룹의 권한을 바꾸면 여기도 바뀝니다.`;
+                part("status").scrollIntoView({ block: "nearest" });
+            }
         }
     });
 
@@ -252,6 +312,10 @@
         }
     }
 
+    part("take-keepers").addEventListener("click", () => {
+        keepers.add(leftOut);
+        part("keeper").focus();
+    });
     save.addEventListener("click", () => saving(async () => {
         if (!await keepers.settle()) {
             return; // Said under the box.
@@ -281,5 +345,14 @@
         }
     }
 
-    window.adminAcl = { attach };
+    /** The level, member groups and members with the permission, as the overview says it. */
+    function who(rows, permission) {
+        const level = lowest(rows, permission);
+        const everyMember = level && Number(level.subjectKey) <= 2;
+        const others = rows.filter(row => row.subjectType !== LEVEL && row.granted.includes(permission)
+            && !(row.subjectType === USER && permission !== MANAGE && manages(row)) && !(everyMember && row.subjectType !== USER));
+        return [level, ...others].filter(Boolean).map(row => row.label).join(", ") || (permission === MANAGE ? "없음" : NOBODY_ELSE);
+    }
+
+    window.adminAcl = { attach, who, names: { ...asks, MANAGE: "맡은 사람" } };
 })();
