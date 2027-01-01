@@ -153,7 +153,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 ### 회원
 
 - [가입](docs/features/02-sign-up.md): 약관 동의, 이메일 인증(선택), 없는 이메일 도메인 거부, [아이디·비밀번호 찾기](docs/features/02-account-recovery.md), [SNS 로그인](docs/features/02-sns-sign-in.md)(네이버·카카오·구글·애플)
-- [마이페이지](docs/features/02-my-account.md): 내 글·댓글·스크랩, 내 정보 고치기, 로그인 기록과 다른 기기 로그아웃, 내 신고·차단, 회원 탈퇴
+- [마이페이지](docs/features/02-my-account.md): 내 글·댓글·스크랩, 내 정보 고치기, 로그인한 기기와 로그인 방법, 다른 기기 로그아웃, 내 신고·차단, 회원 탈퇴
 - [내 게시판](docs/features/02-site-pages.md): 자주 가는 게시판을 별로 모아 메뉴 위에 둠(웹과 앱이 같은 목록)
 - [자기소개·서명](docs/features/02-member-bio.md), [닉네임 아이콘](docs/features/02-member-icon.md), [회원 레벨](docs/features/02-member-levels.md)
 - [내 글 모음](docs/features/02-post-collection.md)(기본 끔): 회원이 고른 자기 글을 밖에 보여 주는 화면. [사이트 모음](docs/features/02-site-collection.md)(기본 끔): 담당자가 회원들의 글을 골라 보여 주는 화면
