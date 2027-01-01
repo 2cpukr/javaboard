@@ -1204,3 +1204,4 @@
 - [x] 개인정보처리방침 밑에 지금 AI를 쓰는 게시판 보이기 (2027-01-01-privacy-ai-boards.txt)
 - [x] "AI 답 보기"도 비밀글을 외부 AI로 보내지 않고, 만들어 둔 벡터도 지우기 (2027-01-01-secret-posts-not-to-ai.txt)
 - [x] Tab 키가 물음표를 건너뛰고 다음 입력 칸으로 가기, 칸에서 F1로 설명 열기 (2027-01-01-tab-next-box.txt)
+- [x] 모든 화면의 링크 미리보기에 사이트 공유 그림 넣기, 사진 없는 글도 (2027-01-01-link-preview-every-page.txt)

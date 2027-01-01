@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot=${firstPage == true ? 'HOME_TOP' : null})}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot=${firstPage == true ? 'HOME_TOP' : null}, ownPreview=true)}">
 <head>
     <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">회원들이 남긴 좋은 글 | Javaboard</title>
     <th:block th:fragment="assets">

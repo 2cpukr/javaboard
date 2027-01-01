@@ -150,6 +150,7 @@ class TodayLinksWebTest extends LinkPostsWebTest {
         assertThat(page(browser(), search("없는낱말"))).contains("검색된 링크가 없습니다.");
         assertThat(page(browser(), search("%신문%"))).as("no wildcards").doesNotContain("하드디스크 30TB");
         assertThat(page(browser(), search("가"))).as("too short: the reason, over all links").satisfies(inOrder("value=\"가\"", "글자", "스위치 전력"));
+        assertThat(page(browser(), "/links").split("property=\"og:image\"", -1)).as("one preview picture").hasSize(2);
         assertThat(page(browser(), "/links")).doesNotContain("noindex");
     }
 
@@ -207,6 +208,7 @@ class TodayLinksWebTest extends LinkPostsWebTest {
         assertThat(first.split("today-link-title", -1)).as("twenty a page").hasSize(21);
         assertThat(first).contains("/links?page=2");
         assertThat(page(browser(), "/links?page=2").split("today-link-title", -1)).hasSize(2);
+        assertThat(page(browser(), "/links?page=2").split("property=\"og:image\"", -1)).as("one preview picture").hasSize(2);
         assertThat(page(browser(), "/links?page=2")).contains("noindex");
     }
 
