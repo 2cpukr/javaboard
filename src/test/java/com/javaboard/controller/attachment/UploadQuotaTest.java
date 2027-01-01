@@ -72,7 +72,7 @@ class UploadQuotaTest extends BoardWebTest {
         var group = openGroup("uq_group", "업로드 그룹");
         rich = boardRepository.save(new Board(group, "uq_rich", new BoardSettings("uq_rich", null, 5,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
-                new BoardEditor(ContentFormat.RICH, 1))));
+                new BoardEditor(ContentFormat.RICH))));
     }
 
     @AfterEach

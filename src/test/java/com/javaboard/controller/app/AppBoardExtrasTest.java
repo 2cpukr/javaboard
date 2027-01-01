@@ -43,7 +43,7 @@ class AppBoardExtrasTest extends BoardWebTest {
         var board = new Board(group, "appx_gallery", new BoardSettings("앱 갤러리", null, 10,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "", true, ImagePosition.TOP, 800, false),
-                new BoardEditor(ContentFormat.RICH, 1), new NewMark(24), "gallery"));
+                new BoardEditor(ContentFormat.RICH), new NewMark(24), "gallery"));
         board.useWriteTexts("[기종]\n[사진 설명]", true, "안내: https://example.com/guide 를 보세요.", PostNoticePosition.TOP);
         gallery = boardRepository.save(board);
         grantDefaults("BOARD", gallery.getId());
@@ -124,7 +124,7 @@ class AppBoardExtrasTest extends BoardWebTest {
         assertThat((Integer) JsonPath.read(get("", null).body(), "$.maxFiles")).isEqualTo(2);
         var plain = boardRepository.save(new Board(gallery.getGroup(), "appx_nofiles", new BoardSettings("앱 첨부 없음", null, 20,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
-                new BoardEditor(ContentFormat.RICH, 1), new NewMark(24), "basic")));
+                new BoardEditor(ContentFormat.RICH), new NewMark(24), "basic")));
         grantDefaults("BOARD", plain.getId());
         assertThat((Integer) JsonPath.read(appCall("GET", "/api/v1/boards/appx_nofiles", null, null).body(), "$.maxFiles")).isZero();
     }

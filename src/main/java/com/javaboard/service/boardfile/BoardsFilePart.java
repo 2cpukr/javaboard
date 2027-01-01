@@ -11,6 +11,7 @@ import com.javaboard.dto.settings.SettingsFileComparison.Boards;
 import com.javaboard.dto.settings.SettingsFileComparison.Line;
 import com.javaboard.dto.settings.SettingsFileComparison.Refused;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.attachment.BoardFileSizes;
 import com.javaboard.service.board.BoardAdminService;
 import com.javaboard.service.board.skin.BoardSkinChoices;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -184,6 +185,7 @@ class BoardsFilePart implements SettingsFilePart<BoardsFilePart.Content> {
         validator.validate(request).stream().findFirst().ifPresent(broken -> {
             throw new BusinessException(HttpStatus.BAD_REQUEST, broken.getMessage());
         });
+        BoardFileSizes.requirePossible(request);
         skinChoices.require(request.settings());
         return request;
     }

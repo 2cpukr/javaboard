@@ -60,7 +60,7 @@ class AppArticleListFieldsTest extends BoardWebTest {
         var group = openGroup("appfield_group", "앱 필드 그룹");
         allow("BOARD_GROUP", group.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("appfield-reader"));
         var board = new Board(group, "appfield_board", new BoardSettings("앱 필드 게시판", null, 10, DeletedCommentDisplay.SHOW_TEXT, 0, true,
-                new BoardVoting(true, true, true), true, true, BoardAttachments.OFF, new BoardEditor(ContentFormat.TEXT, 1024),
+                new BoardVoting(true, true, true), true, true, BoardAttachments.OFF, new BoardEditor(ContentFormat.TEXT),
                 NewMark.DEFAULT, BoardSettings.DEFAULT_SKIN, BoardSettings.DEFAULT_SKIN, true));
         board.changeCategoryMode(CategoryMode.OPTIONAL);
         board = boardRepository.save(board);

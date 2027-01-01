@@ -53,7 +53,7 @@ class BusyVisitorQueriesTest extends BoardWebTest {
         mark(writer, skin(group, JobBoardSkin.ID), "extra_1 = 'CLOSED'");
         mark(writer, skin(group, QnaBoardSkin.ID), "extra_num_2 = 1");
         var gallery = skin(group, "gallery");
-        jdbcTemplate.update("UPDATE boards SET content_editor = 'RICH', editor_image_max_kb = 100 WHERE id = ?", gallery.getId());
+        jdbcTemplate.update("UPDATE boards SET content_editor = 'RICH' WHERE id = ?", gallery.getId());
         long image = editorImage(writer, gallery, png(4, 3));
         submitForm(writer, "/boards/busyv_gallery/write", "/boards/busyv_gallery/write", pictureFields("사진 글", image));
         picture = "/boards/busyv_gallery/images/" + image;

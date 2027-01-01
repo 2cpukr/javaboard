@@ -9,7 +9,7 @@ const labels = {
     useAttachment: "파일 첨부", attachmentMaxCount: "글 하나에 파일 수", attachmentMaxMb: "파일 하나의 크기",
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "첨부 사진 자리",
     attachmentImageWidth: "사진 최대 너비", attachmentOriginalView: "원본 보기",
-    contentEditor: "본문 입력", editorImageMaxMb: "편집기 사진 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
+    contentEditor: "본문 입력", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
     popularEnabled: "인기글 뽑기", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "그룹·전체 공지 보이기", photoFilter: "사진 글만 단추", categoryMode: "카테고리", categories: "카테고리 목록",
     copy: "다른 게시판 설정 복사"
 };
@@ -26,7 +26,7 @@ const SETTINGS = [
     ["categoryMode", "categoryMode", "", "write"], ["categories", "categories", "categories", "write"],
     ["secretMode", "secretMode", "", "write"], ["secretPostsShared", "secretPostsShared", "", "write"],
     ["editLockComments", "editLockComments", "", "write"], ["deleteLockComments", "deleteLockComments", "", "write"], ["contentEditor", "contentEditor", "", "write"],
-    ["editorImageMaxMb", "editorImageMaxMb", "", "write"], ["usePoll", "usePoll", "check", "write"],
+    ["usePoll", "usePoll", "check", "write"],
     ["useGiveaway", "useGiveaway", "check", "write"],
     ["useAttachment", "useAttachment", "check", "files"], ["attachmentMaxCount", "attachmentMaxCount", "", "files"],
     ["attachmentMaxMb", "attachmentMaxMb", "", "files"], ["attachmentExtensions", "attachmentExtensions", "", "files"],
@@ -114,6 +114,35 @@ function fillSettings(fields, data, groups = null) {
     window.boardCategories.show();
 }
 
+// A file size over the site's limit of one file (the box's max) says so under its row, with where that limit is changed.
+// The limit is read anew when the administrator comes back from there: the link opens it in a tab of its own.
+const fileLimit = (() => {
+    const box = document.querySelector("#setting-attachmentMaxMb");
+    const warningOf = input => input.closest(".opt-row").querySelector("[data-over-limit]");
+    const warning = warningOf(box);
+
+    /** @param page the page as the server has it now, null for the limit as known */
+    function show(page = null) {
+        const now = page?.getElementById(box.id);
+        if (now) {
+            box.max = now.max;
+            warning.replaceChildren(...document.importNode(warningOf(now), true).childNodes);
+        }
+        warning.hidden = !(Number(box.value) > Number(box.max));
+    }
+
+    box.addEventListener("input", () => show());
+    document.addEventListener("visibilitychange", async () => {
+        if (document.visibilityState === "visible" && !warning.hidden) {
+            const html = await window.adminApi.client(location.pathname)("", { html: true }).catch(() => null);
+            if (html) {
+                show(new DOMParser().parseFromString(html, "text/html"));
+            }
+        }
+    });
+    return { show };
+})();
+
 function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
@@ -176,6 +205,7 @@ const copy = (() => {
         });
         const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
         fillSettings(fields, data, groups);
+        fileLimit.show();
         skinChange.reset();
         const extraNames = Object.keys(extraFields).filter(name => form.elements[name].checked);
         chosen = extraNames.length ? { from: from.value, ...Object.fromEntries(extraNames.map(name => [extraFields[name], true])) } : null;
@@ -222,6 +252,7 @@ const openBoard = window.adminDialogs.editor({
         }
         document.querySelector("#board-dialog-name").textContent = data?.name ?? "";
         skinChange.reset();
+        fileLimit.show(page);
         copy.reset(fields, data?.id ?? null, page);
         settingGroups.open(data?.id ?? null, page);
     },
@@ -242,7 +273,7 @@ const openBoard = window.adminDialogs.editor({
                 attachmentImagePosition: fields.attachmentImagePosition.value,
                 attachmentImageWidth: fields.attachmentImageWidth.value,
                 attachmentOriginalView: fields.attachmentOriginalView.checked,
-                contentEditor: fields.contentEditor.value, editorImageMaxMb: fields.editorImageMaxMb.value,
+                contentEditor: fields.contentEditor.value,
                 newMarkHours: fields.newMarkHours.value, skin: fields.skin.value,
                 latestSkin: fields.latestSkin.value, popularEnabled: fields.popularEnabled.checked,
                 popularMinRecommends: fields.popularMinRecommends.value || 0, popularMinViews: fields.popularMinViews.value || 0,
@@ -269,6 +300,7 @@ const openBoard = window.adminDialogs.editor({
         }
         document.querySelector("#board-dialog-name").textContent = board.name;
         skinChange.reset();
+        fileLimit.show(page);
         copy.reset(fields, id, page);
         settingGroups.isFor(id, page ?? document);
     }
