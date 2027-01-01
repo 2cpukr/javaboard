@@ -32,15 +32,22 @@ public class LinkSummaryAdminService {
 
     public static final String MENU = "link-summary";
     static final String INVALID_ADDRESS = "http:// 또는 https://로 시작하는 주소를 입력하세요.";
-    static final String UNREADABLE = "페이지를 읽지 못했습니다(로그인이 필요하거나, 봇을 막거나, 글이 거의 없는 페이지).";
+    static final String UNREADABLE = "페이지를 읽지 못했습니다(주소가 틀렸거나, 웹 페이지가 아니거나, 너무 큰 페이지). 글에는 링크만 나옵니다.";
+    static final String BLOCKED = "사이트가 접속을 막았습니다(HTTP %d). 봇을 막거나 로그인이 필요한 사이트입니다. 글에는 링크만 나옵니다.";
+    static final String HUNG_UP = "사이트가 접속을 끊었습니다(봇을 막는 사이트일 수 있습니다). 글에는 링크만 나옵니다.";
+    static final String NOT_THERE = "없는 페이지입니다(HTTP %d). 글에는 링크만 나옵니다.";
+    static final String NO_TEXT = "페이지는 열렸지만 본문이 거의 없고 제목도 알 수 없습니다(로그인이 필요하거나 봇인지 확인하는 페이지). 글에는 링크만 나옵니다.";
     static final String NO_ANSWER = "사이트가 답하지 않습니다. 잠시 뒤에 다시 해 보세요.";
 
     static final String LEFT_OUT = "요약하지 않을 사이트(%s)라서 묻지 않았습니다. 글에는 링크만 나옵니다.";
 
-    /** The link is to a site left out, or leads to one. */
-    private static class LeftOut extends RuntimeException {
-        LeftOut(String host) {
-            super(LEFT_OUT.formatted(host), null, false, false);
+    /** Ends a try before an AI is asked: the link is to a site left out or leads to one, or there is too little to ask about. */
+    private static class Unasked extends RuntimeException {
+        private final transient LinkSummaryTry shown;
+
+        Unasked(LinkSummaryTry shown) {
+            super(null, null, false, false);
+            this.shown = shown;
         }
     }
 
@@ -48,6 +55,9 @@ public class LinkSummaryAdminService {
 
     /** Stands where the summary would (user's words, 2027-01-01): nothing went wrong. */
     static final String SKIPPED = "프롬프트에 따라 요약하지 않았습니다.";
+
+    /** Likewise, of a page with too little text. */
+    static final String TITLE_ONLY = "본문이 거의 없어 AI에 묻지 않았습니다. 글에는 출처와 제목만 나옵니다.";
 
     private static final String NOT_AS_TOLD = "읽을 글이 없다고 하거나 정해진 형식으로 답하지 않았습니다.";
 
@@ -113,21 +123,24 @@ public class LinkSummaryAdminService {
         var address = PageReader.checked(request.address() == null ? null : request.address().strip())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", INVALID_ADDRESS));
         try {
-            return pages.posts(address) ? unasked(AUTHOR_ONLY.formatted(read(() -> pages.author(address, this::refused)))) : tryOut(address, request);
-        } catch (LeftOut e) {
-            return unasked(e.getMessage());
+            return pages.posts(address) ? List.of(unasked(AUTHOR_ONLY.formatted(read(() -> pages.author(address, this::refused))))) : tryOut(address, request);
+        } catch (Unasked e) {
+            return List.of(e.shown);
         }
     }
 
     /** No AI was asked, and why. */
-    private List<LinkSummaryTry> unasked(String why) {
-        return List.of(new LinkSummaryTry(AiTryModel.none(), null, null, null, List.of(), why));
+    private static LinkSummaryTry unasked(String why) {
+        return new LinkSummaryTry(AiTryModel.none(), null, null, null, List.of(), why);
     }
 
     private List<LinkSummaryTry> tryOut(URI address, LinkSummaryTryRequest request) {
         var opened = new AtomicReference<LinkPage>();
         var summaries = tryOut.ask(settings.model(), prompts, request.prompts(), () -> {
             opened.set(read(() -> pages.read(address, this::refused)));
+            if (!opened.get().text().readable()) {
+                throw new Unasked(titleOnly(address, opened.get()));
+            }
             return WrittenSummary.question(opened.get().text());
         }, WrittenSummary.MAX_ANSWER_TOKENS);
         var page = opened.get();
@@ -137,18 +150,27 @@ public class LinkSummaryAdminService {
                 .filter(detail -> detail.model().equals(summary.model())).findFirst().orElse(null))).toList();
     }
 
+    /** As a post would show a page with too little text. */
+    private static LinkSummaryTry titleOnly(URI address, LinkPage page) {
+        return page.unasked().map(told -> new LinkSummaryTry(AiTryModel.none(), Objects.requireNonNullElseGet(told.source(), () -> PageSource.named(address.getHost())),
+                told.title(), TITLE_ONLY, List.of(), null)).orElseGet(() -> unasked(NO_TEXT));
+    }
+
     /** What is behind the link, when there is something to show. */
     private static <T> T read(Supplier<Optional<T>> page) {
         try {
             return page.get().orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", UNREADABLE));
         } catch (PageReader.NoAnswer e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "address", NO_ANSWER);
+        } catch (PageReader.Withheld e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "address", e.status() == 0 ? HUNG_UP
+                    : (e.status() == 404 || e.status() == 410 ? NOT_THERE : BLOCKED).formatted(e.status()));
         }
     }
 
     private boolean refused(String host) {
         if (settings.excludes(host)) {
-            throw new LeftOut(host);
+            throw new Unasked(unasked(LEFT_OUT.formatted(host)));
         }
         return false;
     }

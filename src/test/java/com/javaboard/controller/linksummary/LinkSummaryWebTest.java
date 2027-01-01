@@ -188,6 +188,31 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         verify(pages, times(2)).read(any(), any());
     }
 
+    /** An article behind a login, say: what the page tells of itself, and no AI. */
+    @Test
+    void aPageWithHardlyAnyTextShowsItsSourceAndTitle() throws Exception {
+        when(pages.read(any(), any())).thenReturn(Optional.of("<meta property=\"og:site_name\" content=\"가나신문\">"
+                + "<meta property=\"og:title\" content=\"구독자만 &lt;읽는&gt; 기사\"><meta property=\"og:description\" content=\"사이트의 설명\"><p>로그인하세요</p>"));
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "유료 기사", link("paid"));
+        assertThat(page(browser(), post)).satisfies(inOrder(BOX, "가나신문", "구독자만 &lt;읽는&gt; 기사"))
+                .doesNotContain("link-box-ai", "link-box-text", "사이트의 설명", "로그인하세요");
+        assertThat(detail(browser(), post, link("paid")).statusCode()).isEqualTo(404);
+
+        when(pages.read(any(), any())).thenReturn(Optional.of("<title>Just a moment...</title><p>Checking your browser</p>"));
+        assertThat(page(writer, post(writer, open, "봇 확인", link("bot-check")))).doesNotContain(BOX, "Just a moment");
+        verify(ai, never()).ask(any(), any(), anyString(), anyInt());
+    }
+
+    @Test
+    void aPageTheSiteDoesNotGiveIsLeftForADayToo() throws Exception {
+        when(pages.read(any(), any())).thenThrow(new PageReader.Withheld(403));
+        var writer = member("linksum-writer");
+        assertThat(page(writer, post(writer, open, "막힘", link("withheld")))).contains(link("withheld")).doesNotContain(BOX);
+        post(writer, open, "막힘 또", link("withheld"));
+        verify(pages, times(1)).read(any(), any());
+    }
+
     @Test
     void aSiteThatWasDownIsReadAgainByItself() throws Exception {
         var page = pages.read(URI.create(link("x")), host -> false);
@@ -374,6 +399,10 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
             assertThat(detail(writer, post, link("fails")).body()).contains("원문을 읽지 못했습니다", "\"lines\":[]");
         }
         verify(pages, times(1)).read(any(), any());
+        jdbcTemplate.update("UPDATE link_details SET tried_at = ? WHERE detail IS NULL", Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
+        reset(pages);
+        when(pages.read(any(), any())).thenThrow(new PageReader.Withheld(403));
+        assertThat(detail(writer, post, link("fails")).body()).contains("원문을 읽지 못했습니다");
         jdbcTemplate.update("UPDATE link_details SET tried_at = ? WHERE detail IS NULL", Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
         reset(pages);
         when(pages.read(any(), any())).thenReturn(ENGLISH);

@@ -80,7 +80,7 @@ public class LinkDetails {
                             WrittenDetail.MAX_ANSWER_TOKENS))).orElse(List.of());
             save(key, lines);
             return shown(lines);
-        } catch (PageReader.NoAnswer e) {
+        } catch (PageReader.NoAnswer | PageReader.Withheld e) {
             save(key, List.of());
             return LinkDetailView.none(UNREADABLE);
         } catch (AiChat.Unavailable | AiChat.Refused e) {
