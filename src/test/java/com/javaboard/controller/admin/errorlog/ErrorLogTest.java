@@ -119,7 +119,7 @@ class ErrorLogTest extends BoardWebTest {
         var errors = get(admin, "/admin/error-logs?from=2026-11-30&to=2026-11-30");
         assertThat(errors.statusCode()).isEqualTo(200);
         assertThat(errors.body()).contains("POST /err-shown", "NullPointerException", "값 없음", "error-stack-details")
-                .doesNotContain("at Example");
+                .doesNotContain("at Example", "보안 로그 →");
         assertThat(get(admin, "/admin/error-logs?from=2026-12-01&to=2026-12-01").body()).doesNotContain("/err-shown");
         var id = jdbcTemplate.queryForObject("SELECT id FROM error_logs WHERE path = '/err-shown'", Long.class);
         var stack = getJson(admin, "/api/admin/error-logs/" + id + "/stack-trace");
