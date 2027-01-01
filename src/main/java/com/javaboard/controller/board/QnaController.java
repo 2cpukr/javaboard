@@ -33,8 +33,7 @@ public class QnaController {
     public String choose(@PathVariable String code, @PathVariable Long id, @RequestParam Long commentId,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                          RedirectAttributes redirect) {
-        var board = access.open(code);
-        BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        var board = access.openReadable(code, authentication);
         var post = "redirect:/boards/" + board.getCode() + "/" + id;
         try {
             answers.choose(board, id, commentId, principal.getUserId());

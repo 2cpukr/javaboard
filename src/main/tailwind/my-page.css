@@ -203,6 +203,10 @@ form.my-shape-words { display: flex; flex-wrap: wrap; column-gap: 1.5rem; paddin
 .my-section .form-rows:has(> .form-field) { margin-top: -1rem; }
 .my-button { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
 
+/* 신고 (my/reports.html): what, why and when it was reported, small and faint under it. */
+.my-report-facts { font-size: var(--jb-mark-size); }
+.my-report-facts > span + span { margin-left: 0.375rem; }
+
 /* 로그인한 기기 and 로그인 기록 (my/sign-ins.html): what matters stands together from the left, the rest small and faint. */
 .sign-in-count, .sign-in-more { font-size: 0.75rem; line-height: 1.25rem; color: var(--jb-faint); }
 /* Whole values go to the next line, not their words. */

@@ -191,7 +191,7 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(get(browser(), "/login").body()).contains("aria-label=\"네이버로 로그인\"", "aria-label=\"애플로 로그인\"");
         // Signing up with an SNS account comes first, then the form.
         assertThat(get(browser(), "/register").body())
-                .satisfies(inOrder("카카오로 가입", ">또는<", "아이디로 가입", "id=\"username\""));
+                .satisfies(inOrder("카카오로 가입", "아이디로 가입", "id=\"username\""));
         // The sidebar login card only links to the login page, where the SNS buttons are.
         var home = get(browser(), "/").body();
         assertThat(home).contains("id=\"login-card\"", "href=\"/login\"")

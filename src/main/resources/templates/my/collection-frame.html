@@ -8,18 +8,12 @@
     <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
     <p th:if="${problem}" role="alert" class="collection-problem pc-note pc-note-bad" th:text="${problem}">넣을 수 없습니다.</p>
 
-    <section id="open" class="pc-card" th:with="editing=${addressOpen == true or addressProblem != null or addressLast != null},change=${address.change().name()}">
-        <div class="pc-desk-head">
+    <section id="open" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="desk-title" th:with="editing=${addressOpen == true or addressProblem != null or addressLast != null},change=${address.change().name()}">
+        <div class="pc-desk-head border-b border-slate-100">
             <span id="desk-logo" data-part th:hidden="${look == null or look.logo() == null}"><img th:if="${look != null and look.logo() != null}" th:src="@{${look.logo().url()}}" alt=""></span>
-            <div>
-                <h1 class="pc-title">내 글 모음 <span class="pc-state" th:classappend="${open} ? 'pc-state-open'" th:text="${open} ? '열려 있음' : '닫혀 있음'">열려 있음</span></h1>
-                <p class="pc-where">
-                    <span th:if="${look != null}" id="collection-address" th:text="${#strings.substringAfter(collectionUrl, '://')}">example.com/moum/k3Vx9QmT2a</span>
-                    <th:block th:if="${open}"><button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button></th:block>
-                    <a class="pc-word" id="address-open" th:href="@{/my/collection(address='edit')} + '#address'"
-                       aria-controls="address" th:aria-expanded="${editing}" th:text="${look == null} ? '주소 정하기' : '주소 바꾸기'">주소 바꾸기</a>
-                </p>
-            </div>
+            <h1 id="desk-title" class="box-title">내 글 모음</h1>
+            <p class="pc-state-line"><span class="pc-state" th:classappend="${open} ? 'pc-state-open'" th:text="${open} ? '열려 있음' : '닫혀 있음'">열려 있음</span><th:block
+                    th:unless="${open}"><button th:replace="~{fragments/form :: pressAsk('closed-note', '닫혀 있는 모음', null)}"></button></th:block></p>
             <div id="desk-buttons" data-part class="pc-desk-buttons">
                 <a th:if="${look != null}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
                 <form th:action="@{/my/collection/open}" method="post">
@@ -29,7 +23,14 @@
                 </form>
             </div>
         </div>
-        <p th:unless="${open}" class="pc-help">주소로 들어와도 아무것도 보이지 않습니다. 닫힌 동안에도 글을 넣고 꾸밀 수 있습니다.</p>
+        <div class="pc-desk-body">
+            <p class="pc-where">
+                <span th:if="${look != null}" id="collection-address" th:text="${#strings.substringAfter(collectionUrl, '://')}">example.com/moum/k3Vx9QmT2a</span>
+                <th:block th:if="${open}"><button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button></th:block>
+                <a class="pc-word" id="address-open" th:href="@{/my/collection(address='edit')} + '#address'"
+                   aria-controls="address" th:aria-expanded="${editing}" th:text="${look == null} ? '주소 정하기' : '주소 바꾸기'">주소 바꾸기</a>
+            </p>
+        <p th:unless="${open}" id="closed-note" class="press-note hidden text-sm text-slate-500 sm:block">주소로 들어와도 아무것도 보이지 않습니다. 닫힌 동안에도 글을 넣고 꾸밀 수 있습니다.</p>
 
         <!--/* The part of the address the member chooses, opened by the link above (site-ui/collection.js, or the page itself
                without scripts). The last change allowed comes back here to be confirmed. */-->
@@ -69,6 +70,7 @@
                 </div>
             </div>
         </dialog>
+        </div>
     </section>
 
     <nav id="collection-tabs" data-part class="sc-tabs" aria-label="모음 관리">

@@ -5,7 +5,7 @@
 // size); 팝업을 이미지 비율로 keeps the width and sets the height to the picture's proportions plus the 닫기 bar, so filling
 // it cuts nothing. The site draws it so (site-ui/popup.js, data-fill).
 (() => {
-    const BAR = 43; // The 닫기 bar's height until the preview has drawn one.
+    const BAR = 40; // The 닫기 bar's height until the preview has drawn one.
 
     function start(form) {
         const { width, height } = form.elements;

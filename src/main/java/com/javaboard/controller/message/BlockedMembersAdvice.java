@@ -1,7 +1,7 @@
 package com.javaboard.controller.message;
 
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.SignedInMember;
 import com.javaboard.service.message.BlockLimits;
 import com.javaboard.service.message.BlockedMembers;
 import org.springframework.security.core.Authentication;
@@ -55,7 +55,6 @@ public class BlockedMembersAdvice {
     }
 
     private static Long userId(Authentication authentication) {
-        return authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
-                ? principal.getUserId() : null;
+        return SignedInMember.id(authentication).orElse(null);
     }
 }

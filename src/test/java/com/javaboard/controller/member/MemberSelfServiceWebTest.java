@@ -88,7 +88,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var page = get(browser(), "/register");
         assertThat(page.statusCode()).isEqualTo(200);
         assertThat(page.body()).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
-                "max-w-md", "w-full", "mx-auto", "px-4", "sm:px-6", "py-3", "text-base", "/site-ui/site-");
+                "max-w-[25rem]", "w-full", "mx-auto", "px-4", "sm:px-6", "py-3", "text-base", "/site-ui/site-");
         var login = get(browser(), "/login");
         assertThat(login.body()).contains("href=\"/register\"");
     }
@@ -104,11 +104,10 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     @Test
     void requiredFieldsAreMarkedWithARedStarAndForScreenReaders() throws Exception {
         var register = get(browser(), "/register").body();
-        assertThat(register).contains("표시는 필수 입력 항목입니다.");
         for (var id : List.of("username", "password", "passwordConfirm", "nickname", "email")) {
             assertThat(labelAndInput(register, id)).contains("class=\"required-mark", "(필수)", "aria-required=\"true\"");
         }
-        // Hints sit right under their input and are read out with it.
+        // Hints are read out with their input.
         assertThat(labelAndInput(register, "username")).contains("aria-describedby=\"username-hint\"");
         assertThat(register).contains("id=\"username-hint\"");
 

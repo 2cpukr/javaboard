@@ -1,0 +1,15 @@
+(찾은 어색한 화면 10개) 다 고쳐줘
+sns연동확인, 점검안내는 파악해야 하루것 같아. 갤러리는 아직 검토중이니
+(시안을 보고) 시안대로 바꾸기 / 로그인 화면과 같게 / 시안대로 바꾸기
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+모양이 어색하던 화면을 승인된 시안대로 고침. 갤러리는 검토 중이라 뺌.
+
+- 제목 줄이 없던 화면: 신고하기, 포인트 선물하기, 이용약관, 신고 정책, 내 신고 내역, 달팽이 경주, 섯다, 게임 순위, 모음 목록. 상자의 첫 줄이 제목이고 아래를 가는 선으로 나눔(.parts-box, .game-box).
+- 아이디·비밀번호 찾기, 비밀번호 재설정, SNS 연동 확인: 로그인 화면과 같은 칸·버튼. 연동 확인은 어느 SNS인지와 가린 아이디를 보임.
+- 내 글 모음: 제목 줄에 열림 여부와 버튼, 탭은 글자만, 휴대폰은 상자 없이. 닫힌 모음의 설명은 휴대폰에서 물음표 뒤로.
+- 첫 화면 팝업: 파란 띠를 없애고 가는 선 아래에 닫기.
+- 점검·접속 장애 화면: 서버 그림이 있는 상자.
+
+테스트: MyReportsTest, ReportRulesTest, AccountRecoveryTest, SocialEmailLeakSecurityTest, PointGiftTest, PointGiftBrowserTest, MyPagesBrowserTest, AdminMailAndBannersBrowserTest.
