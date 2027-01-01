@@ -698,6 +698,26 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator(".member-menu")).isVisible();
             assertThat(page.locator(".member-menu-who")).hasText(Pattern.compile("^추천인desktop\\s*Lv 2$"));
             screenshot("desktop-member-icon-menu");
+            // In the board's list too: as high as the letters beside it, on one line with the date.
+            for (int width : new int[]{1265, 390}) {
+                page.setViewportSize(width, 700);
+                page.navigate("/boards/brw_keep");
+                org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                        () => {
+                            const row = [...document.querySelectorAll('.article-row')].find(one => one.textContent.includes('아이콘 있는 글'));
+                            const icon = row.querySelector('.row-facts img.member-icon');
+                            const middle = box => (box.top + box.bottom) / 2;
+                            const words = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+                            const range = document.createRange();
+                            while (words.nextNode()) {
+                                if (words.currentNode.parentElement.offsetParent && /^\\s*\\d\\d:\\d\\d\\s*$/.test(words.currentNode.data))
+                                    range.selectNodeContents(words.currentNode);
+                            }
+                            const off = middle(icon.getBoundingClientRect()) - middle(range.getBoundingClientRect());
+                            return icon.getBoundingClientRect().height + (Math.abs(off) < 1.1 ? ' ok' : ' off by ' + off);
+                        }""")).as(width + " px").isEqualTo((width > 767 ? 17 : 16) + " ok");
+            }
+            page.setViewportSize(1265, 700);
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
             settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
