@@ -327,6 +327,24 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void theVersionStandsSmallBesideTheBrandOnEveryWidth() {
+        for (int width : new int[] {1280, 390, 360}) {
+            page.setViewportSize(width, 800);
+            page.navigate("/admin/members");
+            var version = page.locator("header .javaboard-version");
+            assertThat(version).isVisible();
+            var box = version.boundingBox();
+            var brand = page.locator("header .brand").boundingBox();
+            var actions = page.locator("header .brand + div").boundingBox();
+            assertThat(box.y).as("top at " + width).isGreaterThanOrEqualTo(0);
+            assertThat(box.y + box.height).as("above the brand's middle at " + width).isLessThan(brand.y + brand.height / 2 + 4);
+            assertThat(box.x + box.width).as("room before the buttons at " + width).isLessThanOrEqualTo(actions.x);
+            expectNoSidewaysScroll("admin-version-" + width);
+            screenshot("admin-version-" + width);
+        }
+    }
+
+    @Test
     void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
         page.setViewportSize(390, 800);
         page.navigate("/admin/members");

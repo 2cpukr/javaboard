@@ -41,7 +41,7 @@
 
 <!--/* Before a secret post's title: the lock, or "광고" for an advertisement a manager confirmed (ArticleRow.confirmedAd), whose
        title is then faint and struck through (site.css; user decision 2027-01-01: kept in the lists as a warning). */-->
-<th:block th:fragment="closedMark(confirmedAd)"><span th:if="${confirmedAd}" class="reply-mark confirmed-mark mr-1 shrink-0 rounded bg-slate-100 px-1 text-tiny font-semibold text-slate-500" title="관리자가 광고로 확인한 글">광고</span><th:block
+<th:block th:fragment="closedMark(confirmedAd)"><span th:if="${confirmedAd}" class="reply-mark confirmed-mark mr-1 shrink-0 rounded bg-slate-100 px-1 text-tiny text-faint" title="관리자가 광고로 확인한 글">광고</span><th:block
         th:unless="${confirmedAd}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></th:block>
 
 <!--/* A post's 4:3 picture (gallery list and gallery latest posts), or an empty picture when it has none (or the
@@ -92,7 +92,7 @@
                     th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
             <!--/* What is past (중고장터 완료, 보류, 미판매, 끌어 올림): its letter in a small square, in place of the mark after the title and of
                    a closed trade's lock (RowBadge.letter; user decision 2026-12-30). */--><span
-                    th:if="${past}" class="past-box" role="img" th:aria-label="${badge.text()}" th:title="${badge.text()}" th:text="${badge.letter()}">완</span>
+                    th:if="${past}" class="past-box" th:classappend="${row.secret} ? 'is-closed'" role="img" th:aria-label="${badge.text()}" th:title="${badge.text()}" th:text="${badge.letter()}">완</span>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium leading-4 text-slate-600"

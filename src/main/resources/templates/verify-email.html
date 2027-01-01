@@ -6,21 +6,39 @@
     <th:block th:fragment="assets"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"></th:block>
 </head>
 <body>
-<!--/* The mailed verification link (EmailVerificationService): a button confirms it, so opening the link alone verifies nothing. */-->
-<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
-    <div class="pt-6">
-        <h1 class="box-title">이메일 인증</h1>
-        <p th:if="${param.done != null}" class="verify-done mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">이메일 인증을 마쳤습니다.</p>
-        <th:block th:if="${param.done == null}">
-            <p th:unless="${linkValid}" class="verify-invalid mt-6 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert"
-               th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).LINK_INVALID}">링크가 만료되었습니다.</p>
-            <form th:if="${linkValid}" th:action="@{/verify-email}" method="post" class="mt-6">
+<!--/* The mailed verification link (EmailVerificationService): a button confirms it, so opening the link alone verifies nothing. One box
+       like those of the front page (user decision 2027-01-01): a picture, what became of it and the one thing to do next, for a
+       visitor too, as the mail is often opened in another browser than the one signed in. */-->
+<main id="content" class="mx-auto w-full max-w-[25rem] px-4 pt-6 sm:px-6">
+    <section id="verify-email" class="break-keep rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+             th:with="done=${param.done != null}, open=${param.done == null and linkValid}">
+        <h1 class="box-title border-b border-slate-100 px-4 py-2.5">이메일 인증</h1>
+        <div class="px-4 py-6 text-center text-sm text-slate-600">
+            <svg class="mx-auto h-10 w-10 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path th:if="${open}" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                <path th:if="${done}" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                <path th:unless="${open or done}" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>
+            </svg>
+            <form th:if="${open}" th:action="@{/verify-email}" method="post">
                 <input type="hidden" name="token" th:value="${token}">
-                <button th:replace="~{fragments/form :: submit('인증하기')}"></button>
+                <p class="mt-2">아래 버튼을 누르면 이메일 인증이 끝납니다.</p>
+                <button type="submit" class="mt-4 min-w-40 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">인증하기</button>
             </form>
-        </th:block>
-        <a th:href="@{/}" class="mt-4 inline-block font-semibold text-indigo-600 hover:text-indigo-500">홈으로</a>
-    </div>
+            <th:block th:if="${done}">
+                <p class="verify-done mt-2 font-semibold text-slate-900" role="status">이메일 인증을 마쳤습니다</p>
+                <p th:if="${siteMember == null}" class="mt-2">이제 로그인해서 이용하실 수 있습니다.</p>
+                <a th:href="${siteMember == null} ? @{/login} : @{/}" th:text="${siteMember == null} ? '로그인하기' : '홈으로'"
+                   class="mt-4 inline-block min-w-40 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">홈으로</a>
+            </th:block>
+            <th:block th:unless="${open or done}">
+                <div class="verify-invalid" role="alert">
+                    <p class="mt-2 font-semibold text-slate-900">쓸 수 없는 링크입니다</p>
+                    <p class="mt-2" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).LINK_INVALID}">시간이 지난 링크입니다.</p>
+                </div>
+                <a th:href="@{/my/profile}" class="mt-4 inline-block min-w-40 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">내 정보로 가기</a>
+            </th:block>
+        </div>
+    </section>
 </main>
 </body>
 </html>

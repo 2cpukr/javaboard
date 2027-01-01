@@ -196,6 +196,62 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(app.url()).startsWith("javaboard://auth?signup=");
     }
 
+    /** The look of the login page, chosen from drawings (사용자 결정 2027-01-01). */
+    @Test
+    void theSnsSignUpPageLooksLikeTheLoginPageAndAMembersAccountIsToldBeforeSigningIn() {
+        var google = new FakeSocialServer.User("google-browser-join", "join.browser@example.com", "화면가입회원");
+        PROVIDERS.nextUser("google", google);
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        page.navigate("/register");
+        page.locator(".social-login a.social-google").click();
+        page.waitForURL("**/register/social");
+        assertThat(page.locator("h1")).containsText("구글 계정으로 가입");
+        expectOneColumnWithTheButtonInSight(740);
+        var nickname = page.locator("#nickname").boundingBox();
+        assertThat(page.locator("#email").boundingBox().y).as("the two boxes are joined").isCloseTo(nickname.y + nickname.height, within(2.0));
+        assertThat(page.locator("label[for='nickname']").boundingBox().y).as("the name stands in its box").isGreaterThan(nickname.y);
+        // On a phone the notes wait behind the question mark; a PC shows them.
+        var notes = page.locator("#join-notes");
+        assertThat(notes).isHidden();
+        page.locator("button[aria-controls='join-notes']").click();
+        assertThat(notes).isVisible();
+        assertThat(notes).containsText("아이디는 자동으로 만들어지며");
+        expectNoSidewaysScroll(page.url());
+        screenshot("join-social-notes-mobile");
+
+        page.setViewportSize(1280, 720);
+        page.navigate("/register/social");
+        assertThat(notes).isVisible();
+        assertThat(page.locator("button[aria-controls='join-notes']")).isHidden();
+        expectOneColumnWithTheButtonInSight(720);
+        screenshot("join-social-desktop");
+        page.locator("#agreeAll").check();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("가입하기")).click();
+        page.waitForURL("**/");
+
+        page.context().clearCookies();
+        page.setViewportSize(360, 740);
+        PROVIDERS.nextUser("google", google);
+        page.navigate("/register");
+        page.locator(".social-login a.social-google").click();
+        page.waitForURL("**/register/social/member");
+        assertThat(page.locator("h1")).containsText("이미 가입한 구글 계정입니다");
+        assertThat(page.locator("#join-member")).containsText("화면가입회원");
+        expectOneColumnWithTheButtonInSight(740);
+        screenshot("join-member-mobile");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("로그인하기")).click();
+        page.waitForURL("**/");
+        assertThat(page.locator("#phone-bar a[href='/my']")).isVisible();
+    }
+
+    private void expectOneColumnWithTheButtonInSight(int height) {
+        var button = page.locator("main form > button[type=submit]").first().boundingBox();
+        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(height - 60);
+        assertThat(button.height).as("touch target").isGreaterThanOrEqualTo(44);
+        assertThat(button.width).as("as narrow as the login page").isLessThanOrEqualTo(400);
+        expectNoSidewaysScroll(page.url());
+    }
+
     @Test
     void theAppsLinkPageNamesTheMemberAndGoesOnToTheProvider() throws Exception {
         appSignUp("applink-screen", "Member!pass1", "컴퓨터좋아", "applink-screen@example.com");

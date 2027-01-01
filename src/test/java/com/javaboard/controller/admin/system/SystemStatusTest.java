@@ -55,8 +55,13 @@ class SystemStatusTest extends WebIntegrationTest {
         var status = send(request("/admin/system-status", "sys-admin", PASSWORD)
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
         assertThat(status.body()).containsPattern("class=\"status-version[^>]*>" + Pattern.quote(version) + "<");
+        // Every admin screen has the number beside the logo.
+        var number = version.split("-")[0];
+        assertThat(send(request("/admin/dashboard", "sys-admin", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body())
+                .containsPattern("class=\"javaboard-version[^>]*>" + Pattern.quote(number) + "<");
         for (var open : List.of("/", "/login", "/admin/login", "/healthz")) {
-            assertThat(send(request(open).GET()).body()).as(open).doesNotContain(version);
+            assertThat(send(request(open).GET()).body()).as(open).doesNotContain(number, "javaboard-version");
         }
     }
 

@@ -23,6 +23,9 @@ public final class SocialSession {
     private static final String PENDING = "javaboard.social.PENDING";
     private static final String LINK = "javaboard.social.LINK";
     private static final String REAUTH = "javaboard.social.REAUTH";
+    private static final String JOIN = "javaboard.social.JOIN";
+    /** On the links of the sign-up page's SNS buttons (fragments/social.html). */
+    public static final String JOIN_PARAMETER = "join";
 
     private SocialSession() {
     }
@@ -92,6 +95,22 @@ public final class SocialSession {
         asked.ifPresent(found -> request.getSession().removeAttribute(REAUTH));
         return asked.filter(found -> found.provider().equals(provider) && Instant.now().isBefore(found.expiresAt()))
                 .map(LinkRequest::userId);
+    }
+
+    /** An SNS sign-in starts: remembers whether a button of the sign-up page started it, until {@link #takeJoin}. */
+    public static void startJoin(HttpServletRequest request) {
+        if (request.getParameter(JOIN_PARAMETER) != null) {
+            request.getSession(true).setAttribute(JOIN, true);
+        } else {
+            takeJoin(request);
+        }
+    }
+
+    /** Takes (and forgets) whether the SNS sign-in under way was started to sign up. */
+    static boolean takeJoin(HttpServletRequest request) {
+        var join = attribute(request, JOIN, Boolean.class);
+        join.ifPresent(found -> request.getSession().removeAttribute(JOIN));
+        return join.orElse(false);
     }
 
     private static <T> Optional<T> attribute(HttpServletRequest request, String name, Class<T> type) {

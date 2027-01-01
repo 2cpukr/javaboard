@@ -119,10 +119,17 @@ public class MyInfoPage {
 
     /** Runs a row's change when its form is right; the row of a refused one stays open with what was typed and why. */
     String save(BindingResult result, DatabaseUserPrincipal principal, HttpServletRequest request, Model model, Runnable change) {
+        return saveAnd(result, principal, request, model, () -> {
+            change.run();
+            return SAVED;
+        });
+    }
+
+    /** {@link #save} that says itself what became of the change: it returns where to go once it is done. */
+    String saveAnd(BindingResult result, DatabaseUserPrincipal principal, HttpServletRequest request, Model model, Supplier<String> change) {
         if (!result.hasErrors()) {
             try {
-                change.run();
-                return SAVED;
+                return change.get();
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);
             }

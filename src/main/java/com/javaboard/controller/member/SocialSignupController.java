@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class SocialSignupController {
 
     /** Back to the login page when the waiting SNS account is gone. */
-    private static final String EXPIRED = "redirect:/login?error=social-expired";
+    static final String EXPIRED = "redirect:/login?error=social-expired";
     /** While signing up is closed: the sign-up page says so. */
     private static final String CLOSED = "redirect:/register";
     private static final String SIGNUP_VIEW = "register-social";
@@ -132,7 +132,7 @@ public class SocialSignupController {
     }
 
     private String showSignup(SocialProfile profile, Model model) {
-        model.addAttribute("providerLabel", providers.label(profile.provider()));
+        model.addAttribute("provider", providers.find(profile.provider()).orElseThrow());
         return SIGNUP_VIEW;
     }
 

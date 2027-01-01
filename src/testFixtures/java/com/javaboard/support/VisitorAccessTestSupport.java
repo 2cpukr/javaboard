@@ -50,7 +50,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /site-ui/admin-theme.css", "GET /go/", "POST /go/seen", "POST /go/link", "GET /popups/", "POST /popups/",
             // Signing in and up, and finding an account.
             "GET /login", "GET /admin/login", "GET /login/social/link", "POST /login/social/link", "POST /login/social/cancel",
-            "GET /register", "POST /register", "GET /register/social", "POST /register/social", "GET /verify-email",
+            "GET /register", "POST /register", "GET /register/social", "POST /register/social",
+            "GET /register/social/member", "POST /register/social/member", "GET /verify-email",
             "POST /verify-email", "GET /find-id", "POST /find-id", "GET /find-password", "POST /find-password",
             "GET /reset-password", "POST /reset-password", "GET /challenge", "POST /challenge", "GET /app/social/",
             // The check before signing up in the app: only Cloudflare's widget and a ticket (AppHumanCheckSecurityTest).

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
+
 /**
  * Email verification: the mailed link opens a page whose button confirms it (a POST, so mail scanners opening the
  * link verify nothing), open to everyone since the link is the proof; signed-in members ask for the mail again from
@@ -25,6 +27,13 @@ import org.springframework.web.bind.annotation.RequestParam;
  */
 @SitePage
 public class EmailVerificationController {
+
+    /** 내 정보 after the email was changed there and its mail went out. */
+    static final String SENT_TO_NEW = "redirect:" + ReauthTarget.PAGE + "?verificationSent=new";
+    /** Why no mail goes out (flash), until something else is done about it. */
+    static final String REFUSED = "verificationRefused";
+    /** From when the mail may go again (flash), a short note: the last one is on its way. */
+    private static final String WAIT = "verificationWait";
 
     private final EmailVerificationService verification;
     private final MemberMailBounces bounces;
@@ -57,13 +66,14 @@ public class EmailVerificationController {
 
     @PostMapping("/my/email-verification")
     public String resend(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                         @RequestParam(defaultValue = "false") boolean home) {
+                         @RequestParam(defaultValue = "false") boolean home, RedirectAttributes back) {
         var page = "redirect:" + (home ? "/my" : ReauthTarget.PAGE);
         try {
             verification.resend(principal.getUserId());
         } catch (BusinessException e) {
-            return page + "?verificationRefused=" + (e.getMessage().equals(EmailVerificationService.DAILY)
-                    ? "daily" : e.getMessage().equals(EmailVerificationService.WAIT) ? "wait" : "none");
+            boolean lasting = List.of(EmailVerificationService.DAILY, EmailVerificationService.NOT_NEEDED).contains(e.getMessage());
+            back.addFlashAttribute(lasting ? REFUSED : WAIT, e.getMessage());
+            return page;
         }
         return page + "?verificationSent";
     }
