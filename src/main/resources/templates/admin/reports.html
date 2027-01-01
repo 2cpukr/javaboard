@@ -154,6 +154,7 @@
                     </tbody>
                 </table>
             </div>
+            <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
             <div th:replace="~{admin/dialogs :: errors('status-errors')}"></div>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>

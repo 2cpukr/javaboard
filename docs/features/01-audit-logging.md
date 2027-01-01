@@ -16,6 +16,7 @@
   - 회원이나 IP를 보여 주는 기록 화면도 모두 같습니다(닉네임·아이디·IP를 가림, 사용자 결정 2026-12-23): 메일 요청(`mail-requests`, `mail-request-stats`), 스로틀링(`rate-limits`), 오류(`error-logs`, 404는 `error-logs/not-found`), 공격 시도(`attack-logs`), 다운로드(`attachment-downloads`), 포인트(`points`), MCP(`mcp/calls`, `mcp/connections`). 새 기록 화면도 이렇게 만듭니다(`RecordPersonalSecurityTest`).
   - 한 번 연 IP(사용자 결정 2026-12-26)와 회원(닉네임·아이디, 사용자 결정 2027-01-02)은 그 관리자에게 1시간 동안 모든 기록 화면의 모든 줄에서 가리지 않습니다(`OpenedPersonal`). 누른 화면의 같은 회원·IP 줄도 바로 열립니다(스크립트가 화면을 다시 받아 `data-personal-row` 값이 같은 줄에 옮김). 그 줄에 열지 않은 IP가 있으면 IP는 가린 채 버튼이 남습니다. 이미 열린 것을 다시 볼 때는 감사 로그를 남기지 않고 한도에도 세지 않습니다. 서버 메모리에만 두므로 서버마다 따로이고 다시 시작하면 가려집니다.
   - 링크는 줄에서 처음 나오는 개인정보 바로 아래(조각 `admin/personal-info :: reveal`, `admin/common-ui/personal-info.js`).
+  - 버튼이 있는 목록마다 맨 아래에 무엇을 가렸고 누르면 어떻게 되는지 한 줄로 알립니다(`admin/personal-info :: note`, 사용자 결정 2027-01-02).
   - 한 회원의 기록은 `?member=<회원 번호>`로 거릅니다(찾기 칸에는 가린 아이디). 다른 기록 화면에서 같은 IP·아이디의 기록으로 가는 링크는 그 값을 가진 기록 번호(`?same=<기록 번호>`)로 겁니다. 전체 아이디나 IP를 주소·`data-*`에 넣지 않습니다.
 - IP 모아 보기(사용자 결정 2026-12-26, `service/addressview`, `GET /admin/ip-activity/{기록}/{행 번호}`): 어느 기록 화면에서든 IP를 누르면 그 IP가 최근 30일 동안 모든 기록에 남긴 것을 한 화면에 보여 줍니다(접속한 쪽, User-Agent 원문, 처음·마지막, 로그인한 회원 수, 기록마다의 횟수와 링크, 연 주소). 정상 접속은 날마다의 요청 수와 User-Agent만 있습니다(기록 `agent-ips`, [User-Agent 통계](04-user-agent-statistics.md)). 차단 단추는 없고 IP 차단·봇 차단 링크만 둡니다.
   - 주소에는 IP 대신 기록 번호를 쓰고, IP는 "개인정보 보기"를 눌러야 보입니다(위와 같은 감사·한도).

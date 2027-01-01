@@ -108,6 +108,7 @@
                 </table>
             </div>
 
+            <th:block th:if="${screen.masked()}"><p th:replace="~{admin/personal-info :: note('아이디와 IP는', '같은 회원과 IP는')}"></p></th:block>
             <div class="border-t border-slate-200 px-5 py-3">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>

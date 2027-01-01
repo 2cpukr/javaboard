@@ -150,7 +150,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                 var page = send(request("/admin/" + each.page(), who, PASSWORD).header("Accept", "text/html"));
                 assertThat(page.statusCode()).as(each.page()).isEqualTo(200);
                 assertThat(page.body()).as(each.page()).containsOnlyOnce("/api/admin/" + each.personal() + "/personal")
-                        .doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
+                        .contains("class=\"personal-info-note").doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
             }
         }
         assertThat(send(request("/admin/points?memberId=" + member, READER, PASSWORD).header("Accept", "text/html")).body())

@@ -69,6 +69,7 @@
                 </table>
             </div>
             <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">주소와 검색어, 브라우저 이름에 공격 흔적이 있던 요청입니다. 막지는 않고 기록만 합니다.</p>
+            <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>

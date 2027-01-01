@@ -89,6 +89,7 @@
                     </tbody>
                 </table>
             </div>
+            <p th:replace="~{admin/personal-info :: note('아이디와 IP는', '같은 회원과 IP는')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${view.url()})}"></nav>
             </div>

@@ -87,6 +87,7 @@
                     </tbody>
                 </table>
             </div>
+            <p th:replace="~{admin/personal-info :: note('닉네임은', '같은 회원은')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${filter.link(path)})}"></nav>
             </div>

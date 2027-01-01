@@ -51,6 +51,7 @@
                 </li>
                 <li th:if="${errors.content.isEmpty()}" class="px-5 py-8 text-center text-sm text-slate-500">이 기간에는 서버 오류가 없습니다.</li>
             </ul>
+            <p th:replace="~{admin/personal-info :: note('닉네임과 IP는', '같은 회원과 IP는')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
@@ -102,6 +103,7 @@
                 </table>
             </div>
             <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500" th:text="${kind.help()}">관리자 주소는 '관리자 404'에 있습니다.</p>
+            <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
