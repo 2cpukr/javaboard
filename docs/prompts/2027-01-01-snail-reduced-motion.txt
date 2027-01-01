@@ -1,0 +1,11 @@
+아직도 폰애서 달팽이 너무 빨라. 모바일 웹에서 누르니 그냥 끝남. 갤럭시 s25
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 폰의 "애니메이션 삭제"가 켜져 있으면 브라우저가 움직임 줄이기(prefers-reduced-motion)를 알리고, 달팽이 경주는 그때 달리지 않고 바로 결승선에 보이게 만들어져 있었음. 사용자 폰의 설정을 직접 본 것은 아니고, 같은 설정을 흉내 내어 똑같이 바로 끝나는 것을 확인함.
+- 그 설정이 켜져 있어도 달리게 함(휴대폰 1등 5초쯤, 꼴찌 8초쯤). 회원이 직접 "출발"을 누른 것이고 달리는 모습이 게임의 내용이기 때문.
+- 앱(javaboard-flutter)도 같게 바꿈.
+- 글의 사다리(ladder.js, 앱 ladder_board.dart)도 같은 설정에서 바로 다 그려짐. 이번에는 고치지 않음.
+- 변경 파일: static/site-ui/snail.js, docs/features/07-mini-games.md
+- 테스트: SiteFeaturesBrowserTest의 달팽이 경주를 움직임 줄이기 설정으로 돌림.
+- 버전 0.8.50-beta.
