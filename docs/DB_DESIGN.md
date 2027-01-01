@@ -204,7 +204,7 @@
 - V195: 기간마다 바뀌는 로고. `site_logos`(`name`, 배너 이미지 폴더의 파일 이름 `image_file`(복사한 로고끼리 같은 파일을 쓸 수 있어 UNIQUE 아님), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가
 - V196: 회원이 게시판 목록에 켜 둔 체크 버튼. `board_list_choices`(`user_id`, `board_id`, 상태 `post_state`(NULL이면 끔), `general_only`, `uk_board_list_choices_user_board`; 회원이나 게시판을 지우면 함께 삭제). 테이블 1개 추가
 - V197: AI 답 보기. `answer_boards`(`board_id` UNIQUE `uk_answer_boards`, 게시판을 지우면 함께 지워짐, `audience` VARCHAR(10) `ADMINS`·`MEMBERS`, 줄이 없으면 쓰지 않음), `answer_uses`(`user_id` UNIQUE, `use_date`, `asked` 그날 본 답의 수). 테이블 2개 추가
-- V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 E)
+- V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 F)
 - V199: 내 게시판. `user_profiles.my_boards` VARCHAR(255)(고른 것의 키를 순서대로 쉼표로: 게시판 번호나 바로가기·링크의 이름, 20개까지, 없으면 NULL), `user_profiles.my_boards_shape` VARCHAR(10)(넓은 화면의 모양 `TOP`·`FOLD`·`ROW`, NULL이면 `TOP`). 회원 완전 삭제 때 둘 다 비움
 - V201: 글쓴이가 글을 수정·삭제하지 못하게 되는 다른 회원의 댓글 수. `boards.edit_lock_comments` INTEGER NOT NULL DEFAULT 0, `boards.delete_lock_comments` INTEGER NOT NULL DEFAULT 1(0은 막지 않음). `lock_answered_posts`를 켠 게시판은 1로 옮기고 그 칸은 삭제
 - V202: 관리자 메뉴 차단 알림(`block-alerts`)과 시스템 알림(`system-alerts`)의 자리를 이미 쓰는 사이트에 만들고 시스템 상태(`system-status`)의 메뉴 권한을 두 메뉴에도 줌. 표는 그대로
