@@ -32,6 +32,16 @@ class VideoLinkTest {
         assertThat(VideoLink.parse("https://www.instagram.com/reel/C9xAbCdEf12/").orElseThrow().linkText()).isEqualTo("인스타그램에서 보기");
     }
 
+    /** A new site must name its hosts: the writing form tells from them which links get no summary. */
+    @Test
+    void everySitesHostsHoldItsVideos() {
+        assertThat(VideoLink.Site.allHosts()).containsExactly("youtube.com", "youtu.be", "tiktok.com", "instagram.com");
+        for (var site : VideoLink.Site.values()) {
+            var host = java.net.URI.create(new VideoLink(site, "C9xAbCdEf12", "hong", true).url()).getHost();
+            assertThat(VideoLink.Site.allHosts()).as(site.name()).anyMatch(one -> host.endsWith("." + one));
+        }
+    }
+
     @Test
     void theShortAddressesTiktoksPhoneAppSharesAreKnownButHoldNoVideo() {
         for (var address : new String[]{"https://vt.tiktok.com/ZSabc123/", "http://vt.tiktok.com/ZSabc123?k=1"}) {

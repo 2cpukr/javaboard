@@ -89,7 +89,7 @@ public class GiveawayController {
     @PostMapping("/boards/{code}/write/giveaway/preview")
     public Object preview(@PathVariable String code, @Valid @ModelAttribute("form") GiveawayForm form, BindingResult result,
                           Authentication authentication, HttpServletRequest request, Model model) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         var answer = SentAnswer.of(result, request, () -> {
             model.addAttribute("giveaway", queries.preview(board, form));
             return "";
@@ -102,7 +102,7 @@ public class GiveawayController {
     @GetMapping("/boards/{code}/{id}/giveaway/edit")
     public String editForm(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         return form(model, board, id, giveaways.editing(board, id, principal.getUserId()));
     }
 
@@ -111,7 +111,7 @@ public class GiveawayController {
                        @Valid @ModelAttribute("form") GiveawayForm form, BindingResult result,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        Model model, RedirectAttributes flash) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         if (!result.hasErrors()) {
             try {
                 giveaways.edit(board, id, principal.getUserId(), form);
@@ -133,7 +133,7 @@ public class GiveawayController {
                                                   @Valid @ModelAttribute("form") GiveawayForm form, BindingResult result,
                                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                                   Authentication authentication, HttpServletRequest request) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         return SentAnswer.of(result, request, () -> {
             giveaways.edit(board, id, principal.getUserId(), form);
             return BoardPages.postPath(board.getCode(), id) + "#giveaway";
@@ -168,17 +168,11 @@ public class GiveawayController {
     public String cancel(@PathVariable String code, @PathVariable Long id,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                          RedirectAttributes flash) {
-        var board = readable(code, authentication);
+        var board = access.openReadable(code, authentication);
         return act(board, id, flash, () -> {
             giveaways.cancel(board, id, principal.getUserId());
             return "추첨을 취소했습니다.";
         });
-    }
-
-    private Board readable(String code, Authentication authentication) {
-        var board = access.open(code);
-        BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        return board;
     }
 
     /** A button on the post: done, or refused with the reason (409); anything else is an error page. */

@@ -1,6 +1,6 @@
 package com.javaboard.service.presence;
 
-import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.SignedInMember;
 import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.member.signin.UserAgentSummary;
@@ -84,8 +84,7 @@ public class LiveVisitors {
     }
 
     private static Long userId(Authentication authentication) {
-        return authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal member
-                ? member.getUserId() : null;
+        return SignedInMember.id(authentication).orElse(null);
     }
 
     private static String pattern(HttpServletRequest request) {

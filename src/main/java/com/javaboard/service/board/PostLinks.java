@@ -18,7 +18,7 @@ public interface PostLinks {
 
     /**
      * Whether links in a post written on this board now get a summary, so its form says when it comes: the sites whose
-     * links get none, or empty when no link does.
+     * links get none, those of videos among them, or empty when no link does.
      */
     Optional<List<String>> withoutSummary(Board board);
 }
