@@ -16,6 +16,7 @@
   - 화면을 열 때 보이는 자리의 그림은 화면과 함께 받음(`SiteBanners.waits`, `BannerSlot.inViewAtFirst`). 보일 때 받는 그림(`loading="lazy"`)은 화면이 한 번 그려진 뒤에야 나와서, 브라우저가 그림을 새로 읽을 때마다 자리가 잠깐 비었음. 아래쪽 자리(글의 댓글 아래, 휴대폰의 첫 화면 상자 사이)와 휴대폰이 숨기는 자리(머리글, 오른쪽)는 보일 때 받음.
   - 휴대폰의 목록과 글 보기에서는 게시판 이름 줄보다 위에 나옴([휴대폰 화면](02-phone-pages.md)).
   - 번갈아 나오는 배너끼리 높이를 맞추지 않음(사용자 결정 2026-12-26): 비율이 다른 그림이 번갈아 나오면 화면을 열 때마다 아래 글의 자리가 다름. 올리는 사람이 같은 크기로 올림.
+- 돈을 받고 내는 배너(사이트 저장소가 자리를 팔 때, 예: 2cpu-custom): `PlacedBanners`가 관리자 없이 배너를 올리고 바꾸고 내림(감사는 `system=true`, 그림은 따로 복사해 배너를 지워도 판 쪽의 그림은 남음). `PaidBanners` 빈이 알린 배너는 그림 오른쪽 위에 "광고"(`.slot-mark`), 앱 응답은 `paid: true`. 코어에는 그런 빈이 없어 표시가 나오지 않음.
 - 감사: `BANNER_GROUP_*`, `BANNER_*`(상세 `type=`, 목록에서 켜고 끄면 `active=`), 주기 변경 `SITE_SETTING_UPDATE`, 같은 트랜잭션.
 - 구성: 배너(`domain/banner`, `repository/banner`, `service/banner`, `controller/admin/banner`, 공개 `controller/banner`): 관리는 `BannerGroupAdminService`·`BannerAdminService`, 이미지 저장·검사는 `BannerImageStore`(디스크 `javaboard.banner.upload-dir`, 내용으로 형식 확인), 화면 표시는 `SiteBanners`(빈 이름 `siteBanners`, 살아 있는 배너 목록 캐시 + `BannersChangedEvent`로 비움, 템플릿 `fragments/banner :: slot('위치')`), 노출·클릭 집계는 `BannerCounter`(메모리에 모았다가 관리자가 정한 주기 `banner.stats_flush_seconds`마다 `BannerStatsWriter`가 DB 방언 없는 갱신→없으면 추가 방식으로 씀, `config/SchedulingConfig`), 통계 조회 `BannerStatsQueryService`, 설정 `BannerSettings`.
   - 애드센스가 보이는 동안만 공개 화면(`@AnalyticsPage`)이 구글 광고 주소를 허용하는 CSP를 받음(`config/PageContentSecurityPolicy` + `controller/site/BannerPageAdvice`)

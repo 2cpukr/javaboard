@@ -63,9 +63,18 @@ public class BannerImageStore extends PublicImageStore {
 
     /** Keeps an uploaded banner image under a new name, with its smaller file; one at a time, each is decoded whole. */
     public synchronized BannerImageView upload(MultipartFile file) {
-        String name = store(file);
-        find(name).flatMap(image -> SmallerFile.of(image.path())).ifPresent(content -> keepSmaller(name, content));
+        String name = withSmaller(store(file));
         return new BannerImageView(name, url(name));
+    }
+
+    /** Keeps a picture the store has checked before (a copy of one) under a new name, with its smaller file; returns the name. */
+    public synchronized String storeWithSmaller(byte[] content, ImageType kind) {
+        return withSmaller(store(content, kind));
+    }
+
+    private String withSmaller(String name) {
+        find(name).flatMap(image -> SmallerFile.of(image.path())).ifPresent(content -> keepSmaller(name, content));
+        return name;
     }
 
     /** The image is shown as it was uploaded when its smaller file cannot be written. */

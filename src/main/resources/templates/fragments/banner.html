@@ -34,15 +34,15 @@
         </th:block>
     </div>
 </th:block>
-<!--/* An image banner: a link when it goes somewhere. */-->
+<!--/* An image banner: a link when it goes somewhere. One somebody paid for (PaidBanners) says so in its corner. */-->
 <th:block th:fragment="own(banner, waits)">
     <a th:if="${banner.clickUrl != null}" th:href="${banner.clickUrl}"
        th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
        class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-       th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></a>
+       th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block><span th:if="${banner.paid}" class="slot-mark">광고</span></a>
     <div th:if="${banner.clickUrl == null}"
          class="slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-         th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></div>
+         th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block><span th:if="${banner.paid}" class="slot-mark">광고</span></div>
 </th:block>
 <!--/* The picture of an image banner, with its own size: the page keeps room for it, so nothing under it moves when it
        arrives. How wide it is drawn: site.css. One in view as the page opens comes with the page, the others (waits) are
