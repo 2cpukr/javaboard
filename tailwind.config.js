@@ -1,4 +1,4 @@
-/** Tailwind CSS 3.4.17 build for the admin pages (scripts/build-admin-css.sh). */
+/** Tailwind CSS 3.4.19 build for the admin pages (scripts/build-admin-css.sh). */
 const theme = require('./tailwind.theme.js');
 
 module.exports = {
