@@ -1198,3 +1198,4 @@
 - [x] 광고로 확인된 글의 제목, 취소선, "광고" 표를 흐린 색 하나로 (2027-01-01-confirmed-ad-faint.txt)
 - [x] 애니메이션을 끈 휴대폰에서도 달팽이 경주와 사다리가 바로 끝나지 않고 움직이게 (2027-01-01-snail-reduced-motion.txt)
 - [x] 개인정보처리방침 견본의 위탁·국외 이전에 AI 업체 세 곳(OpenAI, Anthropic, Google)과 보내는 것, 바뀔 수 있음 (2027-01-01-privacy-ai-companies.txt)
+- [x] 개인정보처리방침 견본의 국외 이전 제목에 "해외 업체에 처리 위탁", AI 업체는 잠시 보관한다는 한 줄 (2027-01-01-privacy-overseas-title.txt)
