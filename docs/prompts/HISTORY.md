@@ -1232,3 +1232,4 @@
 - [x] 패키지 업데이트와 CVE 점검, 모두 올리기 (2027-01-01-package-updates.txt)
 - [x] 안 쓰는 메서드·값·import와 테스트 찌꺼기 지우기 (2027-01-01-unused-code.txt)
 - [x] 링크의 망가진 긴 페이지를 더 빨리 읽어, 가끔 시간을 넘기던 테스트 고치기 (2027-01-01-link-page-read-in-time.txt)
+- [x] 관리자 화면의 물음표 설명을 모두 작은 상자로 띄우기 (2027-01-02-admin-question-marks.txt)
