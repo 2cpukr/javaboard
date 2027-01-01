@@ -287,9 +287,6 @@ class PopupTest extends BoardWebTest {
         assertThat(send(request("/popup-images/" + backgroundFile).GET()).statusCode()).isEqualTo(200);
         assertThat(send(request("/admin/popup-images/" + image, ADMIN, PASSWORD).GET()).statusCode()).isEqualTo(200);
 
-        var window = visitorPage("/popups/" + id);
-        assertThat(window).contains("popup-window", "<strong>굵은 안내</strong>", "noindex");
-
         String changedAt = jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id);
         Thread.sleep(5);
         var updated = call("PUT", POPUPS + "/" + id, popup("zqpoprich", ""));
@@ -349,14 +346,49 @@ class PopupTest extends BoardWebTest {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'POPUP_UPDATE' AND detail LIKE '%active=%'", Integer.class);
     }
 
+    /** "복사": a new popup with everything of this one but its days, and images of its own, saved only by its own form. */
     @Test
-    void theWindowPageAndPreviewAndTheDailyCounts() throws Exception {
-        long id = create(popup("zqpopcount", ",\"type\":\"WINDOW\",\"linkUrl\":\"https://example.com/event?from=popup\""));
+    void aCopyIsANewPopupWithImagesOfItsOwn() throws Exception {
+        long image = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "event.png", "image/png",
+                png(30, 20)).body()).read("$.id", Long.class);
+        var background = JsonPath.parse(uploadFile(POPUPS + "/backgrounds", ADMIN, PASSWORD, "bg.png", "image/png", PNG_HEAD)
+                .body()).read("$.imageFile", String.class);
+        var doc = "{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"image\\\",\\\"attrs\\\":{\\\"id\\\":" + image + "}}]}";
+        long id = create(popup("zqpopsource", ",\"endsAt\":\"2999-01-01T00:00\",\"linkUrl\":\"https://example.com/source\",\"positionTop\":40,"
+                + "\"backgroundImage\":\"" + background + "\",\"contentFormat\":\"RICH\",\"contentDoc\":\"" + doc + "\""));
+        assertThat(turn(id, "false")).isEqualTo(204);
+        var admin = admin();
+
+        assertThat(page(admin, "/admin/popups")).contains("/admin/popups/" + id + "/copy");
+        var copied = copy(ADMIN, id);
+        assertThat(copied.statusCode()).as(copied.body()).isEqualTo(200);
+        var form = copied.body();
+        long own = jdbcTemplate.queryForObject("SELECT MAX(id) FROM popup_images WHERE popup_id IS NULL", Long.class);
+        assertThat(own).isNotEqualTo(image);
+        assertThat(form).contains("팝업 등록", "value=\"zqpopsource (복사)\"", "https://example.com/source", "/popup-images/",
+                        "value=\"40\"", "&quot;id&quot;:" + own)
+                .doesNotContain(background, "2999", "&quot;id&quot;:" + image, "data-id=\"" + id + "\"");
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popups", Integer.class)).as("not saved yet").isEqualTo(1);
+
+        assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(204);
+        assertThat(send(request("/admin/popup-images/" + own, ADMIN, PASSWORD).GET()).statusCode()).as("its own file").isEqualTo(200);
+        assertThat(copy(ADMIN, id).statusCode()).isEqualTo(404);
+        assertThat(copy(MEMBER, id).statusCode()).isNotEqualTo(200);
+    }
+
+    private HttpResponse<String> copy(String username, long id) throws Exception {
+        return send(withCsrf(request("/admin/popups/" + id + "/copy", username, PASSWORD).setHeader("Accept", "text/html")
+                .POST(HttpRequest.BodyPublishers.noBody()), username, PASSWORD));
+    }
+
+    @Test
+    void thePreviewAndTheDailyCounts() throws Exception {
+        long id = create(popup("zqpopcount", ",\"linkUrl\":\"https://example.com/event?from=popup\""));
         long off = create(popup("zqpopcountoff", ",\"active\":false"));
-        assertThat(get(browser(), "/popups/" + off).statusCode()).isEqualTo(404);
+        assertThat(call("POST", POPUPS, popup("zqpopwindow", "").replace("LAYER", "WINDOW")).statusCode()).as("no windows").isEqualTo(400);
         assertThat(page(admin(), "/admin/popups/" + off + "/preview")).contains("zqpopcountoff 내용", "data-popup-drawing", "data-width=");
         assertThat(get(browser(), "/admin/popups/" + off + "/preview").statusCode()).as("administrators only").isNotEqualTo(200);
-        assertThat(visitorPage("/")).contains("data-type=\"WINDOW\"", "data-click=\"/popups/" + id + "/click\"");
+        assertThat(visitorPage("/")).contains("data-click=\"/popups/" + id + "/click\"");
 
         // Each browser is given its mark for the day first, then counts once for each.
         var one = browser();
@@ -370,7 +402,11 @@ class PopupTest extends BoardWebTest {
         for (int again = 0; again < 3; again++) {
             assertThat(post(browser(), "/popups/" + id + "/seen", "Mozilla/5.0")).as("no mark kept").isEqualTo(202);
             post(one, "/popups/" + id + "/hidden", "Mozilla/5.0");
+            // A link in the body and the popup's own link (below) are one browser's one click.
+            assertThat(post(one, "/popups/" + id + "/clicked", "Mozilla/5.0")).isEqualTo(204);
         }
+        post(one, "/popups/" + off + "/clicked", "Mozilla/5.0");
+        post(one, "/popups/" + id + "/clicked", ROBOT);
         post(one, "/popups/" + id + "/seen", ROBOT);
         post(one, "/popups/" + off + "/seen", "Mozilla/5.0");
         assertThat(get(browser(), "/popups/" + id + "/click").headers().firstValue(HttpHeaders.LOCATION))
@@ -392,6 +428,7 @@ class PopupTest extends BoardWebTest {
         assertThat(number(counts.get("clicks"))).as("not the browser's second click today").isEqualTo(1);
         assertThat(number(counts.get("hides"))).isEqualTo(1);
         assertThat(number(stats(off).get("impressions"))).as("not shown now").isZero();
+        assertThat(number(stats(off).get("clicks"))).as("not shown now").isZero();
 
         var statsPage = page(admin(), "/admin/popup-stats?popup=" + id);
         assertThat(statsPage).contains("id=\"item-name\"", "zqpopcount", "첫 화면 · ", "(팝업이 뜬 기간 전체)", "id=\"daily\"", "50.00%", "다시 보지 않기");
@@ -407,7 +444,7 @@ class PopupTest extends BoardWebTest {
         assertThat(page(admin(), "/admin/popup-stats?q=nothing")).contains("찾은 팝업이 없습니다.");
         assertThat(page(admin(), "/admin/popup-stats?from=2026-01-01&to=2026-01-31")).as("no counts in the period")
                 .doesNotContain(">zqpopcount<");
-        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("id=\"item-name\"", "zqpopcount", " 삭제</span>", "새 창 · ", "50.00%");
+        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("id=\"item-name\"", "zqpopcount", " 삭제</span>", "화면 안에 뜨는 창 · ", "50.00%");
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 

@@ -82,6 +82,21 @@ public class PublicImageStore {
         }
     }
 
+    /** Keeps another copy of a stored image, for a second owner, and returns its name ({@code null} for none). */
+    public String copy(String imageFile) {
+        var image = find(imageFile).orElse(null);
+        if (image == null) {
+            return null;
+        }
+        try {
+            String name = LocalFiles.randomName() + imageFile.substring(imageFile.lastIndexOf('.'));
+            LocalFiles.write(Files.readAllBytes(image.path()), directory.resolve(name));
+            return name;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not copy an image", exception);
+        }
+    }
+
     /** Keeps an image the site made under a name of the store's kind that goes with another image's ({@link #nameBeside}). */
     public void storeBeside(String imageFile, byte[] content) {
         write(nameBeside(imageFile), content);
