@@ -1136,6 +1136,13 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.setViewportSize(390, 844);
         assertThat(box.boundingBox().width).as("a square on a phone").isEqualTo(box.boundingBox().height).isEqualTo(20);
         page.navigate(trade);
+
+        // Who may not open it stays on the list and is told under the title, though its letter stands in the lock's place.
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/boards/brw_market");
+        page.locator(".article-row.is-past .post-title").click();
+        assertThat(page.locator(".site-toast")).hasText("거래가 끝난 글입니다. (완료)");
+        assertThat(page).hasURL(java.util.regex.Pattern.compile("/boards/brw_market$"));
     }
 
     /** The rules behind the question mark stay on the screen, and a check over the list is on the next time (phone and wide). */

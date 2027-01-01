@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 
 /**
  * SNS sign-up and links ({@code user_oauth_accounts}): what a provider's answer leads to, signing up with it, and
@@ -44,6 +45,9 @@ public class MemberSocialService {
     }
 
     public record Resolution(Outcome outcome, Long userId) {
+    }
+
+    public record LinkedMember(Long userId, String nickname, Instant joinedAt) {
     }
 
     private final AccountService accountService;
@@ -85,6 +89,16 @@ public class MemberSocialService {
             }
         }
         return new Resolution(Outcome.NEW, null);
+    }
+
+    /** The member the SNS account is linked to, or empty when it is nobody's (any more). */
+    @Transactional(readOnly = true)
+    public Optional<LinkedMember> linkedMember(SocialProfile profile) {
+        return links.findByProviderAndProviderUserId(profile.provider(), profile.providerUserId()).map(link -> {
+            var user = link.getUser();
+            var nickname = profileRepository.findById(user.getId()).orElseThrow().getNickname();
+            return new LinkedMember(user.getId(), nickname, user.getCreatedAt());
+        });
     }
 
     /**

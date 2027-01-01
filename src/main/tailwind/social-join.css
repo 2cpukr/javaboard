@@ -1,0 +1,36 @@
+/* The pages that finish an SNS sign-up (register-social.html, register-social-member.html), in the look of the login page: the
+   provider's mark and the title, one line of what happens, then the boxes. */
+.social-join { position: relative; word-break: keep-all; }
+.social-join-title { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; font-size: 1.125rem; font-weight: 700; line-height: 1.4; color: var(--brand-800); }
+.social-join-title > .social-mark { border-radius: 4px; }
+.social-join-say { margin: 0 0 0.875rem; color: var(--jb-slate-600); }
+.social-join .press-notes { white-space: normal; }
+@media (max-width: 639px) {
+    .social-join .press-notes { top: 3.875rem; right: 0; }
+}
+@media (min-width: 640px) {
+    .social-join .press-notes { margin: 0.5rem 0 0; font-size: var(--jb-mark-size); letter-spacing: -0.03em; line-height: 1.6; color: var(--jb-slate-500); }
+    .social-join .press-notes > li { margin: 0; padding-left: 0.125rem; }
+    .social-join .press-notes > li::before { content: none; }
+}
+/* The agreements: "전체 동의" is the head of the box, the privacy policy's line its foot. */
+.social-join .policy-consent { position: relative; margin-top: 1rem; padding: 0; overflow: hidden; border-color: var(--jb-slate-300); }
+.social-join .policy-consent > legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.social-join .policy-consent > label { padding: 0 0.875rem; gap: 0.625rem; background-color: var(--jb-slate-100); }
+.social-join .policy-consent > label > span { margin-left: -0.25rem; font-size: var(--jb-mark-size); }
+.social-join .policy-consent > div, .social-join .policy-consent > #channels-error { padding: 0 0.875rem; }
+.social-join .policy-consent > #marketing-channels { padding: 0 0.875rem 0 2.75rem; }
+.social-join .policy-consent > .policy-note { border-top: 1px solid var(--jb-slate-100); font-size: var(--jb-mark-size); color: var(--jb-slate-500); }
+.social-join .policy-consent .text-mark { margin-left: 0.125rem; }
+.social-join .policy-consent [id$="-error"] { padding-bottom: 0.5rem; }
+.social-join .policy-consent a[data-policy-dialog] { font-size: var(--jb-mark-size); text-decoration: none; }
+.social-join .policy-consent a[data-policy-dialog]:hover { text-decoration: underline; }
+.social-join .policy-consent input[type="checkbox"] { width: 1.125rem; height: 1.125rem; }
+@media (min-width: 640px) {
+    .social-join .policy-consent > div .min-h-11 { min-height: 2.25rem; }
+}
+/* The one button that goes on: an edge in the main colour, not filled. */
+.social-join form > button.bg-indigo-600[type="submit"] { min-height: 3rem; margin-top: 1rem; font-weight: 700; color: var(--brand-800); box-shadow: inset 0 0 0 1px var(--brand-800); }
+/* Whose account it is. */
+.social-join-member { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); }
+.social-join-member > .my-face-letter { display: flex; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--rounded-btn, 0.5rem); font-size: 1rem; }
