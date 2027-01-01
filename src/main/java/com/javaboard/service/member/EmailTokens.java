@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -130,6 +131,20 @@ public class EmailTokens {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean use(EmailVerification row) {
         return verifications.use(row.getId(), Instant.now()) == 1;
+    }
+
+    /** How long until {@link #issue} gives another one of this purpose, given the same {@code wait}; zero when it would now. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Duration waitLeft(User user, String purpose, Duration wait) {
+        var last = verifications.lastIssuedAt(user, purpose);
+        var left = last == null ? Duration.ZERO : Duration.between(Instant.now(), last.plus(wait));
+        return left.isNegative() ? Duration.ZERO : left;
+    }
+
+    /** Whether a link of one of these purposes, mailed to this address, still works. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean live(User user, String email, List<String> purposes) {
+        return verifications.existsByUserAndEmailAndPurposeInAndVerifiedAtIsNullAndExpiresAtAfter(user, email, purposes, Instant.now());
     }
 
     /** How many links of this purpose the account got since then. */

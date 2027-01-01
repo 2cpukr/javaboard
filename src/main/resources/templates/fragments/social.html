@@ -4,7 +4,8 @@
 <!--/* SNS sign-in, one link per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
        the texts ("로그인", "가입"). icons (the login page) is one row of round marks without words, under the form; list is
        buttons with words (the sign-up page, above its form), side by side on a PC (.social-list in site.css).
-       Each one starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
+       Each one starts the provider's sign-in; a new SNS account signs up, a linked one signs in (told first when it came
+       from the sign-up page: the links of list say so with ?join=true, SocialSession.startJoin). Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
 <th:block th:fragment="icons(verb)" th:with="providers=${@socialProviders.enabled()}">
     <ul th:if="${!providers.isEmpty()}" class="social-login mt-2 flex flex-wrap justify-center gap-3.5" th:attr="aria-label=|SNS 계정으로 ${verb}|">
@@ -16,6 +17,15 @@
     </ul>
 </th:block>
 
+<!--/* The title of the pages that finish an SNS sign-up, with the provider's mark (a SocialProvider). */-->
+<h1 th:fragment="title(provider, text)" class="social-join-title"><span class="social-mark" th:classappend="|social-${provider.id()}|" aria-hidden="true" th:text="${provider.mark()}">N</span><span
+        th:text="${text}">네이버 계정으로 가입</span></h1>
+
+<!--/* Gives up the SNS account that is waiting. */-->
+<form th:fragment="cancel" th:action="@{/login/social/cancel}" method="post" class="mt-1 text-center">
+    <button type="submit" class="rounded-lg px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-800">취소</button>
+</form>
+
 <!--/* A line with a word in its middle, between the SNS buttons and the username form. */-->
 <div th:fragment="divider(text)" class="flex items-center gap-3 text-xs text-slate-500">
     <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
@@ -25,10 +35,10 @@
 
 <ul th:fragment="list(providers, verb)" th:attr="aria-label=|SNS 계정으로 ${verb}|"
     class="social-login social-list grid grid-cols-1 gap-2 lg:flex-1 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-    <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
+    <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: wordButton(${provider}, ${verb})}"></a></li>
 </ul>
 
-<a th:fragment="button(provider, verb)" th:href="@{/oauth2/authorization/{id}(id=${provider.id()})}" class="social-button"
+<a th:fragment="wordButton(provider, verb)" th:href="@{/oauth2/authorization/{id}(id=${provider.id()},join=true)}" class="social-button"
    th:classappend="|social-${provider.id()}|"
    th:attr="aria-label=|${provider.label()}로 ${verb}|">
     <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>

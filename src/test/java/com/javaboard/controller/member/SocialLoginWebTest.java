@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -44,6 +45,7 @@ class SocialLoginWebTest extends SocialWebTest {
     private static final String PASSWORD = "Member!pass1";
     /** Rows of 내 정보, opened. */
     private static final String SOCIAL_ROW = "/my/profile?edit=social";
+    private static final String MEMBER_PAGE = "/register/social/member";
     private static final String USERNAME_ROW = "/my/profile?edit=username";
 
     @Autowired
@@ -140,8 +142,8 @@ class SocialLoginWebTest extends SocialWebTest {
         try {
             for (var path : new String[] {"/login", "/register"}) {
                 var html = get(browser(), path).body();
-                assertThat(html).as(path).contains("href=\"/oauth2/authorization/naver\"")
-                        .doesNotContain("href=\"/oauth2/authorization/kakao\"", "카카오로");
+                assertThat(html).as(path).contains("href=\"/oauth2/authorization/naver")
+                        .doesNotContain("href=\"/oauth2/authorization/kakao", "카카오로");
             }
             var start = send(htmlRequest("/oauth2/authorization/kakao").GET());
             assertThat(start.headers().firstValue(HttpHeaders.LOCATION).orElse(""))
@@ -180,9 +182,11 @@ class SocialLoginWebTest extends SocialWebTest {
     void theLoginAndSignUpPagesOfferTheConfiguredProvidersButTheSidebarCardDoesNot() throws Exception {
         for (var path : new String[] {"/login", "/register"}) {
             var html = get(browser(), path).body();
-            assertThat(html).as(path).contains("href=\"/oauth2/authorization/naver\"",
-                    "href=\"/oauth2/authorization/kakao\"", "href=\"/oauth2/authorization/google\"",
-                    "href=\"/oauth2/authorization/apple\"", "social-naver", "social-kakao", "social-google", "social-apple");
+            // The sign-up page's buttons say so: an account that is a member's already is told before it signs in.
+            var end = path.equals("/register") ? "?join=true\"" : "\"";
+            assertThat(html).as(path).contains("href=\"/oauth2/authorization/naver" + end,
+                    "href=\"/oauth2/authorization/kakao" + end, "href=\"/oauth2/authorization/google" + end,
+                    "href=\"/oauth2/authorization/apple" + end, "social-naver", "social-kakao", "social-google", "social-apple");
         }
         assertThat(get(browser(), "/login").body()).contains("aria-label=\"네이버로 로그인\"", "aria-label=\"애플로 로그인\"");
         // Signing up with an SNS account comes first, then the form.
@@ -254,6 +258,60 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(get(again, "/").body()).contains("네이버새회원");
         // An account without a password cannot sign in with the username form.
         assertThat(loginRedirect(browser(), member.getUsername(), "Anything!1")).isEqualTo("/login?error=true");
+    }
+
+    /** Pressing "○○로 가입" with an account that is a member's already (사용자 결정 2027-01-01). */
+    @Test
+    void theSignUpPagesButtonsSayThatAnAccountIsAMembersAlreadyBeforeSigningIn() throws Exception {
+        for (var provider : new String[][] {{"naver", "네이버"}, {"kakao", "카카오"}, {"google", "구글"}, {"apple", "애플"}}) {
+            var id = provider[0];
+            var member = user("7300" + id.length(), "already." + id + "@example.com", "이미" + provider[1]);
+            var join = "/oauth2/authorization/" + id + "?join=true";
+            var joining = browser();
+            PROVIDERS.nextUser(id, member);
+            assertThat(finishAtProvider(joining, join)).as(id + ", new").isEqualTo("/register/social");
+            assertThat(get(joining, "/register/social").body()).contains("social-" + id, provider[1] + " 계정으로 가입",
+                    "처음 오신 " + provider[1] + " 계정이라 새로 가입합니다.");
+            assertThat(location(submitForm(joining, "/register/social", "/register/social",
+                    socialSignUp("이미" + provider[1], member.email())))).isEqualTo("/");
+
+            var browser = browser();
+            PROVIDERS.nextUser(id, member);
+            assertThat(finishAtProvider(browser, join)).as(id + ", a member's").isEqualTo(MEMBER_PAGE);
+            assertThat(get(browser, "/").body()).as("not signed in yet").contains("id=\"login-card\"");
+            assertThat(get(browser, MEMBER_PAGE).body()).contains("social-" + id, "이미 가입한 " + provider[1] + " 계정입니다",
+                    ">이미" + provider[1] + "<", " 가입</p>", "로그인하기").doesNotContain(member.email());
+            assertThat(location(submitForm(browser, MEMBER_PAGE, MEMBER_PAGE, Map.of()))).isEqualTo("/");
+            assertThat(get(browser, "/").body()).contains("id=\"profile-card\"", "이미" + provider[1]);
+            assertThat(lastAudit("SOCIAL_LOGIN_SUCCESS")).containsEntry("detail", "provider=" + id);
+            assertThat(location(get(browser(), MEMBER_PAGE))).as("nobody waits").isEqualTo("/login?error=social-expired");
+        }
+    }
+
+    @Test
+    void theMemberPageCanBeLeftAndTheLoginPagesButtonsStillSignInAtOnce() throws Exception {
+        var naver = user("naver-7400", "left.member@example.com", "그만둔회원");
+        assertThat(signUpWith(browser(), "naver", naver)).isEqualTo("/");
+        var browser = browser();
+        var join = "/oauth2/authorization/naver?join=true";
+        PROVIDERS.nextUser("naver", naver);
+        assertThat(finishAtProvider(browser, join)).isEqualTo(MEMBER_PAGE);
+        assertThat(location(submitForm(browser, MEMBER_PAGE, "/login/social/cancel", Map.of()))).startsWith("/login");
+        assertThat(location(get(browser, MEMBER_PAGE))).isEqualTo("/login?error=social-expired");
+        assertThat(get(browser, "/").body()).contains("id=\"login-card\"");
+
+        // Someone who turned back at the provider and then uses the login page is not told.
+        assertThat(browser.send(htmlRequest(join).GET().build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(302);
+        assertThat(signInWith(browser, "naver", naver)).isEqualTo("/");
+
+        // A blocked member is refused at once, without the nickname, also when blocked while the page is open.
+        var open = browser();
+        PROVIDERS.nextUser("naver", naver);
+        assertThat(finishAtProvider(open, join)).isEqualTo(MEMBER_PAGE);
+        jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", userByEmail("left.member@example.com").getId());
+        assertThat(location(submitForm(open, MEMBER_PAGE, MEMBER_PAGE, Map.of()))).isEqualTo("/login?error=social-unavailable");
+        PROVIDERS.nextUser("naver", naver);
+        assertThat(finishAtProvider(browser(), join)).isEqualTo("/login?error=social-unavailable");
     }
 
     /** So a member who later leaves the SNS can still recover the account by mail (사용자 결정 2026-12-21). */
