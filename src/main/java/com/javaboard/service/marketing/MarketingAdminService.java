@@ -13,7 +13,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.settings.SettingChanges;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,15 +41,11 @@ public class MarketingAdminService {
     private final UserGroupRepository groups;
     private final DisplayTime displayTime;
     private final AuditRecorder audit;
-    private final MarketingFooter footer;
-    private final SettingChanges changes;
 
     public MarketingAdminService(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
                                  MarketingSenders senders, RichDocuments documents,
                                  MemberLevels levels, UserGroupRepository groups, DisplayTime displayTime,
-                                 AuditRecorder audit, MarketingFooter footer, SettingChanges changes) {
-        this.footer = footer;
-        this.changes = changes;
+                                 AuditRecorder audit) {
         this.campaigns = campaigns;
         this.failures = failures;
         this.senders = senders;
@@ -172,17 +167,6 @@ public class MarketingAdminService {
         failures.deleteByCampaign(id);
         campaigns.delete(campaign);
         audit.recordAdminAction(AuditAction.MARKETING_DELETE, String.valueOf(id));
-    }
-
-    /** Saves the common footer (audited as a setting change, only when it changed). */
-    @Transactional
-    public void saveFooter(String text) {
-        var value = text == null ? "" : text.strip();
-        if (value.length() > MarketingFooter.MAX_LENGTH) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "footer",
-                    "공통 문구는 " + MarketingFooter.MAX_LENGTH + "자 이하로 입력하세요.");
-        }
-        changes.saveIfChanged(MarketingFooter.KEY, footer.text(), value);
     }
 
     private MarketingCampaign find(Long id) {

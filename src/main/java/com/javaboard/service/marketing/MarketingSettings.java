@@ -12,24 +12,47 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/** Saving and previewing the words of the two-yearly marketing consent reminder ({@link MarketingConsentNotice}) from the mailing screen. */
+/**
+ * What the settings dialog of the mailing screen holds: the common footer ({@link MarketingFooter}) and the words of the two-yearly
+ * marketing consent reminder ({@link MarketingConsentNotice}), saved together, and a preview of the reminder.
+ */
 @Service
-public class MarketingConsentNoticeAdmin {
+public class MarketingSettings {
 
+    private final MarketingFooter footer;
     private final MarketingConsentNotice notice;
     private final SettingChanges changes;
     private final ServiceTimeZone serviceTimeZone;
 
-    public MarketingConsentNoticeAdmin(MarketingConsentNotice notice, SettingChanges changes,
-                                       ServiceTimeZone serviceTimeZone) {
+    public MarketingSettings(MarketingFooter footer, MarketingConsentNotice notice, SettingChanges changes,
+                             ServiceTimeZone serviceTimeZone) {
         this.serviceTimeZone = serviceTimeZone;
+        this.footer = footer;
         this.notice = notice;
         this.changes = changes;
     }
 
-    /** Saves the title and text (400 naming the field when one is refused; audited as a setting change, only what changed). */
+    public record Values(String footer, String subject, String body) {
+    }
+
+    @Transactional(readOnly = true)
+    public Values values() {
+        return new Values(footer.text(), notice.subject(), notice.body());
+    }
+
+    /** Saves all of them, or none (400 naming the field) when one is refused; audited as setting changes, only what changed. */
     @Transactional
-    public void save(String subject, String body) {
+    public void save(Values values) {
+        var under = values.footer() == null ? "" : values.footer().strip();
+        if (under.length() > MarketingFooter.MAX_LENGTH) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "footer",
+                    "공통 문구는 " + MarketingFooter.MAX_LENGTH + "자 이하로 입력하세요.");
+        }
+        changes.saveIfChanged(MarketingFooter.KEY, footer.text(), under);
+        save(values.subject(), values.body());
+    }
+
+    private void save(String subject, String body) {
         var words = checked(subject, body);
         changes.saveIfChanged(MarketingConsentNotice.SUBJECT_KEY, notice.subject(), words.subject());
         changes.saveIfChanged(MarketingConsentNotice.BODY_KEY, notice.body(), words.body());

@@ -78,6 +78,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"acl", "/admin/acl"},
             new String[]{"points", "/admin/points"},
             new String[]{"attendance", "/admin/attendance"},
+            new String[]{"marketing", "/admin/marketing"},
+            new String[]{"marketing-stats", "/admin/marketing-stats"},
             new String[]{"board-groups", "/admin/board-groups"},
             new String[]{"boards", "/admin/boards"},
             new String[]{"editor", "/admin/editor"},
@@ -329,6 +331,19 @@ class AdminManualScreenshots extends BrowserTestSupport {
                             + "VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
                     mail[0], mail[1], mail[2], com.javaboard.service.mailrequest.MailRequests.emailHash("sample@example.com"), mail[3],
                     now.minusMinutes((Integer) mail[4]), mail.length > 5 ? mail[5] : null, mail.length > 5 ? mail[6] : null);
+        }
+
+        // Mailings: one booked, and those that ended one way or another.
+        Object[][] mailings = {{"NOTICE", "NOTIFICATION", "[공지] 새벽 서버 점검 안내", "SCHEDULED", -3, 0, 0}, {"NOTICE", "NOTIFICATION", "새해 인사", "DONE", 2, 1840, 0},
+                {"MARKETING", "MESSAGE", "(광고) 연말 경품 이벤트", "DONE", 11, 702, 4}, {"NOTICE", "MESSAGE", "정기 모임 안내", "CANCELED", 15, 0, 0},
+                {"MARKETING", "NOTIFICATION", "(광고) 가을 할인", "STOPPED", 40, 204, 2}};
+        for (var mailing : mailings) {
+            var at = now.minusDays((Integer) mailing[4]).withHour(10).withMinute(0);
+            jdbc.update("INSERT INTO marketing_campaigns (kind, channel, audience, title, content, content_doc, status, send_at, last_user_id, "
+                            + "sent_count, failed_count, unsubscribe_key, finished_at, recalled_count, created_at, updated_at) "
+                            + "VALUES (?, ?, 'ALL', ?, '본문', '{\"type\":\"doc\",\"content\":[]}', ?, ?, 0, ?, ?, 'sample', ?, 0, ?, ?)",
+                    mailing[0], mailing[1], mailing[2], mailing[3], at, mailing[5], mailing[6],
+                    mailing[3].equals("SCHEDULED") ? null : at.plusMinutes(4), now, now);
         }
 
         // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.

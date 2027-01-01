@@ -4,127 +4,224 @@
 <head>
     <title th:text="'마케팅·공지 발송 | ' + ${@generalSiteSettings.title()}">마케팅·공지 발송 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
-        <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
+        <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
+        <!--/* The editor first: its submit handler fills the document before marketing-edit.js sends the form. */-->
+        <script defer th:src="@{/site-ui/editor.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/site-ui/moments.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
+        <script defer th:src="@{/admin/marketing-ui/marketing-edit.js}"></script>
         <script defer th:src="@{/admin/marketing-ui/marketing.js}"></script>
+        <script defer th:src="@{/admin/marketing-ui/marketing-settings.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* Site mailings, marketing and notices (MarketingQueryService): totals over every mailing, the common footer (MarketingFooter, plain
-       text added under every mailing) and the mailings, newest first. A mailing waits in the queue until its time and is
-       sent by the server's scheduled task (MarketingWorker); only failures are kept per member. */-->
+<!--/* A new site mailing (MarketingAdminService.create), saved through /api/admin/marketing as JSON and sent later
+       from the queue: a notice (공지, chosen at first: notification or message only, to every member of the audience, no
+       footer or 수신거부, an optional last day), or marketing. The line above the buttons says when it goes and to how
+       many members (/api/admin/marketing/recipients). A way without a sender (email, SMS) shows as 준비 중. The body is the web
+       editor without images; the common footer is added under marketing. "(광고)" is not added: the administrator
+       writes it in the title. Above it are the mailings waiting for their
+       time or being sent, and the settings in a dialog (MarketingSettings). What became of the mailings: marketing-stats.html. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:attr="data-api=@{/api/admin/marketing}">
     <div class="admin-page space-y-6">
-        <header class="flex flex-wrap items-end justify-between gap-3">
+        <header class="admin-head">
             <h1 class="admin-title">마케팅·공지 발송</h1>
-            <div class="flex flex-wrap gap-2">
-                <a th:href="@{/admin/marketing/failures}"
-                   class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">실패 모아 보기</a>
-                <a data-manage th:href="@{/admin/marketing/new}" id="open-create"
-                   class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">새 발송</a>
+            <div class="admin-head-tools">
+                <button data-manage type="button" id="open-settings"
+                        class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 설정</button>
             </div>
         </header>
 
         <p th:unless="${consentAsked}" role="alert" id="consent-off"
            class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            약관·방침에서 마케팅 정보 수신 동의가 꺼져 있어 마케팅은 보낼 수 없습니다(공지는 보낼 수 있습니다). 꺼진 동안 시각이 된 마케팅 발송은 "중단"됩니다.</p>
+            마케팅 수신 동의가 꺼져 있어 지금은 공지만 보낼 수 있습니다. <a th:href="@{/admin/policies} + '#tab-marketing'" class="font-medium underline">약관·방침에서 켜기</a></p>
 
-        <section th:replace="~{admin/marketing :: totals(${list.totals})}"></section>
-
-        <section class="admin-card" aria-label="발송 목록">
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="발송 목록 표">
+        <section th:unless="${waiting.isEmpty()}" id="waiting" class="admin-card" aria-labelledby="waiting-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="waiting-title" class="text-base font-semibold text-slate-900" th:text="|기다리는 발송 ${waiting.size()}건|">기다리는 발송 1건</h2>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="기다리는 발송 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
+                        <th scope="col" class="px-4 py-3">종류</th>
                         <th scope="col" class="px-4 py-3">제목</th>
                         <th scope="col" class="px-4 py-3">방법·대상</th>
                         <th scope="col" class="px-4 py-3">보낼 시각·유효기간</th>
                         <th scope="col" class="px-4 py-3">상태</th>
-                        <th scope="col" class="px-4 py-3 text-right">성공</th>
-                        <th scope="col" class="px-4 py-3 text-right">실패</th>
+                        <th scope="col" class="px-4 py-3 text-right">지금까지 보냄</th>
                         <th scope="col" class="px-4 py-3">관리</th>
                     </tr>
                     </thead>
-                    <tbody id="campaigns" class="divide-y divide-slate-100">
-                    <tr th:each="item : ${list.items}" class="campaign-row" th:attr="data-id=${item.id()}">
-                        <td class="px-4 py-3">
-                            <span th:replace="~{admin/marketing :: kind(${item})}"></span>
-                            <a th:href="@{/admin/marketing/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
-                               th:text="${item.title()}">(광고) 연말 이벤트</a>
-                        </td>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="item : ${waiting}" class="campaign-row" th:attr="data-id=${item.id()}">
+                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{admin/marketing :: kind(${item})}"></span></td>
+                        <td class="px-4 py-3"><a th:href="@{/admin/marketing/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
+                               th:text="${item.title()}">(광고) 연말 이벤트</a></td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
                             <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600"><span th:text="${item.sendAt()}">2026-12-24 10:00</span>
                             <span th:if="${item.expiresOn()}" class="campaign-expires block text-slate-500" th:text="|~ ${item.expiresOn()}까지|">~ 2027-01-30까지</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap"><span th:replace="~{admin/marketing :: status(${item})}"></span></td>
+                        <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700"
+                            th:text="${item.sent() == 0 ? '-' : #numbers.formatInteger(item.sent(), 1, 'COMMA')}">-</td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <span th:replace="~{admin/marketing :: status(${item})}"></span>
-                            <span class="campaign-recall block text-xs text-slate-500" th:if="${item.recall()}" th:text="${item.recall()}">회수 중</span>
-                        </td>
-                        <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.sent()}">0</td>
-                        <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.failed()}">0</td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <button th:if="${item.cancelable()}" data-manage type="button"
-                                    class="cancel-campaign admin-row-button"
+                            <button th:if="${item.cancelable()}" data-manage type="button" class="cancel-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">취소</button>
-                            <button th:if="${item.stoppable()}" data-manage type="button"
-                                    class="stop-campaign admin-row-button"
+                            <button th:if="${item.stoppable()}" data-manage type="button" class="stop-campaign admin-row-button"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">중지</button>
-                            <button th:if="${item.recallable()}" data-manage type="button"
-                                    class="recall-campaign admin-row-button"
-                                    th:attr="data-id=${item.id()},data-name=${item.title()}">회수</button>
-                            <button th:if="${item.deletable()}" data-manage type="button"
-                                    class="delete-campaign admin-row-button"
-                                    th:attr="data-id=${item.id()},data-name=${item.title()}">삭제</button>
                         </td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(list.items)}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">보낸 발송이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
         </section>
-        <nav th:replace="~{admin/pagination :: pagination(${list.navigation}, '/admin/marketing')}"></nav>
 
-        <!--/* Saved together by one bar (marketing.js, common-ui/setting-forms.js). */-->
-        <section class="admin-card opt-page" aria-label="발송 설정">
-            <form id="footer-form" class="opt-cards">
+        <form id="marketing-form" novalidate th:attr="data-api=@{/api/admin/marketing},data-page=@{/admin/marketing},data-now=${now}"
+              class="opt-page rounded-xl border border-slate-200 bg-white shadow-sm">
+            <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+            <div class="opt-cards">
+                <div th:replace="~{admin/dialogs :: errors('marketing-errors')}"></div>
                 <div class="setting-card">
-                    <h2 class="opt-title">발송 설정</h2>
+                    <h2 class="opt-title">무엇을, 누구에게</h2>
                     <div class="opt-card">
                         <div class="opt-row opt-tall">
-                            <div class="opt-name"><label for="marketing-footer">공통 아래 문구</label> <button th:replace="~{admin/setting-rows :: ask('공통 아래 문구')}"></button></div>
-                            <textarea id="marketing-footer" name="footer" rows="4" th:maxlength="${footerMax}" th:text="${footer}" class="admin-input"></textarea>
-                            <p class="opt-more">모든 발송의 본문 아래에 붙는 텍스트입니다(쪽지는 본문 뒤, 알림은 소식 화면의 본문 아래). 그 아래에 수신거부 버튼이 붙습니다.</p>
+                            <div class="opt-name"><span id="kind-name">종류</span><button th:replace="~{admin/setting-rows :: ask('종류')}"></button></div>
+                            <div class="opt-boxes" role="radiogroup" aria-labelledby="kind-name">
+                                <label>
+                                    <input type="radio" name="kind" value="NOTICE" checked>
+                                    <span><strong>공지</strong><span>받을 사람 모두에게</span></span></label>
+                                <label>
+                                    <input type="radio" name="kind" value="MARKETING">
+                                    <span><strong>마케팅(광고)</strong><span>수신에 동의한 회원에게만</span></span></label>
+                            </div>
+                            <p class="opt-more">점검, 약관 변경 같은 안내는 공지, 행사와 할인 소식은 마케팅입니다. 공지에는 수신거부 링크와 공통 아래 문구가 붙지 않으니 광고는 "마케팅(광고)"으로 보내세요.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><span id="channel-name">보낼 방법</span><button th:replace="~{admin/setting-rows :: ask('보낼 방법')}"></button></div>
+                            <div class="opt-choice" role="radiogroup" aria-labelledby="channel-name">
+                                <label th:each="channel : ${channels}" class="marketing-channel"
+                                       th:attr="data-notice=${channel.value() == 'NOTIFICATION' or channel.value() == 'MESSAGE'}">
+                                    <input type="radio" name="channel" th:value="${channel.value()}" th:disabled="${!channel.ready()}"
+                                           th:checked="${channel.value() == 'MESSAGE'}">
+                                    <span th:text="${channel.ready()} ? ${channel.label()} : |${channel.label()} (준비 중)|">쪽지</span></label>
+                            </div>
+                            <p class="opt-more">쪽지·알림은 바로 보내지 않고 보낼 시각에 서버가 차례로 보냅니다.
+                                <span id="marketing-hint">마케팅 수신에 동의하고 그 방법을 고른 회원에게만 갑니다.</span>
+                                <span id="sender-field">쪽지는 사이트 이름(<strong th:text="${@generalSiteSettings.title()}">Javaboard</strong>)으로 보냅니다. 받는 회원은 답장·차단·신고를 할 수 없습니다.</span></p>
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: pick('audience', '받을 사람', ${audiences}, 'ALL', null)}"></div>
+                        <div class="opt-row" id="level-field">
+                            <div class="opt-name"><label for="marketing-level">이 레벨 이상</label></div>
+                            <select id="marketing-level" name="minLevel" class="admin-input">
+                                <option th:each="level : ${levels}" th:value="${level.value()}" th:text="${level.label()}">2 회원</option>
+                            </select>
+                        </div>
+                        <div class="opt-row" id="group-field">
+                            <div class="opt-name"><label for="marketing-group">회원 그룹</label></div>
+                            <select id="marketing-group" name="groupId" class="admin-input">
+                                <option th:each="group : ${groups}" th:value="${group.value()}" th:text="${group.label()}">VIP</option>
+                            </select>
                         </div>
                     </div>
                 </div>
-            </form>
-            <!--/* The two-yearly reminder of the marketing consent (MarketingConsentNotice, MarketingConsentReminders). */-->
-            <form id="notice-form" class="opt-cards">
                 <div class="setting-card">
-                    <h2 class="opt-title"><span>마케팅 동의 2년 안내</span></h2>
-                    <p class="opt-note mb-2">매월 15일, 그 달에 동의한 지 2년(4년, 6년…)이 되는 회원에게 고른 방법 중 알림 → 쪽지 순으로 하나만 사이트 이름으로 보냅니다. 알림·쪽지를 모두 끈 회원은 마케팅 동의를 끕니다.</p>
+                    <h2 class="opt-title">내용</h2>
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="marketing-title">제목</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('제목')}"></button></div>
+                            <input id="marketing-title" name="title" required autocomplete="off" maxlength="100" class="admin-input opt-wide">
+                            <p id="title-hint" class="opt-more">광고라면 제목에 직접 "(광고)"를 붙이세요.</p>
+                        </div>
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><span id="body-name">본문</span><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                            <div class="min-w-0 basis-full">
+                                <div th:replace="~{fragments/editor :: box(${editor})}"></div>
+                                <textarea name="content" hidden aria-label="본문"></textarea>
+                                <div id="footer-note">
+                                    <p class="mt-2 text-xs text-slate-500">본문 아래에 붙는 공통 문구(발송 설정에서 고침):</p>
+                                    <p class="marketing-footer mt-1 whitespace-pre-wrap text-xs text-slate-500" th:text="${footer}">공통 문구</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">언제</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: choice('when', '보낼 때', ${ {'NOW': '지금 바로', 'LATER': '날짜와 시각 정하기'} }, 'NOW', null, null, null)}"></div>
+                        <div id="send-at" hidden class="opt-under">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="send-day">보낼 날짜</label></div>
+                                <input id="send-day" name="sendDay" type="date" data-sends="sendAt" min="2000-01-01" max="9998-12-31" class="admin-input">
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="send-time">보낼 시각</label></div>
+                                <input id="send-time" name="sendTime" type="time" class="admin-input">
+                            </div>
+                        </div>
+                        <div class="opt-row" id="expires-field">
+                            <div class="opt-name"><label for="expires-on">유효기간</label><button th:replace="~{admin/setting-rows :: ask('유효기간')}"></button></div>
+                            <input id="expires-on" name="expiresOn" type="date" min="2000-01-01" max="9998-12-31" class="admin-input">
+                            <p class="opt-more">이 날이 지나면 회원의 알림·쪽지함에서 보이지 않게 지웁니다(보관한 쪽지도). 비우면 계속 둡니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="opt-bar">
+                <div>
+                    <p id="marketing-says" role="status" class="break-keep text-sm text-slate-700"></p>
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                </div>
+                <div class="opt-bar-buttons">
+                    <button type="submit" id="marketing-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">지금 보내기</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title" class="w-full max-w-3xl admin-dialog">
+        <form id="settings-form" method="dialog" novalidate class="p-6">
+            <h2 id="settings-title" class="text-lg font-semibold text-slate-900">발송 설정</h2>
+            <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
+            <div class="opt-cards">
+                <div class="setting-card">
+                    <h3 class="opt-title">모든 마케팅 발송에 붙는 문구</h3>
+                    <div class="opt-card">
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><label for="marketing-footer">공통 아래 문구</label> <button th:replace="~{admin/setting-rows :: ask('공통 아래 문구')}"></button></div>
+                            <textarea id="marketing-footer" name="footer" rows="3" th:maxlength="${footerMax}" class="admin-input"></textarea>
+                            <p class="opt-more">마케팅 발송의 본문 아래에 붙는 텍스트입니다(쪽지는 본문 뒤, 알림은 소식 화면의 본문 아래). 그 아래에 수신거부 버튼이 붙습니다. 공지에는 붙지 않습니다.</p>
+                        </div>
+                    </div>
+                </div>
+                <!--/* The two-yearly reminder of the marketing consent (MarketingConsentNotice, MarketingConsentReminders). */-->
+                <div class="setting-card">
+                    <div class="admin-head mb-1.5">
+                        <h3 class="opt-title mb-0">마케팅 동의 2년 안내</h3>
+                        <button th:replace="~{admin/setting-rows :: ask('마케팅 동의 2년 안내')}"></button>
+                        <p class="admin-head-note">매월 15일, 그 달에 동의한 지 2년(4년, 6년…)이 되는 회원에게 고른 방법 중 알림 → 쪽지 순으로 하나만 사이트 이름으로 보냅니다. 알림·쪽지를 모두 끈 회원은 마케팅 동의를 끕니다.</p>
+                    </div>
                     <div class="opt-card">
                         <div class="opt-row">
                             <div class="opt-name"><label for="notice-subject">제목<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('제목')}"></button></div>
-                            <input id="notice-subject" name="subject" maxlength="150" required th:value="${noticeSubject}" class="admin-input">
+                            <input id="notice-subject" name="subject" maxlength="150" required autocomplete="off" class="admin-input">
                             <p class="opt-more">알림에는 제목만 보이고, 누르면 본문을 보여 줍니다.</p>
                         </div>
                         <div class="opt-row opt-tall">
                             <div class="opt-name"><label for="notice-body">본문<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
-                            <textarea id="notice-body" name="body" rows="7" maxlength="5000" required th:text="${noticeBody}" class="admin-input leading-6"></textarea>
+                            <textarea id="notice-body" name="body" rows="6" maxlength="5000" required class="admin-input leading-6"></textarea>
                             <div class="opt-foot"><span>치환어: <code th:each="placeholder, it : ${noticePlaceholders}" th:text="${placeholder} + ${it.last ? '' : ' '}">{동의날짜}</code> ({동의날짜}와 {그만받는곳}은 꼭 넣어야 합니다)</span>
-                                <button data-manage type="button" id="notice-preview" class="admin-row-button">미리보기</button></div>
+                                <button type="button" id="notice-preview" class="admin-row-button">미리보기</button></div>
                         </div>
                     </div>
-                    <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
                 </div>
-            </form>
-            <div th:replace="~{admin/setting-rows :: bar('footer-form')}"></div>
-        </section>
-    </div>
-
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('settings-submit', '저장')}"></div>
+        </form>
+    </dialog>
     <!--/* The two-yearly reminder as its boxes stand, sample values filled in by the server (marketing.js): its line in
            the member's notifications (notifications/list.html) and the text a notification or a message opens. */-->
     <dialog id="notice-preview-dialog" class="admin-dialog w-full max-w-lg" aria-labelledby="notice-preview-title">
@@ -164,43 +261,10 @@
             <div th:replace="~{admin/dialogs :: confirmActions('stop-confirm', '중지')}"></div>
         </div>
     </dialog>
-    <dialog id="recall-dialog" aria-labelledby="recall-title"
-            class="w-full max-w-sm admin-dialog">
-        <div class="p-6">
-            <h2 id="recall-title" class="text-lg font-semibold text-slate-900">발송 회수</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="recall-name" class="font-semibold text-slate-900"></strong> 발송이 보낸 알림·쪽지를 받은 회원에게서 모두 지울까요? 큐가 나눠서 지우므로 몇 분 걸릴 수 있고, 되돌릴 수 없습니다.</p>
-            <div th:replace="~{admin/dialogs :: errors('recall-errors')}"></div>
-            <div th:replace="~{admin/dialogs :: confirmActions('recall-confirm', '회수')}"></div>
-        </div>
-    </dialog>
-    <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm admin-dialog">
-        <div class="p-6">
-            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">발송 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 발송과 실패 기록을 삭제할까요? 받은 회원의 웹에서 보기·수신거부 링크도 더 이상 열리지 않습니다.</p>
-            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
-            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
-        </div>
-    </dialog>
 </main>
 
-<!--/* Totals over every mailing (also on the failures page). */-->
-<section th:fragment="totals(totals)" id="marketing-totals" aria-label="전체 통계"
-         class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div><dt class="text-xs font-medium text-slate-500">발송</dt>
-            <dd class="total-campaigns mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.campaigns()}">0</dd></div>
-        <div><dt class="text-xs font-medium text-slate-500">성공</dt>
-            <dd class="total-sent mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.sent()}">0</dd></div>
-        <div><dt class="text-xs font-medium text-slate-500">실패</dt>
-            <dd class="total-failed mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.failed()}">0</dd></div>
-        <div><dt class="text-xs font-medium text-slate-500">성공률</dt>
-            <dd class="total-rate mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.successRate()}">-</dd></div>
-    </dl>
-</section>
-
 <!--/* A mailing's kind: 공지 or 마케팅. */-->
-<span th:fragment="kind(item)" class="campaign-kind mr-1 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium"
+<span th:fragment="kind(item)" class="campaign-kind inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium"
       th:classappend="${item.kind() == 'NOTICE'} ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700'"
       th:text="${item.kindLabel()}">마케팅</span>
 

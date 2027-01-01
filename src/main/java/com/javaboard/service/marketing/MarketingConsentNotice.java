@@ -16,7 +16,7 @@ import java.util.Optional;
 
 /**
  * The words of the two-yearly reminder of the marketing consent ({@link MarketingConsentReminders}), which
- * administrators write on the mailing screen ({@link MarketingConsentNoticeAdmin}): a title of one line
+ * administrators write on the mailing screen ({@link MarketingSettings}): a title of one line
  * and a plain text. The text must keep {@value #AGREED_ON} and {@value #WHERE_TO_STOP}, which the law asks the reminder
  * to tell; {@value #SITE_NAME} and {@value #CHANNELS} are optional.
  */
