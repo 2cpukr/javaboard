@@ -7,7 +7,7 @@
   - 회원·관리자 계정 입력칸(아이디·닉네임·이메일·비밀번호)은 `admin/account-fields :: username|nickname|email|password|otpExempt(폼 앞말)`(한 줄에 하나, 앞말은 칸 id가 겹치지 않게).
   - 같은 유틸리티 줄을 화면마다 적지 않고 이 클래스를 쓰며, 다르게 할 것만 유틸리티로 더함(예: `admin-checkbox mt-0.5`).
 - 관리자 화면의 틀(사용자 결정 2026-12-31, `src/main/tailwind/admin.css`, `AdminScreenShapeTest`):
-  - 제목 줄 `admin-head`: 제목, 물음표(`admin/setting-rows :: ask`), 오른쪽에 만드는 단추나 다른 화면 링크 `admin-head-tools`(링크 하나는 `admin-link`), 물음표를 누르면 나오는 설명 `admin-head-note`. 설명은 제목 아래에 늘 보이게 두지 않고, 설정 키 대신 `admin/setting-rows :: change(키, "보관 기간 바꾸기")` 링크. 한 단계 안쪽 화면은 제목 앞에 `admin-head-back`.
+  - 제목 줄 `admin-head`: 제목, 물음표(`admin/setting-rows :: ask`), 매뉴얼로 가는 "설정 방법 ↗"(`admin/setting-rows :: manual(쪽#제목)`, 늘 제목 옆), 오른쪽에 만드는 단추나 다른 화면 링크 `admin-head-tools`(링크 하나는 `admin-link`), 물음표를 누르면 나오는 설명 `admin-head-note`. 설명은 제목 아래에 늘 보이게 두지 않고, 설정 키 대신 `admin/setting-rows :: change(키, "보관 기간 바꾸기")` 링크. 한 단계 안쪽 화면은 제목 앞에 `admin-head-back`.
   - 목록 상자(`admin-card`) 안 맨 위부터 탭 `opt-tabs`(단추나 `aria-current`가 있는 링크, 수는 `<small>`), 찾기 줄 `admin-find`(`admin-filter` 폼, 단추는 "찾기" 하나, 라벨 대신 안내글과 "모든 ○○"), 표. 컴퓨터에서는 늘 한 줄이라 좁으면 고르는 칸, 글자 칸 차례로 줄어듦(글자 칸 너비는 `w-56` 같은 클래스로). 찾은 수는 그 줄 오른쪽 끝의 `admin-count`이고 "1 / 3 페이지"는 쓰지 않음(쪽 번호는 아래 `admin/pagination`). 눈으로 볼 때 화면 제목과 겹치는 상자 제목은 `sr-only`.
   - 표의 줄 끝 단추는 모두 `admin-row-button`(같은 회색 테두리). 회원 "차단"만 `admin-row-button-warns`(노란색).
 - 관리자 화면 폭: `<main>` 바로 안의 `div`에 늘 `admin-page`(왼쪽 정렬 최대 1200px, 표는 `min-w-full`로 꽉 참). 입력만 있는 상자는 `admin-form`을 더함(상자는 같은 폭, 머리를 뺀 안쪽 내용만 최대 900px).

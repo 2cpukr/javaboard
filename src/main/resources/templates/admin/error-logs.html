@@ -16,7 +16,6 @@
     <div class="admin-page space-y-6">
         <header class="admin-head">
             <h1 class="admin-title">오류 기록</h1>
-            <a th:href="@{/admin/security-logs}" class="security-log-link admin-link ml-auto">보안 로그 →</a>
         </header>
 
         <p th:if="${shownIp}" id="same-ip" class="text-sm text-slate-700"><strong class="font-semibold" th:text="${shownIp}">203.0.113.*</strong>의 기록만 보입니다.
