@@ -10,6 +10,8 @@ import com.javaboard.service.mail.MailSecurity;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.outbox.OutboxQueue;
+import com.javaboard.service.settings.GeneralSiteSettings;
+import jakarta.mail.internet.InternetAddress;
 import org.springframework.mail.SimpleMailMessage;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.member.verification.MailTemplates;
@@ -153,10 +155,29 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @Test
+    void theSiteIsTheSenderWhenOnlyAnAddressWasSaved() throws Exception {
+        siteSettings().set(GeneralSiteSettings.TITLE_KEY, "우리동네");
+        try {
+            sendJson("PUT", SERVER, "mls-super", PASSWORD, server("localhost", 0, "", "no-reply@example.test", "https://board.example.test"));
+            assertThat(sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}").statusCode()).isEqualTo(204);
+            var sender = new InternetAddress(RecordingMail.SENT.getLast().getFrom());
+            assertThat(sender.getPersonal()).isEqualTo("우리동네");
+            assertThat(sender.getAddress()).isEqualTo("no-reply@example.test");
+
+            ReflectionTestUtils.setField(mailAdminService, "lastTest", new AtomicReference<>(Instant.EPOCH));
+            sendJson("PUT", SERVER, "mls-super", PASSWORD, server("localhost", 0, "", "운영자 <no-reply@example.test>", "https://board.example.test"));
+            assertThat(sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}").statusCode()).isEqualTo(204);
+            assertThat(new InternetAddress(RecordingMail.SENT.getLast().getFrom()).getPersonal()).as("a name of its own stays").isEqualTo("운영자");
+        } finally {
+            siteSettings().set(GeneralSiteSettings.TITLE_KEY, "Javaboard");
+        }
+    }
+
+    @Test
     void aTestMailReportsWhatWentWrongAndWaitsBetweenTries() throws Exception {
         sendJson("PUT", SERVER, "mls-super", PASSWORD, failingServer());
         var failed = sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}");
-        assertProblem(failed, 400, TEST, "메일을 보내지 못했습니다: MailSendException — Couldn't connect to host " + RecordingMail.FAILING_HOST);
+        assertProblem(failed, 400, TEST, "메일을 보내지 못했습니다.\n자세한 오류: Couldn't connect to host " + RecordingMail.FAILING_HOST);
         assertThat(sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}").statusCode())
                 .isEqualTo(429);
         ReflectionTestUtils.setField(mailAdminService, "lastTest", new AtomicReference<>(Instant.EPOCH));

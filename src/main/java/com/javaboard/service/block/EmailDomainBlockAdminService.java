@@ -35,9 +35,18 @@ public class EmailDomainBlockAdminService {
     private static final Pattern SEPARATORS = Pattern.compile("[\\s,;]+");
 
     private final AccessBlockStore store;
+    private final EmailDomainUsers users;
 
-    public EmailDomainBlockAdminService(AccessBlockStore store) {
+    public EmailDomainBlockAdminService(AccessBlockStore store, EmailDomainUsers users) {
         this.store = store;
+        this.users = users;
+    }
+
+    /** How many members use the domain or one below it now; 400 when it is not a domain. */
+    @Transactional(readOnly = true)
+    public long membersUsing(String domain) {
+        return users.count(EmailDomain.parse(domain)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "domain", EmailDomain.INVALID)));
     }
 
     /** Every email domain block, newest first. */

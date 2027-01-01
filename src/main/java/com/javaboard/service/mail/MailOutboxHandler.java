@@ -48,11 +48,11 @@ class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
         var mail = json.readValue(payload, MailService.QueuedMail.class);
         if (mail.expired(Instant.now())) {
             log.info("Dropped a queued mail whose link or code had expired");
-            tell(mail.track(), listener -> listener.gaveUp(mail.track(), MailFailure.EXPIRED));
+            tell(mail.track(), listener -> listener.gaveUp(mail.track(), mail.to(), MailFailure.EXPIRED));
             return;
         }
         if (!routes.available()) {
-            tell(mail.track(), listener -> listener.gaveUp(mail.track(), MailFailure.MAIL_OFF));
+            tell(mail.track(), listener -> listener.gaveUp(mail.track(), mail.to(), MailFailure.MAIL_OFF));
             return;
         }
         try {
@@ -67,8 +67,8 @@ class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
 
     @Override
     public void dropped(String payload) {
-        var track = json.readValue(payload, MailService.QueuedMail.class).track();
-        tell(track, listener -> listener.gaveUp(track, null));
+        var mail = json.readValue(payload, MailService.QueuedMail.class);
+        tell(mail.track(), listener -> listener.gaveUp(mail.track(), mail.to(), null));
     }
 
     private void tell(MailTrack track, Consumer<MailDeliveryListener> event) {

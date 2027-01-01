@@ -6,3 +6,4 @@
 - 회원이 직접 넣는 이메일만 막습니다(`BlockedEmailDomains`, 400 `email` 칸 "이 이메일 도메인은 사용할 수 없습니다."): 가입(`MemberAccountRules.createOwn`), SNS 가입(`requireOwnEmail`, 막힌 SNS 이메일은 미리 채우지 않음), 내 정보의 새 이메일(`changeOwn`, 그대로 둔 이메일은 허용). 이미 가입한 회원과 관리자의 회원 관리는 막지 않습니다.
 - 일회용 메일 도메인 목록은 내장하지 않고 관리자가 등록합니다(협의).
 - 감사 `EMAIL_DOMAIN_BLOCK_CREATE`(도메인마다)/`UPDATE`/`DELETE`, 거부된 입력은 기록하지 않습니다.
+- `GET /api/admin/email-domain-blocks/members?domain=`: 그 도메인(하위 포함)을 쓰는 회원 수(탈퇴 빼고). [메일 요청 기록](01-mail-request-records.md)의 "도메인 차단"이 차단하기 전에 보여 줍니다.

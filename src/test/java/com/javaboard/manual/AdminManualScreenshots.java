@@ -126,6 +126,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"attack-logs", "/admin/attack-logs"},
             new String[]{"error-logs", "/admin/error-logs"},
             new String[]{"error-logs-not-found", "/admin/error-logs?view=not-found"},
+            new String[]{"mail-request-stats", "/admin/mail-request-stats"},
             new String[]{"mail-requests", "/admin/mail-requests"},
             new String[]{"slow-queries", "/admin/slow-queries"},
             new String[]{"users", "/admin/users"},
@@ -320,11 +321,15 @@ class AdminManualScreenshots extends BrowserTestSupport {
         // Mail request records: an address that keeps asking for a password, and members who asked once.
         Object[][] mails = {{"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 14}, {"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 16},
                 {"PASSWORD_RESET", "NO_MEMBER", null, "203.0.113.77", 21}, {"FIND_USERNAME", "SENT", tester, "198.51.100.23", 95},
-                {"VERIFY_EMAIL", "SENT", tester, "198.51.100.23", 180}, {"PASSWORD_RESET", "SENT", tester, "198.51.100.23", 1700}};
+                {"VERIFY_EMAIL", "SENT", tester, "198.51.100.23", 180}, {"PASSWORD_RESET", "SENT", tester, "198.51.100.23", 1700},
+                {"VERIFY_EMAIL", "BOUNCED", null, "203.0.113.77", 31, "NO_ADDRESS", "throwaway.example"},
+                {"VERIFY_EMAIL", "BOUNCED", null, "192.0.2.10", 240, "MAILBOX_FULL", "example.com"},
+                {"VERIFY_EMAIL", "BOUNCED", null, "203.0.113.77", 1500, "NO_ADDRESS", "throwaway.example"}};
         for (var mail : mails) {
-            jdbc.update("INSERT INTO mail_request_logs (kind, result, attempts, user_id, email_hash, ip_address, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)",
+            jdbc.update("INSERT INTO mail_request_logs (kind, result, attempts, user_id, email_hash, ip_address, created_at, failure, email_domain) "
+                            + "VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
                     mail[0], mail[1], mail[2], com.javaboard.service.mailrequest.MailRequests.emailHash("sample@example.com"), mail[3],
-                    now.minusMinutes((Integer) mail[4]));
+                    now.minusMinutes((Integer) mail[4]), mail.length > 5 ? mail[5] : null, mail.length > 5 ? mail[6] : null);
         }
 
         // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.

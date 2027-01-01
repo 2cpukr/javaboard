@@ -111,7 +111,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             var test = page.locator("#test-form");
             test.locator("input[name=to]").fill("admin@example.test");
             test.locator("button[type=submit]").click();
-            assertThat(page.locator("#test-errors")).containsText("메일을 보내지 못했습니다");
+            assertThat(page.locator("#test-errors")).containsText("메일 서버에 접속하지 못했습니다.");
 
             page.locator(".opt-tabs [data-tab=verification]").click();
             verification.locator("input[name=enabled]").check();
