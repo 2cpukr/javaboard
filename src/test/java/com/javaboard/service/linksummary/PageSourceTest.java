@@ -57,9 +57,23 @@ class PageSourceTest {
     }
 
     @Test
+    void aTagThatNeverEndsDoesNotHideTheNextOne() {
+        var site = meta("og:site_name", "전자신문");
+        assertThat(of("<meta name=\"broken\" " + "x".repeat(3_000) + site)).isEqualTo("전자신문");
+        assertThat(of("<meta>" + site + "<meta name=\"broken\"")).isEqualTo("전자신문");
+        assertThat(of("<meta name=\"broken\" " + site)).as("one tag up to the first end").isEmpty();
+    }
+
+    /** Takes milliseconds: the limit is far away even on a busy server, and reading on from every tag would pass it. */
+    @Test
     void aHugeBrokenPageIsReadInTime() {
         for (var broken : new String[]{"<meta ", "<meta name=", "<meta content=\"", "<"}) {
-            assertTimeout(Duration.ofSeconds(5), () -> of(broken.repeat(3_000_000 / broken.length())), broken);
+            var page = broken.repeat(3_000_000 / broken.length());
+            assertTimeout(Duration.ofSeconds(5), () -> {
+                for (var i = 0; i < 20; i++) {
+                    of(page);
+                }
+            }, broken);
         }
     }
 }
