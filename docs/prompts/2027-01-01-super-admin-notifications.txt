@@ -1,0 +1,14 @@
+최고 관리자는 알림이 없어. 쪽지는 안받아도 알림은 있어야 하는거 아님?
+로그인박스에?
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+원인: 알림은 최고 관리자에게도 만들어지고 있었지만, 관리자로 로그인한 동안에는 종, 로그인 창, 알림 화면이 회원 전용으로 막혀 있었습니다.
+
+변경
+- 관리자로 로그인한 계정(최고 관리자 포함)에도 로그인 박스와 휴대폰 아래 줄의 종, 안 읽은 수, 로그인 창, /notifications를 엽니다. 글 화면에서 본 댓글의 알림이 저절로 읽음이 되는 것도 회원과 같습니다. /my는 그대로 회원만 엽니다.
+- 최고 관리자의 알림 설정에는 뜻이 없는 것(앱 푸시, 쪽지, 사이트 소식, 게시판 관리, AI 앱)이 없습니다.
+- 마이페이지로 가는 알림은 관리자 로그인에 닫힌 화면이라, 403 대신 목록에서 안내합니다.
+
+새로 나눈 공통 코드: AdminAccounts.isSuperAdmin (ManagedBoards도 이것을 씀)
+변경 파일: SecurityConfig, NotificationAdvice, NotificationController, BoardReadController, NotificationChannelService, MessagesOffer·SiteNewsOffer(새로), BoardWorkOffer, AiAppsOffer, notifications/list.html, docs/features/04-notifications.md, manual/admins.md
+테스트: NotificationTest에 2개 추가, 걸리는 클래스만 155 PASS(전체는 PR의 검사).

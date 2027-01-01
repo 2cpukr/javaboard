@@ -3,11 +3,12 @@ package com.javaboard.service.notification;
 import com.javaboard.domain.notification.NotificationChannel;
 import com.javaboard.domain.notification.NotificationChannelSetting;
 import com.javaboard.repository.notification.NotificationChannelSettingRepository;
+import com.javaboard.security.AdminAccounts;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -20,19 +21,27 @@ import java.util.Set;
 public class NotificationChannelService {
 
     private final NotificationChannelSettingRepository settings;
+    private final AdminAccounts admins;
 
-    public NotificationChannelService(NotificationChannelSettingRepository settings) {
+    public NotificationChannelService(NotificationChannelSettingRepository settings, AdminAccounts admins) {
+        this.admins = admins;
         this.settings = settings;
     }
 
-    /** Every channel and whether it is on, in declaration order. */
+    /** Every channel the member can have and whether it is on, in declaration order. */
     @Transactional(readOnly = true)
     public Map<NotificationChannel, Boolean> choices(Long memberId) {
         var saved = new EnumMap<NotificationChannel, Boolean>(NotificationChannel.class);
         settings.findOf(memberId).forEach(setting -> saved.put(setting.getChannel(), setting.isEnabled()));
         var choices = new LinkedHashMap<NotificationChannel, Boolean>();
-        Arrays.stream(NotificationChannel.values()).forEach(channel -> choices.put(channel, saved.getOrDefault(channel, true)));
+        offered(memberId).forEach(channel -> choices.put(channel, saved.getOrDefault(channel, true)));
         return choices;
+    }
+
+    /** The top administrator cannot sign in to the app, so app push is not theirs to choose. */
+    private Set<NotificationChannel> offered(Long memberId) {
+        return admins.isSuperAdmin(memberId) ? EnumSet.complementOf(EnumSet.of(NotificationChannel.APP_PUSH))
+                : EnumSet.allOf(NotificationChannel.class);
     }
 
     @Transactional(readOnly = true)
@@ -41,10 +50,10 @@ public class NotificationChannelService {
                 .map(NotificationChannelSetting::isEnabled).orElse(true);
     }
 
-    /** Switches on exactly the given channels and off the others. */
+    /** Switches on exactly the given channels and off the others the member can have. */
     @Transactional
     public void choose(Long memberId, Set<NotificationChannel> on) {
-        for (var channel : NotificationChannel.values()) {
+        for (var channel : offered(memberId)) {
             set(memberId, channel, on.contains(channel));
         }
     }

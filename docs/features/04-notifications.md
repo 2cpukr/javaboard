@@ -15,7 +15,10 @@
   - 처음에는 모두 켜짐. 끈 것만 `notification_group_offs`(V168)에 한 줄씩(`NotificationGroupService`). 로그인 창의 개수는 알려 줄 종류의 안 읽은 알림만 세고(로그인 뒤 첫 화면에서 한 번), 푸시는 끈 종류를 보낼 함에 넣지 않습니다. 일부 회원·사이트에만 있는 종류는 그 알림을 보내는 모듈이 `NotificationGroupOffer` 빈으로 보일지 답합니다(`BoardWorkOffer`, `mcp/AiAppsOffer`).
   - 웹 폼은 보인 종류(`groupsShown`)와 열 때 켜져 있던 것(`groupsBefore`)을 함께 보내 바꾼 것만 저장합니다. 휴대폰에서는 설명을 물음표 뒤에 둡니다(`pressNote`).
   - 새 알림 종류를 만들면 `NotificationGroup` 하나에도 넣습니다(`NotificationGroupTest`).
-- `/notifications`(회원만, `NotificationController`): 최신순 20개, "전체 / 안 읽음" 탭(`?filter=unread`, `NotificationFilter`; 페이지·삭제 뒤에도 유지), `GET /notifications/{id}/open`이 읽음 처리 후 이동(쪽지는 쪽지 창; 남의 것·없는 것은 `?missing`), "모두 읽음", 하나 삭제, "전체 삭제". 댓글·답글 알림은 어느 글인지 글 제목도 보입니다(댓글·대댓글은 그 댓글이 달린 글, 게시글 답글은 답한 내 글; 화면을 그릴 때 지금 제목을 찾고, 글이 없어졌으면 빼고 보임). 받는 회원이 차단한 회원이 일으킨 알림은 이름과 댓글 내용을 가립니다("04-messages" 차단). 쪽지함에서 쪽지를 열어도 그 알림은 읽음(`MessageOpenedEvent`).
+- 관리자 계정(사용자 결정 2027-01-01): 관리자로 로그인한 동안에도 종, `/notifications`, 로그인 창이 회원과 같습니다. 최고 관리자도 자기 글의 댓글, 댓글의 답글 등을 받습니다(신고·문의·시스템 알림은 관리자 화면에만).
+  - 최고 관리자에게 없는 것은 설정에도 없습니다: 앱 푸시(`NotificationChannelService`, 보이지 않은 방법은 저장하지 않음), 쪽지·사이트 소식·게시판 관리·AI 앱(`MessagesOffer`, `SiteNewsOffer`, `BoardWorkOffer`, `AiAppsOffer`).
+  - 마이페이지로 가는 알림(`/my/points` 빼고)은 관리자 로그인에 닫힌 화면이라, 읽음으로 하고 목록에서 "관리자 로그인으로는 열 수 없는 화면입니다."(`?membersOnly`)를 보입니다.
+- `/notifications`(로그인한 계정만, `NotificationController`): 최신순 20개, "전체 / 안 읽음" 탭(`?filter=unread`, `NotificationFilter`; 페이지·삭제 뒤에도 유지), `GET /notifications/{id}/open`이 읽음 처리 후 이동(쪽지는 쪽지 창; 남의 것·없는 것은 `?missing`), "모두 읽음", 하나 삭제, "전체 삭제". 댓글·답글 알림은 어느 글인지 글 제목도 보입니다(댓글·대댓글은 그 댓글이 달린 글, 게시글 답글은 답한 내 글; 화면을 그릴 때 지금 제목을 찾고, 글이 없어졌으면 빼고 보임). 받는 회원이 차단한 회원이 일으킨 알림은 이름과 댓글 내용을 가립니다("04-messages" 차단). 쪽지함에서 쪽지를 열어도 그 알림은 읽음(`MessageOpenedEvent`).
   - 모양(사용자 결정 2026-12-25): 이름 "알림"은 게시판 이름처럼 상자 밖 위에, 상자 안 첫 줄에 탭과 "모두 읽음"·"전체 삭제". 개수는 탭에만 붙고(전체 수, 안 읽은 수는 빨간 숫자) 어느 탭에서나 같습니다. 알림 하나의 삭제는 댓글과 같은 흐린 휴지통 아이콘, "모두 읽음"·"전체 삭제"는 탭과 같은 색의 테두리 없는 글자입니다(2026-12-27). 알림이 하나도 없으면 이 줄 없이 "알림이 없습니다."만 보입니다.
 - 글에서 본 알림(웹, 사용자 결정 2026-12-25): 글 화면에 보인 댓글·답글의 알림(`NotificationType.aboutComments`: COMMENT·COMMENT_REPLY·ANSWER_CHOSEN)과, 연 글이 내 글에 달린 답글이면 그 알림(ARTICLE_REPLY)은 저절로 읽음입니다. 댓글이 여러 쪽이면 보인 쪽의 것만입니다.
   - 안 읽은 알림이 있는 회원만 쿼리 하나로 찾고(`controller/notification/ShownNotifications`, 안 읽은 수는 이미 회원 행에서 읽음), 화면은 이미 읽은 수로 그립니다.

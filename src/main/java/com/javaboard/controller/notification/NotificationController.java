@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The member's notifications page ({@code /notifications}, members only like {@code /my/**}): the list newest first
+ * The member's notifications page ({@code /notifications}, for every signed-in account, administrators included): the list newest first
  * (all, or only the unread ones with {@code ?filter=unread}),
  * opening one (marks it read and goes to it), reading the ones a post's page showed, marking all read, deleting one or
  * all, and how they are told about new ones ({@link NotificationChannel}) and about
@@ -39,7 +39,7 @@ public class NotificationController {
     private static final String PAGE = "/notifications";
 
     /** Before what each kind is, behind the question mark on a phone. */
-    private static final String GROUPS_NOTE = "알림은 항상 이 페이지에 쌓이고, 고른 종류만 로그인 창과 앱 푸시로 알려 줍니다.\n\n";
+    private static final String GROUPS_NOTE = "알림은 항상 이 페이지에 쌓이고, 고른 종류만 %s 알려 줍니다.\n\n";
 
     private final NotificationQueryService queries;
     private final NotificationService notifications;
@@ -62,10 +62,12 @@ public class NotificationController {
         model.addAttribute("unreadNotifications", queries.recountUnread(principal.getUserId()));
         model.addAttribute("list", queries.page(principal.getUserId(), page, shown));
         model.addAttribute("filter", shown);
-        model.addAttribute("channels", channels.choices(principal.getUserId()));
+        var ways = channels.choices(principal.getUserId());
+        model.addAttribute("channels", ways);
         var choices = groups.choices(principal.getUserId());
         model.addAttribute("groups", choices);
-        model.addAttribute("groupsNote", GROUPS_NOTE + choices.stream()
+        model.addAttribute("groupsNote", GROUPS_NOTE.formatted(ways.containsKey(NotificationChannel.APP_PUSH)
+                ? "로그인 창과 앱 푸시로" : "로그인 창으로") + choices.stream()
                 .map(choice -> choice.label() + ": " + choice.description()).collect(Collectors.joining("\n")));
         return "notifications/list";
     }
@@ -74,10 +76,16 @@ public class NotificationController {
     @GetMapping("/{id}/open")
     public String open(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         try {
-            return "redirect:" + notifications.open(principal.getUserId(), id);
+            var link = notifications.open(principal.getUserId(), id);
+            return "redirect:" + (principal.getAdminUserId() != null && membersOnly(link) ? PAGE + "?membersOnly" : link);
         } catch (BusinessException e) {
             return "redirect:" + PAGE + "?missing";
         }
+    }
+
+    /** A page of {@code /my}, closed to an administrator's sign-in, except one's points. */
+    private static boolean membersOnly(String link) {
+        return link.matches("/my([/?#].*)?") && !link.startsWith("/my/points");
     }
 
     @PostMapping("/{id}/delete")

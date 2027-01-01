@@ -169,7 +169,7 @@ public class BoardReadController {
         model.addAttribute("skinPicked", skin.pickedCommentFragment());
         model.addAttribute("pickedComment", panels.picked(board, opened.post().head(), skin.pickedComment(opened.post().head()),
                 shown.comments(), viewerId, permissions));
-        notifications.add(model, BoardPages.memberId(principal), id, shown.comments());
+        notifications.add(model, BoardPages.userId(principal), id, shown.comments());
         var search = new ArticleSearch(field, q).in(category).photosOnly(photos).inState(skin.state(state).orElse(null))
                 .general(general ? skin.sellerGroup(board) : null);
         model.addAttribute("commentLinks", new CommentPageLinks(search, Math.max(page, 1)));

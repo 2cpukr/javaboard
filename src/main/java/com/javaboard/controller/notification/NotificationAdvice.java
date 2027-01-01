@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
- * For signed-in members on site pages: the unread notification count ({@code unreadNotifications}, shown in the
+ * For signed-in accounts on site pages, administrators included: the unread notification count ({@code unreadNotifications}, shown in the
  * sidebar card and on the member page) and, on the first page they open after signing in, {@code loginAlert} (how
- * many unread ones are of the kinds they want to be told about) when there are any and they keep the login alert on. Visitors and administrators get
+ * many unread ones are of the kinds they want to be told about) when there are any and they keep the login alert on. Visitors get
  * neither. The alert is offered once per session; the message window and the notifications page do not use it up.
  */
 @ControllerAdvice(annotations = SitePage.class)
@@ -36,8 +36,7 @@ public class NotificationAdvice {
 
     @ModelAttribute
     public void notifications(Authentication authentication, HttpServletRequest request, Model model) {
-        if (!(authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
-                && principal.getAdminUserId() == null)) {
+        if (!(authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
             return;
         }
         long unread = queries.unreadCount(principal.getUserId());

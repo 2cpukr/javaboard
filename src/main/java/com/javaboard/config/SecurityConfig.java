@@ -356,8 +356,10 @@ public class SecurityConfig {
             throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         RequestMatcher sitePublic = sitePublicPages(paths, sitePublicPages);
-        // The member's own page and notifications: signed-in members only.
-        RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/notifications/**"));
+        // The member's own page: signed-in members only.
+        RequestMatcher memberPages = paths.matcher("/my/**");
+        // Notifications: every signed-in account (administrators write posts and comments too, user decision 2027-01-01).
+        RequestMatcher notificationPages = paths.matcher("/notifications/**");
         // Messages (opened in a popup window): members and administrators, not the top administrator.
         RequestMatcher messagePages = paths.matcher("/messages/**");
         // Styles and scripts of the public pages (login, sign-up, member pages); they hold no data.
@@ -383,7 +385,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/*/giveaway/**"),
                 paths.matcher(HttpMethod.GET, "/boards/*/reports"), paths.matcher(HttpMethod.GET, "/boards/*/waiting"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
-        RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
+        RequestMatcher signInFirst = new OrRequestMatcher(memberPages, notificationPages, messagePages, boardWriting);
         // Requests that are not pages get 401. The site takes no password on a request (HTTP Basic): members sign in
         // on the form, where the bot check and the member-side rules apply.
         var auditedUnauthorized = auditor.entryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
@@ -426,6 +428,7 @@ public class SecurityConfig {
                         // Member rankings: signed-in accounts only (user decision); visitors see the shortcut and sign in first.
                         .requestMatchers(HttpMethod.GET, com.javaboard.controller.ranking.RankingController.PATH).authenticated()
                         .requestMatchers(memberPages).access(memberAuthorization)
+                        .requestMatchers(notificationPages).authenticated()
                         .requestMatchers(messagePages).access(messageAuthorization)
                         // A 상담 문의 board's form: visitors write there too (GuestInquiryController checks the skin
                         // and the board's WRITE permission).

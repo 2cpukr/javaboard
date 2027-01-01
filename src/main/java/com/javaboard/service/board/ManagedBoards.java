@@ -1,7 +1,6 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AdminRole;
 import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.acl.MemberAclService;
 import org.springframework.stereotype.Component;
@@ -34,8 +33,7 @@ public class ManagedBoards {
         if (setterId == null) {
             return Set.of();
         }
-        var top = adminAccounts.of(setterId).filter(admin -> admin.getAdminRole() == AdminRole.SUPER_ADMIN);
-        if (top.isPresent()) {
+        if (adminAccounts.isSuperAdmin(setterId)) {
             return null;
         }
         var keys = directory.all().stream().map(board -> String.valueOf(board.id())).toList();

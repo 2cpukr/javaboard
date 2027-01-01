@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,12 @@ public class AdminAccounts {
     @Transactional(readOnly = true)
     public boolean isAdmin(Long userId) {
         return of(userId).isPresent();
+    }
+
+    /** Whether this user account is the top administrator's, which is an administrator only (no messages, no app). */
+    @Transactional(readOnly = true)
+    public boolean isSuperAdmin(Long userId) {
+        return of(userId).filter(admin -> admin.getAdminRole() == AdminRole.SUPER_ADMIN).isPresent();
     }
 
     /**
