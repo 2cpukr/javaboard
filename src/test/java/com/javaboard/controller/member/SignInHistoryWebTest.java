@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.net.http.HttpClient;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,9 +41,8 @@ class SignInHistoryWebTest extends WebIntegrationTest {
 
         var client = browser();
         loginMember(client, "history-member", PASSWORD);
-        for (var path : List.of("/my", "/my/profile")) {
-            assertThat(latest(client, path)).as(path).contains("로그인 기록", "보기").doesNotContain("실패", "text-rose-700");
-        }
+        assertThat(latest(client, "/my")).contains("로그인 기록", "아이디, ", "보기").doesNotContain("실패", "text-rose-700");
+        assertThat(get(client, "/my/profile").body()).contains("id=\"my-devices\"").doesNotContain("id=\"failed-sign-in\"");
         // A wrong password with a change of 내 정보 or at 회원 탈퇴 counts too, and shows where the latest one does.
         submitForm(client, "/my/profile", "/my/email", Map.of("email", "history-new@example.com", "currentPassword", "wrong-again"));
         submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", "wrong-again"));
@@ -62,7 +60,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         jdbcTemplate.update("DELETE FROM security_audit_logs WHERE action = 'LOGIN_FAILURE'");
     }
 
-    /** The line of 마이페이지 and 내 정보 that leads to the list. */
+    /** The line of 마이페이지 that leads to the list. */
     private String latest(HttpClient client, String path) throws Exception {
         var page = get(client, path).body();
         var line = page.substring(page.indexOf("id=\"my-sign-ins-link\""));
@@ -82,7 +80,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         // Older than 90 days: not listed.
         addSignIn(id, now.minus(java.time.Duration.ofDays(91)), "10.9.9.9");
 
-        assertThat(latest(client, "/my/profile")).contains("href=\"/my/sign-ins\"", "Chrome");
+        assertThat(latest(client, "/my")).as("this browser, not the newest record").contains("href=\"/my/sign-ins\"", "아이디, ").doesNotContain("Chrome");
         var first = get(client, "/my/sign-ins").body();
         assertThat(first).contains("로그인 기록", "id=\"sign-in-total\">25<", "10.0.0.0", "10.0.0.19", "href=\"/my/sign-ins?page=2\"")
                 .doesNotContain("10.0.0.20", "10.9.9.9");
@@ -115,7 +113,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         var client = browser();
         loginMember(client, "history-empty", PASSWORD);
         jdbcTemplate.update("DELETE FROM security_audit_logs WHERE user_id = ?", id);
-        assertThat(latest(client, "/my/profile")).contains("없음");
+        assertThat(latest(client, "/my")).as("this sign-in needs no record").contains("아이디, ").doesNotContain("실패");
         assertThat(get(client, "/my/sign-ins").body()).contains("sign-in-empty", "기록이 없습니다.");
     }
 }

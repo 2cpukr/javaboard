@@ -212,15 +212,18 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(page.locator("#my-level .my-fact-now")).hasText("Lv 2");
         assertThat(page.locator("#my-account #my-username .my-fact-now")).hasText("brm-member");
         assertThat(page.locator("#my-account #row-email")).isVisible();
-        assertThat(page.locator("#my-account #my-sign-ins-link")).isVisible();
-        assertThat(page.locator("#my-account #withdraw-link")).isVisible();
+        assertThat(page.locator("#my-devices #my-sign-ins-link")).isVisible();
+        assertThat(page.locator("#my-withdraw #withdraw-link")).isVisible();
         assertThat(page.locator(".my-fact-now").getByText("한줄메뉴", new Locator.GetByTextOptions().setExact(true))).hasCount(1);
         var profile = page.locator("#my-profile").boundingBox();
         var account = page.locator("#my-account").boundingBox();
+        var devices = page.locator("#my-devices").boundingBox();
+        var above = columns == 2 ? profile : devices;
+        assertThat(page.locator("#my-withdraw").boundingBox().y).as("a box of its own, the last of its column")
+                .isGreaterThan(above.y + above.height);
         assertThat(account.x >= profile.x + profile.width ? 2 : 1).as("columns").isEqualTo(columns);
         if (columns == 2) {
             assertThat(account.y).isCloseTo(profile.y, within(0.5));
-            assertThat(account.height).isCloseTo(profile.height, within(0.5));
         }
     }
 

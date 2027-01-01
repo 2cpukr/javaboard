@@ -50,7 +50,7 @@ class SignInDevicesSecurityTest extends WebIntegrationTest {
         members().member("devices-owner", PASSWORD, "기기주인");
         var here = signedIn("devices-owner");
         assertThat(get(here, PAGE).body()).contains("로그인한 기기", ">1대<", "지금 이 기기")
-                .as("nothing else to sign out").doesNotContain("end-other-sign-ins", "name=\"device\"");
+                .as("nothing else to sign out").doesNotContain("name=\"device\"");
         var elsewhere = signedIn("devices-owner");
         var web = others(here).getFirst();
         var phone = app("devices-owner");
@@ -70,6 +70,16 @@ class SignInDevicesSecurityTest extends WebIntegrationTest {
         assertThat(location(submitForm(here, PAGE, END, Map.of("device", web)))).as("ended already").endsWith("?gone");
         assertThat(location(submitForm(here, PAGE, END, Map.of("device", app)))).endsWith("?signedOut");
         assertThat(me(phone)).isEqualTo(401);
+    }
+
+    /** The browser in use is always there, also when its session is not found by the username any more. */
+    @Test
+    void theDeviceInUseIsListedWhateverTheLookUpSays() throws Exception {
+        members().member("devices-renamed", PASSWORD, "기기이름바뀜");
+        var here = signedIn("devices-renamed");
+        jdbcTemplate.update("UPDATE users SET username = 'devices-renamed2' WHERE username = 'devices-renamed'");
+        assertThat(get(here, PAGE).body()).contains("로그인한 기기", ">1대<", "지금 이 기기").doesNotContain("name=\"device\"");
+        assertThat(get(here, "/my/profile").body()).contains("class=\"my-device-here\"");
     }
 
     @Test

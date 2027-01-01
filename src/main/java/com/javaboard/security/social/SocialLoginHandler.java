@@ -7,6 +7,7 @@ import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.security.SessionSignIn;
+import com.javaboard.security.SignedInWith;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.restriction.SiteRestrictions;
@@ -165,6 +166,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         // First: it gives the session its usual length back, which signing in may make longer ("로그인 유지").
         SocialSession.clearPending(request);
         sessionSignIn.signIn(request, response, member.get());
+        SignedInWith.remember(request, profile.provider());
         signIns.record(request, member.get(), profile, false);
         return LandingPageSuccessHandler.takeReturn(request).orElse(LandingPageSuccessHandler.MEMBER_HOME);
     }
@@ -182,7 +184,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return appHandoff.route(request, UNAVAILABLE);
         }
         signIns.record(request, member.get(), profile, true);
-        return appHandoff.finish(request, resolution.userId());
+        return appHandoff.finish(request, resolution.userId(), profile.provider());
     }
 
     /** The account while it may sign in through SNS: an ACTIVE member, never an administrator only. */

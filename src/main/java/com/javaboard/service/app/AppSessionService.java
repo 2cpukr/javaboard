@@ -72,10 +72,10 @@ public class AppSessionService {
         this.failures = failures;
     }
 
-    /** A new sign-in for a member whose password just passed. */
+    /** A new sign-in of the member app; {@code method}: what the member signed in with ({@code SignedInWith}), {@code null} when not known. */
     @Transactional
-    public AppTokens signIn(Long userId, String deviceName, String ipAddress, String userAgent) {
-        return signIn(userId, deviceName, null, false, ipAddress, userAgent);
+    public AppTokens signIn(Long userId, String method, String deviceName, String ipAddress, String userAgent) {
+        return signIn(userId, method, deviceName, null, false, ipAddress, userAgent);
     }
 
     /**
@@ -86,14 +86,15 @@ public class AppSessionService {
     @Transactional(noRollbackFor = BusinessException.class)
     public AppTokens signInMcp(Long userId, Long mcpClientId, String appName, boolean write, String ipAddress,
                                String userAgent) {
-        return signIn(userId, appName, mcpClientId, write, ipAddress, userAgent);
+        return signIn(userId, null, appName, mcpClientId, write, ipAddress, userAgent);
     }
 
-    private AppTokens signIn(Long userId, String deviceName, Long mcpClientId, boolean mcpWrite, String ipAddress,
-                             String userAgent) {
+    private AppTokens signIn(Long userId, String method, String deviceName, Long mcpClientId, boolean mcpWrite,
+                             String ipAddress, String userAgent) {
         var session = new AppSession(userId, currentFingerprint(userId).orElseThrow(
                 () -> new BusinessException(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN)),
                 cut(deviceName, DEVICE_NAME_LENGTH), mcpClientId, mcpWrite, ipAddress, cut(userAgent, USER_AGENT_LENGTH));
+        session.signedInWith(method);
         var tokens = renew(session, newToken(), ipAddress, userAgent);
         sessions.save(session);
         return tokens;

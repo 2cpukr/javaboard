@@ -56,7 +56,7 @@ public class AppReauthController {
             + "아니면 400.")
     public AppReauthTicket sns(@Valid @RequestBody AppSocialExchangeRequest exchange,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        var userId = codes.redeem(exchange.code(), exchange.verifier());
+        var userId = codes.redeem(exchange.code(), exchange.verifier()).userId();
         if (!userId.equals(principal.getUserId())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "이 계정에 연동된 SNS로 다시 로그인하세요.");
         }

@@ -63,13 +63,13 @@ public class MyInfoPage {
 
     /** What 마이페이지 shows of it: the account, the lines and the notice of an email not verified yet. */
     void summary(Long userId, Model model) {
-        summary(userId, members.profile(userId), model);
+        summary(userId, members.profile(userId), model, true);
     }
 
-    private void summary(Long userId, MemberProfileView profile, Model model) {
+    private void summary(Long userId, MemberProfileView profile, Model model, boolean firstPage) {
         model.addAttribute("profile", profile);
-        model.addAttribute("profileLines", lines(userId, true));
-        model.addAttribute("accountLines", lines(userId, false));
+        model.addAttribute("profileLines", lines(userId, true, firstPage));
+        model.addAttribute("accountLines", lines(userId, false, firstPage));
         boolean pending = verification.pending(userId);
         model.addAttribute("emailVerificationPending", pending);
         if (pending) {
@@ -78,8 +78,9 @@ public class MyInfoPage {
         cleanup.cancelsAt(userId).ifPresent(at -> model.addAttribute("signupCancelDate", displayTime.formatDate(at)));
     }
 
-    private List<MyInfoLine.Line> lines(Long userId, boolean profile) {
-        return lines.stream().filter(line -> line.profile() == profile).flatMap(line -> line.of(userId).stream()).toList();
+    private List<MyInfoLine.Line> lines(Long userId, boolean profile, boolean firstPage) {
+        return lines.stream().filter(line -> line.profile() == profile && (firstPage || !line.ownBox()))
+                .flatMap(line -> line.of(userId).stream()).toList();
     }
 
     /** The page with the row open that the request names, if any. */
@@ -94,7 +95,7 @@ public class MyInfoPage {
                 return reauth.ask(userId, asked.get(), model);
             }
         }
-        summary(userId, profile, model);
+        summary(userId, profile, model, false);
         model.addAttribute("edit", row);
         model.addAttribute("confirmed", confirmed);
         form(model, "usernameForm", UsernameForm::new);

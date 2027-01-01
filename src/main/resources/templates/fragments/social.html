@@ -38,5 +38,9 @@
     <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>
     <span th:text="${provider.label()}">네이버</span>
 </a>
+<!--/* On the profile card, after the nickname: the mark of the SNS this browser was signed in with, in the grey of the card's icons, nothing for a username
+       (user decision 2027-01-01). Uses signedInWith (SiteLayoutAdvice). */-->
+<span th:fragment="signedInWith" th:if="${signedInWith != null}" class="social-way" role="img"
+      th:title="|${signedInWith.label()}로 로그인함|" th:aria-label="|${signedInWith.label()}로 로그인함|" th:text="${signedInWith.mark()}">N</span>
 </body>
 </html>

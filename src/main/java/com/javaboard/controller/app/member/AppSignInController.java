@@ -52,7 +52,7 @@ public class AppSignInController {
     }
 
     @GetMapping("/devices")
-    @Operation(summary = "로그인한 기기", description = "지금 로그인되어 있는 브라우저·앱·AI 앱. 이 앱이 맨 위(current), 나머지는 마지막에 쓴 순서")
+    @Operation(summary = "로그인한 기기", description = "지금 로그인되어 있는 브라우저·앱·AI 앱. 이 앱이 맨 위(current), 나머지는 마지막에 쓴 순서. method는 로그인 방법(username 또는 SNS id, 모르면 null), methodName은 그 이름, signedIn은 로그인한 시각")
     public List<SignInDevices.Device> devices(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                                               HttpServletRequest request) {
         return devices.list(principal.getUserId(), SignInDevices.app(AppTokenAuthentication.requireSessionId(request)));

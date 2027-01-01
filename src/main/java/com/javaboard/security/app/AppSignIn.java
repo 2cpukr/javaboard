@@ -11,6 +11,7 @@ import com.javaboard.security.LockPeriod;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.SignInDetails;
+import com.javaboard.security.SignedInWith;
 import com.javaboard.security.SignInLockedException;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.security.social.SocialSignInRecorder;
@@ -84,26 +85,26 @@ public class AppSignIn {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, BAD_CREDENTIALS);
         }
         LastLoginSuccessHandler.record(lastLogins, audit, request, principal, AuditAction.LOGIN_SUCCESS, "client=app");
-        return issue(principal, login.deviceName(), request);
+        return issue(principal, SignedInWith.USERNAME, login.deviceName(), request);
     }
 
     /** Signs in a member who just signed up in the app, recorded like a password sign-in. */
     public AppSignInView signUp(Long userId, String deviceName, HttpServletRequest request) {
         var principal = member(userId);
         LastLoginSuccessHandler.record(lastLogins, audit, request, principal, AuditAction.LOGIN_SUCCESS, "client=app, signup");
-        return issue(principal, deviceName, request);
+        return issue(principal, SignedInWith.USERNAME, deviceName, request);
     }
 
     /** Signs in a member who just signed up with an SNS account in the app, or linked it, recorded like any SNS sign-in. */
     public AppSignInView social(Long userId, SocialProfile profile, String deviceName, HttpServletRequest request) {
         var principal = member(userId);
         socialSignIns.record(request, principal, profile, true);
-        return issue(principal, deviceName, request);
+        return issue(principal, profile.provider(), deviceName, request);
     }
 
     /** Tokens for the member an SNS sign-in code was traded for (the sign-in was recorded when it finished). */
-    public AppSignInView handedOver(Long userId, String deviceName, HttpServletRequest request) {
-        return issue(member(userId), deviceName, request);
+    public AppSignInView handedOver(Long userId, String method, String deviceName, HttpServletRequest request) {
+        return issue(member(userId), method, deviceName, request);
     }
 
     /** The account while it may still sign in to the app: an enabled member (an administrator that is also a member signs in as a member), never an administrator only. */
@@ -113,8 +114,8 @@ public class AppSignIn {
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "이 계정으로는 로그인할 수 없습니다."));
     }
 
-    private AppSignInView issue(DatabaseUserPrincipal principal, String deviceName, HttpServletRequest request) {
-        var tokens = sessions.signIn(principal.getUserId(), deviceName, request.getRemoteAddr(),
+    private AppSignInView issue(DatabaseUserPrincipal principal, String method, String deviceName, HttpServletRequest request) {
+        var tokens = sessions.signIn(principal.getUserId(), method, deviceName, request.getRemoteAddr(),
                 SecurityFailureAuditor.userAgent(request));
         return new AppSignInView(tokens, members.of(principal.getUserId()).orElseThrow());
     }

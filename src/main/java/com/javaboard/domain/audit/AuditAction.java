@@ -164,7 +164,7 @@ public enum AuditAction implements AuditActionType {
     SITE_COLLECTION_MANAGE(AuditLogKind.MEMBER, "POST", "/my/site-collections/{id}", "MEMBER"),
     MEMBER_COLLECTION_UPDATE(AuditLogKind.MEMBER, "POST", "/my/collection", "MEMBER"),
     /** The member ended every sign-in but the one in use (other browsers, the app, AI apps). */
-    MEMBER_SIGN_OUT_OTHERS(AuditLogKind.MEMBER, "POST", "/my/sign-ins/end-others", "MEMBER"),
+    MEMBER_SIGN_OUT_OTHERS(AuditLogKind.MEMBER, "POST", "/api/v1/me/sign-ins/end-others", "MEMBER"),
     /** The member ended one other sign-in (detail {@code device=<name>}). */
     MEMBER_SIGN_OUT_DEVICE(AuditLogKind.MEMBER, "POST", "/my/sign-ins/end", "MEMBER"),
     /** The member allowed an AI app to read the site as them (MCP connector; detail {@code app=<name>}). */

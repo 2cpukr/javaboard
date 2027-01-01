@@ -458,9 +458,11 @@ a:not(:hover) .confirmed-mark ~ .post-title { @apply !text-faint; }
     #profile-place > #profile-card.hidden { display: flex; align-items: center; gap: 0.75rem; height: 100%; padding: 0 0.875rem; z-index: auto; }
     #profile-card.hidden > .profile-who { display: none; }
     #profile-place > #profile-card > .profile-toggle {
-        flex: 1 1 0; min-width: 0; padding: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap;
+        display: flex; align-items: center; flex: 1 1 0; min-width: 0; padding: 0; text-align: left; white-space: nowrap;
         font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-600, #475569);
     }
+    .profile-toggle > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .profile-toggle > .social-way { z-index: 1; } /* Above the ::after, for its title. */
     .profile-toggle::after { content: ""; position: absolute; inset: 0; border-radius: var(--rounded-box, 1rem); }
     .profile-toggle:focus-visible { outline: none; }
     .profile-toggle:focus-visible::after { outline: 2px solid var(--brand-500, #6366f1); outline-offset: -2px; }
@@ -675,6 +677,12 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
 .social-google .social-mark, .social-mark.social-google { color: #4285f4; }
 .social-apple { background-color: #000; color: #fff; }
 .social-apple:hover { background-color: #1f1f1f; }
+
+/* The SNS the member signed in with, small after the nickname on the profile card (fragments/social :: signedInWith). */
+.social-way {
+    position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 14px; height: 14px;
+    margin-left: 5px; border-radius: 3px; background: var(--jb-slate-400, #94a3b8); color: #fff; font-size: 9px; font-weight: 700; line-height: 1;
+}
 
 /* The members' login page and both sign-up pages: the boxes joined into one, each with its name inside, small and faint beside what is typed (user request 2026-12-27). The name stands at the top of
    its box; in an empty box the cursor is not in, it takes the place of the text (browsers without :has or :autofill keep it up). */
