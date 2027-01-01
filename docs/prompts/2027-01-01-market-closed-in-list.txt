@@ -1,0 +1,10 @@
+이거는 페이지 이동하지 말고 팝업으로 해줘. 목록에서 안움직이게
+(장터 목록의 "완"·"끌" 글을 눌렀을 때 나오는 "끌어 올려서 닫힌 글입니다." 화면 사진)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 볼 수 없는 비밀글은 목록에서 누르면 제목 아래 토스트로 알리고 옮기지 않기로 이미 정해져 있었음(2026-12-26). 장터의 닫힌 글은 자물쇠 대신 "완"·"미"·"끌"이 붙으면서 common.js가 찾지 못해 안내 화면으로 넘어갔음.
+- 닫힌 글의 글자(past-box)에 is-closed를 붙이고 common.js가 같이 찾게 함. 보류처럼 누구나 볼 수 있는 글은 그대로 바로 열림. 주소로 열거나 새 탭이면 안내 화면 그대로.
+- 템플릿을 custom 폴더에 복사해 쓰는 사이트가 옮길 것: fragments/board.html의 past-box.
+
+테스트: BoardScreensBrowserTest(닫힌 글을 누르면 목록에 남고 토스트), ConfirmedAdBrowserTest, MarketBoardTest. 전체는 PR의 검사에서.
