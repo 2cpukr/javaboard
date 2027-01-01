@@ -19,8 +19,8 @@ import java.util.Optional;
 /**
  * What posts mean, as numbers (table {@code post_vectors}, V198). The table is there only where PostgreSQL has the
  * extension pgvector ({@link #ready}); without it, and on H2 in the tests, every other method must not be called.
- * Kept of every post of a board, secret ones too, but none of members who keep their writing away from AI; what
- * may be found is asked of the posts as they are when somebody searches ({@link #nearest}).
+ * None are made of secret posts nor of members who keep their writing away from AI, and those of a post that becomes one
+ * are forgotten; what may be found is asked of the posts as they are when somebody searches ({@link #nearest}).
  */
 @Component
 class PostVectors {
@@ -29,8 +29,9 @@ class PostVectors {
     record Waiting(long id, String title, String text, LocalDateTime updatedAt) {
     }
 
-    private static final String KEPT = """
-            NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id = a.author_id AND p.mcp_hidden = TRUE)""";
+    /** The posts that may be sent out at all. */
+    private static final String SENT = """
+            a.is_secret = FALSE AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id = a.author_id AND p.mcp_hidden = TRUE)""";
 
     private final JdbcTemplate jdbc;
     private final KeptValue<Boolean> table = new KeptValue<>(Duration.ofMinutes(1));
@@ -62,7 +63,7 @@ class PostVectors {
 
     /** How many posts of each board are to have them. */
     Map<Long, Long> wanted() {
-        return counts("SELECT a.board_id, COUNT(*) FROM articles a WHERE " + KEPT + " GROUP BY a.board_id");
+        return counts("SELECT a.board_id, COUNT(*) FROM articles a WHERE " + SENT + " GROUP BY a.board_id");
     }
 
     private Map<Long, Long> counts(String sql, Object... values) {
@@ -76,7 +77,7 @@ class PostVectors {
     /** Posts of the board to send next, newest first. */
     List<Waiting> waiting(long board, String model, int length, int limit) {
         return jdbc.query("SELECT a.id, a.title, SUBSTRING(a.content, 1, ?) AS opening, a.updated_at FROM articles a "
-                        + "LEFT JOIN post_vectors v ON v.article_id = a.id WHERE a.board_id = ? AND " + KEPT
+                        + "LEFT JOIN post_vectors v ON v.article_id = a.id WHERE a.board_id = ? AND " + SENT
                         + " AND (v.article_id IS NULL OR v.model <> ? OR v.post_updated_at <> a.updated_at) ORDER BY a.id DESC LIMIT ?",
                 (row, number) -> new Waiting(row.getLong("id"), row.getString("title"), row.getString("opening"),
                         row.getObject("updated_at", LocalDateTime.class)), length, board, model, limit);
@@ -103,21 +104,21 @@ class PostVectors {
                 boards.toArray());
     }
 
-    /** Forgets posts that are gone, moved or kept from AI by now. They are not found meanwhile either. */
+    /** Forgets posts that are gone, moved, secret or kept from AI by now. They are not found meanwhile either. */
     void forgetGone() {
         jdbc.update("DELETE FROM post_vectors v WHERE NOT EXISTS (SELECT 1 FROM articles a "
-                + "WHERE a.id = v.article_id AND a.board_id = v.board_id AND " + KEPT + ")");
+                + "WHERE a.id = v.article_id AND a.board_id = v.board_id AND " + SENT + ")");
     }
 
     void forgetAll() {
         jdbc.update("DELETE FROM post_vectors");
     }
 
-    /** The posts of the board nearest in meaning, without secret ones, nearest first, with how near: 1 is the same, about 0 nothing in common. */
+    /** The posts of the board nearest in meaning, nearest first, with how near: 1 is the same, about 0 nothing in common. */
     Map<Long, Double> nearest(long board, String model, float[] meaning, int limit) {
         var near = new LinkedHashMap<Long, Double>();
         jdbc.query("SELECT v.article_id, 1 - (v.meaning <=> ?::halfvec) AS near FROM post_vectors v JOIN articles a ON a.id = v.article_id "
-                + "AND a.board_id = v.board_id WHERE v.board_id = ? AND v.model = ? AND a.is_secret = FALSE AND " + KEPT
+                + "AND a.board_id = v.board_id WHERE v.board_id = ? AND v.model = ? AND " + SENT
                 + " ORDER BY near DESC, v.article_id DESC LIMIT ?", row -> {
             near.put(row.getLong(1), row.getDouble(2));
         }, text(meaning), board, model, limit);

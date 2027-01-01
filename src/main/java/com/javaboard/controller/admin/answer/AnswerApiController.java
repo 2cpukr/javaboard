@@ -35,7 +35,7 @@ public class AnswerApiController {
 
     @PutMapping(value = "/boards", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "쓸 게시판 저장", description = "게시판마다 버튼을 볼 사람. 켠 게시판의 글은(비밀글 포함) 개인정보를 지우고 바깥 AI로 보내 벡터로 만들고, 끄면 1분 안에 벡터를 지웁니다. "
+    @Operation(summary = "쓸 게시판 저장", description = "게시판마다 버튼을 볼 사람. 켠 게시판의 글은(비밀글 제외) 개인정보를 지우고 바깥 AI로 보내 벡터로 만들고, 끄면 1분 안에 벡터를 지웁니다. "
             + "바뀐 게시판마다 AI_ANSWER_BOARD_UPDATE로 감사 기록됩니다.")
     public void choose(@RequestBody AnswerBoardsRequest request) {
         service.choose(request);
