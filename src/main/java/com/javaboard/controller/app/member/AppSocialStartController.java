@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * Where the member app opens its browser for an SNS sign-in or sign-up: {@code /app/social/<provider>?challenge=...}
  * marks the browser's session for the app ({@link AppHandoff}) and goes on to the provider like the web's SNS button.
+ * With {@code again=true} (the app confirming who its member is) the provider asks for the sign-in again.
  * A site address (it uses the browser's session, like the pages that may follow), not part of {@code /api/v1}.
  */
 @SitePage
@@ -40,7 +41,7 @@ public class AppSocialStartController {
 
     @GetMapping(AppHandoff.START + "{provider}")
     public String start(@PathVariable String provider, @RequestParam(required = false) String challenge,
-                        HttpServletRequest request) {
+                        @RequestParam(defaultValue = "false") boolean again, HttpServletRequest request) {
         if (providers.findByRegistrationId(provider) == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "사용할 수 없는 SNS입니다.");
         }
@@ -48,6 +49,9 @@ public class AppSocialStartController {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "앱에서 다시 시작해 주세요.");
         }
         handoff.start(request, challenge);
+        if (again) {
+            SocialSession.requestAgain(request);
+        }
         return "redirect:" + SocialStart.path(provider);
     }
 

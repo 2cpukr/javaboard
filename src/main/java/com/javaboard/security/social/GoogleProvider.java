@@ -5,6 +5,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+
 /** Google (OpenID Connect): the user is the ID token's {@code sub}, with {@code email} (verified when
  * {@code email_verified}) and {@code name}. */
 @Component
@@ -25,6 +27,12 @@ public class GoogleProvider extends ConfiguredSocialProvider {
                 .issuerUri("https://accounts.google.com")
                 .userInfoUri("https://www.googleapis.com/oauth2/v3/userinfo")
                 .userNameAttributeName("sub");
+    }
+
+    /** Google cannot be told to ask for the password; the nearest is its page for choosing the account. */
+    @Override
+    public Map<String, Object> signInAgainParameters() {
+        return Map.of("prompt", "select_account");
     }
 
     @Override

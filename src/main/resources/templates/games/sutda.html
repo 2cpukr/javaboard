@@ -12,10 +12,10 @@
 <main id="content" class="relative space-y-4">
     <!--/* On a PC 게임 순위 stands beside the game (ranking.css, user decision 2026-12-29). */-->
     <div class="game-top space-y-4">
-    <section class="sutda-table rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="sutda-title"
+    <section class="sutda-table game-box rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="sutda-title"
              th:with="mine=${result != null ? result.mine() : sutda.hand()}, computers=${result != null ? result.computers() : null}"
              th:attr="data-reveal=${result != null ? 'computers' : (dealt != null ? 'mine' : null)}">
-        <div class="game-name flex items-center gap-2">
+        <div class="game-name flex items-center gap-2 border-b border-slate-100">
             <h1 id="sutda-title" class="page-name box-title">섯다</h1>
             <button type="button" data-fold-toggle data-fold-away aria-controls="sutda-rules" aria-expanded="false" hidden
                     class="list-tool sm:hidden" aria-label="게임 방법" title="게임 방법"><svg th:replace="~{fragments/form :: question}"></svg></button>

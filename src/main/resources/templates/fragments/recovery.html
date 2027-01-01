@@ -3,16 +3,19 @@
 <body>
 <!--/* The heading of the username and password recovery pages, with a tab to each (current: 'id' or 'password'). */-->
 <nav th:fragment="tabs(current)" aria-labelledby="recovery-title">
-    <h1 id="recovery-title" class="box-title">아이디·비밀번호 찾기</h1>
-    <div class="mt-4 grid grid-cols-2 rounded-lg bg-slate-200 p-1 text-center text-sm font-semibold">
-        <a th:href="@{/find-id}" th:aria-current="${current == 'id'} ? 'page' : null"
-           class="recovery-tab rounded-md px-3 py-2"
-           th:classappend="${current == 'id'} ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'">아이디 찾기</a>
-        <a th:href="@{/find-password}" th:aria-current="${current == 'password'} ? 'page' : null"
-           class="recovery-tab rounded-md px-3 py-2"
-           th:classappend="${current == 'password'} ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'">비밀번호 찾기</a>
+    <h1 id="recovery-title" class="sr-only">아이디·비밀번호 찾기</h1>
+    <div class="recovery-tabs">
+        <a th:href="@{/find-id}" th:aria-current="${current == 'id'} ? 'page' : null">아이디 찾기</a>
+        <a th:href="@{/find-password}" th:aria-current="${current == 'password'} ? 'page' : null">비밀번호 찾기</a>
     </div>
 </nav>
+
+<!--/* Under the button, as on the login page. */-->
+<div th:fragment="ways" class="social-join-ways text-mark text-faint">
+    <a th:href="@{/login}">로그인</a>
+    <span class="h-4 w-px bg-slate-200" aria-hidden="true"></span>
+    <a th:href="@{/register}">회원가입</a>
+</div>
 
 <!--/* "아이디·비밀번호 찾기": a link while mail is set up (@accountRecovery), otherwise nothing (a visitor cannot use it). */-->
 <th:block th:fragment="link(classes)">

@@ -11,27 +11,17 @@
 <main id="content" class="my-page">
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <section id="report-list" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="reports-title">
-        <div class="my-head"><h1 id="reports-title" class="box-title">신고</h1></div>
+        <div class="my-head border-b border-slate-100"><h1 id="reports-title" class="box-title">신고</h1></div>
         <p th:if="${reports.content.isEmpty()}" class="report-empty my-none">신고한 글·댓글·쪽지가 없습니다.</p>
         <ul th:unless="${reports.content.isEmpty()}" class="my-rows">
             <li th:each="row : ${reports.content}" class="my-report">
                 <div class="min-w-0 flex-1">
-                <div class="flex items-baseline justify-between gap-x-3">
-                    <a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate text-slate-900 hover:underline">
-                        <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
-                        <span th:text="${row.summary()}">신고한 글</span></a>
-                    <span th:unless="${row.href()}" class="my-report-summary min-w-0 truncate text-slate-900">
-                        <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
-                        <span th:text="${row.summary()}">신고한 글</span></span>
-                    <span class="my-report-status shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset"
-                          th:classappend="${row.open()} ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'"
-                          th:text="${row.status()}">미처리</span>
+                    <p class="truncate"><a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary text-slate-900 hover:underline" th:text="${row.summary()}">신고한 글</a><span
+                            th:unless="${row.href()}" class="my-report-summary text-slate-900" th:text="${row.summary()}">신고한 글</span></p>
+                    <p class="my-report-facts text-faint"><span class="my-report-kind" th:text="${row.kind()}">게시글</span> <span
+                            th:if="${row.reason() != null}" th:text="${row.reason()}">스팸</span> <span class="row-date is-under" th:text="${row.time()}">12-19</span></p>
                 </div>
-                <p class="mt-0.5 text-xs text-slate-500">
-                    <span class="row-date is-under" th:text="${row.time()}">2026-12-19 17:00</span>
-                    <th:block th:if="${row.reason() != null}"> <span class="ml-1.5" th:text="${row.reason()}">스팸</span></th:block>
-                </p>
-                </div>
+                <span class="my-report-status shrink-0" th:classappend="${row.open()} ? 'text-amber-800' : 'text-slate-500'" th:text="${row.status()}">미처리</span>
             </li>
         </ul>
         <div th:if="${nav.total > 1}" class="px-4 pb-3 pt-1">

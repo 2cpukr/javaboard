@@ -2,6 +2,9 @@
    provider's mark and the title, one line of what happens, then the boxes. */
 .social-join { position: relative; word-break: keep-all; }
 .social-join-title { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; font-size: 1.125rem; font-weight: 700; line-height: 1.4; color: var(--brand-800); }
+@media (min-width: 1024px) {
+    .social-join-title { font-size: calc(18rem / 15); }
+}
 .social-join-title > .social-mark { border-radius: 4px; }
 .social-join-say { margin: 0 0 0.875rem; color: var(--jb-slate-600); }
 .social-join .press-notes { white-space: normal; }
@@ -34,3 +37,36 @@
 /* Whose account it is. */
 .social-join-member { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); }
 .social-join-member > .my-face-letter { display: flex; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--rounded-btn, 0.5rem); font-size: 1rem; }
+
+/* Finding a username or password (fragments/recovery.html): the two ways as words, the one in use underlined. */
+.recovery-tabs { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; font-size: 1rem; }
+.recovery-tabs > a { display: flex; min-height: 2.75rem; align-items: center; border-bottom: 2px solid transparent; color: var(--jb-slate-500); }
+.recovery-tabs > a:hover { color: var(--jb-slate-900); }
+.recovery-tabs > a[aria-current] { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
+/* Every box is needed there, so none says so. */
+.recovery-form .required-mark { display: none; }
+/* A box alone is round all around. */
+main .sign-in-boxes > div:only-child input { border-radius: var(--rounded-btn, 0.5rem); }
+/* What else there is to do, small and faint under the button, as on the login page. */
+.social-join-ways { display: flex; align-items: center; justify-content: flex-end; gap: 0.625rem; margin-top: 0.25rem; }
+.social-join-ways > :is(a, button) { padding: 0.75rem 0; line-height: 1.25rem; }
+.social-join-ways > :is(a, button):hover { color: var(--brand-700); }
+/* The sign-up with a username and password (register.html): SNS buttons, then the same boxes and agreements. On a phone the
+   question mark beside "아이디로 가입" opens what the boxes take. */
+.sign-up-by-id { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; }
+.sign-up-by-id > .press-note-ask { width: 2.75rem; height: 2.75rem; }
+.sign-up-by-id > h2 { font-weight: 700; color: var(--jb-slate-700); }
+.social-list + .sign-up-by-id { margin-top: 0.75rem; }
+.sign-up-by-id > .press-notes { top: calc(100% - 1px); }
+/* A laptop shows the button without scrolling (MemberScreensBrowserTest, SocialScreensBrowserTest). */
+@media (min-width: 1024px) {
+    .social-list .social-button { height: 36px; padding-top: 0; padding-bottom: 0; }
+    .social-list + .sign-up-by-id { margin-top: 0.25rem; min-height: 2.25rem; }
+    main .sign-up .sign-in-boxes input[name] { height: 3rem; padding-top: 1.25rem; }
+    .sign-up .sign-in-boxes > .form-field > :is(label, [id$="-hint"]) { top: 0.1875rem; }
+    .sign-up .sign-in-boxes > .form-field:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > :is(label, [id$="-hint"]) { top: 0.9375rem; }
+    .sign-up .policy-consent { margin-top: 0.625rem; }
+    .sign-up .policy-consent .min-h-11, .sign-up .policy-consent > div .min-h-11 { min-height: 36px; }
+    .sign-up .policy-consent > .policy-note, .sign-up .policy-consent > .policy-note .min-h-11 { min-height: 1.75rem; }
+    .sign-up form > button.bg-indigo-600[type="submit"] { min-height: 2.5rem; margin-top: 0.625rem; }
+}

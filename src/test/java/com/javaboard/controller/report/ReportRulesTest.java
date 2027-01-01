@@ -159,7 +159,7 @@ class ReportRulesTest extends BoardWebTest {
         assertThat(page(receiver, "/messages/" + message + "/report")).contains("이미 신고한 쪽지입니다.");
         assertThat(get(sender, "/messages/" + message + "/report").statusCode()).as("not received").isEqualTo(404);
 
-        assertThat(page(receiver, "/my/reports")).contains("[쪽지]", "href=\"/messages/" + message + "\"", "광고 쪽지");
+        assertThat(page(receiver, "/my/reports")).contains(">쪽지<", "href=\"/messages/" + message + "\"", "광고 쪽지");
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/reports")).satisfies(inOrder(">쪽지<", "광고 쪽지 - 사세요"))

@@ -258,6 +258,35 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(browserAsked).as("the browser itself asked nothing").isEmpty();
     }
 
+    /** A name, its count and the board's name on one line; what the list holds is behind the question mark on a phone. */
+    @ParameterizedTest(name = "phone: {0}")
+    @ValueSource(booleans = {false, true})
+    void theNameOfTheWaitingListIsOneLine(boolean phone) {
+        var board = phone ? "brm_wait_phone" : "brm_wait";
+        thankedQuestion(board);
+        openPage(phone
+                ? new Browser.NewContextOptions().setViewportSize(360, 640).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 640));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate("/boards/" + board + "/waiting");
+        var name = page.locator("#board-title");
+        var note = page.locator("#waiting-note");
+        assertThat(name).containsText("답변 대기 1");
+        assertThat(name.boundingBox().height).as("one line").isLessThan(50);
+        expectNoSidewaysScroll("waiting");
+        if (phone) {
+            var mark = page.locator(".press-note-ask").boundingBox();
+            var link = page.locator("a.at-name").boundingBox();
+            assertThat(link.x).as("the board's name after the question mark").isGreaterThan(mark.x + mark.width);
+            assertThat(link.x + link.width).as("off the edge").isLessThan(352);
+            assertThat(note).isHidden();
+            page.locator(".press-note-ask").click();
+            assertThat(note.boundingBox().y).as("under the name").isGreaterThan(name.boundingBox().y + 30).isLessThan(60);
+        }
+        assertThat(note).isVisible();
+        screenshot(phone ? "waiting-phone" : "waiting");
+    }
+
     /** 복사·이동 asks in a box by its button and the post stays in view (the wish of 2026-12-26). */
     @ParameterizedTest(name = "phone: {0}")
     @ValueSource(booleans = {false, true})

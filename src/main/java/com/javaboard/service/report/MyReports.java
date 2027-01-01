@@ -59,7 +59,7 @@ public class MyReports {
             rows = reports.findByReporter(userId, PageRequest.of(rows.getTotalPages() - 1, PAGE_SIZE));
         }
         return rows.map(row -> new Row(row.targetType().label(), row.targetSummary(), row.reason(),
-                row.status().label(), row.status() == ReportStatus.OPEN, displayTime.format(row.createdAt()),
+                row.status().label(), row.status() == ReportStatus.OPEN, displayTime.formatShort(row.createdAt()),
                 href(row.targetType(), row.boardCode(), row.articleId(), row.targetId())));
     }
 
