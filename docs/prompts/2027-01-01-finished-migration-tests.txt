@@ -1,0 +1,18 @@
+불필요한 테스트가 있는지 체크
+(찾은 두 가지를 보고: 2CPU 앱에서 코어만 올리는 PR의 가상 폰, 지난 DB 변경을 확인하는 테스트 38개)
+1과 2 모두 다 정리해줘
+정리 = 개선
+
+사용자 결정:
+- 지난 DB 변경(이미 적용된 마이그레이션)이 옛 데이터를 잘 옮기는지 보던 테스트 38개를 지움.
+- 2CPU 앱에서 코어만 올리는 PR은 가상 폰을 건너뜀(javaboard-flutter, 2cpu-flutter에서 따로).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 적용된 마이그레이션은 고치지 않으므로(AGENTS.md "2") 이 테스트들은 더 찾을 것이 없고, 지금 코드가 바뀔 때마다 고쳐야 했음(V11SplitAuditLogsTest의 제외 목록은 감사 로그 작업을 더할 때마다, V153·V210은 기본 문구를 바꾸면).
+- 지운 것: db/migration의 V11, V32, V140, V142, V144, V145, V146, V150, V153, V154, V164, V165, V173, V175, V185, V187, V191, V202, V209, V210 테스트와 그것만 쓰던 AdminMenuMigrationTestSupport·SettingGroupMigrationTestSupport, FlywayMigrationTest의 v2·v6·v121·v126·v134·v216.
+- 둔 것: 지금 코드와 맞는지 보는 V7(enum과 CHECK 제약)·v15(검색 대상)·v169(외래 키), 앱 코드를 쓰는 V5·V66·V94·V133, 마이그레이션 전체를 적용해 엔티티와 대조하는 FlywayMigrationTest·PostgresFlywayMigrationTest.
+- gradle/test-groups.properties의 quick 묶음에서 V11SplitAuditLogsTest를 뺌. docs/features/01-mail-request-records.md의 테스트 이름도 뺌.
+- 앱 코드와 마이그레이션은 바꾸지 않음.
+
+테스트: com.javaboard.db.*, TestGroupsTest, TestChangedScriptTest.
