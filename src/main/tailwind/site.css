@@ -195,6 +195,10 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
 /* An advertisement a manager confirmed stays in the lists as a warning (fragments/board :: closedMark; user decision 2027-01-01). */
 .confirmed-mark ~ :is(.post-title, .line-words) { @apply text-faint line-through; }
+/* The mark and the title are the one faint tone also over a site theme's small marks, and over the darker grey of an opened post
+   (above). Not by naming :visited here: browsers ignore it before a "~". */
+.confirmed-mark { @apply !text-faint; }
+a:not(:hover) .confirmed-mark ~ .post-title { @apply !text-faint; }
 /* Side by side the gap does it. */
 @media (min-width: 1024px) { .title-line .confirmed-mark { margin-right: 0; } }
 .latest-card .confirmed-mark { margin-right: 0; }
