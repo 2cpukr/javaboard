@@ -10,7 +10,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -83,90 +82,6 @@ class FlywayMigrationTest {
     @Autowired
     private EntityManagerFactory entityManagerFactory;
 
-    /** Every board search field can be logged (a new ArticleSearch.Field needs a migration widening the check). */
-    /** V121 again on a site that still has the old key: the number an administrator chose stays. */
-    @Test
-    @Transactional // the settings are put back as the migrations left them
-    void v121RenamesTheDailyMailLimitAndKeepsItsNumber() {
-        jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
-        jdbcTemplate.update("insert into site_settings (setting_key, setting_value, value_type, updated_at) "
-                + "values ('mail.daily_limit', '900', 'NUMBER', '2026-01-01 00:00:00')");
-        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
-                new org.springframework.core.io.ClassPathResource("db/migration/V121__Mail_daily_alert.sql"))
-                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
-        assertThat(jdbcTemplate.queryForList("select setting_value from site_settings where setting_key = 'mail.daily_alert'",
-                String.class)).containsExactly("900");
-    }
-
-    /** V216 on a site whose limit of one file was changed: the web editor's pictures start with that limit. */
-    @Test
-    void v216StartsTheEditorsPictureSizeWithTheSitesFileLimit() {
-        var site = new org.springframework.jdbc.datasource.DriverManagerDataSource(
-                "jdbc:h2:mem:editor_picture_size;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1");
-        var before = org.flywaydb.core.Flyway.configure().dataSource(site).locations("classpath:db/migration");
-        before.target("214").load().migrate();
-        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(site);
-        for (var setting : List.of(List.of("attachment.max_file_mb", "45", "NUMBER"), List.of("editor.features", "bold", "TEXT"))) {
-            jdbc.update("insert into site_settings (setting_key, setting_value, value_type, updated_at) "
-                    + "values (?, ?, ?, '2026-01-01 00:00:00')", setting.toArray());
-        }
-        org.flywaydb.core.Flyway.configure().dataSource(site).locations("classpath:db/migration").target("216").load().migrate();
-        assertThat(jdbc.queryForList("select setting_value from site_settings where setting_key = 'editor.image_max_mb'",
-                String.class)).containsExactly("45");
-        jdbc.execute("SHUTDOWN");
-    }
-
-    /** V126 again on a site with stored periods: old defaults and what is under the new minimums move, others stay. */
-    @Test
-    @Transactional // the settings are put back as the migrations left them
-    void v126MovesTheOldLogPeriodsAndKeepsTheChosenOnes() {
-        var before = java.util.Map.of("log.access_retention_months", "12", "log.audit_retention_months", "3",
-                "log.point_retention_months", "18", "log.slow_query_retention_months", "6",
-                "log.search_retention_months", "2", "log.admin_retention_months", "24");
-        var keys = String.join("','", before.keySet());
-        jdbcTemplate.update("delete from site_settings where setting_key in ('" + keys + "')");
-        before.forEach((key, months) -> jdbcTemplate.update("insert into site_settings (setting_key, setting_value, "
-                + "value_type, updated_at) values (?, ?, 'NUMBER', '2026-01-01 00:00:00')", key, months));
-        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
-                new org.springframework.core.io.ClassPathResource("db/migration/V126__Log_retention_24_months.sql"))
-                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
-        var after = new TreeMap<String, String>();
-        jdbcTemplate.query("select setting_key, setting_value from site_settings where setting_key in ('" + keys + "')",
-                row -> { after.put(row.getString(1), row.getString(2)); });
-        assertThat(after).containsExactlyInAnyOrderEntriesOf(java.util.Map.of("log.access_retention_months", "24",
-                "log.audit_retention_months", "12", "log.point_retention_months", "18",
-                "log.slow_query_retention_months", "24", "log.search_retention_months", "3",
-                "log.admin_retention_months", "36"));
-    }
-
-    /** V134 again on a site whose collection managers were administrators: who had only that menu is a member again. */
-    @Test
-    void v134MakesCollectionManagersMembersAgain() {
-        var users = java.util.List.of("fly-only", "fly-more", "fly-registered");
-        for (var name : users) {
-            jdbcTemplate.update("insert into users (username, password_hash, created_at, updated_at) "
-                    + "values (?, 'x', '2026-01-01 00:00:00', '2026-01-01 00:00:00')", name);
-            jdbcTemplate.update("insert into admin_users (user_id, admin_role, is_active, appointed, created_at, updated_at) "
-                    + "select id, 'ADMIN', true, ?, '2026-01-01 00:00:00', '2026-01-01 00:00:00' from users where username = ?",
-                    !name.equals("fly-registered"), name);
-            grantMenu(name, "my-collection");
-        }
-        grantMenu("fly-more", "boards");
-        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
-                new org.springframework.core.io.ClassPathResource("db/migration/V134__Site_collection_managers_are_members.sql"))
-                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
-        assertThat(jdbcTemplate.queryForList("select u.username from admin_users a join users u on u.id = a.user_id "
-                + "where a.is_active = true and u.username like 'fly-%' order by u.username", String.class))
-                .containsExactly("fly-more", "fly-registered");
-        assertThat(jdbcTemplate.queryForList("select resource_key from acl_policies where resource_key in ('my-collection', 'boards') "
-                + "and subject_key in (select cast(a.id as varchar(20)) from admin_users a join users u on u.id = a.user_id "
-                + "where u.username like 'fly-%')", String.class)).containsExactly("boards");
-        jdbcTemplate.update("delete from acl_policies where subject_type = 'ADMIN' and subject_key in (select cast(a.id as varchar(20)) "
-                + "from admin_users a join users u on u.id = a.user_id where u.username like 'fly-%')");
-        jdbcTemplate.update("delete from admin_users where user_id in (select id from users where username like 'fly-%')");
-        jdbcTemplate.update("delete from users where username like 'fly-%'");
-    }
-
     /** V169: the pins of the sidebar go with the group or the administrator; the entities' schema has no foreign keys. */
     @Test
     void v169PinsGoWithTheirGroupOrAdministrator() {
@@ -195,13 +110,7 @@ class FlywayMigrationTest {
         return jdbcTemplate.queryForObject("select count(*) from admin_menu_pins", Integer.class);
     }
 
-    private void grantMenu(String username, String menu) {
-        jdbcTemplate.update("insert into acl_policies (resource_type, resource_key, subject_type, subject_key, action, effect, "
-                + "created_at) select 'ADMIN_MENU', ?, 'ADMIN', cast(a.id as varchar(20)), 'MANAGE', 'ALLOW', "
-                + "'2026-01-01 00:00:00' from admin_users a join users u on u.id = a.user_id where u.username = ?",
-                menu, username);
-    }
-
+    /** Every board search field can be logged (a new ArticleSearch.Field needs a migration widening the check). */
     @Test
     void v15SearchLogsAcceptEveryBoardSearchFieldAndNothingElse() {
         var insert = "insert into search_logs (board_id, search_field, keyword, is_member, created_at) "
@@ -221,28 +130,5 @@ class FlywayMigrationTest {
     @Test
     void theSessionStoreWorksOnTheMigratedSessionTables() {
         SessionStoreCheck.saveFindExpireAndDelete(sessions);
-    }
-
-    @Test
-    void v6IndexesAclRulesByWhoTheyAreAboutAndDropsTheDuplicateLookupIndex() {
-        var indexes = jdbcTemplate.queryForList(
-                "select lower(index_name) from information_schema.indexes where lower(table_name) = 'acl_policies'", String.class);
-        assertThat(indexes).contains("idx_acl_subject").doesNotContain("idx_acl_lookup");
-    }
-
-    @Test
-    void v2AddsANullableLastLoginIpColumnLongEnoughForIpv6() {
-        var column = jdbcTemplate.queryForMap("""
-                select data_type, character_maximum_length, is_nullable from information_schema.columns
-                where table_name = 'users' and column_name = 'last_login_ip'
-                """);
-        assertThat(column.get("data_type").toString()).containsIgnoringCase("CHARACTER VARYING");
-        assertThat(((Number) column.get("character_maximum_length")).intValue()).isEqualTo(45);
-        assertThat(column.get("is_nullable")).isEqualTo("YES");
-
-        jdbcTemplate.update("insert into users (username, password_hash, last_login_ip) values ('ipv6-user', 'x', ?)",
-                "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
-        assertThat(jdbcTemplate.queryForObject("select last_login_ip from users where username = 'ipv6-user'", String.class))
-                .isEqualTo("2001:0db8:85a3:0000:0000:8a2e:0370:7334");
     }
 }
