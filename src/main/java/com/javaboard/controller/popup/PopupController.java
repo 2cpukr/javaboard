@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 /**
  * What site visitors reach of popups, open to everyone: the page of a popup opened in its own window, link clicks
  * (counted, then sent to the popup's own stored link, never to an address from the request), the reports of the
- * popup script (shown, "다시 보지 않기"), each counted once a day per browser ({@link MarkedVisits}), and the popup images.
+ * popup script (shown, a link of its body followed, "다시 보지 않기"), each counted once a day per browser ({@link MarkedVisits}), and the popup images.
  */
 @Hidden
 @Controller
@@ -53,6 +53,12 @@ public class PopupController {
     @PostMapping("/popups/{id}/seen")
     public ResponseEntity<Void> seen(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response) {
         return visits.report(request, response, mark -> popups.seen(id, mark));
+    }
+
+    /** A link written into the popup's body was followed, straight to its address; the popup's own link: {@link #click}. */
+    @PostMapping("/popups/{id}/clicked")
+    public ResponseEntity<Void> clicked(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response) {
+        return visits.report(request, response, mark -> popups.clicked(id, mark));
     }
 
     @PostMapping("/popups/{id}/hidden")

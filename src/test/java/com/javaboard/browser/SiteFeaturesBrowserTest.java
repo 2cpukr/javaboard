@@ -155,6 +155,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                 }
                 layer.locator(".popup-body").click();
                 page.waitForURL("**/latest");
+                // Later the same day: a followed popup stays away for the rest of the visit.
+                page.evaluate("Object.keys(localStorage).filter(key => key.startsWith('javaboard.popup.closed.')).forEach(key => localStorage.removeItem(key))");
             }
             page.navigate("/");
             layer.locator(".popup-hide").check();

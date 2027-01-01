@@ -311,6 +311,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 | `fragments/footer.html` | 약관 링크를 `${@siteFooter.links()}` 반복으로 바꿉니다. 아니면 포인트 정책 링크가 보이지 않습니다. |
 | `fragments/head.html` | `site-ui/header.js` 줄을 지우고, 배너 스크립트를 `banner.js`에서 `slots.js`로 바꿉니다. |
 | `fragments/header.html` | 계정 링크(마이페이지·쪽지·로그아웃)는 사이드바 프로필 카드에 있어 없앴습니다. `fragments/header-actions.html`을 부르는 줄도 지웁니다(빈 조각만 남음). |
+| `login.html`, `register*.html`, `find-*.html`, `board/write.html` 등 칸을 적는 화면 | `<main>`에 `data-no-popups`를 더하면 팝업이 칸을 가리지 않습니다(맨 위 띠는 그대로). |
 | `fragments/banner.html` | class `site-slot`·`slot-item`, `data-item`, 클릭 주소 `/go/{id}`, 이미지 `/site-images/`로 바꿉니다(예전 주소 `/banners/{id}/click`·`/banner-images/`도 계속 동작). |
 | `oauth/return.html` | 스크립트를 `oauth-return.js`에서 `follow-link.js`로 바꾸고 링크에 `data-follow-link`를 더합니다(`social/continue.html`도 같은 방식). |
 | `my/home.html`, `my/profile.html` | 새 파일을 다시 복사해 고칩니다. 마이페이지는 첫 화면 `my/home.html`, 내 정보 `my/info.html`, 내 글·댓글·스크랩 `my/activity.html`로 나뉘었고 `my/profile.html`은 없어졌습니다. |

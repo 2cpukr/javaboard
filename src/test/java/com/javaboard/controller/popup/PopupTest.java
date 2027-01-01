@@ -370,7 +370,11 @@ class PopupTest extends BoardWebTest {
         for (int again = 0; again < 3; again++) {
             assertThat(post(browser(), "/popups/" + id + "/seen", "Mozilla/5.0")).as("no mark kept").isEqualTo(202);
             post(one, "/popups/" + id + "/hidden", "Mozilla/5.0");
+            // A link in the body and the popup's own link (below) are one browser's one click.
+            assertThat(post(one, "/popups/" + id + "/clicked", "Mozilla/5.0")).isEqualTo(204);
         }
+        post(one, "/popups/" + off + "/clicked", "Mozilla/5.0");
+        post(one, "/popups/" + id + "/clicked", ROBOT);
         post(one, "/popups/" + id + "/seen", ROBOT);
         post(one, "/popups/" + off + "/seen", "Mozilla/5.0");
         assertThat(get(browser(), "/popups/" + id + "/click").headers().firstValue(HttpHeaders.LOCATION))
@@ -392,6 +396,7 @@ class PopupTest extends BoardWebTest {
         assertThat(number(counts.get("clicks"))).as("not the browser's second click today").isEqualTo(1);
         assertThat(number(counts.get("hides"))).isEqualTo(1);
         assertThat(number(stats(off).get("impressions"))).as("not shown now").isZero();
+        assertThat(number(stats(off).get("clicks"))).as("not shown now").isZero();
 
         var statsPage = page(admin(), "/admin/popup-stats?popup=" + id);
         assertThat(statsPage).contains("id=\"item-name\"", "zqpopcount", "첫 화면 · ", "(팝업이 뜬 기간 전체)", "id=\"daily\"", "50.00%", "다시 보지 않기");

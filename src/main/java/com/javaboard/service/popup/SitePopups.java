@@ -120,6 +120,14 @@ public class SitePopups {
         }
     }
 
+    /** A link written into the popup's body was followed: counted once a day for that browser's {@code mark}, as {@link #click}. */
+    @Transactional(readOnly = true)
+    public void clicked(Long id, String mark) {
+        if (countable(id)) {
+            counter.click(id, mark);
+        }
+    }
+
     /**
      * Where a click on the popup goes: its link while it is shown (counted once a day for {@code mark}, not at
      * all when that is {@code null}), or still its link when a page opened earlier is clicked after it ended; empty when it has no link.
