@@ -7,12 +7,20 @@ set -eu
 APP=/opt/javaboard
 DIR=/var/backups/javaboard
 DAY=$(date +%Y%m%d-%H%M%S)
-# 실패하면 텔레그램으로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에
-# TELEGRAM_BOT_TOKEN=...  TELEGRAM_CHAT_ID=...  두 줄. 없으면 알리지 않음
+# 실패하면 메일로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에 아래 네 줄. 없으면 알리지 않음
+# MAIL_URL=smtps://smtp.resend.com:465  MAIL_USER='resend:<API 키>'  MAIL_FROM=보내는 주소  MAIL_TO=받을 주소
 [ -r /etc/javaboard-backup.conf ] && . /etc/javaboard-backup.conf
-trap 'code=$?; rm -f "$DIR"/*-"$DAY".*.new; if [ $code -ne 0 ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
-  curl -fsS -m 10 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
-    --data-urlencode text="[javaboard] 백업 실패($(hostname), $DAY, 종료 코드 $code)" > /dev/null || true; fi' EXIT
+tell() {
+    [ -n "${MAIL_URL:-}" ] && [ -n "${MAIL_TO:-}" ] || return 0
+    subject="[javaboard] 백업 실패 ($(hostname))"
+    # The account goes in on a file descriptor: the arguments of a running program can be read by everyone.
+    printf 'From: %s\nTo: %s\nSubject: =?UTF-8?B?%s?=\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n\n%s\n' \
+        "$MAIL_FROM" "$MAIL_TO" "$(printf '%s' "$subject" | base64 | tr -d '\n')" "$DAY 백업이 실패했습니다(종료 코드 $1)." |
+        curl -fsS -m 20 --ssl-reqd --crlf -K /dev/fd/3 --mail-from "$MAIL_FROM" --mail-rcpt "$MAIL_TO" -T - "$MAIL_URL" 3<<ACCOUNT || true
+user = "${MAIL_USER:-}"
+ACCOUNT
+}
+trap 'code=$?; rm -f "$DIR"/*-"$DAY".*.new; [ $code -eq 0 ] || tell $code' EXIT
 
 # Only the address line is read, never the password.
 url=$(sed -n 's/^SPRING_DATASOURCE_URL="\{0,1\}\([^"]*\).*/\1/p' "$APP/.env" | tail -n 1)

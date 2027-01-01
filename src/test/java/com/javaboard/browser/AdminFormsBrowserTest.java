@@ -107,7 +107,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
         var stored = rules().inputValue();
         var storedMinutes = minutes().inputValue();
         type(3, 77);
-        rename("쓰던 글 지키기");
+        readdress("kept-1@example.test");
         assertThat(rules()).hasValue("3분 77");
         assertThat(minutes()).hasValue(storedMinutes);
         assertThat(page.locator(".limit-max")).hasValue("77");
@@ -122,7 +122,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
         expectNotice("알리는 기준을 저장했습니다.");
         assertThat(rules()).hasValue("3분 77");
         type(4, 88);
-        rename("한 번 더 지키기");
+        readdress("kept-2@example.test");
         assertThat(rules()).hasValue("4분 88");
     }
 
@@ -141,10 +141,10 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
         page.locator(".limit-max").fill(String.valueOf(times));
     }
 
-    private void rename(String recipient) {
+    private void readdress(String recipient) {
         page.locator(".opt-tabs [data-tab=recipients]").click();
         page.locator(".edit-recipient").first().click();
-        page.locator("#recipient-dialog [name=name]").fill(recipient);
+        page.locator("#recipient-dialog [name=email]").fill(recipient);
         page.locator("#recipient-submit").click();
         expectNotice(recipient + "을(를) 수정했습니다.");
     }
@@ -166,9 +166,9 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
 
         // A dialog with something in it stays as it was left.
         page.locator("#open-create").click();
-        page.locator("#recipient-dialog [name=name]").fill("쓰던 이름");
+        page.locator("#recipient-dialog [name=email]").fill("being-typed");
         assertThat(opensAnew(page)).isFalse();
-        assertThat(page.locator("#recipient-dialog [name=name]")).hasValue("쓰던 이름");
+        assertThat(page.locator("#recipient-dialog [name=email]")).hasValue("being-typed");
         assertThat(rules()).hasValue("5분 55");
         page.keyboard().press("Escape");
         agree();

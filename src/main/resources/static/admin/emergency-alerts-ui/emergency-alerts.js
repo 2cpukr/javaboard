@@ -1,9 +1,9 @@
 "use strict";
 
-// 긴급 알림: Telegram recipients (add, change, delete, test message) and when alerts are sent.
+// 긴급 알림: the recipients (add, change, delete, test mail) and when alerts are sent.
 (() => {
     const request = window.adminApi.client("../api/admin/emergency-alerts");
-    const labels = { name: "이름", chatId: "chat id", kinds: "받을 알림" };
+    const labels = { email: "이메일", kinds: "받을 알림" };
     const checked = fields => [...fields].filter(field => field.name === "kinds" && field.checked).map(field => field.value);
 
     window.adminDialogs.editor({
@@ -23,15 +23,14 @@
                 }
             }
             if (data) {
-                fields.name.value = data.name;
-                fields.chatId.value = data.chatId;
+                fields.email.value = data.email;
             }
         },
         save: (id, fields) => request(id ? `recipients/${encodeURIComponent(id)}` : "recipients", {
             method: id ? "PUT" : "POST",
-            json: { name: fields.name.value, chatId: fields.chatId.value, kinds: checked(fields) }
+            json: { email: fields.email.value, kinds: checked(fields) }
         }),
-        doneMessage: (fields, adding) => `${fields.name.value.trim()}을(를) ${adding ? "추가" : "수정"}했습니다.`
+        doneMessage: (fields, adding) => `${fields.email.value.trim()}을(를) ${adding ? "추가" : "수정"}했습니다.`
     });
 
     window.adminDialogs.confirmDelete({
@@ -45,7 +44,7 @@
             button.disabled = true;
             try {
                 const result = await request(`recipients/${encodeURIComponent(button.dataset.id)}/test`, { method: "POST" });
-                window.adminNotice.show(result.sent ? `${button.dataset.name}에게 시험 메시지를 보냈습니다.`
+                window.adminNotice.show(result.sent ? `${button.dataset.name}에게 시험 메일을 보냈습니다.`
                     : `보내지 못했습니다: ${result.problem}`);
             } catch (error) {
                 window.adminNotice.failed(error);

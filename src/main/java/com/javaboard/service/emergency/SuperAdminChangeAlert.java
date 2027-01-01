@@ -15,7 +15,7 @@ import java.util.UUID;
  * Tells the recipients of 보안 경고 ({@link SecurityAlert}) who changed what, whenever a setting only super administrators
  * change gets another value (any screen: {@link SuperAdminSettingChangedEvent}) or a recipient of emergency alerts is
  * added, changed or deleted ({@link EmergencyAlertAdminService}). A stolen super administrator's account could otherwise
- * point the mail server elsewhere, or loosen the limits, unseen. What one transaction changes is one alert, sent once
+ * point the mail server elsewhere, or loosen the limits, unseen (so this mail goes through the server set before). What one transaction changes is one alert, sent once
  * it commits to those who were recipients before it, so taking a recipient off is told to that recipient too.
  */
 @Component

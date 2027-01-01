@@ -5,7 +5,6 @@ import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.mail.MailServiceUsageRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -37,7 +36,7 @@ public class MailUsage {
         try {
             var day = today();
             counters.apply(() -> usage.add(provider.id(), day), () -> new MailServiceUsage(provider.id(), day));
-        } catch (DataAccessException e) {
+        } catch (RuntimeException e) {
             log.warn("A mail through {} was not counted: {}", provider, e.getClass().getSimpleName());
         }
     }
