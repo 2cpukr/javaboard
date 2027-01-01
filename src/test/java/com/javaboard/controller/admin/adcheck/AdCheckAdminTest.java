@@ -46,7 +46,7 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        siteSettings().keep(AdCheckSettings.MODEL_KEY, AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
+        siteSettings().keep(AdCheckSettings.MODEL_KEY, AdCheckSettings.LIMIT_KEY, AdCheckSettings.REPORT_KEY, AdCheckSettings.SECRET_KEY, AdCheckSettings.COMMENTS_KEY, AdCheckSettings.PHOTOS_KEY, AdCheckSettings.SKIP_DAYS_KEY, AdCheckSettings.SKIP_POSTS_KEY, "ad_check.prompt.openai", "ad_check.prompt.deepseek");
         siteSettings().keep(AdPauseSettings.ON_KEY, AdPauseSettings.FIRST_KEY, AdPauseSettings.SECOND_KEY, AdPauseSettings.THIRD_KEY, AdPauseSettings.DAYS_KEY);
         members().admin("adadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
         var group = openGroup("adadm_group", "광고 관리 그룹");
@@ -122,6 +122,29 @@ class AdCheckAdminTest extends BoardWebTest {
         assertThat(send("PUT", "settings", "{\"comments\":false,\"photos\":true," + scores).statusCode()).isEqualTo(204);
         assertThat(checked("comments")).isFalse();
         assertThat(checked("photos")).isTrue();
+    }
+
+    @Test
+    void whosePostsAreNotLookedAtIsSavedAndAnOlderPageLeavesIt() throws Exception {
+        assertThat(number("skipDays")).isEqualTo("120");
+        assertThat(number("skipPosts")).isEqualTo("30");
+        assertThat(skip("365", " 0 ").statusCode()).isEqualTo(204);
+        assertThat(settings("500", "80", "90").statusCode()).as("a page opened before this was there").isEqualTo(204);
+        for (var bad : new String[][]{{"-1", "30"}, {"3651", "30"}, {"", "30"}, {"120", "1001"}, {"120", "많이"}}) {
+            assertThat(skip(bad[0], bad[1]).statusCode()).as(String.join(",", bad)).isEqualTo(400);
+        }
+        assertThat(number("skipDays")).isEqualTo("365");
+        assertThat(number("skipPosts")).isEqualTo("0");
+    }
+
+    private HttpResponse<String> skip(String days, String posts) throws Exception {
+        return send("PUT", "settings", "{\"dailyLimit\":\"500\",\"reportScore\":\"80\",\"secretScore\":\"90\",\"skipDays\":\"" + days
+                + "\",\"skipPosts\":\"" + posts + "\"}");
+    }
+
+    private String number(String name) throws Exception {
+        var found = Pattern.compile("<input[^>]*name=\"" + name + "\"[^>]*value=\"(\\d+)\"").matcher(page());
+        return found.find() ? found.group(1) : null;
     }
 
     @Test

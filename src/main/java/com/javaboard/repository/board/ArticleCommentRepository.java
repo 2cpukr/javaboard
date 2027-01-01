@@ -144,6 +144,11 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.note = false and c.boardId in :boardIds group by c.boardId")
     List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
 
+    /** Some of the member's comments that are neither deleted nor secret, as many as the limit says; not the site's notes. */
+    @Query("select c.id from ArticleComment c where c.author.id = :authorId and c.deleted = false and c.secret = false "
+            + "and c.note = false and c.siteWriter is null")
+    List<Long> findOpenIdsByAuthor(Long authorId, Limit limit);
+
     /**
      * The member's comments (not the site's notes) that are not deleted on the boards given, newest first, each with its post as lists read it
      * (without the post's text): {@code [ArticleComment, ArticleSummary]}.

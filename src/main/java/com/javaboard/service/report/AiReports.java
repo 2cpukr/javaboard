@@ -3,6 +3,7 @@ package com.javaboard.service.report;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
@@ -47,6 +48,12 @@ public class AiReports {
     @Transactional(readOnly = true)
     public boolean has(ReportTarget target, Long id) {
         return reports.existsByTargetTypeAndTargetIdAndByAiTrue(target, id);
+    }
+
+    /** Whether the AI ever reported something of this member's, unless nothing was wrong with it (조치 불필요). */
+    @Transactional(readOnly = true)
+    public boolean caught(Long memberId) {
+        return reports.existsByTargetAuthorIdAndByAiTrueAndStatusNot(memberId, ReportStatus.NO_ACTION);
     }
 
     /**

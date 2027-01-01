@@ -64,6 +64,13 @@
                     </div>
                 </div>
                 <div class="setting-card">
+                    <h2 class="opt-title">오래 활동한 회원의 글은 보지 않기</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: number('skipDays', '가입한 지', '일 이상', 0, 3650, ${ads.skipDays()}, '가입한 날과 쓴 수가 둘 다 맞는 회원의 글과 댓글은 AI로 보지 않습니다. AI 비용이 줄고, 오래된 회원의 글을 광고로 잘못 보는 일이 없어집니다. AI가 광고로 신고한 적이 있는 회원은 계속 봅니다(조치 불필요로 한 것은 빼고). 0은 모든 회원의 글을 봄.')}"></div>
+                        <div th:replace="~{admin/setting-rows :: number('skipPosts', '쓴 글과 댓글', '개 이상', 0, 1000, ${ads.skipPosts()}, '글과 댓글을 합쳐 셉니다. 비밀글, 비밀 댓글, 지운 것은 세지 않습니다. 0은 모든 회원의 글을 봄.')}"></div>
+                    </div>
+                </div>
+                <div class="setting-card">
                     <h2 class="opt-title">비밀글로 바꾼 글을 쓴 회원</h2>
                     <div class="opt-card">
                         <div class="opt-part">

@@ -1,0 +1,11 @@
+ai 스팸 검사를 하는데, 지금은 모두 다 검사하쟎아. 글쓴이가 누군지 상관 없이
+
+ㅇㅇ... 가입일, 게시글+댓글수를 관리자가 설정하게 해주고, 120일, 30개로 해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 가입한 지 120일 이상이고 글과 댓글을 합쳐 30개 이상 쓴 회원의 글과 댓글은 AI로 광고인지 보지 않음(LongStandingMembers, 설정 ad_check.skip_days·skip_posts, 어느 하나라도 0이면 모두 봄).
+- AI가 신고한 적이 있는 회원은 계속 봄("조치 불필요"로 한 것은 빼고). 비밀글, 비밀 댓글, 지운 것은 세지 않음.
+- BoardRunners를 TrustedWriters로 이름 바꿈(관리자, 게시판 관리자, 오래 활동한 회원).
+
+테스트: LongStandingMembersTest, AdCheckAdminTest, AdCheck*Test.

@@ -60,7 +60,7 @@ public class AdCheckAdminService {
         return new AdCheckAdminView(boards.all().stream().filter(BoardEntry::findsAds)
                 .map(board -> new AdCheckAdminView.Place(board.id(), board.name())).toList(),
                 settings.model().get(), settings.model().choices(), settings.comments(), settings.photos(), settings.dailyLimit(),
-                settings.reportScore(), settings.secretScore(), pause.view(), budget.usedToday(), backlog.count(),
+                settings.reportScore(), settings.secretScore(), settings.skipDays(), settings.skipPosts(), pause.view(), budget.usedToday(), backlog.count(),
                 ai.configured(settings.model()), prompts.views(ai, settings.model()));
     }
 
@@ -78,6 +78,11 @@ public class AdCheckAdminService {
         int secret = Integer.parseInt(request.secretScore().strip());
         if (secret > 0 && secret < Integer.parseInt(request.reportScore().strip())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "secretScore", SECRET_TOO_LOW);
+        }
+        // Not sent by a page opened before these were there.
+        if (request.skipDays() != null && request.skipPosts() != null) {
+            save(AdCheckSettings.SKIP_DAYS_KEY, settings.skipDays(), request.skipDays());
+            save(AdCheckSettings.SKIP_POSTS_KEY, settings.skipPosts(), request.skipPosts());
         }
         if (request.pause() != null) {
             update(request.pause());
