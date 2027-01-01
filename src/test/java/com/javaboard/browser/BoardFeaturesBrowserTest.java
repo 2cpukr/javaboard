@@ -376,6 +376,12 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate(post);
         assertThat(page.locator(".ladder-lines svg")).isVisible();
         assertThat(page.locator(".ladder-mine")).containsText("내 결과: ");
+        // A phone whose animations are off shows the way down all the same.
+        page.emulateMedia(new com.microsoft.playwright.Page.EmulateMediaOptions()
+                .setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE));
+        page.reload();
+        page.locator(".ladder-entry").click();
+        assertThat(page.evaluate("() => document.querySelector('[data-way]').getAnimations().length")).isEqualTo(1);
         page.waitForTimeout(2000);
         expectNoSidewaysScroll("ladder-mobile");
         screenshot("ladder-mobile");

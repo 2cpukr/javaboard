@@ -1195,3 +1195,4 @@
 - [x] 장터 목록에서 닫힌 글을 누르면 옮기지 않고 제목 아래 토스트로 알리기 (2027-01-01-market-closed-in-list.txt)
 - [x] 관리자 모든 화면의 로고 옆에 javaboard 버전 보이기 (2027-01-01-admin-version-header.txt)
 - [x] 광고로 확인된 글의 제목, 취소선, "광고" 표를 흐린 색 하나로 (2027-01-01-confirmed-ad-faint.txt)
+- [x] 애니메이션을 끈 휴대폰에서도 달팽이 경주와 사다리가 바로 끝나지 않고 움직이게 (2027-01-01-snail-reduced-motion.txt)
