@@ -15,7 +15,7 @@ import java.time.Instant;
 /**
  * Puts the links of posts written before the site kept them ({@link PostLinkIndex}) in "오늘의 링크" too (user decision 2027-01-01): when
  * the site starts, the posts of the last {@value #DAYS} days that may have a link and have none listed are read once more, in the
- * background, each in a short transaction of its own. Nothing is asked of an AI: a link shows where it has a summary already.
+ * background, each in a short transaction of its own. Nothing is asked of an AI.
  */
 @Component
 public class EarlierPostLinks {

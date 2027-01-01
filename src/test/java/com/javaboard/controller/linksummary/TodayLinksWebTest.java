@@ -1,6 +1,7 @@
 package com.javaboard.controller.linksummary;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.linksummary.LinkOpens;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.service.linksummary.TodayLinkSettings;
@@ -52,14 +53,14 @@ class TodayLinksWebTest extends LinkPostsWebTest {
 
     @AfterEach
     void leaveItOff() {
-        places(true, true, true);
+        places(true, false, true);
         jdbcTemplate.update("DELETE FROM post_links");
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
     }
 
     private void places(boolean page, boolean home, boolean sidebar) {
         siteSettings().put(TodayLinkSettings.PAGE_KEY, page);
-        siteSettings().put(TodayLinkSettings.HOME_KEY, home);
+        siteSettings().set(HomeLayout.ROWS, home ? "recent2\nlinks" : "");
         siteSettings().put(TodayLinkSettings.SIDEBAR_KEY, sidebar);
     }
 
@@ -152,6 +153,48 @@ class TodayLinksWebTest extends LinkPostsWebTest {
         assertThat(page(browser(), "/links")).doesNotContain("noindex");
     }
 
+    /** Links without a summary stand there too, as high; "요약 있는 것만" leaves them out and is kept for a member. */
+    @Test
+    void linksWithoutASummaryStandThereUntilTheCheckIsPressed() throws Exception {
+        var writer = member("todaylink-writer");
+        told("요약한 기사", "요약 있음", "told");
+        tells("오늘신문", "정치 기사", "지울 것");
+        post(writer, open, "정치 글", link("politics"));
+        jdbcTemplate.update("UPDATE link_summaries SET summary = NULL WHERE title = '정치 기사'");
+        tells("오늘신문", "읽기 전", "읽기 전");
+        post(writer, open, "아직 안 읽은 글", link("unread"));
+        jdbcTemplate.update("DELETE FROM link_summaries WHERE title = '읽기 전'");
+        siteSettings().set(HomeLayout.ROWS, "recent2\nlinks");
+        for (var path : List.of("/", "/links")) {
+            assertThat(page(browser(), path)).as(path).satisfies(inOrder(">" + link("unread") + "</a>", "today-link-summary\"></p>", "아직 안 읽은 글",
+                    "정치 기사</a>", "today-link-summary\"></p>", "정치 글", "요약한 기사</a>", "요약 있음")).doesNotContain("data-link=\"\"");
+        }
+        assertThat(page(browser(), "/links")).satisfies(inOrder("href=\"/links?state=summary\"", "요약 있는 것만"));
+        var only = page(browser(), "/links?state=summary");
+        assertThat(only).contains("요약한 기사", "aria-current=\"true\"", "noindex").doesNotContain("정치 기사", link("unread"));
+        assertThat(page(browser(), search("기사") + "&state=summary")).contains("요약한 기사", "name=\"state\" value=\"summary\"").doesNotContain("정치 기사");
+        assertThat(page(browser(), search("정치"))).contains("정치 기사");
+        var day = "/links/" + LocalDate.now(ZoneId.of("Asia/Seoul"));
+        assertThat(page(browser(), day + "?state=summary")).contains("요약한 기사").doesNotContain("정치 기사");
+
+        assertThat(page(writer, "/links")).contains("정치 기사", "aria-pressed=\"false\"");
+        var pressed = submitForm(writer, "/links", "/links/choice", Map.of("told", "true", "q", "기사"));
+        assertThat(pressed.headers().firstValue(HttpHeaders.LOCATION).orElse("")).contains("/links?q=");
+        assertThat(page(writer, "/links")).contains("aria-pressed=\"true\"").doesNotContain("정치 기사");
+        assertThat(page(member("todaylink-writer"), day)).as("on another device too").contains("aria-pressed=\"true\"").doesNotContain("정치 기사");
+        assertThat(page(writer, "/")).as("the box has them all").contains("정치 기사");
+        submitForm(writer, "/links", "/links/choice", Map.of("told", "false", "day", day.substring(7)));
+        assertThat(page(writer, "/links")).contains("정치 기사", "aria-pressed=\"false\"");
+    }
+
+    /** A day's page somebody shared opens also for who left the check on, though none of its links has a summary. */
+    @Test
+    void aDayWithoutSummariesIsStillThere() throws Exception {
+        told("요약 없는 날", "지울 것", "bare");
+        jdbcTemplate.update("UPDATE link_summaries SET summary = NULL WHERE title = '요약 없는 날'");
+        assertThat(page(browser(), "/links/" + LocalDate.now(ZoneId.of("Asia/Seoul")) + "?state=summary")).contains("요약이 있는 링크가 없습니다.");
+    }
+
     @Test
     void moreThanAPageIsTurned() throws Exception {
         var writer = member("todaylink-writer");
@@ -171,7 +214,11 @@ class TodayLinksWebTest extends LinkPostsWebTest {
     void anAdministratorTurnsEachPlaceOff() throws Exception {
         told("자리 기사", "자리 것", "place");
         places(true, false, true);
-        assertThat(page(browser(), "/")).as("the sidebar takes the home page's place").contains(SIDE_BOX).doesNotContain(HOME_BOX);
+        assertThat(page(browser(), "/")).as("the default home page: the sidebar takes its place").contains(SIDE_BOX).doesNotContain(HOME_BOX);
+        siteSettings().set(HomeLayout.ROWS, "recent2");
+        assertThat(page(browser(), "/")).as("not placed").contains(SIDE_BOX).doesNotContain(HOME_BOX);
+        siteSettings().set(HomeLayout.ROWS, "links\nrecent2");
+        assertThat(page(browser(), "/")).as("where it is placed").satisfies(inOrder(HOME_BOX, "id=\"recent-posts\"")).doesNotContain(SIDE_BOX);
         places(true, true, false);
         assertThat(page(browser(), "/")).contains(HOME_BOX);
         assertThat(page(browser(), "/boards/todaylink_open")).doesNotContain(SIDE_BOX);

@@ -26,11 +26,13 @@ class SiteMenuTest {
 
     private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
 
+    private boolean linksKept = true;
+
     /** The layout with only the banner group "side" having something to show. */
     private HomeLayout layout() {
         var banners = mock(ColumnBanners.class);
         when(banners.takesRoomInColumn("side")).thenReturn(true);
-        return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners);
+        return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners, () -> linksKept);
     }
 
     private void set(String key, String value) {
@@ -153,6 +155,31 @@ class SiteMenuTest {
         var alone = new HomeLayout.Section(true, List.of(List.of(side)));
         assertThat(layout.sections(home, false)).containsExactly(alone, new HomeLayout.Section(false, List.of(List.of(free), List.of())));
         assertThat(layout.sections(home, true)).containsExactly(new HomeLayout.Section(false, List.of(List.of(free, side))), alone);
+    }
+
+    /** User decision 2027-01-01: 오늘의 링크 only where "links" is placed, wide or half, and not on a phone. */
+    @Test
+    void theLinksOfTheDayStandOnlyWhereTheyArePlaced() {
+        var home = new BoardHomeService.Home(List.of(), List.of());
+        var box = HomeLayout.Cell.linksOfTheDay();
+        set(HomeLayout.ROWS, "links\nrecent | links");
+        assertThat(layout().placement()).as("no board of that code is read").isEqualTo(new HomeLayout.Placement(Map.of(), 10, 0));
+        assertThat(layout().sections(home, false)).containsExactly(new HomeLayout.Section(true, List.of(List.of(box))),
+                new HomeLayout.Section(false, List.of(List.of(HomeLayout.Cell.recent(List.of(), false)), List.of(box))));
+        assertThat(layout().sections(home, true)).containsExactly(
+                new HomeLayout.Section(false, List.of(List.of(HomeLayout.Cell.recent(List.of(), false)))));
+        assertThat(layout().showsLinks()).isTrue();
+        linksKept = false;
+        assertThat(layout().sections(home, false)).as("nothing is summarised: no empty row").hasSize(1);
+        assertThat(layout().showsLinks()).isFalse();
+        linksKept = true;
+        for (var none : List.of("", "recent2")) {
+            set(HomeLayout.ROWS, none);
+            assertThat(layout().showsLinks()).as(none).isFalse();
+        }
+        var checked = layout().siteSettings().getFirst();
+        assertThat(checked.normalize("recent | links")).contains("recent | links");
+        assertThat(checked.normalize("links 5")).as("it has no number of posts").isEmpty();
     }
 
     /** User decision 2026-12-27: {@code recent} and {@code popular} for a half box, {@code recent2} and {@code popular2} for a wide one. */

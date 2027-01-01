@@ -17,8 +17,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.util.List;
 
 /**
- * The boxes of "오늘의 링크" ({@link TodayLinks}) on other pages (fragments/today-links, {@code @todayLinkBoxes}): on the home page under the newest
- * posts, and in the sidebar of the pages that do not show the links already. A phone has neither: its row of board names leads to the page.
+ * The boxes of "오늘의 링크" ({@link TodayLinks}) on other pages (fragments/today-links, {@code @todayLinkBoxes}): on the home page where it is
+ * placed ({@link HomeLayout}), and in the sidebar of the pages that do not show the links already. A phone has neither: its row of board names leads to the page.
  */
 @Component("todayLinkBoxes")
 public class TodayLinkBoxes {
@@ -26,23 +26,25 @@ public class TodayLinkBoxes {
     private final TodayLinks links;
     private final TodayLinkSettings settings;
     private final LinkSummarySettings summaries;
+    private final HomeLayout layout;
     private final PhoneRequest phones;
 
-    public TodayLinkBoxes(TodayLinks links, TodayLinkSettings settings, LinkSummarySettings summaries, PhoneRequest phones) {
+    public TodayLinkBoxes(TodayLinks links, TodayLinkSettings settings, LinkSummarySettings summaries, HomeLayout layout, PhoneRequest phones) {
         this.links = links;
         this.settings = settings;
         this.summaries = summaries;
+        this.layout = layout;
         this.phones = phones;
     }
 
-    /** The home page's box; {@code null}: there is none. Without links it is there and says so (user decision 2027-01-01). */
+    /** The home page's box. Without links it is there and says so (user decision 2027-01-01). */
     public List<Item> onHome() {
-        return settings.home() && !phones.phone() ? links.box(viewer()) : null;
+        return links.box(viewer());
     }
 
-    /** The sidebar's box; {@code null}: there is none. {@code home}: on the home page, which has a box of its own. */
+    /** The sidebar's box; {@code null}: there is none. {@code home}: on the home page, which may have a box of its own. */
     public List<Item> inSidebar(boolean home) {
-        return settings.sidebar() && !phones.phone() && !(home && settings.home()) && !onPage(path()) ? links.box(viewer()) : null;
+        return settings.sidebar() && !phones.phone() && !(home && layout.showsLinks()) && !onPage(path()) ? links.box(viewer()) : null;
     }
 
     /** Whether the page is there, for "더보기" and a phone's row of board names. */
@@ -53,16 +55,6 @@ public class TodayLinkBoxes {
     /** Whether the page's links tell the server that they are opened (site-ui/link-opens.js). */
     public boolean counted() {
         return summaries.enabled();
-    }
-
-    /** After which of the placed home page's sections the box stands: that of the newest posts, else the last. */
-    public int homePlace(List<HomeLayout.Section> placed) {
-        for (int i = 0; i < placed.size(); i++) {
-            if (placed.get(i).columns().stream().flatMap(List::stream).anyMatch(cell -> cell.recent() != null)) {
-                return i;
-            }
-        }
-        return placed.size() - 1;
     }
 
     /** Whether {@code path} is one of the page's own. */

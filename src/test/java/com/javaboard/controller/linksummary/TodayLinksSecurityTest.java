@@ -19,7 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What "오늘의 링크" never shows, nor finds: links of posts not every visitor may read, and links with no summary. */
+/** What "오늘의 링크" never shows, nor finds: links of posts not every visitor may read, and what may not be told of a site. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TodayLinksSecurityTest extends LinkPostsWebTest {
 
@@ -121,25 +121,30 @@ class TodayLinksSecurityTest extends LinkPostsWebTest {
         assertGone("뗄기사");
     }
 
+    /** A site not to be summarised, and a summary an administrator took off: the link stays, without what was told (user decision 2027-01-01). */
     @Test
-    void sitesLeftOutAndLinksWithoutASummaryAreNotListed() throws Exception {
+    void ofSitesLeftOutOnlyTheAddressIsShown() throws Exception {
         told(open, "뺄기사", "left-out");
         assertThere("뺄기사");
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "todaysafe.example.com");
-        assertGone("뺄기사");
+        assertThat(page(browser(), "/links")).contains("href=\"" + link("left-out") + "\"", ">" + link("left-out") + "</a>", "글 뺄기사")
+                .doesNotContain(">뺄기사</a>", "뺄기사 요약");
+        assertThat(page(browser(), "/links?state=summary")).doesNotContain(link("left-out"));
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
-        assertThere("뺄기사");
         jdbcTemplate.update("UPDATE link_summaries SET summary = NULL WHERE title = '뺄기사'");
-        assertGone("뺄기사");
+        assertThat(page(browser(), "/links")).contains("뺄기사</a>").doesNotContain("뺄기사 요약");
+        assertThat(page(browser(), "/links?state=summary")).doesNotContain(link("left-out"));
     }
 
-    /** What was once told of a post on X, before only its author was. */
+    /** What was once told of a post on X, before only its author was: not shown, and not found by its words. */
     @Test
-    void aPostOnXIsNotListed() throws Exception {
+    void ofAPostOnXOnlyItsAuthorIsShown() throws Exception {
         told(open, "엑스기사", "x");
         assertThere("엑스기사");
         jdbcTemplate.update("UPDATE post_links SET host = 'www.x.com'");
-        assertGone("엑스기사");
+        assertThat(page(browser(), "/links")).contains("안전신문", ">" + link("x") + "</a>").doesNotContain(">엑스기사</a>", "엑스기사 요약");
+        assertThat(page(browser(), "/links?q=" + URLEncoder.encode("엑스기사", StandardCharsets.UTF_8))).contains("검색된 링크가 없습니다.");
+        assertThat(page(browser(), "/links?state=summary")).doesNotContain(link("x"));
     }
 
     @Test

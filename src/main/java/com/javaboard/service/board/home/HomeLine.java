@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * One line of the home columns ({@link HomeLayout}): {@code recent}, {@code recent2}, {@code popular}, {@code popular2} or
- * a board code, with how many posts it shows when a number follows ({@code recent 20}; {@code posts} is 0 without one: the
+ * One line of the home columns ({@link HomeLayout}): {@code recent}, {@code recent2}, {@code popular}, {@code popular2},
+ * {@code links} or a board code, with how many posts it shows when a number follows ({@code recent 20}; {@code posts} is 0 without one: the
  * usual number), or {@code banner:} and the code of a banner group, then {@code :pc} or {@code :phone} for one that has its
  * place there only ({@code screen}; {@code null}: on both).
  */

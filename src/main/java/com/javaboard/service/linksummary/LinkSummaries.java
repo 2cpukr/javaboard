@@ -25,6 +25,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -127,12 +128,20 @@ public class LinkSummaries implements PostLinks {
 
     /** Those to summarise and show: of a post every visitor may read, not of this site or one left out. */
     List<Link> shown(Board board, Article article) {
+        return open(board, article, link -> !settings.excludes(link.address().getHost()));
+    }
+
+    /** Those "오늘의 링크" lists: also of the sites left out, of which only the address is shown there. */
+    List<Link> listed(Board board, Article article) {
+        return open(board, article, link -> true);
+    }
+
+    private List<Link> open(Board board, Article article, Predicate<Link> wanted) {
         if (article.isSecret()) {
             return List.of();
         }
         var own = ownHost();
-        var links = links(article).stream().filter(link -> !link.address().getHost().equalsIgnoreCase(own)
-                && !settings.excludes(link.address().getHost())).limit(MAX_LINKS).toList();
+        var links = links(article).stream().filter(link -> !link.address().getHost().equalsIgnoreCase(own)).filter(wanted).limit(MAX_LINKS).toList();
         return links.isEmpty() || access.permissions(null, board).read() ? links : List.of();
     }
 

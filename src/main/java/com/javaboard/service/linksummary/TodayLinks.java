@@ -62,21 +62,21 @@ public class TodayLinks {
 
     /** The newest links for a box, at most {@value #BOX}, however old (user decision 2027-01-01); the same ones for everybody who may list the same boards. */
     public List<Item> box(Authentication viewer) {
-        return pages.items(wanted(viewer), 0, BOX);
+        return pages.items(wanted(viewer, false), 0, BOX);
     }
 
-    /** Page {@code page} (1-based; past the end shows the last page) of all links. */
-    public TodayLinksView page(Authentication viewer, int page) {
-        return view(wanted(viewer), LinkSearch.NONE, page, MOST);
+    /** Page {@code page} (1-based; past the end shows the last page) of all links, or only those with a summary ({@code told}). */
+    public TodayLinksView page(Authentication viewer, boolean told, int page) {
+        return view(wanted(viewer, told), new LinkSearch(null, told), page, MOST);
     }
 
-    /** The links of one day; empty when there are none. */
-    public Optional<OneDay> day(Authentication viewer, LocalDate date, int page) {
-        var all = wanted(viewer);
+    /** The links of one day; empty when there are none, with a summary or not. */
+    public Optional<OneDay> day(Authentication viewer, LocalDate date, boolean told, int page) {
+        var all = wanted(viewer, told);
         var from = days.start(date);
         var until = days.start(date.plusDays(1));
-        var links = view(all.within(from, until), LinkSearch.NONE, page, MOST);
-        if (links.empty()) {
+        var links = view(all.within(from, until), new LinkSearch(null, told), page, MOST);
+        if (links.empty() && (!told || pages.count(wanted(viewer, false).within(from, until), 1) == 0)) {
             return Optional.empty();
         }
         return Optional.of(new OneDay(date, days.fullName(date), links, pages.last(all.within(null, from)).map(this::day).orElse(null),
@@ -90,14 +90,14 @@ public class TodayLinks {
      * @throws com.javaboard.exception.SearchBusyException too many searches run at once
      */
     public TodayLinksView search(Authentication viewer, LinkSearch search, int page) {
-        var wanted = wanted(viewer).searched(search.words(), wordFilter.words(WordFilterList.SEARCH_HIDDEN));
+        var wanted = wanted(viewer, search.told()).searched(search.words(), wordFilter.words(WordFilterList.SEARCH_HIDDEN));
         int max = countLimit.max();
         return runs.run(List.of("today-links", wanted, page, max), viewer != null, Optional::empty, () -> view(wanted, search, page, max));
     }
 
     /** The days that have links, the newest first, for search engines. */
     List<LocalDate> daysWithLinks(int most) {
-        return pages.times(wanted(null), most).stream().map(days::of).distinct().toList();
+        return pages.times(wanted(null, false), most).stream().map(days::of).distinct().toList();
     }
 
     private TodayLinksView view(Wanted wanted, LinkSearch search, int page, int most) {
@@ -115,14 +115,13 @@ public class TodayLinks {
         return new Day(date, days.name(date));
     }
 
-    private Wanted wanted(Authentication viewer) {
+    private Wanted wanted(Authentication viewer, boolean told) {
         var open = this.open.get(this::readOpen);
         if (viewer != null) {
             var listed = access.menu(viewer).stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());
             open = open.stream().filter(listed::contains).toList();
         }
-        // Of a post on X, only whose it is may be told: a summary from before that decision is not shown here either.
-        return Wanted.all(open, settings.withoutSummary());
+        return Wanted.all(open, told, settings.withoutSummary());
     }
 
     /** The boards every visitor may list and read, in a fixed order. */

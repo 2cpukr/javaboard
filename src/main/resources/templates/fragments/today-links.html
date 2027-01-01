@@ -2,10 +2,10 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* "오늘의 링크" (TodayLinks, user decision 2027-01-01): links from members' posts with what an AI told of them, and the post
-       each is in. The box of the home page (@todayLinkBoxes.onHome, home=true, with the summaries) and of the sidebar (without: it
+       each is in. The box of the home page (where home.rows has "links", home=true, with the summaries; a half box leaves out the authors) and of the sidebar (without: it
        is too narrow); null draws none, an empty list says that there are no links yet. The page is links/today.html. Looks: .today-links in site.css. */-->
 <section th:fragment="box(items, home)" th:if="${items != null}" th:id="${home} ? 'today-links' : 'today-links-side'"
-         class="today-links rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" th:classappend="${home} ? 'sm:p-6' : 'is-side'" aria-label="오늘의 링크">
+         class="today-links rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" th:classappend="${home} ? 'sm:p-6' : 'is-side'" th:attr="data-list=${home} ? 'links'" aria-label="오늘의 링크">
     <div class="flex items-center justify-between border-b border-slate-100 pb-3" th:with="more=${@todayLinkBoxes.page()}">
         <h2 class="box-title"><a th:if="${more}" th:href="@{/links}" class="hover:text-indigo-700">오늘의 링크</a><th:block th:unless="${more}">오늘의 링크</th:block></h2>
         <a th:if="${more}" th:href="@{/links}" class="text-mark text-slate-500 hover:text-indigo-700" aria-label="오늘의 링크 더보기">더보기</a>
@@ -14,18 +14,19 @@
     <ul th:unless="${#lists.isEmpty(items)}" class="today-links-list"><li th:each="item : ${items}" th:insert="~{fragments/today-links :: link(${item}, ${home}, false)}"></li></ul>
 </section>
 
-<!--/* One link: where it is from, its title (the link itself), the summary, and the post it is in. whole: with the summary, the
+<!--/* One link: where it is from, its title (the link itself), the summary, and the post it is in. Without a title its address stands there, without a
+       summary its line stays empty, so that all are as high (user decision 2027-01-01). whole: with the summary, the
        board and the author; opens: how often it was opened. After the post's title stand the comment count, the board, the author
        and when it was written, small and raised as the board's name in 최근 게시글 (user decision 2027-01-01). */-->
 <th:block th:fragment="link(item, whole, opens)">
     <p class="today-link-source"><span th:text="${item.source()}">신문</span></p>
-    <p class="today-link-title"><a th:href="${item.address()}" target="_blank" rel="nofollow ugc noopener noreferrer" th:attr="data-link=${item.id()}" th:text="${item.title() ?: item.address()}">제목</a><span
+    <p class="today-link-title" th:classappend="${item.title() == null} ? 'is-address'"><a th:href="${item.address()}" target="_blank" rel="nofollow ugc noopener noreferrer" th:attr="data-link=${item.id()}" th:text="${item.title() ?: item.address()}">제목</a><span
             th:if="${opens and item.opens() > 0}" class="comment-mark" th:title="|${item.opens()}번 열어 봄|"><i>[</i><th:block th:text="${item.opens()}">1</th:block><i>]</i></span></p>
-    <p th:if="${whole}" class="today-link-summary" th:text="${item.summary()}">요약</p>
+    <p th:if="${whole}" class="today-link-summary" th:text="${item.summary() ?: ''}">요약</p>
     <p class="today-link-post" th:with="post=${item.post()}"><!--/* An arrow from the link to its post. */--><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4v9a3 3 0 0 0 3 3h11M15 12l4 4-4 4"/></svg><a
             th:href="@{/boards/{code}/{id}(code=${post.boardCode()},id=${post.article().id()})}" th:title="${post.article().title()}" th:text="${post.article().title()}">글 제목</a><span
             th:if="${post.article().comments() > 0}" class="comment-mark" th:title="|댓글 ${post.article().comments()}개|"><i>[</i><th:block th:text="${post.article().comments()}">1</th:block><i>]</i></span><th:block th:if="${whole}"><span
-            class="board-mark" th:text="${post.boardName()}">게시판</span><span class="board-mark max-sm:hidden"><th:block th:replace="~{fragments/member :: plain(${post.article().author()}, ${post.article().authorKey()})}"></th:block></span></th:block><span
+            class="board-mark" th:text="${post.boardName()}">게시판</span><span class="today-link-author board-mark max-sm:hidden"><th:block th:replace="~{fragments/member :: plain(${post.article().author()}, ${post.article().authorKey()})}"></th:block></span></th:block><span
             class="board-mark tabular-nums" th:text="${item.written()}">12-31 08:10</span></p>
 </th:block>
 </body>

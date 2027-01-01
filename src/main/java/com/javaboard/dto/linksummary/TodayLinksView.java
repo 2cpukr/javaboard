@@ -20,7 +20,9 @@ public record TodayLinksView(List<Item> links, PageNavigation navigation, LinkSe
     /**
      * One link.
      *
-     * @param id     what its opening is counted by
+     * @param id     what its opening is counted by; {@code null}: it was not read yet, and is not counted
+     * @param title  {@code null}: only the address is known
+     * @param summary {@code null}: there is none
      * @param opens  how often it was opened, once a day per browser
      * @param day    the day its post was written
      * @param written when that was, day and time ("12-31 08:10")
