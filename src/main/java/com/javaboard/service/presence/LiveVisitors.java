@@ -2,7 +2,6 @@ package com.javaboard.service.presence;
 
 import com.javaboard.security.SignedInMember;
 import com.javaboard.service.visitor.AppPlatform;
-import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.member.signin.UserAgentSummary;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.visitor.VisitorAgent;
@@ -22,25 +21,31 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Who opened a site page, or used the member app, within the current visitors window, for the administrators' 현재 접속자 list: members, guests
  * (one per IP address and browser) and robots, each with the kind of screen they were last on
- * ({@link SiteScreens}, never the address), a short browser name and a masked IP address. Kept in this server's memory
- * only (no query, no write; empty after a restart, and with several servers each knows its own visitors) and forgotten
- * once outside the window. The sidebar's count and the daily peak stay with {@link CurrentVisitors}.
+ * ({@link SiteScreens}, never the address) and a short browser name. A guest's and a robot's IP address is kept whole for
+ * the list's "개인정보 보기" (user decision 2027-01-02; a member's is not kept), so whatever shows it masks it first. Kept in
+ * this server's memory only (no query, no write; empty after a restart, and with several servers each knows its own
+ * visitors) and forgotten once outside the window. The sidebar's count and the daily peak stay with {@link CurrentVisitors}.
  */
 @Component
 public class LiveVisitors {
 
     static final int MAX_REMEMBERED = 100_000;
 
-    /** One visitor's last page; {@code userId} is {@code null} for a guest. */
-    public record Visitor(Long userId, boolean robot, String screen, String browser, String maskedIp, Instant at) {
+    /**
+     * One visitor's last page; {@code row} stays the same while they are remembered ({@link VisitorRows}). A member has
+     * no {@code ipAddress}, a guest no {@code userId}.
+     */
+    public record Visitor(long row, Long userId, boolean robot, String screen, String browser, String ipAddress, Instant at) {
     }
 
     private final CurrentVisitors visitors;
-    /** By member id, or a hash of the IP address and User-Agent, so neither is kept whole. */
+    private final VisitorRows rows;
+    /** By member id, or a hash of the IP address and User-Agent. */
     private final Map<Object, Visitor> seen = new ConcurrentHashMap<>();
 
-    public LiveVisitors(CurrentVisitors visitors) {
+    public LiveVisitors(CurrentVisitors visitors, VisitorRows rows) {
         this.visitors = visitors;
+        this.rows = rows;
     }
 
     /** Remembers the visitor of a page they opened (not what a page's scripts load). */
@@ -56,11 +61,11 @@ public class LiveVisitors {
         var userId = userId(authentication);
         Object key = userId != null ? userId : VisitorIdentity.guestKey(request);
         var before = seen.get(key);
-        // A guest's key holds the browser and address, so only a member's can have changed.
+        // A guest's key holds the browser, so only a member's can have changed.
         boolean same = before != null && userId == null;
-        remember(key, before, new Visitor(userId, robot, SiteScreens.name(pattern(request)),
+        remember(key, before, new Visitor(row(before), userId, robot, SiteScreens.name(pattern(request)),
                 same ? before.browser() : robot ? VisitorAgent.robotName(userAgent) : UserAgentSummary.of(userAgent),
-                same ? before.maskedIp() : MemberMask.ip(request.getRemoteAddr()), Instant.now()));
+                address(userId, request), Instant.now()));
     }
 
     /**
@@ -73,8 +78,17 @@ public class LiveVisitors {
         var before = seen.get(key);
         var opened = AppScreen.opened(request);
         var screen = opened != null ? opened.label() : before != null ? before.screen() : SiteScreens.OTHER;
-        remember(key, before, new Visitor(userId, false, screen, platform.appName(),
-                before != null && userId == null ? before.maskedIp() : MemberMask.ip(request.getRemoteAddr()), Instant.now()));
+        remember(key, before, new Visitor(row(before), userId, false, screen, platform.appName(),
+                address(userId, request), Instant.now()));
+    }
+
+    private long row(Visitor before) {
+        return before != null ? before.row() : rows.next();
+    }
+
+    /** The list names a member by nickname, so their address is not kept. */
+    private static String address(Long userId, HttpServletRequest request) {
+        return userId == null ? request.getRemoteAddr() : null;
     }
 
     private void remember(Object key, Visitor before, Visitor now) {

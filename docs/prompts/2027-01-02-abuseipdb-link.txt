@@ -1,5 +1,6 @@
 (스로틀링 화면의 IP 칸) 여기에 ip 정보를 추적할 수 있게, https://www.abuseipdb.com/ 를 새창으로 여는 버튼을 달아줘.
 (공격 시도 화면의 IP 칸) 여기에도 https://www.abuseipdb.com/ 를 새창으로 여는 버튼을 달아줘.
+(현재 접속자 화면) 여기도 개인정보 보기와 abuseipdb 바로가기 넣어줘. 클릭하면 관리자 감사 로그에 넣고
 
 사용자 결정:
 - 시안 세 가지 중 1안: IP마다 글자 버튼 "AbuseIPDB ↗", 누르면 그 IP의 조회 결과가 바로 열림.
@@ -10,5 +11,6 @@
 - 공통 조각 admin/personal-info :: check 하나를 네 화면에 붙임.
 - 가린 IP에는 버튼이 없고 "개인정보 보기"로 열면 나옴. 같은 IP의 다른 줄이 함께 열려도 나옴(personal-info.js가 IP 글자가 바뀌는 것을 봄).
 - noreferrer로 열어 관리자 주소를 전하지 않음. 누르기 전에는 AbuseIPDB에 아무것도 보내지 않음.
+- 현재 접속자: 전에는 가린 IP만 메모리에 두어 열 수 없었음. 비회원과 봇의 IP를 접속 시간(기본 5분) 동안 서버 메모리에만 그대로 두고, 회원의 IP는 두지 않음. 줄 번호는 VisitorRows.
 
-테스트: RecordPersonalSecurityTest, AdminBlocksAndLogsBrowserTest.
+테스트: CurrentVisitorListTest, RecordPersonalSecurityTest, AdminBlocksAndLogsBrowserTest.

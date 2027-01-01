@@ -1,9 +1,17 @@
 package com.javaboard.controller.admin.presence;
 
+import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.mcp.McpClient;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.security.AclPolicyRepository;
+import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.repository.mcp.McpClientRepository;
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.mcp.McpActiveCallers;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.presence.LiveVisitors;
 import com.javaboard.support.WebIntegrationTest;
@@ -12,10 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The administrators' 현재 접속자 list and its dashboard card: members, guests, robots and AI apps, from a browser or the
- * member app, each with the kind of screen they are on; never a whole nickname, IP address or address of a page.
+ * member app, each with the kind of screen they are on; never the address of a page, and a whole nickname or IP address
+ * only of a row opened with "개인정보 보기", which the audit log keeps.
  * Usernames start with "cvl-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -52,6 +63,15 @@ class CurrentVisitorListTest extends WebIntegrationTest {
     @Autowired
     private CurrentVisitors currentVisitors;
 
+    @Autowired
+    private OpenedPersonal opened;
+
+    @Autowired
+    private AdminAuditLogRepository adminLogs;
+
+    @Autowired
+    private AclPolicyRepository aclPolicies;
+
     private HttpClient admin;
 
     @BeforeAll
@@ -59,12 +79,17 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         members().member("cvl-member", PASSWORD, "접속목록회원");
         grantAllAdminMenus(members().admin("cvl-admin", PASSWORD, AdminRole.ADMIN));
         members().admin("cvl-limited", PASSWORD, AdminRole.ADMIN);
+        grantAllAdminMenus(members().admin("cvl-other", PASSWORD, AdminRole.ADMIN));
+        var reader = members().admin("cvl-reader", PASSWORD, AdminRole.ADMIN);
+        aclPolicies.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "current-visitors", AclPermission.READ,
+                AclSubjectType.ADMIN, String.valueOf(reader.getId())));
         admin = browser();
         login(admin, "cvl-admin", PASSWORD);
     }
 
     @BeforeEach
     void nobody() {
+        opened.clear();
         seen().clear();
         ((Map<?, ?>) ReflectionTestUtils.getField(mcpCallers, "lastCalls")).clear();
     }
@@ -108,7 +133,8 @@ class CurrentVisitorListTest extends WebIntegrationTest {
     /** The text of each row. */
     private static List<String> rows(String page) {
         return ROW.matcher(page).results()
-                .map(row -> row.group().replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").strip()).toList();
+                .map(row -> row.group().replaceAll("(?s)<button.*?</button>|<div class=\"address-check\".*?</div>", " ")
+                        .replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").strip()).toList();
     }
 
     @Test
@@ -123,12 +149,79 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         var page = list("");
         assertThat(rows(page)).containsExactly("회원 접***** 마이페이지 Chrome, Windows",
                 "비회원 127.0.0.* 검색 Chrome, Windows", "봇 203.0.113.* 검색 Googlebot");
+        assertThat(seen().values()).filteredOn(visitor -> visitor.userId() != null)
+                .as("a member's address is not shown, so not kept").singleElement()
+                .satisfies(visitor -> assertThat(visitor.ipAddress()).isNull());
         assertThat(page).doesNotContain("접속목록회원", "cvl-member", "127.0.0.1", "secretword", "/my/profile\"",
-                "reveal-info");
+                "href=\"https://www.abuseipdb.com");
         assertThat(rows(list("?kind=robot"))).containsExactly("봇 203.0.113.* 검색 Googlebot");
         assertThat(rows(list("?kind=mcp"))).isEmpty();
         assertThat(list("?kind=mcp")).contains("지금 접속 중인 사람이 없습니다.");
         assertThat(rows(list("?kind=nonsense"))).hasSize(3);
+    }
+
+    /** The row's id: what its "개인정보 보기" asks for. */
+    private static long id(String page) {
+        var button = Pattern.compile("data-personal-url=\"/api/admin/current-visitors/(\\d+)/personal\"").matcher(page);
+        assertThat(button.find()).as("개인정보 보기").isTrue();
+        return Long.parseLong(button.group(1));
+    }
+
+    private HttpResponse<String> personal(long id, String username) throws Exception {
+        return send(withCsrf(request("/api/admin/current-visitors/" + id + "/personal", username, PASSWORD)
+                .POST(HttpRequest.BodyPublishers.noBody()), username, PASSWORD));
+    }
+
+    @Test
+    void openingARowIsAuditedAndThenItsAddressCanBeLookedUp() throws Exception {
+        robot("/search", GOOGLEBOT);
+        long id = id(list("?kind=robot"));
+        robot("/", GOOGLEBOT);
+        assertThat(id(list("?kind=robot"))).as("the same while they stay").isEqualTo(id);
+
+        long before = adminLogs.count();
+        var shown = personal(id, "cvl-admin");
+        assertThat(shown.statusCode()).isEqualTo(200);
+        assertThat(shown.body()).isEqualTo("{\"ip\":\"203.0.113.8\"}");
+        var log = adminLogs.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
+        assertThat(log.getAction()).isEqualTo(AuditAction.LOG_ADDRESS_VIEW.name());
+        assertThat(log.getTargetId()).isEqualTo("current-visitors:" + id);
+        assertThat(String.valueOf(log.getDetail())).doesNotContain("203.0.113.8");
+        assertThat(adminLogs.count()).isEqualTo(before + 1);
+
+        assertThat(list("?kind=robot")).contains(">203.0.113.8</span>", "href=\"https://www.abuseipdb.com/check/203.0.113.8\"")
+                .doesNotContain("reveal-personal");
+        var other = browser();
+        login(other, "cvl-other", PASSWORD);
+        assertThat(get(other, "/admin/current-visitors?kind=robot").body()).as("another administrator")
+                .contains("203.0.113.*", "reveal-personal").doesNotContain("203.0.113.8");
+
+        nobody();
+        assertThat(personal(id, "cvl-admin").statusCode()).as("who left").isEqualTo(404);
+    }
+
+    @Test
+    void aMembersRowOpensTheNicknameAndAnAiAppsTheAddress() throws Exception {
+        mcpCallers.called(members().id("cvl-member"), "198.51.100.23", null, "claude-ai");
+        long member = id(list(""));
+        mcpCallers.called(members().id("cvl-member"), "198.51.100.23", null, "claude-ai");
+        assertThat(personal(member, "cvl-admin").body()).isEqualTo("{\"nickname\":\"접속목록회원\"}");
+        var log = adminLogs.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
+        assertThat(log.getAction()).isEqualTo(AuditAction.LOG_MEMBER_VIEW.name());
+        assertThat(log.getTargetId()).isEqualTo(String.valueOf(members().id("cvl-member")));
+        assertThat(log.getDetail()).endsWith("row=current-visitors:" + member);
+
+        nobody();
+        mcpCallers.called(null, "198.51.100.23", null, "");
+        assertThat(personal(id(list("")), "cvl-admin").body()).isEqualTo("{\"ip\":\"198.51.100.23\"}");
+    }
+
+    @Test
+    void anAdministratorWhoOnlyReadsTheMenuCannotOpenARow() throws Exception {
+        robot("/", GOOGLEBOT);
+        var refused = personal(id(list("")), "cvl-reader");
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(refused.body()).doesNotContain("203.0.113.8");
     }
 
     @Test
@@ -184,7 +277,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         visit(browser(), "/", CHROME);
         robot("/", GOOGLEBOT);
         mcpCallers.called(null, "198.51.100.23", null, "");
-        seen().put("gone", new LiveVisitors.Visitor(null, false, "첫 화면", "Chrome, Windows", "192.0.2.*",
+        seen().put("gone", new LiveVisitors.Visitor(7, null, false, "첫 화면", "Chrome, Windows", "192.0.2.9",
                 Instant.now().minus(Duration.ofMinutes(6))));
 
         assertThat(rows(list(""))).hasSize(3);

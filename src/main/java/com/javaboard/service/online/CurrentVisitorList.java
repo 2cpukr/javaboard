@@ -2,29 +2,34 @@ package com.javaboard.service.online;
 
 import com.javaboard.domain.mcp.McpClient;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.mcp.McpClientRepository;
 import com.javaboard.service.mcp.McpActiveCallers;
 import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.presence.LiveVisitors;
 import com.javaboard.service.settings.AdminListSettings;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * 현재 접속자 for administrators: who is on the site ({@link LiveVisitors}) and who reads it with an AI app
- * ({@link McpActiveCallers}), the last seen first. Members show a masked nickname ({@link MemberMask}), guests only
- * their masked IP address. Both sources are this server's memory; only the names on the shown page are read.
+ * ({@link McpActiveCallers}), the last seen first. Members show a masked nickname , guests only
+ * their masked IP address; "개인정보 보기" asks for one row's ({@link #personal}). Both sources are this server's memory; only the names on the shown page are read.
  */
 @Service
 public class CurrentVisitorList {
@@ -62,11 +67,15 @@ public class CurrentVisitorList {
         }
     }
 
-    /** A row; {@code nickname} (masked) only for a member, {@code screen} not for {@code MCP}. */
-    public record Row(Kind kind, String nickname, String screen, String browser, String maskedIp) {
+    /**
+     * A row; {@code nickname} (masked) only for a member and {@code ip} (masked unless the administrator opened it) only
+     * for anyone else, {@code screen} not for {@code MCP}. {@code masked}: "개인정보 보기" shows more.
+     */
+    public record Row(long id, Kind kind, String nickname, String screen, String browser, String ip,
+                      boolean masked) {
     }
 
-    private record Entry(Kind kind, Long userId, String screen, String browser, String maskedIp, Long clientId,
+    private record Entry(long row, Kind kind, Long userId, String screen, String browser, String ipAddress, Long clientId,
                          Instant at) {
     }
 
@@ -75,14 +84,16 @@ public class CurrentVisitorList {
     private final McpClientRepository clients;
     private final MemberDisplayNames names;
     private final AdminListSettings listSettings;
+    private final OpenedPersonal opened;
 
     public CurrentVisitorList(LiveVisitors visitors, McpActiveCallers callers, McpClientRepository clients,
-                              MemberDisplayNames names, AdminListSettings listSettings) {
+                              MemberDisplayNames names, AdminListSettings listSettings, OpenedPersonal opened) {
         this.visitors = visitors;
         this.callers = callers;
         this.clients = clients;
         this.names = names;
         this.listSettings = listSettings;
+        this.opened = opened;
     }
 
     public Counts counts() {
@@ -101,23 +112,38 @@ public class CurrentVisitorList {
         return new PageImpl<>(rows(shown), request, found.size());
     }
 
+    /** What row {@code id} masks: a member's nickname, anyone else's IP address. Gone with the visitor. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        var entry = entries().filter(found -> found.row() == id).findFirst().orElseThrow(() ->
+                new BusinessException(HttpStatus.NOT_FOUND, "이미 나간 접속자입니다. 새로 고치면 지금 접속자가 보입니다."));
+        return Optional.of(LogPersonal.named(entry.userId(),
+                entry.userId() == null ? null : names.known(entry.userId()), entry.ipAddress()));
+    }
+
     private List<Row> rows(List<Entry> entries) {
         var userIds = entries.stream().map(Entry::userId).filter(Objects::nonNull).distinct().toList();
         var people = names.of(userIds);
         var clientIds = entries.stream().map(Entry::clientId).filter(Objects::nonNull).distinct().toList();
         var apps = clients.findAllById(clientIds).stream().collect(Collectors.toMap(McpClient::getId, McpClient::getClientName));
-        return entries.stream().map(entry -> new Row(entry.kind(),
-                entry.userId() == null ? null : MemberMask.nickname(MemberDisplayNames.nameOf(people, entry.userId())),
-                entry.screen(),
-                apps.getOrDefault(entry.clientId(), entry.browser()), entry.maskedIp())).toList();
+        return entries.stream().map(entry -> row(entry, people, apps)).toList();
+    }
+
+    private Row row(Entry entry, Map<Long, String> people, Map<Long, String> apps) {
+        boolean member = entry.userId() != null;
+        var ip = opened.ip(entry.ipAddress());
+        return new Row(entry.row(), entry.kind(),
+                member ? MemberDisplayNames.maskedNameOf(people, entry.userId()) : null, entry.screen(),
+                apps.getOrDefault(entry.clientId(), entry.browser()), ip,
+                member ? MemberDisplayNames.knownNameOf(people, entry.userId()) != null : !Objects.equals(ip, entry.ipAddress()));
     }
 
     private Stream<Entry> entries() {
         return Stream.concat(
-                visitors.now().stream().map(visitor -> new Entry(
+                visitors.now().stream().map(visitor -> new Entry(visitor.row(),
                         visitor.robot() ? Kind.ROBOT : visitor.userId() != null ? Kind.MEMBER : Kind.GUEST,
-                        visitor.userId(), visitor.screen(), visitor.browser(), visitor.maskedIp(), null, visitor.at())),
-                callers.list().stream().map(caller -> new Entry(Kind.MCP, caller.userId(), null, caller.agent(),
-                        MemberMask.ip(caller.ipAddress()), caller.clientId(), caller.at())));
+                        visitor.userId(), visitor.screen(), visitor.browser(), visitor.ipAddress(), null, visitor.at())),
+                callers.list().stream().map(caller -> new Entry(caller.row(), Kind.MCP, caller.userId(), null,
+                        caller.agent(), caller.ipAddress(), caller.clientId(), caller.at())));
     }
 }
