@@ -113,7 +113,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#open-reasons")).hasText("차단 사유 (" + lines.lines().count() + ")");
     }
 
-    /** What a screen is for stands behind the question mark by its title, below the title on a line of its own. */
+    /** What a screen is for stands behind the question mark by its title, in a small box over the page: the list stays put. */
     @Test
     void theQuestionMarkByTheTitleShowsAndHidesWhatTheScreenIsFor() {
         for (var width : new int[]{1440, 390}) {
@@ -121,14 +121,29 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             page.navigate("/admin/mail-requests");
             var head = page.locator(".admin-head");
             var note = head.locator(".admin-head-note");
+            var ask = head.locator(".opt-ask");
+            var list = page.locator(".admin-card").first();
+            var listTop = list.boundingBox().y;
             assertThat(note).isHidden();
-            head.locator(".opt-ask").click();
+            ask.click();
             assertThat(note).isVisible();
+            assertThat(ask).hasAttribute("aria-expanded", "true");
+            assertThat(list.boundingBox().y).as("the list at " + width).isEqualTo(listTop);
+            page.waitForFunction("() => document.querySelector('.admin-head-note').style.getPropertyValue('--ask-top')");
+            assertThat(note.boundingBox().x).isNotNegative();
+            assertThat(note.boundingBox().x + note.boundingBox().width).as("inside the window at " + width).isLessThanOrEqualTo(width);
             assertThat(note.boundingBox().y).as("below the title at " + width)
                     .isGreaterThan(head.locator("h1").boundingBox().y + head.locator("h1").boundingBox().height);
             assertThat(note.locator("a")).hasAttribute("href", "/admin/settings#setting-log.mail_request_retention_months");
             expectNoSidewaysScroll("admin-head-note-" + width);
-            head.locator(".opt-ask").click();
+            ask.click();
+            assertThat(note).isHidden();
+            assertThat(ask).hasAttribute("aria-expanded", "false");
+            ask.click();
+            page.keyboard().press("Escape");
+            assertThat(note).isHidden();
+            ask.click();
+            page.locator("h1").click(); // Anywhere else.
             assertThat(note).isHidden();
         }
     }

@@ -945,6 +945,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#marketing-form input[name=kind][value=MARKETING]").check();
         page.locator("#open-settings").click();
         var form = page.locator("#settings-form");
+        form.locator("button[aria-label='마케팅 동의 2년 안내 설명']").click();
+        assertThat(form.locator(".admin-head-note")).containsText("매월 15일");
+        assertThat(form.locator(".admin-head-note")).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(form.locator(".admin-head-note")).isHidden();
+        assertThat(page.locator("#settings-dialog")).isVisible();
         form.locator("input[name=subject]").fill("미리 보는 제목");
         page.locator("#notice-preview").click();
         var preview = page.locator("#notice-preview-dialog");
