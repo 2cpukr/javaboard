@@ -26,6 +26,10 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
     boolean existsByUserAndEmailAndPurposeInAndVerifiedAtIsNullAndExpiresAtAfter(User user, String email,
                                                                                  Collection<String> purposes, Instant now);
 
+    /** The newest row of this purpose whose link still works. */
+    Optional<EmailVerification> findFirstByUserAndPurposeAndVerifiedAtIsNullAndExpiresAtAfterOrderByIdDesc(User user, String purpose,
+                                                                                                            Instant now);
+
     long countByUserAndPurposeAndCreatedAtAfter(User user, String purpose, Instant after);
 
     long countByCreatedAtAfter(Instant after);

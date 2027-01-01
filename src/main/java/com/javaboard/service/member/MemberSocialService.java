@@ -14,6 +14,7 @@ import com.javaboard.service.restriction.SiteRestrictions;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -176,6 +177,21 @@ public class MemberSocialService {
         removeLink(user, provider);
         auditRecorder.recordAdminAction(AuditAction.MEMBER_SOCIAL_ADMIN_UNLINK, String.valueOf(user.getId()),
                 detail(provider));
+    }
+
+    /**
+     * The SNS account takes the place of every one the member has linked (연결 메일, {@code SocialConnectService}): they lost
+     * those. 409 {@link #IDENTITY_TAKEN} when it is another member's.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replaceLinks(User user, SocialProfile profile) {
+        if (links.findUserId(profile.provider(), profile.providerUserId()).filter(owner -> !owner.equals(user.getId())).isPresent()) {
+            throw new BusinessException(HttpStatus.CONFLICT, IDENTITY_TAKEN);
+        }
+        links.deleteAll(links.findAllByUser_IdOrderByConnectedAtAsc(user.getId()));
+        links.flush();
+        addLink(user, profile);
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_CONNECT, user, detail(profile.provider()));
     }
 
     private void removeLink(User user, String provider) {

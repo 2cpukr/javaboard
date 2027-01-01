@@ -94,6 +94,9 @@ public enum AuditAction implements AuditActionType {
     MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
     MEMBER_EMAIL_VERIFIED_SET("PUT", "/api/admin/members/{id}/email-verified", "MEMBER"),
     MEMBER_SOCIAL_ADMIN_UNLINK("DELETE", "/api/admin/members/{id}/social/{provider}", "MEMBER"),
+    /** A mail with a link to connect another SNS account, sent to a member by an administrator, and taken back. */
+    MEMBER_SOCIAL_MAIL_SEND("POST", "/api/admin/members/{id}/social-mail", "MEMBER"),
+    MEMBER_SOCIAL_MAIL_CANCEL("DELETE", "/api/admin/members/{id}/social-mail", "MEMBER"),
     /** A member ended the connection at the SNS itself (no administrator; detail {@code provider=, linkKept=true|false}). */
     MEMBER_SOCIAL_DISCONNECTED("POST", "/webhooks/social/{provider}", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
@@ -153,6 +156,8 @@ public enum AuditAction implements AuditActionType {
      * on the page that asks what was missing (sign-up details, or the existing account's password).
      */
     MEMBER_SOCIAL_REGISTER(AuditLogKind.MEMBER, "GET", "/login/oauth2/code/{provider}", "MEMBER"),
+    /** Another SNS account connected through that mail, in place of the ones linked before. */
+    MEMBER_SOCIAL_CONNECT(AuditLogKind.MEMBER, "GET", "/login/oauth2/code/{provider}", "MEMBER"),
     MEMBER_SOCIAL_LINK(AuditLogKind.MEMBER, "GET", "/login/oauth2/code/{provider}", "MEMBER"),
     MEMBER_SOCIAL_UNLINK(AuditLogKind.MEMBER, "POST", "/my/social/{provider}/unlink", "MEMBER"),
     /** Optional agreements kept or withdrawn on the member page (detail: {@code <document>=agreed|withdrawn}). */

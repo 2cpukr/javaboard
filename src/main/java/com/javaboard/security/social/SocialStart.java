@@ -21,6 +21,12 @@ public final class SocialStart {
         return "/oauth2/authorization/" + providerId;
     }
 
+    /** {@link #page} for connecting another SNS account through a mailed link ({@link SocialSession#requestConnect}). */
+    public static String connectPage(Model model, String providerId) {
+        model.addAttribute("socialStart", path(providerId) + "?" + SocialSession.CONNECT_PARAMETER + "=true");
+        return VIEW;
+    }
+
     /** Puts the sign-in address on the model and names the page that follows it. */
     public static String page(Model model, String providerId) {
         model.addAttribute("socialStart", path(providerId));
