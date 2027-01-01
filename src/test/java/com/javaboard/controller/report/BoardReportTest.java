@@ -191,7 +191,7 @@ class BoardReportTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("rpt-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "rpt-admin", PASSWORD, "")
+        assertThat(purge(leaver, "rpt-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(reports("ARTICLE", article)).isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM board_reports WHERE target_id = ? AND reporter_id IS NULL",

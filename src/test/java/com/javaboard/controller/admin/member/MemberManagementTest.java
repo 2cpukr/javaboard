@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.member;
 
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.member.MemberRestoreService;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
@@ -392,12 +393,18 @@ class MemberManagementTest extends WebIntegrationTest {
                 + "values (?, 'MEMBER_SOCIAL_LINK', '203.0.113.9', 'test', 'username=purge-member, provider=naver', ?)",
                 id, java.sql.Timestamp.from(java.time.Instant.now()));
 
-        assertProblem(delete(WITHDRAWN_API + "/" + id, true), 409, WITHDRAWN_API + "/" + id,
+        assertProblem(purge(id, "purge-member"), 409, WITHDRAWN_API + "/" + id + "/purge",
                 "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
         assertThat(userRepository.findById(id)).isPresent();
 
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
-        var response = delete(WITHDRAWN_API + "/" + id, true);
+        // The member's whole username confirms it: not their number, not what the list shows, not nothing.
+        for (var other : new String[]{String.valueOf(id), "pu**********", "purge-membe", "Purge-Member"}) {
+            assertProblem(purge(id, other), 400, WITHDRAWN_API + "/" + id + "/purge", MemberPurgeService.OTHER_USERNAME);
+        }
+        assertThat(purge(id, " ").statusCode()).isEqualTo(400);
+        assertThat(userRepository.findById(id).orElseThrow().getPurgedAt()).isNull();
+        var response = purge(id, "purge-member");
         assertThat(response.statusCode()).as(response.body()).isEqualTo(204);
 
         var former = userRepository.findById(id).orElseThrow();
@@ -419,7 +426,8 @@ class MemberManagementTest extends WebIntegrationTest {
 
         var log = auditFor("MEMBER_PURGE", id);
         assertThat(log.getTargetType()).isEqualTo("MEMBER");
-        assertThat(log.getPath()).isEqualTo("/api/admin/withdrawn-members/{id}");
+        assertThat(log.getPath()).isEqualTo("/api/admin/withdrawn-members/{id}/purge");
+        assertThat(log.getDetail()).as("a little of the username, for who asks later").isEqualTo("username=members-admin, member=pu***");
         assertThat(log.getAdminUser().getId()).isEqualTo(admin.getId());
         assertThat(page(WITHDRAWN_PAGE)).doesNotContain(">purge-member</span>", alias);
 
@@ -432,9 +440,9 @@ class MemberManagementTest extends WebIntegrationTest {
                 {"username":"purge-member","password":"S3cure!pass","email":"purge-member@example.com","nickname":"purge-again"}
                 """, true);
         assertThat(again.statusCode()).as(again.body()).isEqualTo(201);
-        assertThat(delete(WITHDRAWN_API + "/" + id, true).statusCode()).isEqualTo(409);
+        assertThat(purge(id, alias).statusCode()).isEqualTo(409);
         Long adminUserId = admin.getUser().getId();
-        assertThat(delete(WITHDRAWN_API + "/" + adminUserId, true).statusCode()).isEqualTo(404);
+        assertThat(purge(adminUserId, "members-admin").statusCode()).isEqualTo(404);
         assertThat(userRepository.findById(adminUserId)).isPresent();
     }
 
@@ -499,10 +507,10 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(userRepository.findById(id).orElseThrow().getStatus()).isEqualTo(MemberStatus.ACTIVE);
 
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
-        assertThat(delete(WITHDRAWN_API + "/" + id, false).statusCode()).isEqualTo(403);
-        assertThat(send(withCsrf(request(WITHDRAWN_API + "/" + id, "members-plain", PASSWORD).DELETE(), "members-plain")).statusCode())
+        assertThat(send(purgeRequest(id, "delete-csrf-target", "members-admin")).statusCode()).isEqualTo(403);
+        assertThat(send(withCsrf(purgeRequest(id, "delete-csrf-target", "members-plain"), "members-plain")).statusCode())
                 .isEqualTo(403);
-        assertThat(send(withCsrf(request(WITHDRAWN_API + "/" + id, null, null).DELETE(), null)).statusCode()).isEqualTo(401);
+        assertThat(send(withCsrf(purgeRequest(id, "delete-csrf-target", null), null)).statusCode()).isEqualTo(401);
         assertThat(userRepository.findById(id)).isPresent();
     }
 
@@ -515,7 +523,7 @@ class MemberManagementTest extends WebIntegrationTest {
 
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
         assertThat(page(WITHDRAWN_PAGE)).as("purged by itself after the waiting days")
-                .contains("완전 삭제 예정 ", "data-confirm-text=\"" + id + "\"");
+                .contains("완전 삭제 예정 ");
         assertThat(send(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody())).statusCode())
                 .as("without CSRF").isEqualTo(403);
 
@@ -534,7 +542,7 @@ class MemberManagementTest extends WebIntegrationTest {
 
         // A purged member cannot come back.
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
-        assertThat(delete(WITHDRAWN_API + "/" + id, true).statusCode()).isEqualTo(204);
+        assertThat(purge(id, "restore-member").statusCode()).isEqualTo(204);
         assertProblem(send(withCsrf(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody()),
                 "members-admin")), 409, restoreApi, MemberRestoreService.NOT_WITHDRAWN);
     }
@@ -559,7 +567,7 @@ class MemberManagementTest extends WebIntegrationTest {
             var script = client.send(request("/admin/withdrawn-members-ui/withdrawn-members.js", "members-admin", PASSWORD).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(script.statusCode()).isEqualTo(200);
-            assertThat(script.body()).contains("adminApi.client", "../api/admin/withdrawn-members", "DELETE", "/restore");
+            assertThat(script.body()).contains("adminApi.client", "../api/admin/withdrawn-members", "/purge", "/restore");
         }
         var plain = send(htmlRequest(WITHDRAWN_PAGE).header(HttpHeaders.AUTHORIZATION, "Basic "
                 + Base64.getEncoder().encodeToString(("members-plain:" + PASSWORD).getBytes(StandardCharsets.UTF_8))));
@@ -1179,6 +1187,16 @@ class MemberManagementTest extends WebIntegrationTest {
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
         return send(csrf ? withCsrf(request, "members-admin") : request);
+    }
+
+    private HttpResponse<String> purge(Long id, String username) throws Exception {
+        return send(withCsrf(purgeRequest(id, username, "members-admin"), "members-admin"));
+    }
+
+    private HttpRequest.Builder purgeRequest(Long id, String username, String admin) {
+        return request(WITHDRAWN_API + "/" + id + "/purge", admin, admin == null ? null : PASSWORD)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"" + username + "\"}"));
     }
 
     private HttpResponse<String> delete(String path, boolean csrf) throws Exception {

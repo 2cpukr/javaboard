@@ -595,8 +595,8 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `DELETE /api/admin/withdrawn-members/{id}` | 탈퇴 회원 완전 삭제 |
 | `POST /api/admin/withdrawn-members/{id}/info` | 탈퇴 회원 정보 조회 |
+| `POST /api/admin/withdrawn-members/{id}/purge` | 탈퇴 회원 완전 삭제 |
 | `POST /api/admin/withdrawn-members/{id}/restore` | 탈퇴 회원 복구 |
 
 ### 로고 관리 (`site-logos`)

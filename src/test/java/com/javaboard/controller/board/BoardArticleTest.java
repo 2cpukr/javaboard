@@ -457,7 +457,7 @@ class BoardArticleTest extends BoardWebTest {
                 .doesNotContain("탈퇴한 회원");
         assertThat(page(member("art-other"), "/boards/art_free")).contains("떠날회원", "data-member-gone=\"true\"");
 
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "art-admin", PASSWORD, "")
+        assertThat(purge(leaver, "art-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM articles WHERE id = ?", Long.class, id)).isEqualTo(leaver.getId());
         assertThat(page(member("art-other"), "/boards/art_free/" + id)).contains("떠난 사람의 글", "떠날회원", "data-member-gone=\"true\"");
