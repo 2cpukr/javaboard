@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Keeps {@link PostVectors} in step with the posts of the boards that offer "AI 답 보기", once a minute: what is new or
  * changed is sent to {@link AiEmbedding}, the newest first and a part at a time, without personal data
- * ({@link SentText}); what is gone or kept from AI is forgotten. A part is small enough for a computer without a graphics
+ * ({@link SentText}) and never a secret one; what is gone, made secret or kept from AI is forgotten. A part is small enough for a computer without a graphics
  * card to answer in time, and what was made stays when a later part fails.
  * Nobody who writes waits for it, and no other feature needs to tell it anything.
  */
