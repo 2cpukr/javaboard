@@ -17,7 +17,11 @@
             class="comment-reply-button">
         <span class="word-box is-low">댓글</span>
     </button>
-    <button th:if="${comment.mine and article.commentsClosed == null}" type="button" th:data-toggle="${'edit-form-' + comment.id}"
+    <button th:if="${comment.mine and comment.reportedAd}" type="button" data-refused="광고로 신고된 댓글은 수정할 수 없습니다."
+            class="comment-edit-button">
+        <span class="word-box is-low">수정</span>
+    </button>
+    <button th:if="${comment.mine and !comment.reportedAd and article.commentsClosed == null}" type="button" th:data-toggle="${'edit-form-' + comment.id}"
             class="comment-edit-button">
         <span class="word-box is-low">수정</span>
     </button>

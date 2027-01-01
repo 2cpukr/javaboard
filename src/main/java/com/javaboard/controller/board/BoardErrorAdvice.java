@@ -76,7 +76,11 @@ class BoardErrorAdvice {
                 model.addAttribute("listName", board.getName());
             }
         }
-        return show(error.getStatus().value(), error.getMessage(), authentication, response, model);
+        var page = show(error.getStatus().value(), error.getMessage(), authentication, response, model);
+        if (error instanceof EndedPostException ended && !ended.isForSomeMembers()) {
+            model.addAttribute("offerSignIn", false);
+        }
+        return page;
     }
 
     private String movedTo(HttpServletRequest request) {

@@ -1,6 +1,7 @@
 package com.javaboard.service.report;
 
 import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.board.comment.HeldComments;
@@ -10,7 +11,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Where the comments the AI closed ({@link AiHeldComments}) stand, for their authors. */
+/** Where the comments the AI reported, and those it closed ({@link AiHeldComments}), stand, for their authors. */
 @Component
 class AiHeldCommentNotes implements HeldComments {
 
@@ -21,8 +22,9 @@ class AiHeldCommentNotes implements HeldComments {
     }
 
     @Override
-    public Map<Long, String> notes(Collection<Long> commentIds) {
-        return reports.findByTargetTypeAndTargetIdInAndHoldsPostTrue(ReportTarget.COMMENT, commentIds).stream()
-                .collect(Collectors.toMap(BoardReport::getTargetId, report -> AiHeldPosts.Note.of(report).name(), (one, same) -> one));
+    public Map<Long, Report> of(Collection<Long> commentIds) {
+        return reports.findByTargetTypeAndTargetIdInAndByAiTrueAndStatusNot(ReportTarget.COMMENT, commentIds, ReportStatus.NO_ACTION)
+                .stream().collect(Collectors.toMap(BoardReport::getTargetId,
+                        report -> new Report(report.isHoldsPost() ? AiHeldPosts.Note.of(report).name() : null), (one, same) -> one));
     }
 }

@@ -35,7 +35,7 @@
             th:classappend="${comment.reply} ? 'comment-reply'">
             <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
             <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.bySite and !comment.mine and !comment.hidden and siteMember != null and !siteMember.admin},
-                     secretToggle=${comment.mine and board.secretMode.authorChooses() and comment.heldAd == null or canLock},
+                     secretToggle=${comment.mine and board.secretMode.authorChooses() and !comment.reportedAd or canLock},
                      blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
                 <div class="flex items-start gap-2">
                     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
@@ -78,7 +78,7 @@
                 <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                 <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast
                    class="report-message mt-1 text-sm text-emerald-700" th:text="${reportMessage}">신고했습니다.</p>
-                <th:block th:if="${comment.mine and article.commentsClosed == null}"><form th:replace="~{fragments/board :: commentForm('edit-form-' + ${comment.id},
+                <th:block th:if="${comment.mine and (!comment.reportedAd or commentEditing == comment.id) and article.commentsClosed == null}"><form th:replace="~{fragments/board :: commentForm('edit-form-' + ${comment.id},
                         ${postUrl + '/comments/' + comment.id + '/edit'}, null,
                         ${commentEditing == comment.id} ? ${commentDraft} : ${comment.content}, '수정', ${commentEditing != comment.id},
                         ${commentEditing == comment.id} ? ${commentError} : null)}"></form></th:block>

@@ -13,7 +13,7 @@ import com.javaboard.service.board.ArticleFlagsChangedEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardManagers;
-import com.javaboard.service.board.SecretHold;
+import com.javaboard.service.board.BoardTodos;
 import com.javaboard.service.notification.NotificationService;
 import org.hibernate.Hibernate;
 import org.springframework.context.event.EventListener;
@@ -27,12 +27,12 @@ import java.util.Optional;
 
 /**
  * Posts the AI closed as secret because it is nearly sure they are advertisements ({@link AiReports}). The author is
- * told, and may say on the post that it is none ({@link #object}), but cannot open it, by editing it either. Whoever
+ * told, and may say on the post that it is none ({@link #object}), but cannot open it. Whoever
  * opens it on the post, or says 조치 불필요 to its report, lets it go for good, since the AI looks at no post it reported
  * before.
  */
 @Component
-public class AiHeldPosts implements SecretHold, AiHold {
+public class AiHeldPosts implements AiHold {
 
     /** What the author reads over a closed post or comment. */
     public enum Note {
@@ -54,9 +54,11 @@ public class AiHeldPosts implements SecretHold, AiHold {
     private final ArticleService service;
     private final NotificationService notifications;
     private final BoardManagers managers;
+    private final BoardTodos todos;
 
     AiHeldPosts(BoardReportRepository reports, ArticleRepository articles, ArticleService service,
-                NotificationService notifications, BoardManagers managers) {
+                NotificationService notifications, BoardManagers managers, BoardTodos todos) {
+        this.todos = todos;
         this.reports = reports;
         this.articles = articles;
         this.service = service;
@@ -70,8 +72,7 @@ public class AiHeldPosts implements SecretHold, AiHold {
         tell(NotificationType.POST_CLOSED, board, article);
     }
 
-    @Override
-    public boolean holds(Long articleId) {
+    private boolean holds(Long articleId) {
         return reports.existsByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget.ARTICLE, articleId);
     }
 
@@ -123,10 +124,17 @@ public class AiHeldPosts implements SecretHold, AiHold {
         if (holds(event.articleId())) {
             articles.findById(event.articleId()).filter(article -> !article.isSecret()).ifPresent(article -> {
                 var board = boardOf(article);
-                reports.release(ReportTarget.ARTICLE, article.getId());
+                reports.release(ReportTarget.ARTICLE, article.getId(), Instant.now());
+                handled(article.getId());
                 tell(NotificationType.POST_REOPENED, board, article);
             });
         }
+    }
+
+    /** Nobody has to look at its reports any more. */
+    private void handled(Long articleId) {
+        managers.done(NotificationType.REPORT, reports.findIdsOf(ReportTarget.ARTICLE, articleId));
+        todos.changed();
     }
 
     private Optional<BoardReport> holding(Long articleId) {
