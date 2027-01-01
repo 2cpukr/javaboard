@@ -14,5 +14,15 @@
     <meta property="og:url" th:content="${shareBase + path}">
     <meta property="og:image" th:content="${shareBase + @sharePicture.url()}">
 </th:block>
+
+<!--/* The link preview of every page without one of its own (fragments/head): without an og:image a messenger picks any
+       picture on the page, such as a banner. No og:title (the page's <title> is taken) and no og:url, as the address may
+       hold what is not to be passed on, such as a reset token. */-->
+<th:block th:fragment="page">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
+    <meta th:if="${!#strings.isEmpty(siteDescription)}" property="og:description" th:content="${siteDescription}">
+    <meta property="og:image" th:content="${@siteAddress.current() + @sharePicture.url()}">
+</th:block>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP')}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP', ownPreview=true)}">
 <head>
     <!--/* Page 2 on says its page, so each page of the list has a title of its own (design review 21, R01). */-->
     <title th:text="${board.name} + ${list.navigation != null and list.navigation.current > 1 ? ' - ' + list.navigation.current + '쪽' : ''} + ' | ' + ${@generalSiteSettings.title()}">게시판 | Javaboard</title>

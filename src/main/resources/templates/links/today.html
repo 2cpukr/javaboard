@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP')}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP',
+               ownPreview=${!(links.search().active() or links.search().told() or searchRefusal != null or links.navigation().current() > 1)})}">
 <head>
     <title th:text="${(day != null ? day.fullName() + ' 링크' : '오늘의 링크') + (links.navigation().current() > 1 ? ' - ' + links.navigation().current() + '쪽' : '') + ' | ' + @generalSiteSettings.title()}">오늘의 링크 | Javaboard</title>
     <th:block th:fragment="assets" th:with="path=${day != null ? day.path() : '/links'},canonical=${@siteAddress.current()} + ${day != null ? day.path() : '/links'}">

@@ -2,6 +2,9 @@
    provider's mark and the title, one line of what happens, then the boxes. */
 .social-join { position: relative; word-break: keep-all; }
 .social-join-title { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; font-size: 1.125rem; font-weight: 700; line-height: 1.4; color: var(--brand-800); }
+@media (min-width: 1024px) {
+    .social-join-title { font-size: calc(18rem / 15); }
+}
 .social-join-title > .social-mark { border-radius: 4px; }
 .social-join-say { margin: 0 0 0.875rem; color: var(--jb-slate-600); }
 .social-join .press-notes { white-space: normal; }
