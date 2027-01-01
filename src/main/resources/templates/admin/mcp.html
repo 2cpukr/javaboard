@@ -101,7 +101,7 @@
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                        <tr th:each="connection : ${connections}" class="mcp-connection align-top hover:bg-slate-50/60" data-personal-row>
+                        <tr th:each="connection : ${connections}" class="mcp-connection align-top hover:bg-slate-50/60" th:attr="data-personal-row=|connection-${connection.id()}|">
                             <td class="px-4 py-3 text-slate-700">
                                 <span data-personal="nickname" th:text="${connection.member()}">회원</span>
                                 <th:block th:if="${connection.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/connections/' + ${connection.id()} + '/personal'})}"></button></th:block>
@@ -121,6 +121,7 @@
                         </tbody>
                     </table>
                 </div>
+                <p th:replace="~{admin/personal-info :: note('닉네임은', '같은 회원은')}"></p>
             </section>
 
             <section data-section="calls" aria-label="호출 통계">
@@ -155,7 +156,7 @@
                                 </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                <tr th:each="row : ${calls.members()}" class="mcp-member-row align-top hover:bg-slate-50/60" data-personal-row>
+                                <tr th:each="row : ${calls.members()}" class="mcp-member-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${row.id()}">
                                     <td class="px-4 py-3 text-slate-700">
                                         <span data-personal="nickname" th:text="${row.name()}">회원</span>
                                         <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button></th:block>
@@ -168,6 +169,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <p th:replace="~{admin/personal-info :: note('닉네임은', '같은 회원은')}"></p>
                     </section>
 
                     <section class="min-w-0" aria-labelledby="mcp-addresses-title">
@@ -185,7 +187,7 @@
                                 </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                <tr th:each="row : ${calls.addresses()}" class="mcp-address-row align-top hover:bg-slate-50/60" data-personal-row>
+                                <tr th:each="row : ${calls.addresses()}" class="mcp-address-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${row.id()}">
                                     <td class="px-4 py-3 text-slate-700">
                                         <a th:replace="~{admin/personal-info :: ip(${row.ipAddress()}, 'mcp', ${row.id()})}">203.0.113.7</a>
                                         <th:block th:if="${#strings.contains(row.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button></th:block>
@@ -202,6 +204,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
                     </section>
                 </div>
 

@@ -102,7 +102,7 @@
                     </tr>
                     </tbody>
                     <tbody th:id="|range-${at.index}|" class="divide-y divide-slate-100" th:attr="hidden=${at.first ? null : 'hidden'}">
-                    <tr th:each="address : ${range.addresses()}" class="agent-address bg-slate-50" data-personal-row>
+                    <tr th:each="address : ${range.addresses()}" class="agent-address bg-slate-50" th:attr="data-personal-row=${address.id()}">
                         <td class="px-4 py-2 pl-10"><a th:replace="~{admin/personal-info :: ip(${address.ip()}, ${log}, ${address.id()})}">203.0.113.7</a>
                             <th:block th:if="${address.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${log} + '/' + ${address.id()} + '/personal'})}"></button></th:block></td>
                         <td></td>
@@ -121,6 +121,7 @@
                     </tbody>
                 </table>
             </div>
+            <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
         </section>
     </div>
 </main>

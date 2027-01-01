@@ -38,7 +38,7 @@
                     </tr>
                     </thead>
                     <tbody id="attack-addresses" class="divide-y divide-slate-100">
-                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60" data-personal-row>
+                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${address.id()}">
                         <td class="address-ip whitespace-nowrap px-4 py-3">
                             <a th:replace="~{admin/personal-info :: ip(${address.ipAddress()}, 'attack-logs', ${address.id()})}">203.0.113.7</a>
                             <th:block th:if="${#strings.contains(address.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attack-logs/' + ${address.id()} + '/personal'})}"></button></th:block>
@@ -69,6 +69,7 @@
                 </table>
             </div>
             <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">주소와 검색어, 브라우저 이름에 공격 흔적이 있던 요청입니다. 막지는 않고 기록만 합니다.</p>
+            <p th:replace="~{admin/personal-info :: note('IP는', '같은 IP는')}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>

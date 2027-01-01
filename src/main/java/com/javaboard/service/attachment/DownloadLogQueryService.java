@@ -101,8 +101,8 @@ public class DownloadLogQueryService {
                     board == null ? DELETED_BOARD : board.name(), row.getFileName(), row.getAccessType().label(),
                     board != null && liveArticles.contains(row.getArticleId())
                             ? "/boards/" + board.code() + "/" + row.getArticleId() : null,
-                    row.getUserId() == null ? VISITOR : MemberDisplayNames.maskedNameOf(people, row.getUserId()),
-                    row.getUserId() != null && MemberDisplayNames.knownNameOf(people, row.getUserId()) != null,
+                    row.getUserId() == null ? VISITOR : names.shownNameOf(people, row.getUserId()),
+                    names.masks(people, row.getUserId()),
                     opened.ip(row.getIpAddress()), row.getUserAgent());
         });
     }

@@ -86,8 +86,8 @@ public class AiWrittenPosts {
             var path = "/boards/" + board.code() + "/" + one.articleId();
             return new Row(one.id(), board.name(), filter.comments() ? path + "?c=" + one.id() : path, one.title(),
                     cut(one.text()), one.secret(), one.comments(),
-                    one.authorId() == null ? GONE : MemberDisplayNames.maskedNameOf(people, one.authorId()),
-                    one.authorId() != null && MemberDisplayNames.knownNameOf(people, one.authorId()) != null, one.app(),
+                    one.authorId() == null ? GONE : names.shownNameOf(people, one.authorId()),
+                    names.masks(people, one.authorId()), one.app(),
                     displayTime.formatMinutes(one.writtenAt()));
         });
     }
