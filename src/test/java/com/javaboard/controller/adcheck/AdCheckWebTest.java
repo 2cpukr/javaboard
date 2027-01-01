@@ -201,6 +201,28 @@ class AdCheckWebTest extends AdCheckTestSupport {
         assertThat(managers.body()).doesNotContain("heldAd");
     }
 
+    @Test
+    void aSecretPostItsAuthorOpensIsLookedAtButNotOneAManagerOpens() throws Exception {
+        answer(SURE);
+        var writer = member("adchk-writer");
+        for (var opener : List.of("adchk-manager", "adchk-writer")) {
+            clearInvocations(ai);
+            var form = fields("숨겼다 여는 글", "본문", false);
+            form.put("secret", "true");
+            submitForm(writer, "/boards/adchk_on/write", "/boards/adchk_on/write", form);
+            long article = jdbcTemplate.queryForObject("SELECT MAX(id) FROM articles WHERE board_id = ?", Long.class, on.getId());
+            looked();
+            askedTimes(0);
+            var post = "/boards/adchk_on/" + article;
+            submitForm(member(opener), post, post + "/secret", Map.of("secret", "false"));
+            looked();
+            boolean own = opener.equals("adchk-writer");
+            askedTimes(own ? 1 : 0);
+            assertThat(reports(article)).as(opener).hasSize(own ? 1 : 0);
+            assertThat(secret(article)).as(opener).isEqualTo(own);
+        }
+    }
+
     private boolean secret(long article) {
         return jdbcTemplate.queryForObject("SELECT is_secret FROM articles WHERE id = ?", Boolean.class, article);
     }
