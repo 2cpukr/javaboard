@@ -70,7 +70,7 @@ public class BoardStrip {
         // A home page arranged without the newest posts has them on their own page only.
         var placed = home.placement();
         places.add(new Place("최근", placed != null && placed.recent() == 0 ? "/recent" : "/", recentHere));
-        if (linksHere || links.leadsToPage()) {
+        if (linksHere || links.page()) {
             places.add(new Place("링크", TodayLinksView.PATH, linksHere));
         }
         var ids = boards.stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());

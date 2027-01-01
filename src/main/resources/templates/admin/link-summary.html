@@ -38,7 +38,7 @@
                         </div>
                         <div class="opt-part">
                             <div th:replace="~{admin/setting-rows :: onOff('todayPage', '&quot;오늘의 링크&quot; 화면', ${links.todayPage()}, '글에 올라온 링크를 요약과 함께 날짜별로 모아 보입니다(주소 /links). 휴대폰에서는 위쪽 게시판 줄의 &quot;링크&quot;로 엽니다. 요약이 없는 링크와 비밀글, 회원 전용 게시판의 링크는 나오지 않습니다.', false)}"></div>
-                            <div th:replace="~{admin/setting-rows :: onOff('todayHome', '첫 화면에 &quot;오늘의 링크&quot; 상자', ${links.todayHome()}, 'PC의 최근 게시글 아래에 새 링크 세 개를 요약과 함께 보입니다. 사흘 동안 올라온 링크가 없으면 상자를 숨깁니다.', false)}"></div>
+                            <div th:replace="~{admin/setting-rows :: onOff('todayHome', '첫 화면에 &quot;오늘의 링크&quot; 상자', ${links.todayHome()}, 'PC의 최근 게시글 아래에 새 링크 세 개를 요약과 함께 보입니다.', false)}"></div>
                             <div th:replace="~{admin/setting-rows :: onOff('todaySidebar', '오른쪽 메뉴 아래에 &quot;오늘의 링크&quot; 상자', ${links.todaySidebar()}, 'PC에서 새 링크 세 개의 출처와 제목을 보입니다. 첫 화면에 상자가 보이면 그 화면에서는 숨깁니다.', false)}"></div>
                         </div>
                         <div th:replace="~{admin/setting-rows :: choose('model', '쓸 모델', ${links.models()}, ${links.model()}, '&quot;AI 설정&quot;의 모델 목록에서 고릅니다. 바꾸기 전에 &quot;프롬프트와 시험&quot;에서 지금 모델과 견주어 보세요. 답하지 않으면 &quot;AI 설정&quot;의 &quot;안 될 때 대신 쓸 모델&quot;이 답합니다.')}"></div>

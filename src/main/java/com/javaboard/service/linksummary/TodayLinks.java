@@ -37,8 +37,6 @@ public class TodayLinks {
     /** As far as the pages go back; what is older has its day's page and is found by searching. */
     static final int MOST = ROWS * 50;
     static final int BOX = 3;
-    /** The box shows the links of this many days, today's included (user decision 2027-01-01); without any it is not there. */
-    static final int BOX_DAYS = 3;
 
     private final BoardAccess access;
     private final LinkSummarySettings settings;
@@ -62,9 +60,9 @@ public class TodayLinks {
         this.open = new KeptValue<>(boardsKept);
     }
 
-    /** The newest links for a box, at most {@value #BOX}; the same ones for everybody who may list the same boards. */
+    /** The newest links for a box, at most {@value #BOX}, however old (user decision 2027-01-01); the same ones for everybody who may list the same boards. */
     public List<Item> box(Authentication viewer) {
-        return pages.items(wanted(viewer).within(days.start(days.today().minusDays(BOX_DAYS - 1L)), null), 0, BOX);
+        return pages.items(wanted(viewer), 0, BOX);
     }
 
     /** Page {@code page} (1-based; past the end shows the last page) of all links. */

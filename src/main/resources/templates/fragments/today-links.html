@@ -3,14 +3,15 @@
 <body>
 <!--/* "오늘의 링크" (TodayLinks, user decision 2027-01-01): links from members' posts with what an AI told of them, and the post
        each is in. The box of the home page (@todayLinkBoxes.onHome, home=true, with the summaries) and of the sidebar (without: it
-       is too narrow); neither is drawn without links. The page is links/today.html. Looks: .today-links in site.css. */-->
-<section th:fragment="box(items, home)" th:unless="${#lists.isEmpty(items)}" th:id="${home} ? 'today-links' : 'today-links-side'"
+       is too narrow); null draws none, an empty list says that there are no links yet. The page is links/today.html. Looks: .today-links in site.css. */-->
+<section th:fragment="box(items, home)" th:if="${items != null}" th:id="${home} ? 'today-links' : 'today-links-side'"
          class="today-links rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" th:classappend="${home} ? 'sm:p-6' : 'is-side'" aria-label="오늘의 링크">
     <div class="flex items-center justify-between border-b border-slate-100 pb-3" th:with="more=${@todayLinkBoxes.page()}">
         <h2 class="box-title"><a th:if="${more}" th:href="@{/links}" class="hover:text-indigo-700">오늘의 링크</a><th:block th:unless="${more}">오늘의 링크</th:block></h2>
         <a th:if="${more}" th:href="@{/links}" class="text-mark text-slate-500 hover:text-indigo-700" aria-label="오늘의 링크 더보기">더보기</a>
     </div>
-    <ul class="today-links-list"><li th:each="item : ${items}" th:insert="~{fragments/today-links :: link(${item}, ${home}, false)}"></li></ul>
+    <p th:if="${#lists.isEmpty(items)}" class="mt-3 text-sm text-slate-400">아직 모인 링크가 없습니다.</p>
+    <ul th:unless="${#lists.isEmpty(items)}" class="today-links-list"><li th:each="item : ${items}" th:insert="~{fragments/today-links :: link(${item}, ${home}, false)}"></li></ul>
 </section>
 
 <!--/* One link: where it is from, its title (the link itself), the summary, and the post it is in. whole: with the summary, the

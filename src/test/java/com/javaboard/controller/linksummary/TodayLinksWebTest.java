@@ -121,15 +121,21 @@ class TodayLinksWebTest extends LinkPostsWebTest {
                 .doesNotContain("/links/" + today.minusDays(5));
     }
 
-    /** Three days without a link: the boxes go, the page stays. */
+    /** A box that is turned on is always there: with the newest links however old, and without any it says so. */
     @Test
-    void theBoxesShowTheLastThreeDays() throws Exception {
+    void theBoxesStandWithOldLinksAndWithoutAny() throws Exception {
         told("그저께 기사", "그저께 것", "two");
         daysAgo("two", 2);
         assertThat(page(browser(), "/")).satisfies(inOrder(HOME_BOX, "그저께 기사", LocalDate.now(ZoneId.of("Asia/Seoul")).minusDays(2).toString().substring(5) + " "));
-        daysAgo("two", 3);
-        assertThat(page(browser(), "/")).doesNotContain(HOME_BOX, SIDE_BOX);
-        assertThat(page(browser(), "/links")).contains("그저께 기사");
+        daysAgo("two", 60);
+        assertThat(page(browser(), "/")).satisfies(inOrder(HOME_BOX, "그저께 기사"));
+        assertThat(page(browser(), "/boards/todaylink_open")).satisfies(inOrder(SIDE_BOX, "그저께 기사"));
+        jdbcTemplate.update("DELETE FROM post_links");
+        for (var boxed : Map.of("/", HOME_BOX, "/boards/todaylink_open", SIDE_BOX).entrySet()) {
+            assertThat(page(browser(), boxed.getKey())).satisfies(inOrder(boxed.getValue(), "아직 모인 링크가 없습니다.")).doesNotContain("today-links-list");
+        }
+        assertThat(page(browser(), "/links")).contains("아직 모인 링크가 없습니다.");
+        assertThat(pageAsVisitor(PHONE, "/")).satisfies(inOrder("id=\"board-strip\"", "href=\"/links\"")).doesNotContain(HOME_BOX, SIDE_BOX);
     }
 
     @Test
