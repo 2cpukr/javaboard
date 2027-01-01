@@ -31,14 +31,15 @@
 
 <!--/* A labelled input with an optional hint and its validation errors below. Required fields get a small red *
        after the label (read out as "필수" by screen readers) and aria-required; pass null as hint for none.
-       With a local variable nameInside the name stands in the empty box and its label is for screen readers only.
+       With a local variable nameInside the name stands in the empty box and its label is for screen readers only; with
+       nameOver (inside .sign-in-boxes, site.css) the label itself stands in the box, over what is typed.
        In a form with the class form-rows (site.css) a PC shows the label before the input, one field a line. */-->
 <div th:fragment="field(name, label, type, autocomplete, required, hint)" class="form-field space-y-1.5"
      th:with="describedBy=${(hint != null ? name + '-hint ' : '') + (#fields.hasErrors(name) ? name + '-error' : '')}">
     <label th:for="${name}" class="block text-sm font-medium text-slate-700" th:classappend="${nameInside} ? 'sr-only'">
         <span th:text="${label}">항목</span><th:block th:if="${required}"><span th:replace="~{fragments/form :: requiredMark}"></span></th:block>
     </label>
-    <input th:id="${name}" th:type="${type}" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" th:placeholder="${nameInside} ? ${label}"
+    <input th:id="${name}" th:type="${type}" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" th:placeholder="${nameOver} ? ' ' : (${nameInside} ? ${label})"
            th:attr="aria-required=${required} ? 'true', aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${describedBy.isBlank()} ? null : ${describedBy.strip()}"
            class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
            th:classappend="${#fields.hasErrors(name)} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
@@ -81,12 +82,13 @@
 <!--/* The agreements of a sign-up form (PolicyConsentForm): "agree to all" (site-ui/consent.js checks every box; it is
        not sent), the required ones (the terms of service and the consent to collecting personal data, form properties
        agree<Id>), the optional ones administrators switched on (optionalConsents) and a link to the privacy policy,
-       which is disclosed, not agreed to. Pages that use it load site-ui/consent.js. */-->
+       which is disclosed, not agreed to. Pages that use it load site-ui/consent.js. With a local variable brief the lines
+       are short ("이용약관 동의 필수", the SNS sign-up page). */-->
 <fieldset th:fragment="policyConsent" class="policy-consent rounded-lg border border-slate-200 p-4">
     <legend class="px-1 text-sm font-medium text-slate-700">약관 동의</legend>
     <label class="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-200 pb-2 text-base font-semibold text-slate-900">
         <input type="checkbox" id="agreeAll" class="h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-        전체 동의 <span class="text-xs font-normal text-slate-500">(선택 항목 포함)</span>
+        전체 동의 <span class="text-xs font-normal text-slate-500" th:text="${brief} ? '선택 항목 포함' : '(선택 항목 포함)'">(선택 항목 포함)</span>
     </label>
     <th:block th:each="policy : ${@policyDocumentService.signupConsents()}">
         <!--/* th:replace runs before th:if on the same element, so the choice sits on its own block. */-->
@@ -103,10 +105,13 @@
     </th:block>
     <div class="policy-note flex items-center justify-between gap-3 pt-2 text-sm text-slate-600"
          th:with="privacy=${@policyDocumentService.find('privacy').orElseThrow()}">
-        <span th:text="|회원 정보는 ${privacy.title()}에 따라 처리됩니다.|">회원 정보는 개인정보처리방침에 따라 처리됩니다.</span>
+        <span th:text="${brief} ? |${privacy.title()}에 따라 처리됩니다.| : |회원 정보는 ${privacy.title()}에 따라 처리됩니다.|">회원 정보는 개인정보처리방침에 따라 처리됩니다.</span>
         <th:block th:replace="~{fragments/form :: policyView(${privacy})}"></th:block>
     </div>
 </fieldset>
+
+<!--/* What an agreement's short line says: the document's title, ending in "동의". */-->
+<th:block th:fragment="briefConsent(title)"><span th:text="${#strings.endsWith(title, '동의')} ? ${title} : |${title} 동의|">이용약관 동의</span></th:block>
 
 <!--/* One required agreement: its checkbox (form property name), "보기" for the document (PolicyDocumentView) and its
        error. */-->
@@ -116,7 +121,8 @@
             <input type="checkbox" th:id="${name}" th:field="*{__${name}__}"
                    class="consent-item h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                    th:attr="aria-required='true', aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${#fields.hasErrors(name)} ? ${name + '-error'} : null">
-            <span><span class="text-rose-600">(필수)</span> <span th:text="${policy.title()}">이용약관</span>에 동의합니다</span>
+            <span th:unless="${brief}"><span class="text-rose-600">(필수)</span> <span th:text="${policy.title()}">이용약관</span>에 동의합니다</span>
+            <span th:if="${brief}"><th:block th:replace="~{fragments/form :: briefConsent(${policy.title()})}"></th:block> <span class="text-mark text-rose-600">필수</span></span>
         </label>
         <th:block th:replace="~{fragments/form :: policyView(${policy})}"></th:block>
     </div>
@@ -132,7 +138,8 @@
         <label th:for="|consent-${policy.id()}|" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
             <input type="checkbox" th:id="|consent-${policy.id()}|" th:name="${inputName}" th:value="${policy.id()}" th:checked="${checked}"
                    class="consent-item consent-optional h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-            <span><span class="text-slate-500">(선택)</span> <span th:text="${policy.title()}">마케팅 정보 수신 동의</span>에 동의합니다</span>
+            <span th:unless="${brief}"><span class="text-slate-500">(선택)</span> <span th:text="${policy.title()}">마케팅 정보 수신 동의</span>에 동의합니다</span>
+            <span th:if="${brief}"><th:block th:replace="~{fragments/form :: briefConsent(${policy.title()})}"></th:block> <span class="text-mark text-slate-500">선택</span></span>
         </label>
         <th:block th:replace="~{fragments/form :: policyView(${policy})}"></th:block>
     </div>
