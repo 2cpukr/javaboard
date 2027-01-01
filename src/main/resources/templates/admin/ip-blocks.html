@@ -14,6 +14,10 @@
             <h1 class="admin-title">IP 차단</h1>
             <button th:replace="~{admin/setting-rows :: ask('IP 차단')}"></button>
             <div class="admin-head-tools">
+                <button data-manage type="button" id="open-reasons"
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        data-id="reasons" th:attr="data-reasons=${#strings.listJoin(reasons, '&#10;')}"
+                        th:text="|차단 사유 (${#lists.size(reasons)})|">차단 사유 (4)</button>
                 <button data-manage type="button" id="open-protected"
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                         data-id="protected" th:attr="data-addresses=${#strings.listJoin(protectedAddresses, '&#10;')}"
@@ -97,7 +101,10 @@
                 <div class="opt-row">
                     <div class="opt-name"><label for="block-reason">사유</label> <button th:replace="~{admin/setting-rows :: ask('사유')}"></button></div>
                     <input id="block-reason" name="reason" autocomplete="off" maxlength="255" class="admin-input">
-                    <p class="opt-more">관리용 메모입니다. 차단된 사람에게는 보이지 않습니다.</p>
+                    <div th:unless="${#lists.isEmpty(reasons)}" id="block-reasons" class="opt-picks" role="group" aria-label="자주 쓰는 사유">
+                        <button th:each="reason : ${reasons}" type="button" aria-pressed="false" class="admin-row-button" th:text="${reason}">데이터센터</button>
+                    </div>
+                    <p class="opt-more">관리용 메모입니다. 차단된 사람에게는 보이지 않습니다. 누르면 칸에 들어가고, 직접 써도 됩니다. 고를 사유는 이 화면 위의 '차단 사유'에서 바꿉니다.</p>
                 </div>
                 <div class="opt-row">
                     <div class="opt-name"><label for="block-expires">막는 마지막 날</label> <button th:replace="~{admin/setting-rows :: ask('막는 마지막 날')}"></button></div>
@@ -109,6 +116,23 @@
         </form>
     </dialog>
 
+    <dialog id="reasons-dialog" aria-labelledby="reasons-title"
+            class="w-full max-w-md admin-dialog">
+        <form id="reasons-form" method="dialog" novalidate class="p-6">
+            <h2 id="reasons-title" class="text-lg font-semibold text-slate-900">차단 사유</h2>
+            <p class="mt-2 text-sm text-slate-600">IP를 등록할 때 눌러서 고르는 사유입니다. 여기서 지워도 이미 차단한 IP의 사유는 그대로 남습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('reasons-errors')}"></div>
+            <div class="opt-card mt-4">
+                <div class="opt-row opt-tall">
+                    <div class="opt-name"><label for="reasons-list">사유</label> <button th:replace="~{admin/setting-rows :: ask('사유')}"></button></div>
+                    <textarea id="reasons-list" name="reasons" rows="6" class="admin-input"></textarea>
+                    <p class="opt-more">한 줄에 하나씩(20개, 30자까지), 적은 순서대로 나옵니다. 줄을 지우면 단추도 없어집니다.</p>
+                </div>
+            </div>
+            <div th:replace="~{admin/dialogs :: formActions('reasons-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
     <dialog id="protected-dialog" aria-labelledby="protected-title"
             class="w-full max-w-md admin-dialog">
         <form id="protected-form" method="dialog" novalidate class="p-6">
@@ -117,9 +141,9 @@
             <div th:replace="~{admin/dialogs :: errors('protected-errors')}"></div>
             <div class="opt-card mt-4">
                 <div class="opt-row opt-tall">
-                    <div class="opt-name"><label for="protected-addresses">IP 주소·대역</label> <button th:replace="~{admin/setting-rows :: ask('IP 주소·대역')}"></button></div>
-                    <textarea id="protected-addresses" name="addresses" rows="6" spellcheck="false" placeholder="203.0.113.7" class="admin-input font-mono"></textarea>
-                    <p class="opt-more">한 줄에 하나씩. 203.0.113.7은 그 주소만, 203.0.113.0/24는 203.0.113.0~255 전체입니다. 127.0.0.1은 서버 자신이니 그대로 두세요.</p>
+                    <div class="opt-name"><label for="protected-addresses">IP 주소·대역과 사유</label> <button th:replace="~{admin/setting-rows :: ask('IP 주소·대역과 사유')}"></button></div>
+                    <textarea id="protected-addresses" name="addresses" rows="6" spellcheck="false" placeholder="203.0.113.7 # 사무실" class="admin-input font-mono"></textarea>
+                    <p class="opt-more">한 줄에 하나씩. 사유는 203.0.113.7 # 사무실처럼 # 뒤에 적습니다. 사유는 안 적어도 됩니다. 203.0.113.7은 그 주소만, 203.0.113.0/24는 203.0.113.0~255 전체입니다. 127.0.0.1은 서버 자신이니 그대로 두세요.</p>
                 </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('protected-submit', '저장')}"></div>

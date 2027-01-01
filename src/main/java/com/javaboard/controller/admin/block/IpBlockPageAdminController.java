@@ -3,7 +3,8 @@ package com.javaboard.controller.admin.block;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.block.IpBlockAdminService;
-import com.javaboard.service.block.IpRange;
+import com.javaboard.service.block.IpBlockReasons;
+import com.javaboard.service.block.ProtectedAddress;
 import com.javaboard.service.block.ProtectedAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
@@ -18,16 +19,20 @@ public class IpBlockPageAdminController {
 
     private final IpBlockAdminService service;
     private final ProtectedAddresses protectedAddresses;
+    private final IpBlockReasons reasons;
 
-    public IpBlockPageAdminController(IpBlockAdminService service, ProtectedAddresses protectedAddresses) {
+    public IpBlockPageAdminController(IpBlockAdminService service, ProtectedAddresses protectedAddresses,
+                                      IpBlockReasons reasons) {
         this.service = service;
         this.protectedAddresses = protectedAddresses;
+        this.reasons = reasons;
     }
 
     @GetMapping(value = "/admin/ip-blocks", produces = MediaType.TEXT_HTML_VALUE)
     public String ipBlocks(HttpServletRequest request, Model model) {
         model.addAttribute("blocks", service.findAll(request.getRemoteAddr()));
-        model.addAttribute("protectedAddresses", protectedAddresses.ranges().stream().map(IpRange::text).toList());
+        model.addAttribute("reasons", reasons.all());
+        model.addAttribute("protectedAddresses", protectedAddresses.addresses().stream().map(ProtectedAddress::line).toList());
         model.addAttribute("myAddress", request.getRemoteAddr());
         return "admin/ip-blocks";
     }
