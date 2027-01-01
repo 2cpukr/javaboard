@@ -101,7 +101,8 @@ public enum AuditAction implements AuditActionType {
     /** An administrator let in a member kept out by too many wrong passwords. */
     MEMBER_SIGN_IN_UNLOCK("DELETE", "/api/admin/members/{id}/sign-in-lock", "MEMBER"),
     MEMBER_DELETE("DELETE", "/api/admin/members/{id}", "MEMBER"),
-    MEMBER_PURGE("DELETE", "/api/admin/withdrawn-members/{id}", "MEMBER"),
+    /** Purged for good; by an administrator the detail keeps {@code member=ad***}, by the server why ({@code auto=true} ...). */
+    MEMBER_PURGE("POST", "/api/admin/withdrawn-members/{id}/purge", "MEMBER"),
     MEMBER_RESTORE("POST", "/api/admin/withdrawn-members/{id}/restore", "MEMBER"),
     /** One member's level; detail {@code from=<n>,to=<m>}. */
     MEMBER_LEVEL_UPDATE("PATCH", "/api/admin/members/{id}/level", "MEMBER"),

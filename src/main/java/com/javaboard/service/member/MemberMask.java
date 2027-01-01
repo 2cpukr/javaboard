@@ -26,6 +26,14 @@ public final class MemberMask {
         return keep(username, 2);
     }
 
+    /**
+     * A username left in the record of a purge ({@link MemberPurgeService}): {@code server_lee} → {@code se***}. Less than
+     * {@link #username}, as it stays after the member is gone: never how long it was, and one letter of the shortest (four).
+     */
+    public static String purgedUsername(String username) {
+        return prefix(username, username.length() > 4 ? 2 : 1) + HIDDEN.repeat(3);
+    }
+
     /** {@code lee.server@naver.com} → {@code le****@naver.com}. */
     public static String email(String email) {
         if (email == null) {
