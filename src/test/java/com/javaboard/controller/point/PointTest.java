@@ -438,8 +438,6 @@ class PointTest extends BoardWebTest {
         assertThat(grant("pt-nobody", 10, "없음")).isEqualTo(404);
         assertThat(grantTo("포인트선", 10, "일부만")).as("the whole nickname").isEqualTo(404);
         assertThat(grantTo("pt-gift", 10, "아이디로")).as("no usernames").isEqualTo(404);
-        // The super administrator is no member; other administrators are (members too) and get points.
-        assertThat(grant(SUPER, 10, "최고 관리자")).isEqualTo(404);
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
@@ -480,6 +478,55 @@ class PointTest extends BoardWebTest {
         assertThat(get(gift, "/notifications").body()).contains("관리자", "가 포인트를 조정했습니다.");
         assertThat(get(gift, "/").body()).contains("class=\"point-link ", "href=\"/my/points\"",
                 "aria-label=\"포인트 %,d점\"".formatted(points("pt-gift")));
+    }
+
+    private void named(Long userId, String nickname) {
+        transactionTemplate.executeWithoutResult(status ->
+                entityManager.persist(new UserProfile(userRepository.findById(userId).orElseThrow(), nickname)));
+    }
+
+    /** The top administrator earns and spends points like a member, so they are given and taken like a member's too. */
+    @Test
+    void theTopAdministratorIsGivenAndTakenPointsToo() throws Exception {
+        var top = userRepository.findByUsername(SUPER).orElseThrow();
+        named(top.getId(), "포인트최고");
+        var admin = browser();
+        login(admin, ADMIN, PASSWORD);
+        var named = "nickname=" + java.net.URLEncoder.encode("포인트최고", java.nio.charset.StandardCharsets.UTF_8);
+        long before = points(SUPER);
+        assertThat(getJson(admin, "/api/admin/points/grants/check?" + named).body()).isEqualTo("{\"refused\":null}");
+        assertThat(getJson(admin, "/api/admin/points/grants/balance?" + named).body()).isEqualTo("{\"balance\":" + before + "}");
+        assertThat(grant(SUPER, 50, "최고 축하")).isEqualTo(201);
+        assertThat(points(SUPER)).isEqualTo(before + 50);
+        assertThat(lastAudit("POINT_GRANT")).containsEntry("target_id", userId(SUPER));
+
+        // The row is undone as a member's is: by the account's id.
+        assertThat(get(admin, "/admin/points?memberId=" + top.getId()).body())
+                .contains("class=\"undo-grant ", "data-member-id=\"" + top.getId() + "\"", "data-points=\"50\"");
+        assertThat(sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
+                {"nickname":"","memberId":%d,"points":-50,"reason":"되돌림"}
+                """.formatted(top.getId())).statusCode()).isEqualTo(201);
+        assertThat(points(SUPER)).isEqualTo(before);
+
+        // They are told, and the notification opens their points.
+        var signedIn = browser();
+        login(signedIn, SUPER, PASSWORD);
+        assertThat(get(signedIn, "/notifications").body()).contains("가 포인트를 조정했습니다.", "최고 축하");
+        var told = jdbcTemplate.queryForObject("SELECT MAX(id) FROM notifications WHERE user_id = ?", Long.class, top.getId());
+        assertThat(location(get(signedIn, "/notifications/" + told + "/open"))).endsWith("/my/points");
+        assertThat(get(signedIn, "/my/points").body()).contains("최고 축하", "되돌림");
+    }
+
+    /** A removed administrator, who cannot sign in, gets none. */
+    @Test
+    void aRemovedAdministratorIsGivenNoPoints() throws Exception {
+        var user = userRepository.save(new User("pt-removed", passwordEncoder.encode(PASSWORD)));
+        named(user.getId(), "포인트해지");
+        var removed = new AdminUser(user, AdminRole.SUPER_ADMIN);
+        removed.setIsActive(false);
+        adminUserRepository.save(removed);
+        assertThat(grant("pt-removed", 10, "해지된 관리자")).isEqualTo(404);
+        assertThat(points("pt-removed")).isZero();
     }
 
     @Test
