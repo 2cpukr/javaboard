@@ -15,7 +15,7 @@ class LinkBoxesTest {
     private static final String B = "https://blog.example.com/b";
     private static final LinkBox.Removal NONE = new LinkBox.Removal(false, false);
     private static final LinkBox.Removal OWN = new LinkBox.Removal(true, false);
-    private static final LinkBox BOX = new LinkBox(A, "신문", "제목", "요약", false);
+    private static final LinkBox BOX = new LinkBox(A, "신문", "제목", "요약", false, null);
 
     private static List<LinkedText.Part> parts(String text, LinkBox... boxes) {
         return LinkBoxes.in(TextBlocks.of(text), List.of(boxes), NONE).getFirst().parts();
@@ -51,15 +51,15 @@ class LinkBoxesTest {
         assertThat(LinkBoxes.in("<p class=\"text-align-center\">앞<br>" + link + "<br>뒤</p>", List.of(BOX), NONE))
                 .isEqualTo("<p class=\"text-align-center\">앞<br>" + BOX.html(NONE) + "뒤</p>");
         var named = "<p><a href=\"" + B + "\">이름을 붙인 링크</a></p>";
-        assertThat(LinkBoxes.in(named, List.of(new LinkBox(B, null, "제목", "요약", false)), NONE)).isEqualTo(named);
+        assertThat(LinkBoxes.in(named, List.of(new LinkBox(B, null, "제목", "요약", false, null)), NONE)).isEqualTo(named);
     }
 
     @Test
     void nothingInABoxIsMarkup() {
-        var box = new LinkBox("https://a.example.com/\"><script>", "<b>신문</b>", "<img src=x onerror=1>", "$1 \\ \"&", true);
+        var box = new LinkBox("https://a.example.com/\"><script>", "<b>신문</b>", "<img src=x onerror=1>", "$1 \\ \"&", true, null);
         assertThat(box.html(NONE)).doesNotContain("<script", "<b>", "<img").contains("&lt;b&gt;신문", "$1 \\ &quot;&amp;");
         var html = "<p><a href=\"" + A + "\">" + A + "</a></p>";
-        assertThat(LinkBoxes.in(html, List.of(new LinkBox(A, null, "$1 \\", "요약", false)), NONE)).contains("$1 \\");
+        assertThat(LinkBoxes.in(html, List.of(new LinkBox(A, null, "$1 \\", "요약", false, null)), NONE)).contains("$1 \\");
     }
 
     @Test

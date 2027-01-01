@@ -91,6 +91,19 @@ class LinkSummaryAdminTest extends BoardWebTest {
         assertThat(send("PUT", "settings", "{\"enabled\":true}").statusCode()).isEqualTo(400);
     }
 
+    /** "오늘의 링크": each place on or off; a tab opened before the update does not send them and changes nothing. */
+    @Test
+    void thePlacesOfTodaysLinksAreTurnedOnAndOff() throws Exception {
+        var on = "<input[^>]*name=\"%s\"[^>]*checked";
+        assertThat(page()).containsPattern(on.formatted("todayPage")).containsPattern(on.formatted("todayHome")).containsPattern(on.formatted("todaySidebar"));
+        var settings = "{\"enabled\":true,\"detail\":true,\"dailyLimit\":\"300\",\"excluded\":\"\"%s}";
+        assertThat(send("PUT", "settings", settings.formatted(",\"todayPage\":true,\"todayHome\":false,\"todaySidebar\":false")).statusCode()).isEqualTo(204);
+        assertThat(send("PUT", "settings", settings.formatted("")).statusCode()).isEqualTo(204);
+        assertThat(page()).containsPattern(on.formatted("todayPage")).doesNotContainPattern(on.formatted("todayHome")).doesNotContainPattern(on.formatted("todaySidebar"));
+        assertThat(send("PUT", "settings", settings.formatted(",\"todayHome\":true,\"todaySidebar\":true")).statusCode()).isEqualTo(204);
+        assertThat(page()).containsPattern(on.formatted("todayHome")).containsPattern(on.formatted("todaySidebar"));
+    }
+
     @Test
     void aModelOfItsOwnIsChosenHere() throws Exception {
         var chosen = "value=\"%s\"[^>]*selected";

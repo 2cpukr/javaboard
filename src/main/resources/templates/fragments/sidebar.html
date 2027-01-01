@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The right-hand sidebar of layouts/default.html (#site-sidebar-column): the login card for visitors or the
-       profile card once signed in, the shortcut icons, the menu, 사이트 정보 (phones), the visitor counts and the sidebar
+       profile card once signed in, the shortcut icons, the menu, 오늘의 링크 (wide screens), 사이트 정보 (phones), the visitor counts and the sidebar
        banner. On small screens it comes first, above the page content, but folded: 게시판 on the bar at the bottom
        (fragments/phone-bar) opens the menu and, with it, the cards, the icons and 사이트 정보 (site.css). The parts are in
        fragments/sidebar-parts.html: a site repository that replaces this file to arrange them differently keeps
@@ -12,6 +12,7 @@
     <section th:replace="~{fragments/sidebar-parts :: profileCard}"></section>
     <th:block th:replace="~{fragments/quick-icons :: row}"></th:block>
     <th:block th:replace="~{fragments/sidebar-parts :: menuNav}"></th:block>
+    <th:block th:with="listed=${@todayLinkBoxes.inSidebar(home != null)}"><th:block th:replace="~{fragments/today-links :: box(${listed}, false)}"></th:block></th:block>
     <section th:replace="~{fragments/sidebar-parts :: siteInfo}"></section>
     <section th:replace="~{fragments/sidebar-parts :: stats}"></section>
     <th:block th:replace="~{fragments/banner :: slot('SIDEBAR_BOTTOM')}"></th:block>

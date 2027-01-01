@@ -13,7 +13,9 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.ArticleCopiedEvent;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,15 +39,18 @@ public class RemovedLinkSummaries {
     private final LinkDetailRepository details;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder audit;
+    private final ApplicationEventPublisher events;
 
     public RemovedLinkSummaries(LinkSummaryRemovalRepository removals, ArticleQueryService posts, LinkSummaryRepository summaries,
-                                LinkDetailRepository details, CurrentAdmin currentAdmin, AuditRecorder audit) {
+                                LinkDetailRepository details, CurrentAdmin currentAdmin, AuditRecorder audit,
+                                ApplicationEventPublisher events) {
         this.removals = removals;
         this.posts = posts;
         this.summaries = summaries;
         this.details = details;
         this.currentAdmin = currentAdmin;
         this.audit = audit;
+        this.events = events;
     }
 
     /** Shows the link's address in the member's own post from now on; already so, nothing changes. */
@@ -58,6 +63,7 @@ public class RemovedLinkSummaries {
         var key = LinkSummaries.key(page(article, address));
         if (!keys(articleId).contains(key)) {
             removals.save(new LinkSummaryRemoval(articleId, key));
+            events.publishEvent(new LinkSummaryRemovedEvent(articleId, key));
         }
     }
 
@@ -74,6 +80,7 @@ public class RemovedLinkSummaries {
             link.removeSummary();
             details.deleteByAddressKey(key);
             audit.recordAdminAction(AuditAction.LINK_SUMMARY_REMOVE, String.valueOf(articleId), "site=" + page.getHost());
+            events.publishEvent(new ListedLinksChangedEvent());
         });
     }
 
@@ -87,8 +94,9 @@ public class RemovedLinkSummaries {
         return removals.findByArticleId(articleId).stream().map(LinkSummaryRemoval::getAddressKey).collect(Collectors.toSet());
     }
 
-    /** A copied or moved post is still the author's. */
+    /** A copied or moved post is still the author's. Before the copy's links are read ({@link PostLinkIndex}). */
     @EventListener
+    @Order(0)
     public void onArticleCopied(ArticleCopiedEvent event) {
         keys(event.sourceId()).forEach(key -> removals.save(new LinkSummaryRemoval(event.copyId(), key)));
     }

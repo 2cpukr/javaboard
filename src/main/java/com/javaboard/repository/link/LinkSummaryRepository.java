@@ -2,6 +2,7 @@ package com.javaboard.repository.link;
 
 import com.javaboard.domain.link.LinkSummary;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,4 +21,9 @@ public interface LinkSummaryRepository extends JpaRepository<LinkSummary, Long> 
 
     /** How often the AI was asked since then (the daily limit). */
     long countByAskedAtGreaterThanEqual(Instant since);
+
+    /** Adds to how often a link was opened; 0 when there is no such link. */
+    @Modifying
+    @Query("UPDATE LinkSummary link SET link.opens = link.opens + :opens WHERE link.id = :id")
+    int addOpens(@Param("id") Long id, @Param("opens") long opens);
 }

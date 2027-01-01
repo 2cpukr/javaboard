@@ -1,0 +1,26 @@
+ai 요약의 결과들을 모아서 볼 필요가 있나?
+오늘의 링크 좋은데?
+ㅇㅇ... 관리자에는 필요 없고, 회원에게는 추가적인 컨텐츠쟎아. 어딘가 글을 안봐도 나오는거고
+그리고 그 링크가 어느글에 있는지도
+(시안 다섯 장)
+따로 한화면, 첫화면, 오른쪽 메뉴. 뮤두 다 해줘
+링크를 클릭하면 클릭수도 기록 가능해? (횟수만, 하루 한 번, 누가 열었는지는 남기지 않는 것으로 제안) ㅇㅇ
+오늘의 링크는 검색 기능도 넣어줘
+그리고 이거 자체가 사이트의 컨텐츠야
+
+사용자 결정:
+- 따로 한 화면(/links), 첫 화면 상자, 오른쪽 메뉴 상자를 모두 만들고 관리자가 자리마다 켜고 끔.
+- 링크를 연 횟수만 저장. 누가 열었는지는 저장하지 않음. 숫자는 오늘의 링크 화면에서만.
+- 비회원과 검색엔진에도 열린 콘텐츠.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 새 표 post_links(V207)가 글과 링크를 잇고, 글이 저장·복사·이동·삭제되거나 비밀글이 되면 같은 트랜잭션에서 고침. 업데이트 뒤에 저장한 글의 링크부터 나옴.
+- 비회원이 볼 수 있는 게시판의 글에서 요약이 있는 링크만. 비밀글, AI가 가린 글, X·스레드, 빼기로 한 사이트는 나오지 않음.
+- 날짜마다 주소가 있고 사이트맵에 들어감. 검색 결과와 2쪽부터는 noindex.
+- 검색은 제목·요약·출처에서 찾고 게시판 검색과 같은 한도를 씀. 검색어 통계에는 남기지 않음.
+- 상자가 거의 모든 화면에 있어 읽은 것을 1분 동안 함께 쓰고, 링크가 바뀌면 바로 다시 읽음.
+- 재사용: DailyCounter·MarkedVisits(연 횟수), SearchRuns·SearchCountLimit(검색), search-fold(검색 칸), RecentCache·SharedReads. 새 확장 지점: SitemapPages. 테스트의 LinkPostsWebTest는 LinkSummaryWebTest에서 나눔.
+- 사이드바 조각을 바꾼 사이트(2cpu-custom)는 fragments/today-links :: box를 넣어야 오른쪽 메뉴에 보임.
+
+테스트: TodayLinksWebTest, TodayLinksSecurityTest, PostLinksDataTest, TodayLinkPagesCacheTest, LinkDaysTest, TodayLinksBrowserTest, LinkSummaryAdminTest.

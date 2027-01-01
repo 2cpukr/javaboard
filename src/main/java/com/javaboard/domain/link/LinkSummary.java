@@ -9,6 +9,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import java.time.Instant;
 
 /**
@@ -16,6 +18,7 @@ import java.time.Instant;
  * somebody's post elsewhere, and with neither the page could not be read. The address itself is not kept, only its SHA-256.
  */
 @Entity
+@DynamicUpdate // A save of what was written never puts back an older count of opens.
 @Table(name = "link_summaries", indexes = @Index(name = "idx_link_summaries_asked", columnList = "asked_at"),
         uniqueConstraints = @UniqueConstraint(name = "uk_link_summaries_address", columnNames = "address_key"))
 public class LinkSummary {
@@ -50,6 +53,10 @@ public class LinkSummary {
     @Column(name = "asked_at")
     private Instant askedAt;
 
+    /** How often it was opened, once a day per browser (service/linksummary/LinkOpens adds them in the database). */
+    @Column(nullable = false)
+    private long opens;
+
     protected LinkSummary() {
     }
 
@@ -82,6 +89,8 @@ public class LinkSummary {
         return title != null || source != null;
     }
 
+    public Long getId() { return id; }
+    public long getOpens() { return opens; }
     public String getAddressKey() { return addressKey; }
     public String getSource() { return source; }
     public String getTitle() { return title; }

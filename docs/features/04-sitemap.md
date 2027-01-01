@@ -3,7 +3,7 @@
 - `/sitemap.xml`은 검색엔진에게 비회원이 열 수 있는 글의 주소를 알려 줍니다(사용자 결정 2026-12-28: 비회원이 보는 것만, 부하가 작아야 함). 파일을 디스크에 만들지 않고 요청이 올 때 만들어 보냅니다. 관리자가 할 일은 없습니다.
 - 주소(`controller/site/SitemapController`, 만들기 `service/board/sitemap/Sitemap`):
   - `/sitemap.xml`: 아래 파일들의 목록(색인).
-  - `/sitemap-boards.xml`: 첫 화면과 비회원이 목록을 볼 수 있는 게시판.
+  - `/sitemap-boards.xml`: 첫 화면과 비회원이 목록을 볼 수 있는 게시판, 기능이 알리는 화면(`SitemapPages` 빈, 예: [오늘의 링크](05-today-links.md)).
   - `/sitemap-posts-<n>.xml`: 글 번호 n만~(n+1)만 미만의 글(`Sitemap.RANGE` 10,000, sitemaps.org 한도는 파일 하나에 주소 50,000개·50MB). `lastmod`는 글의 `updated_at`. 없는 번호는 404.
 - 넣지 않는 글: 비밀글(끝난 장터 글도 비밀글), 비회원에게 읽기 권한이 없거나 닫힌 게시판, 본인 글만 보는 게시판(1:1 문의), 글 화면이 없는 한줄 게시판, 읽을 때 포인트를 내는 게시판(비회원에게 403, `OpeningCharge.closedToVisitors`), 스킨이 닫은 글(마감·기간 만료된 구인, `BoardSkin.openPosts`).
 - 주소는 글 화면의 canonical과 같습니다(`SiteAddress`: 사이트 설정 "사이트 주소", 없으면 요청 주소).
