@@ -1204,3 +1204,4 @@
 - [x] 개인정보처리방침 밑에 지금 AI를 쓰는 게시판 보이기 (2027-01-01-privacy-ai-boards.txt)
 - [x] "AI 답 보기"도 비밀글을 외부 AI로 보내지 않고, 만들어 둔 벡터도 지우기 (2027-01-01-secret-posts-not-to-ai.txt)
 - [x] Tab 키가 물음표를 건너뛰고 다음 입력 칸으로 가기, 칸에서 F1로 설명 열기 (2027-01-01-tab-next-box.txt)
+- [x] FAQ를 지금 코드와 맞춰 고치고 묶음을 다시 나누기, INSTALL의 pgvector를 부록 F로 (2027-01-01-faq-review.txt)

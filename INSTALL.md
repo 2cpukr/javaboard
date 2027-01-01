@@ -27,8 +27,8 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - [부록 B. 관리자 주소 숨기기와 허용 IP](#부록-b-관리자-주소-숨기기와-허용-ip)
 - [부록 C. 두 글자 검색 (pg_bigm, 선택)](#부록-c-두-글자-검색-pg_bigm-선택)
 - [부록 D. Cloudflare 뒤에서 방문자 IP 받기](#부록-d-cloudflare-뒤에서-방문자-ip-받기)
-- [부록 E. 뜻이 가까운 글 찾기 (pgvector, 선택)](#부록-e-뜻이-가까운-글-찾기-pgvector-선택)
 - [부록 E. SNS 로그인](#부록-e-sns-로그인-네이버카카오구글애플)
+- [부록 F. 뜻이 가까운 글 찾기 (pgvector, 선택)](#부록-f-뜻이-가까운-글-찾기-pgvector-선택)
 
 ### 빠른 순서
 
@@ -430,7 +430,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약, AI 광고 글 찾기, AI 답 보기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "AI 링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 어느 모델을 쓸지는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(AI 답 보기는 게시글, AI 광고 글 찾기는 게시글과 켜면 댓글과 사진도)이 그 AI로 갑니다 |
 | `JAVABOARD_OPENAI_MODEL`, `JAVABOARD_OPENAI_URL`, `JAVABOARD_DEEPSEEK_MODEL`, `JAVABOARD_DEEPSEEK_URL`, `JAVABOARD_CLAUDE_MODEL`, `JAVABOARD_CLAUDE_URL` | `gpt-6-luna`, `deepseek-flash`, `claude-haiku-5-5`와 각 회사 주소 | 주소를 바꿀 때만 넣습니다. 모델은 관리자 "AI 설정" 화면에서 더하고 고르며, 여기의 모델은 그 화면에서 저장하기 전의 처음 목록에만 쓰입니다. OpenAI 주소에는 같은 방식(chat completions)을 받는 다른 AI도 됩니다 |
-| `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, (설명 참고), `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 E). 다른 것으로 바꿀 때만 넣습니다. 키를 넣지 않으면 이 주소와 `JAVABOARD_OPENAI_URL`이 같을 때만 `JAVABOARD_OPENAI_API_KEY`를 쓰고, 다르면 키 없이 보냅니다(OpenAI 주소인데 키가 없으면 벡터를 만들지 않음). OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
+| `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, (설명 참고), `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 F). 다른 것으로 바꿀 때만 넣습니다. 키를 넣지 않으면 이 주소와 `JAVABOARD_OPENAI_URL`이 같을 때만 `JAVABOARD_OPENAI_API_KEY`를 쓰고, 다르면 키 없이 보냅니다(OpenAI 주소인데 키가 없으면 벡터를 만들지 않음). OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 쓸 수 없고, 관리자 화면 위의 **GitHub**를 누르면 최고 관리자에게 설정 순서가 나옵니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 최고 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
@@ -1180,7 +1180,7 @@ sudo -u postgres psql -c "CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' 
 sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
 ```
 
-뜻이 가까운 글 찾기(`pgvector`, 부록 E)를 쓰는 사이트도 똑같이 확장을 먼저 만듭니다. 빼먹으면 벡터 표가 빠진 채 복원됩니다. 그때는 부록 E의 3번을 실행하면 사이트가 벡터를 처음부터 다시 만듭니다(글은 잃지 않습니다). `must be owner of extension vector` 오류는 무시해도 됩니다.
+뜻이 가까운 글 찾기(`pgvector`, 부록 F)를 쓰는 사이트도 똑같이 확장을 먼저 만듭니다. 빼먹으면 벡터 표가 빠진 채 복원됩니다. 그때는 부록 F의 3번을 실행하면 사이트가 벡터를 처음부터 다시 만듭니다(글은 잃지 않습니다). `must be owner of extension vector` 오류는 무시해도 됩니다.
 
 ```bash
 sudo -u postgres psql -d app_db -c "CREATE EXTENSION vector;"
@@ -1826,7 +1826,7 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 - 포트는 `JAVABOARD_FAKE_SNS_PORT`(기본 8089)로 바꿀 수 있습니다.
 - 개발 전용입니다. 누구든 입력한 사람으로 로그인되므로 운영(`prod` 프로필)에서는 시작을 거부하고, 운영용 jar에는 들어가지 않습니다.
 
-## 부록 E. 뜻이 가까운 글 찾기 (pgvector, 선택)
+## 부록 F. 뜻이 가까운 글 찾기 (pgvector, 선택)
 
 > 실행 계정: **[관리자]**
 
