@@ -1,5 +1,6 @@
 package com.javaboard.service.linksummary;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,7 @@ import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -112,11 +114,26 @@ class PageReaderTest {
 
     @Test
     void anythingElseIsNotRead() {
-        for (var path : new String[]{"/file", "/big", "/loop", "/none"}) {
+        for (var path : new String[]{"/file", "/big", "/loop"}) {
             assertThat(reader.read(at(path), host -> false)).as(path).isEmpty();
         }
         assertThat(asked).filteredOn("/loop"::equals).hasSize(PageReader.MAX_HOPS + 1);
         assertThat(reader.read(at("/page"), "127.0.0.1"::equals)).isEmpty();
+    }
+
+    @Test
+    void aSiteThatDoesNotGiveThePageIsTold() {
+        server.createContext("/closed", exchange -> {
+            exchange.sendResponseHeaders(403, -1);
+            exchange.close();
+        });
+        server.createContext("/cut", HttpExchange::close);
+        leads("/to-closed", "/closed");
+        for (var page : Map.of("/closed", 403, "/to-closed", 403, "/none", 404, "/cut", 0).entrySet()) {
+            assertThatThrownBy(() -> reader.read(at(page.getKey()), host -> false)).as(page.getKey())
+                    .isInstanceOfSatisfying(PageReader.Withheld.class, withheld -> assertThat(withheld.status()).isEqualTo(page.getValue()));
+            assertThat(reader.readJson(at(page.getKey()), host -> false)).as(page.getKey()).isEmpty();
+        }
     }
 
     @Test
