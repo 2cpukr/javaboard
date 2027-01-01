@@ -49,11 +49,12 @@ public class RateLimitLogQueryService {
      * @param times   how many times the address went over a limit within the 24 hours up to this one, this one included
      * @param agent   what sent the requests
      * @param caution what to think of before blocking the address
-     * @param member  the member's nickname, masked; {@code null} for a visitor
+     * @param member  the member's nickname, masked unless opened; {@code null} for a visitor
+     * @param named   whether {@code member} is a masked nickname
      * @param refused requests refused while it was held off
      */
     public record Row(Long id, String time, String area, long times, String ipAddress, String agent, String caution,
-                      String member, Long refused, State state, String until) {
+                      String member, boolean named, Long refused, State state, String until) {
 
         /** Whether it keeps coming back. */
         public boolean repeated() {
@@ -181,7 +182,8 @@ public class RateLimitLogQueryService {
         return rows.map(row -> new Row(row.getId(), displayTime.format(row.getCreatedAt()), row.getArea().label(),
                 timesUntil(row, times.getOrDefault(row.getIpAddress(), List.of())), opened.ip(row.getIpAddress()),
                 RequestAgent.text(row.getAgentKind(), row.getAgentName()), RequestAgent.caution(row.getAgentKind(), row.getAgentName()),
-                row.getUserId() == null ? null : MemberDisplayNames.maskedNameOf(people, row.getUserId()),
+                row.getUserId() == null ? null : names.shownNameOf(people, row.getUserId()),
+                names.masks(people, row.getUserId()),
                 row.getRefusedCount(), state(row, now), until(row.getBlockedUntil(), now)));
     }
 

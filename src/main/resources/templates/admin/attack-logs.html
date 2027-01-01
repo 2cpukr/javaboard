@@ -38,7 +38,7 @@
                     </tr>
                     </thead>
                     <tbody id="attack-addresses" class="divide-y divide-slate-100">
-                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60" data-personal-row>
+                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${address.id()}">
                         <td class="address-ip whitespace-nowrap px-4 py-3">
                             <a th:replace="~{admin/personal-info :: ip(${address.ipAddress()}, 'attack-logs', ${address.id()})}">203.0.113.7</a>
                             <th:block th:if="${#strings.contains(address.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attack-logs/' + ${address.id()} + '/personal'})}"></button></th:block>

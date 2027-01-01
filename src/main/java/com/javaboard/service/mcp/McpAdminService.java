@@ -43,7 +43,7 @@ public class McpAdminService {
     public record BoardRow(Long id, String group, String name, String code, boolean open, boolean mcpOpen, boolean mcpWritable) {
     }
 
-    /** A member's calls, the nickname masked ({@code named}: not someone gone), with one of their rows ({@code id}). */
+    /** A member's calls, the nickname masked ({@code named}) unless opened or gone, with one of their rows ({@code id}). */
     public record MemberRow(Long id, String name, boolean named, long calls) {
     }
 
@@ -157,8 +157,8 @@ public class McpAdminService {
         var memberSums = usage.sumByMember(first, top);
         var people = names.of(memberSums.stream().map(row -> (Long) row[0]).toList());
         var members = memberSums.stream()
-                .map(row -> new MemberRow((Long) row[2], MemberDisplayNames.maskedNameOf(people, (Long) row[0]),
-                        MemberDisplayNames.knownNameOf(people, (Long) row[0]) != null, number(row[1]))).toList();
+                .map(row -> new MemberRow((Long) row[2], names.shownNameOf(people, (Long) row[0]),
+                        names.masks(people, (Long) row[0]), number(row[1]))).toList();
         var addresses = usage.sumByAddress(first, top).stream()
                 .map(row -> new AddressRow((Long) row[2], opened.ip((String) row[0]), number(row[1]))).toList();
         var labels = directory.labels();

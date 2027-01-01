@@ -89,7 +89,7 @@
                     </tr>
                     </thead>
                     <tbody th:each="report : ${reports.content}" class="report-row align-top hover:bg-slate-50/60" th:attr="data-id=${report.id()}">
-                    <tr th:each="said, at : ${report.reasons()}" data-personal-row>
+                    <tr th:each="said, at : ${report.reasons()}" th:attr="data-personal-row=|${report.id()}-${at.index}|">
                         <td th:if="${at.first}" th:rowspan="${at.size}" class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${report.reportedAt()}">2026-01-01 00:00:00</td>
                         <td th:if="${at.first}" th:rowspan="${at.size}" class="min-w-[16rem] max-w-md px-4 py-3">
                             <div class="flex flex-wrap items-center gap-1.5">

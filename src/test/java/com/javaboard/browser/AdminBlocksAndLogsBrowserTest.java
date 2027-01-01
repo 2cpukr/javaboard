@@ -1,5 +1,9 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.audit.AuditOrigin;
+import com.javaboard.domain.audit.SecurityAuditLog;
+import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.repository.maillog.MailRequestRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -42,6 +46,9 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private SecurityAuditLogRepository securityLogs;
 
     @Autowired
     private SiteSettingRepository settingRepository;
@@ -174,6 +181,27 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator("[data-personal=username]")).not().containsText("*");
         assertThat(row.locator(".reveal-personal")).hasCount(0);
         screenshot("admin-security-log-personal");
+    }
+
+    /** One press names the member in all their rows; an address that was not opened keeps its row's button. */
+    @Test
+    void personalInfoOfAMemberOpensAllTheirRows() {
+        var member = userRepository.save(new com.javaboard.domain.member.User("logrows-member", "x"));
+        for (var ip : new String[]{"203.0.113.41", "203.0.113.41", "198.51.100.42"}) {
+            securityLogs.save(new SecurityAuditLog(member, AuditAction.LOGIN_SUCCESS, "/login", true, new AuditOrigin(ip, null), null));
+        }
+        page.navigate("/admin/security-logs?member=" + member.getId());
+        var names = page.locator(".audit-row [data-personal=username]");
+        assertThat(names).hasText(new String[]{"lo************", "lo************", "lo************"});
+        page.locator(".audit-row:has([data-personal=ip]:text-is('203.0.113.*')) .reveal-personal").first().click();
+        var whole = new String[]{"logrows-member", "logrows-member", "logrows-member"};
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
+        assertThat(page.locator(".audit-row:has(.reveal-personal) [data-personal=ip]")).hasText("198.51.100.*");
+        screenshot("admin-security-log-same-member");
+        page.reload();
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
     }
 
     @Test

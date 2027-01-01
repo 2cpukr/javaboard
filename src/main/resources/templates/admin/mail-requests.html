@@ -58,7 +58,7 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${rows.content}" class="mail-request-row align-top" data-personal-row>
+                    <tr th:each="row : ${rows.content}" class="mail-request-row align-top" th:attr="data-personal-row=${row.id()}">
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">2026-12-23 14:02:11</td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.kind()}">비밀번호 재설정</td>
                         <td class="whitespace-nowrap px-4 py-2">
@@ -75,11 +75,11 @@
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700">
                             <span data-personal="username" th:text="${row.username() ?: '-'}">alice</span>
-                            <th:block th:if="${row.username() != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
+                            <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700">
                             <th:block th:if="${row.ip() != null}"><a th:replace="~{admin/personal-info :: ip(${row.ip()}, 'mail-requests', ${row.id()})}">203.0.113.7</a></th:block><th:block th:if="${row.ip() == null}">-</th:block>
-                            <th:block th:if="${row.username() == null and row.ip() != null and #strings.contains(row.ip(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
+                            <th:block th:if="${!row.named() and row.ip() != null and #strings.contains(row.ip(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                     </tr>
                     <tr th:if="${rows.content.isEmpty()}">

@@ -53,7 +53,7 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${rows.content}" class="point-row align-top hover:bg-slate-50/60" data-personal-row>
+                    <tr th:each="row : ${rows.content}" class="point-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${row.id()}">
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${row.time()}">2026-01-01 00:00:00</td>
                         <td class="point-member whitespace-nowrap px-4 py-3 text-slate-700">
                             <span data-personal="nickname" th:text="${row.member()}">회원</span>
