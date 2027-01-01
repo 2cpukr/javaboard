@@ -241,7 +241,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title, "더보기" of the
      *  home page's boxes (user decision 2026-12-26), the authors and dates in those boxes, the count beside a board's name
      *  and, on a wide screen, the numbers, dates and views of its list, and the login page's words around its
-     *  boxes (2026-12-27) and the words in the small squares of a comment's buttons and, on a phone, a post's (2026-12-31) are smaller. */
+     *  boxes (2026-12-27) and the words in the small squares of a comment's buttons and, on a phone, a post's (2026-12-31) and the small words of the sign-up's agreements are smaller, and the sign-up's title,
+     *  like the SNS sign-up's, is larger (2027-01-01). */
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void everyTextIsOneSize(int width) {
@@ -258,8 +259,13 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                             if (!text || !at.getClientRects().length || at.closest(
                                     "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .row-facts, .sign-in-boxes, .faint-choice, .login-links, .article-row > a > .text-mark, .quick-icon, #site-header, #phone-bar, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
+                            if (at.closest(".social-join-title")) {
+                                if (size !== "18px") others.push(size + " " + text);
+                                continue;
+                            }
                             if (size !== (at.closest(".board-total") && innerWidth >= 1024
                                     || at.closest("article > header dl, .comment-author, .comment-time, .comment-edited")
+                                    || at.closest(".policy-consent :is(.text-mark, label > .text-xs, .policy-note, [data-policy-dialog])")
                                     || at.closest(".word-box.is-low")
                                     || innerWidth < 640 && at.closest(".word-box") ? "12px" : "14px")) others.push(size + " " + text);
                         }

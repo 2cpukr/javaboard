@@ -3,8 +3,8 @@
 <body>
 <!--/* SNS sign-in, one link per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
        the texts ("로그인", "가입"). icons (the login page) is one row of round marks without words, under the form; list is
-       buttons with words (the sign-up page, above its form), each as wide as a fourth of the row
-       however few there are, in the middle, on a phone without the words (.social-list in site.css).
+       buttons with the provider's name (the sign-up page, above its form), each as wide as a fourth of the row
+       however few there are, in the middle, on a phone without the name (.social-list in site.css).
        Each one starts the provider's sign-in; a new SNS account signs up, a linked one signs in (told first when it came
        from the sign-up page: the links of list say so with ?join=true, SocialSession.startJoin). Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
@@ -27,13 +27,6 @@
     <button type="submit" class="rounded-lg px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-800">취소</button>
 </form>
 
-<!--/* A line with a word in its middle, between the SNS buttons and the username form. */-->
-<div th:fragment="divider(text)" class="flex items-center gap-3 text-xs text-slate-500">
-    <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-    <p class="shrink-0 font-medium" th:text="${text}">또는</p>
-    <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-</div>
-
 <ul th:fragment="list(providers, verb)" th:attr="aria-label=|SNS 계정으로 ${verb}|"
     class="social-login social-list">
     <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: wordButton(${provider}, ${verb})}"></a></li>
@@ -43,7 +36,7 @@
    th:classappend="|social-${provider.id()}|" th:title="|${provider.label()}로 ${verb}|"
    th:attr="aria-label=|${provider.label()}로 ${verb}|">
     <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>
-    <span th:text="|${provider.label()}로 ${verb}|">네이버로 로그인</span>
+    <span th:text="${provider.label()}">네이버</span>
 </a>
 </body>
 </html>

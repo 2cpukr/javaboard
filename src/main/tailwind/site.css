@@ -672,7 +672,7 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
 .social-apple { background-color: #000; color: #fff; }
 .social-apple:hover { background-color: #1f1f1f; }
 
-/* The members' login page and the SNS sign-up: the two boxes joined into one, each with its name inside, small and faint beside what is typed (user request 2026-12-27). The name stands at the top of
+/* The members' login page and both sign-up pages: the boxes joined into one, each with its name inside, small and faint beside what is typed (user request 2026-12-27). The name stands at the top of
    its box; in an empty box the cursor is not in, it takes the place of the text (browsers without :has or :autofill keep it up). */
 .sign-in-boxes > div { position: relative; }
 .sign-in-boxes > div + div { margin-top: -1px; }
@@ -681,60 +681,50 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
     position: absolute; left: 0.8125rem; top: 0.375rem; z-index: 1; pointer-events: none;
     font-size: var(--jb-mark-size); line-height: 1.125rem; font-weight: 400; color: var(--jb-faint);
 }
+/* The * beside a name does not push the name down. */
+.sign-in-boxes > .form-field > label { display: flex; align-items: center; height: 1.125rem; }
 .sign-in-boxes > div:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > label {
     top: 1.1875rem;
 }
 .sign-in-boxes > .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+/* What a box takes stands at its right end, in line with its name; an error takes its place. */
+.sign-in-boxes > .form-field > [id$="-hint"] { display: none; position: absolute; right: 0.8125rem; top: 0.375rem; z-index: 1; pointer-events: none; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-faint); }
+.sign-in-boxes > .form-field:has(.password-reveal) > [id$="-hint"] { right: 2.75rem; }
+.sign-in-boxes > div:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > [id$="-hint"] { top: 1.1875rem; }
+@media (min-width: 640px) {
+    .sign-in-boxes > .form-field:not(:has([aria-invalid="true"])) > [id$="-hint"] { display: block; }
+}
 .sign-in-boxes > .form-field > [id$="-error"] { padding: 0.25rem 0.125rem 0.5rem; }
 main .sign-in-boxes input[name] { height: 3.5rem; padding-top: 1.5rem; padding-bottom: 0.25rem; }
 .sign-in-boxes > div:first-child input { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.sign-in-boxes > div:not(:first-child, :last-child) input { border-radius: 0; }
 .sign-in-boxes > div:last-child input { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 /* The sign-up page's SNS buttons: a button never grows because there are few of them (user decision 2027-01-01). A
    fourth of the row each, the line in the middle; on a phone only the mark fits (the link keeps its name for readers). */
-.social-list { --beside: 0rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-.social-list > li { width: calc((100% + var(--beside) - 1.5rem) / 4); }
-@media (max-width: 1023px) {
-    .social-list .social-button { padding-left: 0; padding-right: 0; }
+.social-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.social-list > li { width: calc((100% - 1.5rem) / 4); }
+.social-list .social-button { padding-left: 0; padding-right: 0; gap: 0.375rem; font-size: var(--jb-text-size, 0.875rem); white-space: nowrap; }
+.social-list .social-mark { width: auto; }
+@media (max-width: 639px) {
     .social-list .social-mark + span { display: none; }
 }
 
 /* At sign-up the ways to receive marketing information show only while that consent is ticked. */
 .policy-consent:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
 
-/* A form with one field a line on a PC: the label, its input, then the hint; errors go under the input. The agreements
-   and the button line up with the inputs. The title row above the form (form-rows-title) starts its
-   note there too. Everything is 36px tall with small gaps, so that the sign-up form fits a laptop without scrolling
-   (MemberScreensBrowserTest, SocialScreensBrowserTest). Phones and narrow windows keep the label above the input. */
+/* A form with one field a line on a PC: the label, its input, then the hint; errors go under the input. Everything is
+   36px tall with small gaps. Phones and narrow windows keep the label above the input. */
 @media (min-width: 1024px) {
-    .form-rows, .form-rows-title { --form-label: 6.5rem; --form-input: 26.5rem; }
+    .form-rows { --form-label: 6.5rem; --form-input: 26.5rem; }
     .form-rows { margin-top: 0.5rem; }
-    .form-rows-title { column-gap: 1rem; }
-    .form-rows-title > .box-title { width: var(--form-label); flex-shrink: 0; }
-    .social-list { flex: 1; }
-    /* Fewer than a full line stand in the middle of the page, over "또는": the title's width is left free on the right too. */
-    .form-rows-title > .social-list:not(:has(> :nth-child(4))) { --beside: calc(var(--form-label) + 1rem); padding-right: var(--beside); }
     .form-rows > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
     .form-rows .form-field { display: grid; grid-template-columns: var(--form-label) var(--form-input) minmax(0, 1fr); align-items: center; column-gap: 1rem; }
     .form-rows .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
     .form-rows .form-field > :not([hidden]) ~ ul:not([hidden]) { grid-column: 2 / -1; margin-top: 0.25rem; }
     .form-rows .form-field input.rounded-lg { height: 36px; padding-top: 0; padding-bottom: 0; }
-    main .form-rows > button.rounded-lg, .social-list .social-button { height: 36px; padding-top: 0; padding-bottom: 0; }
-    .social-list .social-button { padding-left: 0.375rem; padding-right: 0.375rem; font-size: var(--jb-text-size, 0.875rem); white-space: nowrap; }
-    /* A short message that takes the hint's place, so no line is added (site-ui/box-check.js). */
-    .form-rows .form-field > .form-field-side:not([hidden]) { grid-column: 3; margin-top: 0; line-height: 1.25; word-break: keep-all; }
-    .form-rows .form-field:has(> .form-field-side) > [id$="-hint"] { display: none; }
-    .form-rows > .policy-consent { position: relative; padding: 0.125rem 1rem; }
-    .form-rows > .policy-consent > legend { position: absolute; left: calc(-1rem - var(--form-label) - 1px); top: 0.5rem; padding: 0; }
-    .form-rows > .policy-consent .min-h-11 { min-height: 36px; }
-    .form-rows > .policy-consent > label { padding-bottom: 0; }
-    .form-rows > .policy-consent > div { margin-top: 0; padding-top: 0; }
-    .form-rows > .policy-consent > #marketing-channels { display: flex; align-items: center; column-gap: 0.75rem; }
-    .form-rows > .policy-consent > #marketing-channels > legend { float: left; }
-    /* The privacy policy's line sits beside the box like a field's hint. */
-    .form-rows > .policy-consent > .policy-note { position: absolute; left: calc(100% + 1rem); top: 0.5rem; display: block; width: 14rem; font-size: var(--jb-text-size); line-height: 1.5; word-break: keep-all; }
-    .form-rows > .policy-consent > .policy-note > a { display: inline; padding: 0; font-size: inherit; }
-    .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
+    .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
+    main .form-rows > button.rounded-lg { height: 36px; padding-top: 0; padding-bottom: 0; }
 }
 
 /* Writing a message (messages/write.html): the form fills the message window and the text box takes the height that is left, so

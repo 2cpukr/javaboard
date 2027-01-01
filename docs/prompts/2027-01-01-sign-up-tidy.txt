@@ -1,0 +1,15 @@
+id로 회원가입 화면이 너무 지저분해. 다시 정리해줘
+(시안 세 가지) 1안. 로그인·SNS 가입과 같게
+
+사용자 결정:
+- 아이디 회원가입 화면을 로그인·SNS 가입 화면과 같은 모양으로. 고르지 않은 것: 상자 하나에 한 줄씩, 가입 방법부터 고르기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 좁은 한 단에 SNS 버튼 줄, 이름이 안에 있는 붙은 다섯 칸, 짧은 약관 줄, 버튼 하나. 필수 안내 글과 "또는" 줄, "약관 동의" 이름은 보이지 않음.
+- 칸에 쓸 수 있는 글자는 PC에서는 칸 오른쪽 끝, 휴대폰에서는 "아이디로 가입" 옆 물음표 안.
+- SNS 버튼의 글자는 SNS 이름만(낭독기와 마우스 안내는 "네이버로 가입" 그대로). 너비 1/4, 가운데, 휴대폰은 표시만인 것은 그대로.
+- 노트북 창(1215x640)에서 버튼까지 스크롤 없이 보임. 마케팅 동의를 켜 받을 방법이 펼쳐지면 조금 내려야 함.
+- 재사용: .sign-in-boxes, .social-join, pressNotes, policyConsent(짧은 줄만 남겨 brief 변수를 없앰). 쓰는 곳이 없어진 form-rows-title, 약관의 form-rows 모양, social :: divider를 지움.
+
+테스트: MemberScreensBrowserTest, SocialScreensBrowserTest, MemberSelfServiceWebTest, SocialLoginWebTest, PolicyConsentWebTest.

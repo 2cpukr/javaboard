@@ -104,7 +104,7 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
         page = get(browser(), "/register").body();
         assertThat(page).contains("id=\"consent-marketing\"", "name=\"optionalConsents\"", "value=\"marketing\"",
-                "(선택)", "id=\"marketing-channels\"", "id=\"channel-email\"", "id=\"channel-sms\"")
+                ">선택</span>", "id=\"marketing-channels\"", "id=\"channel-email\"", "id=\"channel-sms\"")
                 .doesNotContain("id=\"consent-third_party\"");
         var ways = page.substring(page.indexOf("id=\"marketing-channels\""), page.indexOf("</fieldset>", page.indexOf("id=\"marketing-channels\"")));
         assertThat(ways).as("no way is ticked for the member").doesNotContain("checked");
