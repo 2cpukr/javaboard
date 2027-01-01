@@ -1,6 +1,8 @@
 package com.javaboard.service.adcheck;
 
+import com.javaboard.domain.board.Board;
 import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.board.ArticleOpenedEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.board.SecretAccess;
@@ -14,8 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Finding advertisements with an AI (docs/features/05-ad-check.md): a post or, with {@link AdCheckSettings#comments}, a comment
- * written or edited on a board that asks for it ({@code Board.findsAds}) is queued, and {@link AdChecker} looks at it
- * after the commit, so posting never waits for it.
+ * written, edited or opened by its author (no longer secret) on a board that asks for it ({@code Board.findsAds}) is
+ * queued, and {@link AdChecker} looks at it after the commit, so posting never waits for it.
  */
 @Component
 class AdCheck {
@@ -35,8 +37,17 @@ class AdCheck {
     @EventListener
     @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onSaved(ArticleSavedEvent event) {
-        if (event.board().findsAds() && ai.configured(settings.model())) {
-            queue.add(AdChecker.KIND, LookedAt.article(event.articleId()).payload());
+        post(event.board(), event.articleId());
+    }
+
+    @EventListener
+    public void onOpened(ArticleOpenedEvent event) {
+        post(event.board(), event.articleId());
+    }
+
+    private void post(Board board, Long articleId) {
+        if (board.findsAds() && ai.configured(settings.model())) {
+            queue.add(AdChecker.KIND, LookedAt.article(articleId).payload());
         }
     }
 
