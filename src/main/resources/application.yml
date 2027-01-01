@@ -242,6 +242,8 @@ javaboard:
     kakao:
       client-id: ${JAVABOARD_OAUTH_KAKAO_CLIENT_ID:}
       client-secret: ${JAVABOARD_OAUTH_KAKAO_CLIENT_SECRET:}
+      # Proves Kakao's disconnect notices (/webhooks/social/kakao); empty: they are not taken. Naver's need no other key.
+      admin-key: ${JAVABOARD_OAUTH_KAKAO_ADMIN_KEY:}
     google:
       client-id: ${JAVABOARD_OAUTH_GOOGLE_CLIENT_ID:}
       client-secret: ${JAVABOARD_OAUTH_GOOGLE_CLIENT_SECRET:}

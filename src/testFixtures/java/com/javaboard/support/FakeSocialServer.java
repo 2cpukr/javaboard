@@ -50,6 +50,8 @@ public final class FakeSocialServer {
 
     public static final List<String> PROVIDERS = List.of("naver", "kakao", "google", "apple");
     public static final String CLIENT_SECRET = "test-client-secret";
+    /** Kakao's app admin key, sent with its disconnect notices. */
+    public static final String KAKAO_ADMIN_KEY = "test-kakao-admin-key";
     /** Much longer than the site waits in tests ({@code SocialWebTest.TIMEOUT}). */
     public static final Duration HANG = Duration.ofSeconds(20);
     private static final String APPLE_TEAM = "TEAMID1234";
@@ -135,6 +137,9 @@ public final class FakeSocialServer {
             } else {
                 properties.put(prefix + "client-secret", CLIENT_SECRET);
                 properties.put(prefix + "user-info-uri", base + "/userinfo");
+            }
+            if (provider.equals("kakao")) {
+                properties.put(prefix + "admin-key", KAKAO_ADMIN_KEY);
             }
             if (provider.equals("google") || provider.equals("apple")) {
                 properties.put(prefix + "jwk-set-uri", base + "/jwks");

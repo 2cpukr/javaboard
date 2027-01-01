@@ -33,6 +33,10 @@ public class UserOAuthAccount {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** When the member ended the connection at the SNS itself while this is their only way in; signing in with it again clears it. */
+    @Column(name = "disconnected_at")
+    private Instant disconnectedAt;
+
     protected UserOAuthAccount() {
     }
 
@@ -57,7 +61,9 @@ public class UserOAuthAccount {
     public String getProviderEmail() { return providerEmail; }
     public Instant getConnectedAt() { return connectedAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
+    public Instant getDisconnectedAt() { return disconnectedAt; }
 
     public void setProviderEmail(String providerEmail) { this.providerEmail = providerEmail; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+    public void setDisconnectedAt(Instant disconnectedAt) { this.disconnectedAt = disconnectedAt; }
 }
