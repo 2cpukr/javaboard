@@ -6,6 +6,7 @@ import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerGroupAdminService;
+import com.javaboard.service.banner.BannerSalesDesk;
 import com.javaboard.service.banner.BannerSlotSettings;
 import com.javaboard.service.board.VisitorSamples;
 import com.javaboard.service.board.home.HomeBannerPlaces;
@@ -24,18 +25,22 @@ public class BannerGroupPageController {
     private final BannerSlotSettings switches;
     private final VisitorSamples samples;
     private final HomeBannerPlaces homePlaces;
+    private final BannerSalesDesk sold;
 
     public BannerGroupPageController(BannerGroupAdminService service, BannerSlotSettings switches, VisitorSamples samples,
-                                     HomeBannerPlaces homePlaces) {
+                                     HomeBannerPlaces homePlaces, BannerSalesDesk sold) {
         this.service = service;
         this.switches = switches;
         this.samples = samples;
         this.homePlaces = homePlaces;
+        this.sold = sold;
     }
 
     @GetMapping(value = "/admin/banner-groups", produces = MediaType.TEXT_HTML_VALUE)
     public String bannerGroups(Model model) {
         model.addAttribute("groups", service.findAll());
+        model.addAttribute("offers", sold.offers());
+        model.addAttribute("sold", sold.tellingByGroup());
         model.addAttribute("slots", BannerSlot.values());
         model.addAttribute("screens", BannerScreen.values());
         model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());

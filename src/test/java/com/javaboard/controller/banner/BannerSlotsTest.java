@@ -155,11 +155,11 @@ class BannerSlotsTest extends BannerTestSupport {
                 {"name":"꺼진 그룹","slots":["HOME_TOP","BOARD_TOP"],"active":false}""").statusCode()).isEqualTo(200);
         try {
             assertThat(turn("SIDEBAR_BOTTOM", "false")).isEqualTo(204);
-            assertThat(admin("/admin/banners")).contains("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐").doesNotContain(">게시 중<");
-            assertThat(states()).as("the reason instead of the state").containsExactlyInAnyOrder("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐",
+            assertThat(admin("/admin/banners")).contains("나올 곳 없음", "휴대폰엔 없는 위치", "위치 꺼짐").doesNotContain(">게시 중<");
+            assertThat(states()).as("the reason instead of the state").containsExactlyInAnyOrder("나올 곳 없음", "휴대폰엔 없는 위치", "위치 꺼짐",
                     "그룹 꺼짐", "그룹 꺼짐", "꺼짐", "종료");
-            assertThat(admin("/admin/banner-groups")).contains("자리 없음", "위치 꺼짐");
-            assertThat(admin("/admin/banner-slots")).contains("자리 없음", "게시 중 0 / 1").doesNotContain("게시 중 1 / 1");
+            assertThat(admin("/admin/banner-groups")).contains("나올 곳 없음", "위치 꺼짐");
+            assertThat(admin("/admin/banner-slots")).contains("나올 곳 없음", "게시 중 0 / 1").doesNotContain("게시 중 1 / 1");
         } finally {
             assertThat(turn("SIDEBAR_BOTTOM", "true")).isEqualTo(204);
         }
@@ -198,11 +198,11 @@ class BannerSlotsTest extends BannerTestSupport {
         assertThat(home()).doesNotContain("자리 잃은 안내");
         createGroup("placed", "HEADER_LARGE");
 
-        assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">placed<", ">자리 없음<", ">placeless<"));
-        assertThat(states()).containsExactlyInAnyOrder("자리 없음", "자리 없음", "종료");
-        assertThat(admin("/admin/banners")).contains("빈 그룹 (자리 없음)");
+        assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">placed<", ">나올 곳 없음<", ">placeless<"));
+        assertThat(states()).containsExactlyInAnyOrder("나올 곳 없음", "나올 곳 없음", "종료");
+        assertThat(admin("/admin/banners")).contains("빈 그룹 (나올 곳 없음)");
         assertThat(admin("/admin/banner-slots")).doesNotContain("빈 그룹");
-        assertThat(admin("/admin/banner-stats?banner=" + banner)).contains("자리 잃은", "자리 없음");
+        assertThat(admin("/admin/banner-stats?banner=" + banner)).contains("자리 잃은", "나올 곳 없음");
     }
 
     @Test
@@ -221,7 +221,7 @@ class BannerSlotsTest extends BannerTestSupport {
             for (var slot : List.of("HOME_TOP", "COMMENTS_BOTTOM")) {
                 assertThat(send(request("/api/v1/banners?slot=" + slot)).body()).contains("\"id\":" + banner);
             }
-            assertThat(admin("/admin/banners")).as("each place on its own").contains(">100%<", ">80%<", ">20%<", "자리 없음", ">자리마다<", ">게시 중<")
+            assertThat(admin("/admin/banners")).as("each place on its own").contains(">100%<", ">80%<", ">20%<", "나올 곳 없음", ">자리마다<", ">게시 중<")
                     .contains("여러 곳", "그룹 many_places (첫 화면 맨 위 외 4곳)");
 
             // The other group is before it in one place only; a switched-off place leaves the others alone.

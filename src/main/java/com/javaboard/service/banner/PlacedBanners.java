@@ -21,7 +21,7 @@ import java.time.Instant;
 
 /**
  * Image banners a module puts up by itself, without an administrator at the screen (one sold on the site and paid for).
- * They are banners like any other on the admin screens. Each keeps a copy of the module's picture, so deleting the banner
+ * On the admin screens they are banners like any other, but for those {@link BannerSales} names. Each keeps a copy of the module's picture, so deleting the banner
  * there leaves the module's own. Joins the module's transaction; audited as done by the site.
  */
 @Service
