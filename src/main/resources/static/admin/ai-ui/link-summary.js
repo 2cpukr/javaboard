@@ -11,7 +11,8 @@
             json: {
                 enabled: settings.elements.enabled.checked, model: settings.elements.model.value, detail: settings.elements.detail.checked,
                 dailyLimit: settings.elements.dailyLimit.value,
-                excluded: settings.elements.excluded.value, retryTimes: settings.elements.retryTimes.value
+                excluded: settings.elements.excluded.value, retryTimes: settings.elements.retryTimes.value,
+                todayPage: settings.elements.todayPage.checked, todayHome: settings.elements.todayHome.checked, todaySidebar: settings.elements.todaySidebar.checked
             }
         }),
         done: "AI 링크 요약 설정을 저장했습니다."

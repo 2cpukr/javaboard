@@ -47,6 +47,12 @@ public class SearchQueries {
         return new Checked<>(new SiteSearch(refusal == null ? query : null, board, sort), refusal);
     }
 
+    /** The words of a list with a search of its own that looks at texts, by the same rules; not recorded in the statistics. */
+    public Checked<String> words(String query) {
+        var refusal = refusal(query);
+        return new Checked<>(refusal == null ? query : null, refusal);
+    }
+
     /** Records a board list search that was run, with the number of posts it found. */
     public void recordBoard(Long boardId, ArticleSearch search, int page, long results, HttpServletRequest request,
                             Authentication authentication) {

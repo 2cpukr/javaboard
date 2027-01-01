@@ -323,7 +323,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             assertThat(held).as("asked once").hasSize(2);
 
             // What the author, being an administrator too, may press stands on the same line.
-            var html = new LinkBox("https://news.example.com/a", "네이버 뉴스, 매일경제", "메모리 값 올라", "4분기 D램 값 12% 상승", false).html(new LinkBox.Removal(true, true));
+            var html = new LinkBox("https://news.example.com/a", "네이버 뉴스, 매일경제", "메모리 값 올라", "4분기 D램 값 12% 상승", false, null).html(new LinkBox.Removal(true, true));
             page.locator(".link-box").evaluate("(box, html) => { box.outerHTML = html; }", html);
             var everywhere = page.locator(".link-box-off");
             assertThat(everywhere).isHidden();

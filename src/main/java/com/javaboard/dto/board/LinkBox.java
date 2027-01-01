@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.web.util.HtmlUtils;
 
 /**
@@ -13,8 +14,9 @@ import org.springframework.web.util.HtmlUtils;
  * @param summary what an AI wrote of it; {@code null} for none (not to be summarised, or an administrator took it off): only source and title show
  * @param source  the newspaper, the blog...; {@code null} when the page does not say
  * @param more    the page is in another language: more in Korean follows the summary when it is opened
+ * @param id      what its opening is counted by (site-ui/link-opens.js); the app is not told
  */
-public record LinkBox(String address, String source, String title, String summary, boolean more) {
+public record LinkBox(String address, String source, String title, String summary, boolean more, @JsonIgnore Long id) {
 
     /**
      * What a reader may take off.
@@ -26,8 +28,8 @@ public record LinkBox(String address, String source, String title, String summar
     }
 
     /** Only whose post it is. */
-    public static LinkBox author(String address, String author) {
-        return new LinkBox(address, author, null, null, false);
+    public static LinkBox author(String address, String author, Long id) {
+        return new LinkBox(address, author, null, null, false, id);
     }
 
     /** The form of the page that the × belongs to (fragments/post.html): a paragraph cannot hold a form. */
@@ -46,7 +48,7 @@ public record LinkBox(String address, String source, String title, String summar
      */
     public String html(Removal removal) {
         boolean own = removal.own();
-        return "<span class=\"link-box\"><a class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
+        return "<span class=\"link-box\"><a" + (id == null ? "" : " data-link=\"" + id + "\"") + " class=\"short-address text-indigo-700 underline hover:text-indigo-600\" title=\""
                 + escape(address) + "\" href=\"" + escape(address) + NEW_TAB + ">" + escape(address) + "</a><span class=\"link-box-about\"><span class=\"link-box-head\"><span>"
                 + (source == null ? "" : escape(source)) + "</span>" + (summary == null ? "" : open()) + (own ? remove() : "")
                 + (summary != null && removal.everywhere() ? removeEverywhere() : "") + "</span>"

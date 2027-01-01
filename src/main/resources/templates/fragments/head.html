@@ -25,6 +25,7 @@
     <script defer th:src="@{/site-ui/toast.js}"></script>
     <script defer th:src="@{/site-ui/today.js}"></script>
     <script defer th:src="@{/site-ui/slots.js}"></script>
+    <script defer th:if="${@todayLinkBoxes.counted()}" th:src="@{/site-ui/link-opens.js}" th:data-tell="@{/go/link}"></script>
     <script defer th:src="@{/site-ui/post-keep.js}"></script>
     <script defer th:src="@{/site-ui/char-count.js}"></script>
     <script defer th:if="${@passwordReveal.enabled()}" th:src="@{/site-ui/password-reveal.js}"></script>

@@ -35,6 +35,15 @@
     body:has(#board-strip) .list-head.page-name, body:has(#board-strip) .list-head.page-name > .board-list-count:not(:has(> .search-result)) { min-height: 0; }
     body:has(#board-strip) .list-head.page-name > .board-list-count:not(:has(> .search-result)) > p,
     body:has(#board-strip) .list-head.page-name :is(.search-open, .write-link):not([hidden]) { display: none; }
+    /* 오늘의 링크 has its search alone there too, once it is opened. */
+    body:has(#board-strip) #content .today-links.is-page { padding-top: 0; }
+    #today-links-side { display: none; }
+    body:has(#board-strip) #content .today-links-head { min-height: 0; padding: 0; border-bottom: 0; background: none; }
+    body:has(#board-strip) #content .today-links-head:has(#search-fold:not([hidden])) { padding-top: 0.5rem; }
+    #content .today-links-found > .search-result { padding: 0; }
+    body:has(#board-strip) #content .today-links-search { margin-right: 0; }
+    body:has(#board-strip) #content .today-links-search > #search-fold { max-width: none; }
+    body:has(#board-strip) #content .today-links-search > .search-open:not([hidden]) { display: none; }
     body:has(#board-strip) > div:not(.site-toast) { padding-top: 0; }
 
     /* A post's: the board's name fills the line, 목록 and what is at its end stand on it. */

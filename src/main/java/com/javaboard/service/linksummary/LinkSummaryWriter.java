@@ -5,6 +5,7 @@ import com.javaboard.repository.link.LinkSummaryRepository;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.outbox.OutboxHandler;
 import com.javaboard.service.outbox.OutboxQueue;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -34,10 +35,11 @@ class LinkSummaryWriter implements OutboxHandler {
     private final LinkSummaryBudget budget;
     private final TransactionTemplate transaction;
     private final OutboxQueue queue;
+    private final ApplicationEventPublisher events;
 
     LinkSummaryWriter(LinkSummaryRepository summaries, LinkSummarySettings settings, LinkPages pages, AiChat ai,
                       LinkSummaryPrompts prompts, LinkSummaryBudget budget, TransactionTemplate transaction,
-                      OutboxQueue queue) {
+                      OutboxQueue queue, ApplicationEventPublisher events) {
         this.summaries = summaries;
         this.settings = settings;
         this.pages = pages;
@@ -46,6 +48,7 @@ class LinkSummaryWriter implements OutboxHandler {
         this.budget = budget;
         this.transaction = transaction;
         this.queue = queue;
+        this.events = events;
     }
 
     @Override
@@ -116,6 +119,7 @@ class LinkSummaryWriter implements OutboxHandler {
             link.tried(Instant.now(), asked, foreign && written.map(WrittenSummary::summary).isPresent(), written.map(WrittenSummary::source).orElse(null),
                     written.map(WrittenSummary::title).orElse(null), written.map(WrittenSummary::summary).orElse(null));
             summaries.save(link);
+            events.publishEvent(new ListedLinksChangedEvent());
         });
     }
 }
