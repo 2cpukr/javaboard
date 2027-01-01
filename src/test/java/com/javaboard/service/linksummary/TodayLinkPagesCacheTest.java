@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 /** The boxes stand on nearly every page: what they show is read once, and again only after a change or on a new day. */
 class TodayLinkPagesCacheTest {
 
-    private static final Wanted ALL = Wanted.all(List.of(1L, 2L), List.of());
+    private static final Wanted ALL = Wanted.all(List.of(1L, 2L), false, List.of());
 
     private final ListedLinks links = mock(ListedLinks.class);
     private final LinkDays days = mock(LinkDays.class);
@@ -45,10 +45,10 @@ class TodayLinkPagesCacheTest {
     @Test
     void theSameLinksAreReadOnceForAll() {
         for (int visitor = 0; visitor < 5; visitor++) {
-            shown(Wanted.all(List.of(1L, 2L), List.of()));
+            shown(Wanted.all(List.of(1L, 2L), false, List.of()));
         }
         verify(links, times(1)).find(any(), anyInt(), anyInt());
-        shown(Wanted.all(List.of(1L), List.of()));
+        shown(Wanted.all(List.of(1L), false, List.of()));
         verify(links, times(2)).find(any(), anyInt(), anyInt());
     }
 

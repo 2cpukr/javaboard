@@ -29,26 +29,22 @@
     </section>
     <!--/* What the administrator placed (site setting home.rows; HomeLayout): wide boxes and
            two columns of half boxes, one column on a phone; otherwise the default home page below. */-->
-    <div th:if="${placed != null}" id="home-columns" class="space-y-4" th:with="linksAfter=${@todayLinkBoxes.homePlace(placed)}">
-        <th:block th:each="section, at : ${placed}">
-        <div class="grid grid-cols-1 gap-4"
+    <div th:if="${placed != null}" id="home-columns" class="space-y-4">
+        <div th:each="section : ${placed}" class="grid grid-cols-1 gap-4"
              th:classappend="${section.wide()} ? 'home-wide' : (${#lists.size(section.columns()) > 1} ? 'md:grid-cols-2')">
             <div th:each="column : ${section.columns()}" class="home-column min-w-0 space-y-4">
                 <th:block th:each="cell : ${column}">
                     <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()}, ${cell.authors()})}"></th:block>
                     <th:block th:if="${cell.banner() != null}" th:insert="~{fragments/banner :: group(${cell.banner()})}"></th:block>
                     <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular', '인기글', ${cell.popular()}, ${cell.authors()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
+                    <th:block th:if="${cell.links()}" th:with="listed=${@todayLinkBoxes.onHome()}"><th:block th:insert="~{fragments/today-links :: box(${listed}, true)}"></th:block></th:block>
                     <th:block th:if="${cell.widget() != null}" th:with="widget=${cell.widget()},wide=${section.wide()}" th:insert="~{index :: boardWidget}"></th:block>
                 </th:block>
             </div>
         </div>
-        <!--/* 오늘의 링크, under the newest posts wherever they were placed. */-->
-        <th:block th:if="${at.index == linksAfter}" th:with="listed=${@todayLinkBoxes.onHome()}"><th:block th:insert="~{fragments/today-links :: box(${listed}, true)}"></th:block></th:block>
-        </th:block>
     </div>
     <th:block th:if="${placed == null and one == null}">
     <th:block th:insert="~{index :: recentPosts(${home.recentBox()}, true)}"></th:block>
-    <th:block th:with="listed=${@todayLinkBoxes.onHome()}"><th:block th:insert="~{fragments/today-links :: box(${listed}, true)}"></th:block></th:block>
     <!--/* One section per board group; the group's name only for screen readers (the user's request: group names are the
            administrator's view, not shown on the site). */-->
     <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">

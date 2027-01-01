@@ -76,7 +76,7 @@ public class LinkSummaryAdminService {
     public LinkSummaryAdminView view() {
         var today = todayLinks.chosen();
         return new LinkSummaryAdminView(settings.enabled(), settings.model().get(), settings.model().choices(), settings.detail(), settings.dailyLimit(), settings.excludedLines(),
-                settings.retryTimes().toString(), today.get(0), today.get(1), today.get(2), prompts.views(ai, settings.model()), detailPrompts.views(ai, settings.model()));
+                settings.retryTimes().toString(), today.get(0), today.get(1), prompts.views(ai, settings.model()), detailPrompts.views(ai, settings.model()));
     }
 
     @Transactional
@@ -92,8 +92,7 @@ public class LinkSummaryAdminService {
                 request.retryTimes() == null ? "" : request.retryTimes().strip());
         var today = todayLinks.chosen();
         saveFlag(TodayLinkSettings.PAGE_KEY, today.get(0), request.todayPage());
-        saveFlag(TodayLinkSettings.HOME_KEY, today.get(1), request.todayHome());
-        saveFlag(TodayLinkSettings.SIDEBAR_KEY, today.get(2), request.todaySidebar());
+        saveFlag(TodayLinkSettings.SIDEBAR_KEY, today.get(1), request.todaySidebar());
     }
 
     private void saveFlag(String key, boolean now, Boolean asked) {

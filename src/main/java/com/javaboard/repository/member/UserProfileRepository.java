@@ -126,6 +126,13 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("select p.userId, u.publicId from UserProfile p join p.user u where p.mcpHidden = true")
     List<Object[]> findMcpHidden();
 
+    @Query("select p.linksToldOnly from UserProfile p where p.userId = :userId")
+    Optional<Boolean> findLinksToldOnly(Long userId);
+
+    @Modifying
+    @Query("update UserProfile p set p.linksToldOnly = :told where p.userId = :userId")
+    int updateLinksToldOnly(Long userId, boolean told);
+
     @Query("select p.mcpHidden from UserProfile p where p.userId = :userId")
     Optional<Boolean> findMcpHidden(Long userId);
 

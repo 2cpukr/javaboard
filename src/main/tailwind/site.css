@@ -834,7 +834,8 @@ section:not(:has(.message-check:checked)) .message-selected { visibility: hidden
 .today-link-title > a { font-weight: 600; }
 .today-link-title > a:hover { text-decoration: underline; }
 .today-link-title > .comment-mark { margin-left: 0.25rem; }
-.today-link-summary { margin-top: 1px; color: var(--jb-slate-600, #475569); line-height: 21px; }
+.today-link-title.is-address > a { display: inline-block; max-width: 24rem; overflow: hidden; vertical-align: top; text-overflow: ellipsis; white-space: nowrap; }
+.today-link-summary { min-height: 21px; margin-top: 1px; color: var(--jb-slate-600, #475569); line-height: 21px; }
 .today-link-post { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 4px; color: var(--jb-faint); font-size: var(--jb-mark-size); line-height: 18px; }
 .today-link-post > * { flex: none; }
 .today-link-post > svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -845,6 +846,17 @@ section:not(:has(.message-check:checked)) .message-selected { visibility: hidden
 #today-links-side .today-link-post > a { flex: 0 0 calc(100% - 18px); }
 #today-links-side .today-link-post > a ~ * { top: 0; line-height: 14px; }
 #today-links-side .today-link-post > a + * { margin-left: 18px; }
+#home-columns > :not(.home-wide) .today-link-author { display: none; }
+/* On a phone a summary takes two lines, and a long address is cut as in a post. */
+@media (max-width: 639.98px) {
+    .today-link-title.is-address > a { max-width: 14rem; }
+    .today-link-summary { min-height: 42px; }
+}
+/* In a half box a title has one line and a summary two, so each link is as high as the others. */
+@media (min-width: 768px) {
+    #home-columns > :not(.home-wide) .today-link-title > a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #home-columns > :not(.home-wide) .today-link-summary { display: -webkit-box; height: 42px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
 .today-link-post .member-nick { max-width: 8rem; line-height: 1.2; }
 .today-links-search { margin-right: calc(8px - 1.125rem); }
 .today-links-search > #search-fold { width: 100%; max-width: 24rem; }

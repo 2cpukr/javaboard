@@ -42,7 +42,7 @@ class HomeBannerPlacesTest {
     /** The groups "ad" and "side" show in the home columns. */
     private final ColumnBanners banners = mock(ColumnBanners.class, call -> List.of("ad", "side").contains(call.getArgument(0)));
     private final HomeBannerPlaces places = new HomeBannerPlaces(
-            new HomeLayout(new SettingCache(stored, Duration.ZERO), banners), access, settings);
+            new HomeLayout(new SettingCache(stored, Duration.ZERO), banners, () -> true), access, settings);
 
     private void set(String key, String value) {
         when(stored.findById(key)).thenReturn(Optional.of(new SiteSetting(key, value, "STRING", "")));

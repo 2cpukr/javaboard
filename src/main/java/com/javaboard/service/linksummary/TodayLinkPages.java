@@ -1,5 +1,6 @@
 package com.javaboard.service.linksummary;
 
+import com.javaboard.domain.link.LinkSummary;
 import com.javaboard.dto.linksummary.TodayLinksView.Item;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.link.ListedLinks;
@@ -9,6 +10,7 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.common.SharedReads;
+import com.javaboard.service.settings.HostList;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -105,13 +107,17 @@ class TodayLinkPages {
                 .stream().filter(post -> !post.isSecret()).toList();
         var posts = articles.withBoards(open).stream().collect(Collectors.toMap(post -> post.article().id(), Function.identity()));
         return found.stream().filter(listed -> posts.containsKey(listed.link().getArticleId()))
-                .map(listed -> item(listed, posts.get(listed.link().getArticleId()))).toList();
+                .map(listed -> item(listed, wanted, posts.get(listed.link().getArticleId()))).toList();
     }
 
-    private Item item(Listed listed, RecentArticle post) {
+    private Item item(Listed listed, Wanted wanted, RecentArticle post) {
         var link = listed.link();
-        var told = listed.summary();
-        return new Item(told.getId(), link.getAddress(), Optional.ofNullable(told.getSource()).orElseGet(() -> PageSource.named(link.getHost())),
-                told.getTitle(), told.getSummary(), told.getOpens(), days.of(link.getListedAt()), days.written(link.getListedAt()), post);
+        var written = Optional.ofNullable(listed.summary());
+        // Of a post on X, only whose it is may be told, also where a summary is left from before that decision.
+        var told = written.filter(summary -> !HostList.covers(wanted.untold(), link.getHost()));
+        return new Item(written.map(LinkSummary::getId).orElse(null), link.getAddress(),
+                written.map(LinkSummary::getSource).orElseGet(() -> PageSource.named(link.getHost())),
+                told.map(LinkSummary::getTitle).orElse(null), told.map(LinkSummary::getSummary).orElse(null),
+                written.map(LinkSummary::getOpens).orElse(0L), days.of(link.getListedAt()), days.written(link.getListedAt()), post);
     }
 }
