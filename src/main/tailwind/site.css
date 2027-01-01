@@ -193,6 +193,11 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
+/* An advertisement a manager confirmed stays in the lists as a warning (fragments/board :: closedMark; user decision 2027-01-01). */
+.confirmed-mark ~ :is(.post-title, .line-words) { @apply text-faint line-through; }
+/* Side by side the gap does it. */
+@media (min-width: 1024px) { .title-line .confirmed-mark { margin-right: 0; } }
+.latest-card .confirmed-mark { margin-right: 0; }
 /* On a phone or an upright tablet a long title goes on to a second line, instead of being cut after some twenty letters. Its
    comment count and, on the tablet, "N" follow a space that does not break, so they stay with the last word, never alone on
    a line. */
@@ -206,6 +211,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
     /* Cut so that its marks are still seen (site-ui/read-posts.js). */
     .title-line .post-title.is-cut::after { content: "…\00a0"; }
+    /* A struck-through title is not followed by a space, which would be struck too. */
+    .title-line .confirmed-mark ~ .post-title:not(.is-cut)::after { content: none; }
+    .title-line .confirmed-mark ~ .post-title + * { margin-left: 0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
     .gallery-text { min-height: calc(2.9 * 0.875rem + 1.5rem); }
 }

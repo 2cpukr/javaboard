@@ -8,7 +8,7 @@
         <li th:each="row : ${widget.articles}">
             <a th:href="@{/boards/{code}/{id}(code=${widget.board.code},id=${row.id})}"
                class="flex items-center gap-2 py-1.5 text-sm hover:text-indigo-700">
-                <span class="title-line flex min-w-0 flex-1 items-baseline gap-1"><th:block th:if="${row.notice}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block> </th:block><th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${row.title}">제목</span><th:block
+                <span class="title-line flex min-w-0 flex-1 items-baseline gap-1"><th:block th:if="${row.notice}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block> </th:block><th:block th:if="${row.secret}"><th:block th:replace="~{fragments/board :: closedMark(${row.confirmedAd})}"></th:block></th:block><span class="post-title truncate text-slate-700" th:text="${row.title}">제목</span><th:block
                         th:replace="~{fragments/board :: commentMark(${row})}"></th:block></span>
                 <span class="row-date shrink-0 tabular-nums text-slate-400" th:text="${row.date}">날짜</span>
             </a>

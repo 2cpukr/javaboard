@@ -12,8 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 /**
  * An author's own post once others answered it: why it can no longer be edited ({@link Board#getEditLockComments()}),
  * making it secret or not without editing it, and why its comments cannot be closed yet ({@link CommentClosing}).
@@ -29,11 +27,11 @@ public class OwnPosts {
     private final ArticleQueryService query;
     private final BoardSkins skins;
     private final CommentClosing closing;
-    private final List<SecretHold> holds;
+    private final ReportedAds ads;
 
     public OwnPosts(ArticleService service, ArticleQueryService query, BoardSkins skins, CommentClosing closing,
-                    List<SecretHold> holds) {
-        this.holds = holds;
+                    ReportedAds ads) {
+        this.ads = ads;
         this.closing = closing;
         this.service = service;
         this.query = query;
@@ -69,10 +67,9 @@ public class OwnPosts {
         service.markSecret(board, id, memberId, secret, own && board.sharesSecretPosts(), own || permissions.moderate());
     }
 
-    /** Not a trade that is over: it is secret because of that (중고장터); nor one closed by what keeps it closed. */
+    /** Not a trade that is over: it is secret because of that (중고장터); nor a post the AI reported as an advertisement. */
     private boolean mayChoose(Board board, ArticleHead article) {
-        return board.getSecretMode().authorChooses() && skins.of(board.getSkin()).endedNotice(article) == null
-                && (!article.isSecret() || holds.stream().noneMatch(hold -> hold.holds(article.getId())));
+        return board.getSecretMode().authorChooses() && skins.of(board.getSkin()).endedNotice(article) == null && !ads.reported(article.getId());
     }
 
     private static String ask(Board board, ArticleHead article) {

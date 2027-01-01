@@ -20,23 +20,24 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  * @param categoryId its category, {@code null} for none; the board's list has the names ({@code CategoryView})
+ * @param confirmedAd secret as an advertisement a manager confirmed: marked "광고" instead of the lock, its title struck through
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public record ArticleRow(Long id, @JsonIgnore Long number, String title, String author, @JsonIgnore Integer authorLevel, String date, int views, int depth,
                          boolean notice, boolean fresh, int comments, int recommends, int disrecommends,
                          boolean secret, boolean mine, String authorKey, String authorIcon,
-                         @JsonIgnore boolean authorGone, Long categoryId) {
+                         @JsonIgnore boolean authorGone, Long categoryId, boolean confirmedAd) {
 
     /** This row for the member who wrote it. */
     public ArticleRow own() {
         return new ArticleRow(id, number, title, author, authorLevel, date, views, depth, notice, fresh, comments,
-                recommends, disrecommends, secret, true, authorKey, authorIcon, authorGone, categoryId);
+                recommends, disrecommends, secret, true, authorKey, authorIcon, authorGone, categoryId, confirmedAd);
     }
 
     /** This row for a viewer who blocked the author: named "차단한 회원", no icon (BlockedMembers). */
     public ArticleRow blocked(String name) {
         return new ArticleRow(id, number, title, name, authorLevel, date, views, depth, notice, fresh, comments,
-                recommends, disrecommends, secret, mine, authorKey, null, authorGone, categoryId);
+                recommends, disrecommends, secret, mine, authorKey, null, authorGone, categoryId, confirmedAd);
     }
 }

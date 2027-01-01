@@ -11,7 +11,10 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.board.BoardManagers;
+import com.javaboard.service.board.BoardTodos;
 import com.javaboard.service.board.SecretAccess;
+import com.javaboard.service.board.comment.CommentDeletingEvent;
+import com.javaboard.service.board.comment.CommentEditingEvent;
 import com.javaboard.service.board.comment.CommentOpeningEvent;
 import com.javaboard.service.board.comment.CommentService;
 import com.javaboard.service.board.comment.CommentTextChangedEvent;
@@ -39,9 +42,11 @@ public class AiHeldComments implements AiHold {
     private final CommentService service;
     private final NotificationService notifications;
     private final BoardManagers managers;
+    private final BoardTodos todos;
 
     AiHeldComments(BoardReportRepository reports, ArticleCommentRepository comments, CommentService service,
-                   NotificationService notifications, BoardManagers managers) {
+                   NotificationService notifications, BoardManagers managers, BoardTodos todos) {
+        this.todos = todos;
         this.reports = reports;
         this.comments = comments;
         this.service = service;
@@ -92,13 +97,35 @@ public class AiHeldComments implements AiHold {
         }
     }
 
+    /** The author changes nothing of a comment the AI reported, closed or not, until somebody says nothing is wrong with it. */
+    @EventListener
+    public void onEditing(CommentEditingEvent event) {
+        refuseReported(event.commentId(), "수정");
+    }
+
+    /** Nor do they delete it. */
+    @EventListener
+    public void onDeleting(CommentDeletingEvent event) {
+        if (event.byAuthor()) {
+            refuseReported(event.commentId(), "삭제");
+        }
+    }
+
+    private void refuseReported(Long commentId, String what) {
+        if (reports.existsByTargetTypeAndTargetIdAndByAiTrueAndStatusNot(ReportTarget.COMMENT, commentId, ReportStatus.NO_ACTION)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "광고로 신고된 댓글은 " + what + "할 수 없습니다.");
+        }
+    }
+
     /** A moderator opened it: on the post or with its report. */
     @EventListener
     public void onChanged(CommentTextChangedEvent event) {
         if (!SecretAccess.HIDDEN.equals(event.content()) && holding(event.commentId()).isPresent()) {
             comments.findById(event.commentId()).filter(comment -> !comment.isSecret()).ifPresent(comment -> {
                 var told = Told.of(comment);
-                reports.release(ReportTarget.COMMENT, comment.getId());
+                reports.release(ReportTarget.COMMENT, comment.getId(), Instant.now());
+                managers.done(NotificationType.REPORT, reports.findIdsOf(ReportTarget.COMMENT, comment.getId()));
+                todos.changed();
                 tell(NotificationType.COMMENT_REOPENED, told);
             });
         }

@@ -92,8 +92,8 @@ class AdCheckCommentsTest extends AdCheckTestSupport {
         var secretPath = post() + "/comments/" + id + "/secret";
         assertThat(page(seller, post())).contains("여기가 제일 쌉니다", "comment-held", "광고가 아닙니다</button>").doesNotContain(secretPath);
         assertThat(submitForm(seller, post(), secretPath, Map.of("secret", "false")).statusCode()).isEqualTo(409);
-        assertThat(submitForm(seller, post(), post() + "/comments/" + id + "/edit", Map.of("content", "고친 말")).statusCode()).isEqualTo(302);
-        looked();
+        submitForm(seller, post(), post() + "/comments/" + id + "/edit", Map.of("content", "고친 말"));
+        assertThat(page(seller, post())).contains("여기가 제일 쌉니다").doesNotContain("고친 말");
         assertThat(secret(id)).isTrue();
 
         var notAd = post() + "/comments/" + id + "/not-ad";

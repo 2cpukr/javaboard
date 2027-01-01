@@ -35,6 +35,7 @@ import com.javaboard.service.board.skin.SkinFields;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -294,16 +295,19 @@ public class ArticleQueryService {
 
     /**
      * What the rows of one page need besides the posts: authors' names (one query; comment counts are kept on the posts), and who
-     * is looking ({@code null}: nobody in particular), to mark their own posts.
+     * is looking ({@code null}: nobody in particular), to mark their own posts, and which are confirmed advertisements (asked
+     * only when one is secret).
      */
     private final class Shown {
         private final Map<Long, MemberDisplayNames.Author> authors;
         private final Instant now = Instant.now();
         private final Long viewerId;
+        private final Set<Long> confirmedAds;
 
         Shown(List<? extends ArticleHead> posts, Long viewerId) {
             this.viewerId = viewerId;
             authors = names.authors(posts.stream().map(ArticleHead::getAuthorId).toList());
+            confirmedAds = secretReaders.confirmedAds(posts);
         }
     }
 
@@ -314,7 +318,7 @@ public class ArticleQueryService {
                 newMark.shows(article.getCreatedAt(), shown.now), article.getCommentCount(),
                 article.getRecommendCount(), article.getDisrecommendCount(), article.isSecret(),
                 shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon(),
-                author.gone(), article.getCategoryId());
+                author.gone(), article.getCategoryId(), shown.confirmedAds.contains(article.getId()));
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */

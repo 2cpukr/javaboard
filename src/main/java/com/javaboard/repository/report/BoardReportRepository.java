@@ -31,20 +31,33 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     /** Whether the site's AI reported this target. */
     boolean existsByTargetTypeAndTargetIdAndByAiTrue(ReportTarget targetType, Long targetId);
 
+    /** Whether the AI reported this target and its report does not have that status. */
+    boolean existsByTargetTypeAndTargetIdAndByAiTrueAndStatusNot(ReportTarget targetType, Long targetId, ReportStatus status);
+
+    /** The AI's reports of any of these targets that do not have that status. */
+    List<BoardReport> findByTargetTypeAndTargetIdInAndByAiTrueAndStatusNot(ReportTarget targetType, Collection<Long> targetIds,
+                                                                           ReportStatus status);
+
+    /** Of these targets, those whose report by the AI is done: somebody looked and left it so. */
+    @Query("select r.targetId from BoardReport r where r.targetType = :targetType and r.targetId in :ids and r.byAi = true "
+            + "and r.status = com.javaboard.domain.report.ReportStatus.DONE")
+    List<Long> findConfirmedByAi(@Param("targetType") ReportTarget targetType, @Param("ids") Collection<Long> ids);
+
     /** Whether the AI's report keeps this target closed. */
     boolean existsByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget targetType, Long targetId);
 
     /** The AI's report that keeps this target closed. */
     Optional<BoardReport> findFirstByTargetTypeAndTargetIdAndHoldsPostTrue(ReportTarget targetType, Long targetId);
 
-    /** The AI's reports that keep any of these targets closed. */
-    List<BoardReport> findByTargetTypeAndTargetIdInAndHoldsPostTrue(ReportTarget targetType, Collection<Long> targetIds);
-
-    /** Lets a post or comment go that the AI's report kept closed; returns 0 when none did. */
+    /**
+     * Lets a post or comment go that the AI's report kept closed: nothing was wrong with it ({@code NO_ACTION}, handled
+     * now unless it was before); returns 0 when none did.
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update BoardReport r set r.holdsPost = false where r.targetType = :targetType "
-            + "and r.targetId = :targetId and r.holdsPost = true")
-    int release(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId);
+    @Query("update BoardReport r set r.holdsPost = false, "
+            + "r.status = com.javaboard.domain.report.ReportStatus.NO_ACTION, r.handledAt = coalesce(r.handledAt, :now) "
+            + "where r.targetType = :targetType and r.targetId = :targetId and r.holdsPost = true")
+    int release(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId, @Param("now") Instant now);
 
     /**
      * What was reported, as its newest report: of one board, or of all boards when {@code boardId} is null, of one

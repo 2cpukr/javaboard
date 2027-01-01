@@ -139,8 +139,8 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
-        if (!secret && !moderator) {
-            events.publishEvent(new CommentOpeningEvent(commentId));
+        if (!moderator) {
+            events.publishEvent(secret ? new CommentEditingEvent(commentId) : new CommentOpeningEvent(commentId));
         }
         comments.markSecret(board.getId(), commentId, secret);
         if (secret && !comment.isWrittenBy(memberId)) {
@@ -178,6 +178,7 @@ public class CommentService {
         CommentClosing.requireOpen(article);
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
+        events.publishEvent(new CommentEditingEvent(commentId));
         comment.edit(form.getContent());
         var photo = comment.getImageId();
         var video = comment.getVideoUrl();
