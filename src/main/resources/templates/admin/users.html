@@ -48,7 +48,7 @@
                         <th scope="col" class="whitespace-nowrap px-4 py-3">닉네임 · 아이디 · 이메일</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">로그인 IP</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">역할 · 상태 · 로그인 · 생성일</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">관리</th>
                     </tr>
                     </thead>
                     <tbody id="admin-users" class="divide-y divide-slate-100">
@@ -95,7 +95,7 @@
                                  th:text="${user.createdAt} ? '생성 ' + ${#strings.substring(user.createdAt, 0, 16)} : '-'"
                                  th:title="${user.createdAt} ? '생성 ' + ${user.createdAt} : null">2026-01-01 00:00</div>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-user admin-row-button mr-1"
                                     th:attr="data-id=${user.id},data-username=${user.username},data-nickname=${user.nicknameNeeded ? null : user.nickname},data-email=${user.email},data-otp-exempt=${user.otpExempt},data-protected=${user.protectedAccount}"

@@ -1,7 +1,7 @@
 "use strict";
 
-// The withdrawn members list: a member is restored (POST .../{id}/restore) or purged for good (DELETE .../{id}); a
-// purge, which cannot be undone, waits until the member's number is typed.
+// The withdrawn members list: a member is restored (POST .../{id}/restore) or purged for good (POST .../{id}/purge); a
+// purge, which cannot be undone, needs the member's whole username, which the list shows masked: the server compares it.
 const request = window.adminApi.client("../api/admin/withdrawn-members");
 
 window.adminDialogs.confirmEach({
@@ -23,6 +23,6 @@ window.adminDialogs.confirmEach({
     errors: document.querySelector("#purge-errors"),
     confirm: document.querySelector("#purge-confirm"),
     typed: document.querySelector("#purge-typed"),
-    action: id => request(encodeURIComponent(id), { method: "DELETE" }),
+    action: (id, username) => request(`${encodeURIComponent(id)}/purge`, { method: "POST", json: { username } }),
     doneMessage: username => `탈퇴 회원 '${username}'을(를) 완전 삭제했습니다.`
 });

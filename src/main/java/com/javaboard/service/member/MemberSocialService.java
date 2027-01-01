@@ -162,29 +162,30 @@ public class MemberSocialService {
     @Transactional
     public void unlink(Long userId, String provider) {
         var user = members.requireActive(userId);
-        removeLink(user, provider);
+        var link = requireLink(user, provider);
+        if (!user.hasPassword() && !links.existsByUser_IdAndProviderNotAndDisconnectedAtIsNull(userId, provider)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, LAST_SIGN_IN_METHOD);
+        }
+        links.delete(link);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_UNLINK, user, detail(provider));
     }
 
     /**
-     * An administrator unlinking a member's provider (admin member dialog), with the same rule as the member's own
-     * unlink: never their only way to sign in. 404 for no such member (or an administrator), 409 once withdrawn.
+     * An administrator unlinking a member's provider (admin member dialog), also their only way to sign in: the
+     * administrator has a reason, and was told so before. 404 for no such member (or an administrator), 409 once
+     * withdrawn.
      */
     @Transactional
     public void unlinkByAdmin(Long memberId, String provider) {
         var user = members.requireChangeable(memberId);
-        removeLink(user, provider);
+        links.delete(requireLink(user, provider));
         auditRecorder.recordAdminAction(AuditAction.MEMBER_SOCIAL_ADMIN_UNLINK, String.valueOf(user.getId()),
                 detail(provider));
     }
 
-    private void removeLink(User user, String provider) {
-        var link = links.findByUser_IdAndProvider(user.getId(), provider)
+    private UserOAuthAccount requireLink(User user, String provider) {
+        return links.findByUser_IdAndProvider(user.getId(), provider)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_LINKED));
-        if (!user.hasPassword() && !links.existsByUser_IdAndProviderNotAndDisconnectedAtIsNull(user.getId(), provider)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, LAST_SIGN_IN_METHOD);
-        }
-        links.delete(link);
     }
 
     /** Remembers when the SNS account was last used to sign in; it is connected again if it was ended at the SNS. */

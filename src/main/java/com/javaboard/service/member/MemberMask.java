@@ -5,8 +5,8 @@ import java.util.regex.Pattern;
 /**
  * How the member lists of the admin screens show a member before an administrator asks to see them ("정보 조회",
  * {@link MemberInfoViewService}): the nickname keeps its first letter, the username its first two, the email the
- * first two letters before {@code @} and its domain, the IP address its first three parts. The rest becomes {@code *},
- * at least two, so a short value does not show its length. {@code null} stays {@code null}.
+ * first two letters before {@code @} and its domain, the IP address its first three parts, a time nothing. The rest
+ * becomes {@code *}, at least two, so a short value does not show its length. {@code null} stays {@code null}.
  */
 public final class MemberMask {
 
@@ -24,6 +24,14 @@ public final class MemberMask {
     /** {@code server_lee} → {@code se********}. */
     public static String username(String username) {
         return keep(username, 2);
+    }
+
+    /**
+     * A username left in the record of a purge ({@link MemberPurgeService}): {@code server_lee} → {@code se***}. Less than
+     * {@link #username}, as it stays after the member is gone: never how long it was, and one letter of the shortest (four).
+     */
+    public static String purgedUsername(String username) {
+        return prefix(username, username.length() > 4 ? 2 : 1) + HIDDEN.repeat(3);
     }
 
     /** {@code lee.server@naver.com} → {@code le****@naver.com}. */
@@ -64,6 +72,11 @@ public final class MemberMask {
             }
         }
         return ip.substring(0, end + 1) + HIDDEN;
+    }
+
+    /** {@code 2027-01-02 07:12:33} → {@code ****-**-** **:**:**}. */
+    public static String time(String formatted) {
+        return formatted == null ? null : formatted.replaceAll("\\d", HIDDEN);
     }
 
     private static String keep(String value, int shown) {

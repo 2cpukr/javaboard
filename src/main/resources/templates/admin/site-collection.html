@@ -189,7 +189,7 @@
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${row.requestedAt()}">2026-12-23 23:24</td>
                         <td class="whitespace-nowrap px-4 py-3"><span class="pc-scope" th:classappend="${row.allowed() ? 'pc-scope-all' : 'pc-scope-members'}"
                                 th:text="${row.allowed()} ? '글쓴이가 다시 허용' : '내려감'">내려감</span></td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                        <td class="whitespace-nowrap px-4 py-3">
                             <form th:if="${row.addable()}" th:action="@{${base + '/posts'}}" method="post">
                                 <input type="hidden" name="code" th:value="${row.boardCode()}"><input type="hidden" name="articleId" th:value="${row.articleId()}">
                                 <input type="hidden" name="fromRequests" value="true">

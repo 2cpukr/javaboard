@@ -40,7 +40,7 @@
                         <th scope="col" class="px-4 py-3">상태</th>
                         <th scope="col" class="px-4 py-3 text-right">회원 수</th>
                         <th scope="col" class="px-4 py-3">등록일</th>
-                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="px-4 py-3">관리</th>
                     </tr>
                     </thead>
                     <tbody id="member-groups" class="divide-y divide-slate-100">
@@ -54,7 +54,7 @@
                         </td>
                         <td class="member-count px-4 py-3 text-right tabular-nums text-slate-700" th:text="${group.memberCount}">0</td>
                         <td class="px-4 py-3 whitespace-nowrap text-slate-600" th:text="${group.createdAt} ?: '-'">2026-01-01 00:00:00</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group admin-row-button mr-1"
                                     th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-active=${group.active}">수정</button>

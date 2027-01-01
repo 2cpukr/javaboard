@@ -23,6 +23,9 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
     private UserOAuthAccountRepository oauthLinks;
 
     @Autowired
+    private com.javaboard.repository.member.UserProfileRepository profiles;
+
+    @Autowired
     private UserGroupRepository groupRepository;
 
     @Test
@@ -78,6 +81,42 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("회원그룹 '브라우저VIP2'을(를) 삭제했습니다.");
         assertThat(page.locator("tr.group-row:has(.group-code:text-is('BROWSER_VIP'))")).hasCount(0);
         assertThat(groupCodes()).doesNotContain("BROWSER_VIP");
+    }
+
+    @Test
+    void unlinkingTheOnlyWayInSaysSoBeforeAndTheVerifiedBoxCountsForANewEmail() {
+        var member = members().member("browser-sns-only", null, "네이버만쓰는이");
+        oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(member, "naver", "browser-sns-only-naver", "sn***@naver.com"));
+        page.navigate("/admin/members");
+        memberRow("browser-sns-only").locator(".edit-info").click();
+        var info = page.locator("#info-dialog");
+        var unlink = info.locator(".social-unlink[data-provider=naver]");
+        unlink.click();
+        assertThat(page.locator("#ask-box-note")).containsText("로그인할 방법이 없어집니다. 비밀번호 찾기도 할 수 없는 회원이라");
+        screenshot("admin-member-sns-only");
+        page.keyboard().press("Escape");
+        assertThat(unlink).isVisible();
+
+        // Twice over: the box stays ticked for the second email too, though the server took the mark away with the first.
+        for (var email : java.util.List.of("sns-only-1@example.com", "sns-only-2@example.com")) {
+            info.locator("input[name=email]").fill(email);
+            info.locator("input[name=emailVerified]").check();
+            page.locator("#info-submit").click();
+            assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+            assertThat(info.locator("input[name=emailVerified]")).isChecked();
+            page.waitForCondition(() -> profiles.findById(member.getId()).orElseThrow().getEmailVerified());
+        }
+
+        // A password saved here is another way in: nothing more to say.
+        info.locator("input[name=password]").fill(PASSWORD);
+        page.locator("#info-submit").click();
+        assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+        unlink.click();
+        assertThat(page.locator("#ask-box-text")).containsText("네이버 연동을 해제할까요?");
+        assertThat(page.locator("#ask-box-note")).hasCount(0);
+        agree();
+        assertThat(unlink).hasCount(0);
+        assertThat(oauthLinks.findByUser_IdAndProvider(member.getId(), "naver")).isEmpty();
     }
 
     @Test
@@ -219,8 +258,11 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
 
         // "정보 조회" shows the member whole in their row (audited); the edit dialog reads the details the same way.
         assertThat(memberRow("browser-member").locator(".username")).hasText("br************");
+        assertThat(memberRow("browser-member").locator(".joined-time")).hasText("****-**-** **:**");
         memberRow("browser-member").locator(".reveal-info").click();
         assertThat(memberRow("browser-member").locator(".username")).hasText("browser-member");
+        assertThat(memberRow("browser-member").locator(".joined-time"))
+                .hasText(java.util.regex.Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$"));
         assertThat(memberRow("browser-member").locator(".email")).hasText("browser-member@example.com");
         assertThat(memberRow("browser-member").locator(".reveal-info")).hasCount(0);
         screenshot("admin-member-info-shown");
@@ -320,7 +362,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         var block = page.locator("#block-dialog");
         // Whom it is about, as the list shows them: masked, and whole once "정보 조회" was pressed.
         assertThat(block.locator("#block-who")).containsText("br************ · br****@example.com");
-        assertThat(block.locator("#block-who")).containsText("레벨 2 · 가입 ");
+        assertThat(block.locator("#block-who")).containsText("레벨 2 · 가입 ****-**-**");
         block.locator("[data-close]").click();
         memberRow("browser-member").locator(".reveal-info").click();
         assertThat(memberRow("browser-member").locator(".username")).hasText("browser-member");
@@ -365,16 +407,16 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#delete-confirm").click();
         expectNotice("회원 'br************'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.");
 
-        // A purge waits until the member's number is typed.
+        // A purge needs the member's whole username, which the server compares: the list and the dialog show it masked.
         page.navigate("/admin/withdrawn-members");
         var row = memberRow("browser-member");
-        var number = row.locator(".purge-member").getAttribute("data-confirm-text");
         row.locator(".purge-member").click();
         assertThat(page.locator("#purge-username")).hasText("br************");
         assertThat(page.locator("#purge-confirm")).isDisabled();
-        page.locator("#purge-typed").fill("1" + number);
-        assertThat(page.locator("#purge-confirm")).isDisabled();
-        page.locator("#purge-typed").fill(number);
+        page.locator("#purge-typed").fill("br************");
+        page.locator("#purge-confirm").click();
+        assertThat(page.locator("#purge-errors")).containsText("이 회원의 아이디가 아닙니다.");
+        page.locator("#purge-typed").fill("browser-member");
         screenshot("admin-withdrawn-purge");
         page.locator("#purge-confirm").click();
         expectNotice("탈퇴 회원 'br************'을(를) 완전 삭제했습니다.");
