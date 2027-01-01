@@ -74,8 +74,8 @@ class LongStandingMembersTest extends AdCheckTestSupport {
 
     @Test
     void bothAreNeededAndZeroLooksAtEverybody() throws Exception {
-        joined(119);
-        post("아직 119일");
+        joined(59);
+        post("아직 59일");
         askedTimes(1);
         joined(200);
         siteSettings().put(AdCheckSettings.SKIP_POSTS_KEY, 10);

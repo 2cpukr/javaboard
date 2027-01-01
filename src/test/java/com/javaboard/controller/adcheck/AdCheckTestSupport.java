@@ -38,8 +38,8 @@ public abstract class AdCheckTestSupport extends BoardWebTest {
         siteSettings().put(AdCheckSettings.LIMIT_KEY, 500);
         siteSettings().put(AdCheckSettings.REPORT_KEY, 80);
         siteSettings().put(AdCheckSettings.SECRET_KEY, 90);
-        siteSettings().put(AdCheckSettings.SKIP_DAYS_KEY, 120);
-        siteSettings().put(AdCheckSettings.SKIP_POSTS_KEY, 30);
+        siteSettings().put(AdCheckSettings.SKIP_DAYS_KEY, 60);
+        siteSettings().put(AdCheckSettings.SKIP_POSTS_KEY, 10);
         siteSettings().put(AdCheckSettings.COMMENTS_KEY, false);
         siteSettings().put(AdCheckSettings.PHOTOS_KEY, false);
         // A writer who was caught writes on in the next test (AdPauseTest turns it on).

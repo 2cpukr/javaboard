@@ -126,8 +126,8 @@ class AdCheckAdminTest extends BoardWebTest {
 
     @Test
     void whosePostsAreNotLookedAtIsSavedAndAnOlderPageLeavesIt() throws Exception {
-        assertThat(number("skipDays")).isEqualTo("120");
-        assertThat(number("skipPosts")).isEqualTo("30");
+        assertThat(number("skipDays")).isEqualTo("60");
+        assertThat(number("skipPosts")).isEqualTo("10");
         assertThat(skip("365", " 0 ").statusCode()).isEqualTo(204);
         assertThat(settings("500", "80", "90").statusCode()).as("a page opened before this was there").isEqualTo(204);
         for (var bad : new String[][]{{"-1", "30"}, {"3651", "30"}, {"", "30"}, {"120", "1001"}, {"120", "많이"}}) {
