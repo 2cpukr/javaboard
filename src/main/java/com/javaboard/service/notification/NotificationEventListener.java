@@ -1,6 +1,7 @@
 package com.javaboard.service.notification;
 
 import com.javaboard.domain.notification.NotificationType;
+import com.javaboard.service.member.verification.MemberMailBouncedEvent;
 import com.javaboard.service.message.MessageOpenedEvent;
 import com.javaboard.service.message.MessageSentEvent;
 import com.javaboard.service.point.PointGrantedEvent;
@@ -39,6 +40,11 @@ public class NotificationEventListener {
     @EventListener
     public void onMessageOpened(MessageOpenedEvent event) {
         notifications.markRead(event.receiverId(), NotificationType.ofMessage(event.fromSite()), event.messageId());
+    }
+
+    @EventListener
+    public void onMailBounced(MemberMailBouncedEvent event) {
+        notifications.notify(event.userId(), NotificationType.MAIL_BOUNCED, null, event.userId(), "/my", event.bounce().label());
     }
 
     @EventListener

@@ -5,6 +5,13 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.verification.EmailVerificationService;
+import com.javaboard.service.member.verification.MemberMailBounces;
+import com.javaboard.service.member.MemberEmailCheck;
+import com.javaboard.dto.member.EmailForm;
+import jakarta.validation.Valid;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +27,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class EmailVerificationController {
 
     private final EmailVerificationService verification;
+    private final MemberMailBounces bounces;
+    private final MemberEmailCheck emailCheck;
 
-    public EmailVerificationController(EmailVerificationService verification) {
+    public EmailVerificationController(EmailVerificationService verification, MemberMailBounces bounces,
+                                       MemberEmailCheck emailCheck) {
         this.verification = verification;
+        this.bounces = bounces;
+        this.emailCheck = emailCheck;
     }
 
     @GetMapping(EmailVerificationService.PATH)
@@ -54,5 +66,29 @@ public class EmailVerificationController {
                     ? "daily" : e.getMessage().equals(EmailVerificationService.WAIT) ? "wait" : "none");
         }
         return page + "?verificationSent";
+    }
+
+    /** The address put right in the notice of a mail that came back ({@link MemberMailBounces#fix}). */
+    @PostMapping("/my/email-verification/address")
+    public String fix(@AuthenticationPrincipal DatabaseUserPrincipal principal, @Valid @ModelAttribute EmailForm form,
+                      BindingResult result, @RequestParam(defaultValue = "false") boolean home, RedirectAttributes back) {
+        var page = "redirect:" + (home ? "/my" : ReauthTarget.PAGE);
+        String wrong = null;
+        if (result.hasErrors()) {
+            wrong = result.getAllErrors().getFirst().getDefaultMessage();
+        } else {
+            try {
+                emailCheck.requireTakesMail(principal.getUserId(), form.getEmail());
+                bounces.fix(principal.getUserId(), form.getEmail());
+            } catch (BusinessException e) {
+                wrong = e.getMessage();
+            }
+        }
+        if (wrong == null) {
+            return page + "?verificationSent";
+        }
+        back.addFlashAttribute("emailFixWrong", wrong);
+        back.addFlashAttribute("emailFixTyped", form.getEmail());
+        return page;
     }
 }

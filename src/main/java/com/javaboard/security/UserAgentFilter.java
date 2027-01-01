@@ -7,6 +7,7 @@ import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.block.BlockedAgentCounts;
 import com.javaboard.service.block.UserAgentRules;
+import com.javaboard.service.mail.bounce.MailBounces;
 import com.javaboard.service.visitor.PreviewRequest;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -27,7 +28,7 @@ import java.util.Set;
  * Refuses requests whose User-Agent an administrator blocked (/admin/bot-block, {@link UserAgentRules}) with 403 and an
  * empty body, before any sign-in or page work, right after {@link IpBlockFilter}; and counts site requests per
  * User-Agent for the statistics ({@link UserAgentCounter}, with their addresses: {@link UserAgentAddressCounter};
- * static files are not counted). {@code /robots.txt} is never blocked, so crawlers can always read what they may visit, nor {@code /ads.txt} and {@code /app-ads.txt} (advertising systems), nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
+ * static files are not counted). {@code /robots.txt} is never blocked, so crawlers can always read what they may visit, nor {@code /ads.txt} and {@code /app-ads.txt} (advertising systems), nor {@code /healthz} (uptime watchers, not counted). What mail services report ({@link MailBounces}) proves itself and is no visit: neither blocked nor counted. The admin area is neither blocked nor counted, like
  * {@link IpBlockFilter}.
  */
 @Component
@@ -56,7 +57,8 @@ public class UserAgentFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return AdminArea.contains(AdminArea.path(request));
+        var path = AdminArea.path(request);
+        return AdminArea.contains(path) || path.startsWith(MailBounces.PATH);
     }
 
     @Override

@@ -4,19 +4,21 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Sends through the configured SMTP server; keeps one sender while the server stays the same. */
+/** Sends through the configured SMTP server; keeps one sender for each server while it stays the same. */
 @Component
 public class SmtpMailTransport implements MailTransport {
 
     private record Key(MailServer server, String password) {
     }
 
-    private record Cached(Key key, JavaMailSenderImpl sender) {
-    }
+    /** As many as can be in use at once; a server saved anew takes the place of all. */
+    private static final int KEPT = MailProvider.values().length;
 
-    private volatile Cached cached;
+    private final Map<Key, JavaMailSenderImpl> senders = new ConcurrentHashMap<>();
 
     @Override
     public void send(MailServer server, String password, SimpleMailMessage message) {
@@ -25,9 +27,9 @@ public class SmtpMailTransport implements MailTransport {
 
     private JavaMailSenderImpl sender(MailServer server, String password) {
         var key = new Key(server, password);
-        var current = cached;
-        if (current != null && current.key().equals(key)) {
-            return current.sender();
+        var kept = senders.get(key);
+        if (kept != null) {
+            return kept;
         }
         var sender = new JavaMailSenderImpl();
         sender.setHost(server.host());
@@ -47,7 +49,10 @@ public class SmtpMailTransport implements MailTransport {
         properties.put("mail.smtp.timeout", "10000");
         properties.put("mail.smtp.writetimeout", "10000");
         sender.setJavaMailProperties(properties);
-        cached = new Cached(key, sender);
+        if (senders.size() >= KEPT) {
+            senders.clear();
+        }
+        senders.put(key, sender);
         return sender;
     }
 }

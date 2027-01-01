@@ -423,7 +423,9 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
 | `JAVABOARD_GA_CREDENTIALS_FILE` | | 관리자 **구글 애널리틱스** 화면이 숫자를 읽어 올 때 쓰는 구글 서비스 계정의 JSON 키 파일 경로. 비우면 그 화면에 연결 안내만 나옵니다. 경로가 틀려도 서버는 시작하고 화면이 알려 줍니다. 서버가 `analyticsdata.googleapis.com`과 `oauth2.googleapis.com`(443)으로 나갈 수 있어야 합니다. 받는 방법은 [통계 매뉴얼](manual/stats.md#구글-애널리틱스) |
-| `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
+| `JAVABOARD_RESEND_API_KEY`, `JAVABOARD_RESEND_WEBHOOK_SECRET` | | [Resend](https://resend.com)로 메일을 보낼 때의 API 키와, 되돌아온 메일을 받을 때의 웹훅 서명 키(`whsec_`로 시작). 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
+| `JAVABOARD_BREVO_SMTP_LOGIN`, `JAVABOARD_BREVO_SMTP_KEY`, `JAVABOARD_BREVO_WEBHOOK_TOKEN` | | [Brevo](https://www.brevo.com)로 메일을 보낼 때의 SMTP 로그인과 SMTP 키, 되돌아온 메일을 받을 때의 토큰. 만드는 법은 [4.4](#44-메일-서비스-resend-brevo) |
+| `JAVABOARD_MAIL_PASSWORD` | | Resend·Brevo가 아닌 다른 메일 서버의 SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
 | `JAVABOARD_EMAIL_DOMAIN_CHECK` | `true` | 가입하거나 이메일을 바꿀 때 `@` 뒤 도메인이 메일을 받는 곳인지 서버의 DNS로 확인합니다. DNS가 답하지 않으면 통과시킵니다. 서버의 DNS가 바깥 도메인을 모르는 폐쇄망이면 `false`로 끕니다(그대로 두면 가입이 막힘) |
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약, AI 광고 글 찾기, AI 답 보기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "AI 링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 어느 모델을 쓸지는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(AI 답 보기는 게시글, AI 광고 글 찾기는 게시글과 켜면 댓글과 사진도)이 그 AI로 갑니다 |
@@ -455,6 +457,23 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 - 폴더는 실행 계정(`javaboard`)이 쓸 수 있어야 합니다(8.2의 `chown`).
 - 업로드 폴더는 DB와 함께 백업합니다(8.7). DB만 복원하면 글은 있는데 파일이 없는 상태가 됩니다.
 - 서버가 여러 대면 모든 서버가 같은 폴더를 봐야 하므로 공유 저장소를 씁니다(8.8).
+
+### 4.4 메일 서비스 (Resend, Brevo)
+
+직접 메일 서버를 돌리지 않고 메일을 보내는 방법입니다. 둘 다 무료로 시작할 수 있고(Resend 하루 100통, Brevo 하루 300통), 하나만 쓰거나 둘을 함께 쓸 수 있습니다. 함께 쓰면 하나가 안 되거나 하루 한도를 다 썼을 때 다른 하나가 대신 보냅니다.
+
+1. 가입하고 내 도메인을 등록합니다. 서비스가 보여 주는 DNS 값(SPF·DKIM 등)을 도메인을 산 곳의 DNS 설정에 그대로 넣고 "확인됨"이 될 때까지 기다립니다. 둘을 함께 쓰면 두 서비스의 값을 모두 넣습니다.
+2. 보내기 키를 만들어 `.env`에 넣습니다.
+   - Resend: API Keys에서 만든 키를 `JAVABOARD_RESEND_API_KEY`에. 권한은 보내기만(Sending access)이면 됩니다.
+   - Brevo: SMTP & API 화면의 로그인을 `JAVABOARD_BREVO_SMTP_LOGIN`에, 거기서 만든 **SMTP 키**(API 키가 아님)를 `JAVABOARD_BREVO_SMTP_KEY`에.
+3. 되돌아온 메일(없는 주소, 꽉 찬 메일함)의 이유를 받으려면 웹훅을 만듭니다. 사이트가 인터넷에서 `https://`로 열려야 합니다. 적을 주소는 관리자 **메일 설정**의 "주소 복사"로 복사합니다.
+   - Resend: Webhooks에서 주소를 넣고 `email.bounced`를 고릅니다. 만든 뒤 보이는 서명 키(Signing Secret)를 `JAVABOARD_RESEND_WEBHOOK_SECRET`에.
+   - Brevo: 거래 메일(Transactional)의 웹훅에서 주소를 넣고 인증은 **Token**을 고릅니다. 토큰은 `openssl rand -hex 32`로 만들어 그 칸과 `JAVABOARD_BREVO_WEBHOOK_TOKEN`에 똑같이 넣습니다. 이벤트는 hard bounce, soft bounce, blocked, invalid email을 고릅니다.
+4. 재시작한 뒤 관리자 **메일 설정**에서 쓸 서비스와 보내는 주소(등록한 도메인의 주소), 사이트 주소를 저장하고 **시험**으로 보내 봅니다.
+
+- 서버가 `smtp.resend.com`, `smtp-relay.brevo.com`의 587 포트로 나갈 수 있어야 합니다.
+- Brevo 시험이 로그인 실패(525)면 Brevo의 보안 설정에서 서버의 공인 IP를 허용하거나 IP 확인을 끕니다. 집 인터넷은 IP가 바뀔 수 있습니다.
+- 한도는 요금제에 맞게 메일 설정에서 고칩니다. 세는 하루는 한국 시간 오전 9시에 바뀝니다.
 
 ## 5. 실행해 보기 (개발·확인용)
 
@@ -530,8 +549,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 4. **회원 레벨**: 레벨 이름·아이콘, 최고 레벨
 5. 필요하면 SNS 로그인 키(`.env`), 배너, 금지어, 작성 제한, 포인트
 6. 필요하면 **봇 차단** (`/admin/bot-block`)의 Cloudflare Turnstile: Cloudflare 대시보드(Turnstile)에서 사이트를 추가해 받은 사이트 키·비밀 키를 넣고, 확인할 곳(회원가입·로그인·아이디·비밀번호 찾기·관리자 로그인·쓰기·비회원 상담 문의·사이트 첫 방문(늘 또는 바쁠 때만))과 다시 확인할 시간을 고른 뒤 "사용"을 켭니다. 서버가 `https://challenges.cloudflare.com`으로 나가는 HTTPS 연결이 필요합니다(막혀 있으면 회원가입·관리자 로그인은 "잠시 후 다시 시도"로 막고, 나머지는 잠깐 통과시키며 보안 로그에 남깁니다. 곳은 봇 차단 화면의 "Cloudflare 장애 때 통과시킬 곳"에서 바꿉니다)
-7. 메일(아이디·비밀번호 찾기, 가입 이메일 인증): SMTP 비밀번호만 `.env`의 `JAVABOARD_MAIL_PASSWORD`에 넣고 재시작한 뒤, 최고 관리자가 **메일 설정** (`/admin/mail`)에서 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소를 저장하고 "테스트 메일"로 확인합니다(실패하면 SMTP 서버의 답이 보입니다). 서버가 SMTP 서버로 나가는 연결(587 또는 465 포트)이 필요합니다. 가입 이메일 인증을 켜면 새 회원은 레벨 1로 시작하고 메일의 링크로 인증하면 레벨 2가 됩니다. 인증 메일 제목·본문은 같은 화면에서 씁니다. 아이디·비밀번호 찾기는 인증한 이메일(SNS가 확인한 SNS 가입 이메일 포함)로만 보내므로, 가입 이메일 인증을 켜 두는 것을 권합니다
-   - 메일이 스팸함으로 가지 않게 보내는 도메인에 SPF·DKIM·DMARC를 설정하고, 가능하면 개인 메일 계정 대신 거래 메일 서비스(Amazon SES, SendGrid, Mailgun 등)를 씁니다
+7. 메일(아이디·비밀번호 찾기, 가입 이메일 인증): Resend나 Brevo를 쓰면 [4.4](#44-메일-서비스-resend-brevo)대로, 다른 메일 서버를 쓰면 SMTP 비밀번호만 `.env`의 `JAVABOARD_MAIL_PASSWORD`에 넣고 재시작한 뒤, 최고 관리자가 **메일 설정** (`/admin/mail`)에서 쓸 서비스(다른 메일 서버면 그 주소·포트·아이디·연결 보안), 보내는 주소, 사이트 주소를 저장하고 "시험"으로 확인합니다(실패하면 메일 서버의 답이 보입니다). 서버가 메일 서버로 나가는 연결(587 또는 465 포트)이 필요합니다. 가입 이메일 인증을 켜면 새 회원은 레벨 1로 시작하고 메일의 링크로 인증하면 레벨 2가 됩니다. 인증 메일 제목·본문은 같은 화면에서 씁니다. 아이디·비밀번호 찾기는 인증한 이메일(SNS가 확인한 SNS 가입 이메일 포함)로만 보내므로, 가입 이메일 인증을 켜 두는 것을 권합니다
+   - 메일이 스팸함으로 가지 않게 보내는 도메인에 SPF·DKIM·DMARC를 설정하고, 가능하면 개인 메일 계정 대신 거래 메일 서비스(Resend, Brevo 등)를 씁니다
    - 하루에 보낸 인증·찾기 메일이 500통(사이트 설정 `mail.daily_alert`)에 닿으면 관리자 알림이 옵니다. 메일은 계속 보내므로, 메일 서비스의 하루 한도가 있으면 그보다 낮게 정합니다
 8. 필요하면 **관리자 OTP**(2단계 로그인, 설치 때는 꺼져 있음): [부록 A](#부록-a-관리자-otp-2단계-로그인)의 순서대로 켭니다. 운영 전환 때는 켜는 것을 권장합니다(9.2)
 
@@ -1473,7 +1492,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 업로드·저장 때 권한 오류(`AccessDenied`, `Permission denied`) | 업로드 폴더가 실행 계정(`javaboard`) 소유인지, 경로가 절대 경로인지 |
 | 화면이 예전 모양이거나 CSS가 깨짐 | `custom/` 파일을 바꾼 뒤 재시작했는지, 시작 로그의 `Custom screens` 줄, 브라우저 개발자 도구 콘솔의 CSP 오류([DEVELOPMENT.md](DEVELOPMENT.md) "3") |
 | Turnstile 키를 잘못 넣어 로그인할 수 없음 | `.env`에 `JAVABOARD_TURNSTILE_DISABLED=true`를 넣고 재시작 → 관리자 로그인 → 봇 차단에서 키를 고치거나 "사용"을 끈 뒤 그 줄을 지우고 다시 재시작 |
-| 아이디·비밀번호 찾기가 "준비 중" | 메일 설정 화면 위의 "발송 안 됨": 서버 주소·보내는 주소·사이트 주소가 모두 있는지(메일 설정 화면) |
+| 아이디·비밀번호 찾기가 "준비 중" | 메일 설정 화면 위의 "발송 안 됨": 고른 서비스의 키(다른 메일 서버면 서버 주소)와 보내는 주소, 사이트 주소가 모두 있는지 |
 | 찾기·인증 메일이 오지 않음 | 메일 설정의 "시험"(받을 주소에 보내기) 결과, 서버 로그의 "Sending a mail failed", SMTP 아이디·`JAVABOARD_MAIL_PASSWORD`(앱 비밀번호), 포트·연결 보안, 스팸함, 메일 서비스의 하루 한도. 같은 계정에는 종류별로 1분에 한 번, 하루 10통(가입 인증은 5통)까지만 보냅니다(사이트 설정 "메일·인증" 그룹에서 바꿈) |
 | 접속이 많을 때 화면이 수십 초 걸리거나 로그에 `Connection is not available, request timed out` | DB 연결이 모두 쓰이는 중입니다. 느린 쿼리가 연결을 잡고 있는지(PostgreSQL `log_min_duration_statement`, `pg_stat_activity`) 먼저 보고, DB CPU가 남으면 `JAVABOARD_DB_POOL_SIZE`를 늘립니다(4.2). 부하 테스트로 확인하는 법은 [scripts/loadtest](scripts/loadtest/README.md) |
 | 오류 기록이나 로그에 `canceling statement due to statement timeout` 또는 `due to lock timeout` | 쿼리 하나가 쿼리 시간 제한(사이트 설정 `db.statement_timeout_seconds`, 기본 30초)보다 오래 돌았거나 잠금을 잠금 대기 제한(`db.lock_timeout_seconds`, 기본 10초)보다 오래 기다려 DB가 취소했습니다. 어느 화면·작업의 어떤 쿼리였는지는 관리자 화면 "느린 쿼리 기록"에 있습니다. 같은 주소에서 되풀이되면 그 쿼리와 두 글자 검색 색인(부록 C)을 확인합니다. 한도를 늘리는 것은 마지막 방법입니다 |

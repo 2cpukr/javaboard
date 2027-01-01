@@ -1,10 +1,12 @@
 package com.javaboard.domain.member;
 
+import com.javaboard.domain.mail.MailBounce;
 import com.javaboard.dto.common.NicknameLook;
 import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 /** A member's name, nickname and email. Saved with only the changed columns ({@link DynamicUpdate}), like {@link User}. */
 @Entity
@@ -42,6 +44,14 @@ public class UserProfile {
 
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
+
+    /** Why a mail to {@link #email} came back (V208), {@code null} for none: gone once the email changes, is verified or is tried again. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "email_bounce", length = 20)
+    private MailBounce emailBounce;
+
+    @Column(name = "email_bounced_at")
+    private Instant emailBouncedAt;
 
     @Column(length = 30)
     private String phone;
@@ -124,6 +134,8 @@ public class UserProfile {
     public String getEmail() { return email; }
     public Boolean getEmailVerified() { return emailVerified; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+    public MailBounce getEmailBounce() { return emailBounce; }
+    public Instant getEmailBouncedAt() { return emailBouncedAt; }
     public String getPhone() { return phone; }
     public boolean isBioShown() { return bioShown; }
     public boolean isSignatureShown() { return signatureShown; }
@@ -139,8 +151,30 @@ public class UserProfile {
         this.nicknameKey = key.isEmpty() ? null : key;
     }
     public void setNicknameChangedAt(Instant nicknameChangedAt) { this.nicknameChangedAt = nicknameChangedAt; }
-    public void setEmail(String email) { this.email = email; }
-    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
+    public void setEmail(String email) {
+        if (!Objects.equals(email, this.email)) {
+            forgetEmailBounce();
+        }
+        this.email = email;
+    }
+    public void setEmailVerified(Boolean emailVerified) {
+        if (Boolean.TRUE.equals(emailVerified)) {
+            forgetEmailBounce();
+        }
+        this.emailVerified = emailVerified;
+    }
+
+    /** A mail to the member's email came back. */
+    public void emailBounced(MailBounce bounce, Instant at) {
+        this.emailBounce = bounce;
+        this.emailBouncedAt = at;
+    }
+
+    public void forgetEmailBounce() {
+        this.emailBounce = null;
+        this.emailBouncedAt = null;
+    }
+
     public void setEmailVerifiedAt(Instant emailVerifiedAt) { this.emailVerifiedAt = emailVerifiedAt; }
     public void setPhone(String phone) { this.phone = phone; }
 

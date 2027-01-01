@@ -14,6 +14,7 @@ import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.UnverifiedMemberCleanup;
 import com.javaboard.service.member.verification.EmailVerificationService;
+import com.javaboard.service.member.verification.MemberMailBounces;
 import com.javaboard.service.settings.DisplayTime;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.MutablePropertyValues;
@@ -41,16 +42,18 @@ public class MyInfoPage {
 
     private final MemberSelfService members;
     private final EmailVerificationService verification;
+    private final MemberMailBounces bounces;
     private final UnverifiedMemberCleanup cleanup;
     private final DisplayTime displayTime;
     private final MyReauthPage reauth;
     private final List<MyInfoSection> sections;
     private final List<MyInfoLine> lines;
 
-    public MyInfoPage(MemberSelfService members, EmailVerificationService verification, UnverifiedMemberCleanup cleanup,
+    public MyInfoPage(MemberSelfService members, EmailVerificationService verification, MemberMailBounces bounces, UnverifiedMemberCleanup cleanup,
                       DisplayTime displayTime, MyReauthPage reauth, List<MyInfoSection> sections, List<MyInfoLine> lines) {
         this.members = members;
         this.verification = verification;
+        this.bounces = bounces;
         this.cleanup = cleanup;
         this.displayTime = displayTime;
         this.reauth = reauth;
@@ -67,7 +70,11 @@ public class MyInfoPage {
         model.addAttribute("profile", profile);
         model.addAttribute("profileLines", lines(userId, true));
         model.addAttribute("accountLines", lines(userId, false));
-        model.addAttribute("emailVerificationPending", verification.pending(userId));
+        boolean pending = verification.pending(userId);
+        model.addAttribute("emailVerificationPending", pending);
+        if (pending) {
+            bounces.notice(userId).ifPresent(notice -> model.addAttribute("emailBounce", notice));
+        }
         cleanup.cancelsAt(userId).ifPresent(at -> model.addAttribute("signupCancelDate", displayTime.formatDate(at)));
     }
 

@@ -80,19 +80,32 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.locator(".opt-tabs [data-tab=verification]").click();
             verification.locator("input[name=enabled]").check();
             page.locator("#settings-submit").click();
-            assertThat(page.locator("#settings-errors")).containsText("메일 서버");
+            assertThat(page.locator("#settings-errors")).containsText("메일을 보낼 서비스와 보내는 주소");
             page.locator("#settings-bar [type=reset]").click();
             assertThat(page.locator("#settings-bar")).isHidden();
             page.locator(".opt-tabs [data-tab=server]").click();
 
             var server = page.locator("#server-form");
+            // Each service chosen shows its own row, and another mail server its address fields.
+            server.locator("select[name=first]").selectOption("resend");
+            server.locator("select[name=second]").selectOption("brevo");
+            assertThat(page.locator("#mail-services tbody tr:visible")).hasCount(2);
+            assertThat(page.locator("#mail-other")).isHidden();
+            assertThat(page.locator("#mail-stand-in")).isVisible();
+            expectNoSidewaysScroll("admin-mail-services");
+            server.locator("select[name=second]").selectOption("none");
+            assertThat(page.locator("#mail-services tbody tr:visible")).hasCount(1);
+            assertThat(page.locator("#mail-stand-in")).isHidden();
+            server.locator("select[name=first]").selectOption("smtp");
+            assertThat(page.locator("#mail-services")).isHidden();
+            assertThat(page.locator("#mail-other")).isVisible();
             server.locator("input[name=host]").fill("127.0.0.1");
             server.locator("input[name=port]").fill("1");
             server.locator("input[name=security][value=NONE]").check();
             server.locator("input[name=from]").fill("Javaboard <no-reply@example.test>");
             server.locator("input[name=siteUrl]").fill("https://board.example.test");
             page.locator("#settings-submit").click();
-            expectNotice("메일 서버 설정을 저장했습니다.");
+            expectNotice("메일 설정을 저장했습니다.");
             assertThat(page.locator("#mail-state")).hasText("발송 가능");
 
             var test = page.locator("#test-form");

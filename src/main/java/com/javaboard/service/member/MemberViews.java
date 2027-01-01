@@ -98,7 +98,9 @@ public class MemberViews {
                 user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
                 MemberMask.ip(user.getLastLoginIp()), block == null ? null : block.getReason(),
                 block == null ? null : displayTime.lastDay(block.getExpiresAt()),
-                user.isLevelWaitingForEmail(), profile != null && profile.isIconBanned(), displayTime.format(lockedUntil));
+                user.isLevelWaitingForEmail(), profile != null && profile.isIconBanned(), displayTime.format(lockedUntil),
+                profile == null || profile.getEmailBounce() == null ? null : profile.getEmailBounce().label(),
+                profile == null ? null : displayTime.format(profile.getEmailBouncedAt()));
     }
 
     public static MemberGroupView group(UserGroup group) {

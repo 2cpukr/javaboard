@@ -15,6 +15,8 @@ import org.springframework.mail.SimpleMailMessage;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Keeps the mails the site sends instead of handing them to an SMTP server ({@link WithRecordedMail}). */
@@ -26,6 +28,8 @@ public class RecordingMail {
     public static final List<MailServer> SERVERS = new CopyOnWriteArrayList<>();
     /** A host name that makes sending fail, as an unreachable server would. */
     public static final String FAILING_HOST = "unreachable.example.test";
+    /** More host names that make sending fail for now. */
+    public static final Set<String> FAILING = ConcurrentHashMap.newKeySet();
     /** The mail settings the tests' site starts with (the rest left to their defaults). */
     public static final Map<String, String> TEST_SERVER = Map.of(MailSettings.HOST_KEY, "localhost",
             MailSettings.FROM_KEY, "Javaboard <no-reply@example.test>", MailSettings.SITE_URL_KEY, "https://board.example.test");
@@ -33,6 +37,7 @@ public class RecordingMail {
     public static void clear() {
         SENT.clear();
         SERVERS.clear();
+        FAILING.clear();
     }
 
     /** Saves {@link #TEST_SERVER} once the settings are seeded (start-up runners come before this event). */
@@ -49,7 +54,7 @@ public class RecordingMail {
     @Primary
     MailTransport recordingMailTransport() {
         return (server, password, message) -> {
-            if (FAILING_HOST.equals(server.host())) {
+            if (FAILING_HOST.equals(server.host()) || FAILING.contains(server.host())) {
                 throw new MailSendException("Couldn't connect to host " + server.host());
             }
             SERVERS.add(server);

@@ -41,7 +41,7 @@ public class MailApiController {
 
     @PutMapping(value = "/server", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "메일 서버 저장", description = "비운 값은 서버 환경설정을 씁니다. 비밀번호는 받지 않습니다(JAVABOARD_MAIL_PASSWORD). "
+    @Operation(summary = "메일 서버 저장", description = "쓸 서비스와 하루 한도, 다른 메일 서버, 메일에 들어가는 주소. 키와 비밀번호는 받지 않습니다(서버 환경설정). "
             + "바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다(값은 남기지 않음).")
     public void updateServer(@RequestBody MailServerRequest request) {
         service.updateServer(request);
@@ -82,6 +82,6 @@ public class MailApiController {
     @Operation(summary = "테스트 메일 보내기", description = "메일 서버의 응답을 기다려, 실패하면 400으로 이유를 알려 줍니다. 10초에 한 번(429). "
             + "MAIL_TEST로 감사 기록됩니다(주소는 남기지 않음).")
     public void sendTest(@RequestBody MailTestRequest request) {
-        service.sendTest(request.to());
+        service.sendTest(request.to(), request.service());
     }
 }

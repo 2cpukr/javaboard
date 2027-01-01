@@ -64,6 +64,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             // AI apps: the addresses check the token themselves (McpMemberTest).
             "GET /.well-known/", "GET /mcp/", "POST /mcp/", "DELETE /mcp/", "GET /oauth/authorize", "POST /oauth/token",
             "POST /oauth/register",
+            // Resend and Brevo report mails that came back: each report proves itself (MailWebhookSecurityTest).
+            "POST /webhooks/mail/",
             // The member app.
             "GET /api/v1/app", "GET /api/v1/home", "GET /api/v1/recent", "GET /api/v1/search", "GET /api/v1/search/popular", "GET /api/v1/attendance",
             "GET /api/v1/games", "GET /api/v1/games/snail", "GET /api/v1/games/vote", "GET /api/v1/games/vote/photos/{id}", "GET /api/v1/banners", "GET /api/v1/popups", "GET /api/v1/points/policy",

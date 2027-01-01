@@ -43,7 +43,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
         icons.ifAvailable(service -> service.forget(userId));
         MemberDataCleaner.execute(entityManager, userId,
                 "delete from UserGroupMember m where m.user.id = :id",
-                "update UserProfile p set p.oneAdsense = false, p.myBoards = null, p.myBoardsShape = null, p.name = null, p.email = null, p.emailVerified = false, p.emailVerifiedAt = null, "
+                "update UserProfile p set p.oneAdsense = false, p.myBoards = null, p.myBoardsShape = null, p.name = null, p.email = null, p.emailVerified = false, p.emailVerifiedAt = null, p.emailBounce = null, p.emailBouncedAt = null, "
                         + "p.phone = null, p.bioShown = false, p.signatureShown = false, p.iconFile = null, p.iconBanned = false where p.userId = :id",
                 "delete from EmailVerification e where e.user.id = :id",
                 "delete from UserConsent c where c.user.id = :id",

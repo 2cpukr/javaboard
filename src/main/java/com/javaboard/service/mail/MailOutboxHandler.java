@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Sends a mail queued by {@link MailService#send} through the SMTP server set up now; a mail queued before mail was
+ * Sends a mail queued by {@link MailService#send} through the servers set up now ({@link MailDispatch}); a mail queued before mail was
  * switched off is dropped, and so is a mail whose one-time link or code expired while it waited. A failing server
  * throws, so the mail is tried again. A mail queued with a {@link MailTrack} tells the {@link MailDeliveryListener}
  * beans how each try went.
@@ -27,14 +27,14 @@ class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
     static final String KIND = "MAIL";
     private static final Logger log = LoggerFactory.getLogger(MailOutboxHandler.class);
 
-    private final MailSettings settings;
-    private final MailTransport transport;
+    private final MailRoutes routes;
+    private final MailDispatch dispatch;
     private final ObjectProvider<MailDeliveryListener> listeners;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    MailOutboxHandler(MailSettings settings, MailTransport transport, ObjectProvider<MailDeliveryListener> listeners) {
-        this.settings = settings;
-        this.transport = transport;
+    MailOutboxHandler(MailRoutes routes, MailDispatch dispatch, ObjectProvider<MailDeliveryListener> listeners) {
+        this.routes = routes;
+        this.dispatch = dispatch;
         this.listeners = listeners;
     }
 
@@ -51,14 +51,12 @@ class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
             tell(mail.track(), listener -> listener.gaveUp(mail.track(), MailFailure.EXPIRED));
             return;
         }
-        var server = settings.server();
-        if (server.isEmpty()) {
+        if (!routes.available()) {
             tell(mail.track(), listener -> listener.gaveUp(mail.track(), MailFailure.MAIL_OFF));
             return;
         }
         try {
-            transport.send(server.get(), settings.password(),
-                    MailService.message(server.get(), mail.to(), mail.subject(), mail.text()));
+            dispatch.send(mail.to(), mail.subject(), mail.text());
         } catch (RuntimeException e) {
             var cause = MailFailures.of(e);
             tell(mail.track(), listener -> listener.failed(mail.track(), cause.failure(), cause.replyCode()));
@@ -89,6 +87,7 @@ class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
     @Override
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(OutboxQueue.DROPPED_ALERT, "outbox:" + KIND, MailAdminService.MENU,
-                "/admin/mail", "메일 설정 보기"));
+                "/admin/mail", "메일 설정 보기"),
+                new AdminAlertLink(MailDispatch.FAILED_ALERT, MailAdminService.MENU, "/admin/mail", "메일 설정 보기"));
     }
 }

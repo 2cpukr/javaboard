@@ -16,12 +16,12 @@ import static org.mockito.Mockito.when;
 
 class MailSettingsTest {
 
-    /** Settings with the given saved screen values (no SMTP password). */
+    /** Settings with the given saved screen values. */
     private static MailSettings settings(Map<String, String> saved) {
         var repository = mock(SiteSettingRepository.class);
         when(repository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get((String) call.getArgument(0)))
                 .map(value -> new SiteSetting(call.getArgument(0), value, "STRING", "")));
-        return new MailSettings(new SettingCache(repository, Duration.ZERO), "");
+        return new MailSettings(new SettingCache(repository, Duration.ZERO));
     }
 
     private static MailSettings settings(String host, String from, String siteUrl) {
@@ -31,13 +31,12 @@ class MailSettingsTest {
     @Test
     void mailIsOnOnlyWithAHostASenderAndASiteAddress() {
         var on = settings("smtp.example.test", "Javaboard <no-reply@example.test>", "https://board.example.test/");
-        assertThat(on.configured()).isTrue();
+        assertThat(on.server().isPresent()).isTrue();
         assertThat(on.server().orElseThrow().link("/login")).isEqualTo("https://board.example.test/login");
-        assertThat(settings("", "no-reply@example.test", "https://board.example.test").configured()).isFalse();
-        assertThat(settings("smtp.example.test", "not an address", "https://board.example.test").configured()).isFalse();
-        assertThat(settings("smtp.example.test", "no-reply@example.test", "").configured()).isFalse();
-        assertThat(settings(Map.of()).configured()).as("nothing saved: no mail, whatever the environment").isFalse();
-        assertThat(on.hasPassword()).isFalse();
+        assertThat(settings("", "no-reply@example.test", "https://board.example.test").server().isPresent()).isFalse();
+        assertThat(settings("smtp.example.test", "not an address", "https://board.example.test").server().isPresent()).isFalse();
+        assertThat(settings("smtp.example.test", "no-reply@example.test", "").server().isPresent()).isFalse();
+        assertThat(settings(Map.of()).server().isPresent()).as("nothing saved: no mail, whatever the environment").isFalse();
     }
 
     @Test
