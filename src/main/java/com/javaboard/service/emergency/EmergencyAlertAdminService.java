@@ -2,11 +2,12 @@ package com.javaboard.service.emergency;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.emergency.EmergencyAlertSend;
-import com.javaboard.domain.emergency.TelegramRecipient;
+import com.javaboard.domain.emergency.EmergencyRecipient;
 import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.emergency.TelegramRecipientRepository;
+import com.javaboard.repository.emergency.EmergencyRecipientRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.mail.UrgentMail;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ScreenSettings;
 import org.springframework.http.HttpStatus;
@@ -20,9 +21,9 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The 긴급 알림 screen (menu {@value #MENU}, super administrators only): who gets emergency alerts on Telegram and which
- * kinds each one gets ({@link EmergencyAlertKinds}), a test message per recipient, when alerts are sent and the latest
- * sent. Recipient changes are audited by id and kinds (never the chat id); the settings through
+ * The 긴급 알림 screen (menu {@value #MENU}, super administrators only): who gets emergency alerts by mail and which
+ * kinds each one gets ({@link EmergencyAlertKinds}), a test mail per recipient, when alerts are sent and the latest
+ * sent. Recipient changes are audited by id and kinds (never the address); the settings through
  * {@link ScreenSettings}. A test may be sent once every {@value #TEST_GAP_SECONDS} seconds.
  */
 @Service
@@ -32,13 +33,13 @@ public class EmergencyAlertAdminService {
     static final String PAGE = "/admin/" + MENU;
     static final int TEST_GAP_SECONDS = 5;
     static final String NOT_FOUND = "받는 사람을 찾을 수 없습니다.";
-    static final String DUPLICATE = "이미 등록된 chat id입니다.";
+    static final String DUPLICATE = "이미 등록한 이메일입니다.";
     static final String UNKNOWN_KIND = "없는 알림 종류입니다.";
     static final String TEST_WAIT = "시험 발송은 " + TEST_GAP_SECONDS + "초에 한 번 할 수 있습니다.";
-    static final String TEST_TEXT = "긴급 알림 시험 발송입니다. 이 메시지가 보이면 긴급 알림을 받을 수 있습니다.";
+    static final String TEST_TEXT = "긴급 알림 시험 발송입니다. 이 메일이 보이면 긴급 알림을 받을 수 있습니다.";
 
     /** One recipient on the screen, with the names of the kinds they get. */
-    public record RecipientView(Long id, String name, String chatId, List<String> kinds, List<String> kindLabels) {
+    public record RecipientView(Long id, String email, List<String> kinds, List<String> kindLabels) {
         public String kindsText() {
             return String.join(",", kinds);
         }
@@ -57,18 +58,18 @@ public class EmergencyAlertAdminService {
     public record TestResult(boolean sent, String problem) {
     }
 
-    private final TelegramRecipientRepository recipients;
+    private final EmergencyRecipientRepository recipients;
     private final EmergencyAlertKinds kinds;
     private final EmergencyAlerts alerts;
-    private final TelegramSender sender;
+    private final UrgentMail mail;
     private final ScreenSettings screens;
     private final AuditRecorder auditRecorder;
     private final SuperAdminChangeAlert changeAlert;
     private final DisplayTime displayTime;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
-    public EmergencyAlertAdminService(TelegramRecipientRepository recipients, EmergencyAlertKinds kinds,
-                                      EmergencyAlerts alerts, TelegramSender sender, ScreenSettings screens,
+    public EmergencyAlertAdminService(EmergencyRecipientRepository recipients, EmergencyAlertKinds kinds,
+                                      EmergencyAlerts alerts, UrgentMail mail, ScreenSettings screens,
                                       AuditRecorder auditRecorder,
                                       DisplayTime displayTime, SuperAdminChangeAlert changeAlert) {
         this.changeAlert = changeAlert;
@@ -76,7 +77,7 @@ public class EmergencyAlertAdminService {
         this.recipients = recipients;
         this.kinds = kinds;
         this.alerts = alerts;
-        this.sender = sender;
+        this.mail = mail;
         this.screens = screens;
         this.auditRecorder = auditRecorder;
     }
@@ -85,40 +86,39 @@ public class EmergencyAlertAdminService {
     public Overview overview() {
         var list = recipients.findAllByOrderByIdAsc().stream().map(this::view).toList();
         var sends = alerts.recent().stream().map(this::view).toList();
-        return new Overview(list, kinds.all(), sender.configured(), screens.cards(PAGE), sends);
+        return new Overview(list, kinds.all(), mail.servers().any(), screens.cards(PAGE), sends);
     }
 
     @Transactional
-    public RecipientView create(TelegramRecipientRequest request) {
-        var chatId = request.chatId().strip();
-        if (recipients.existsByChatId(chatId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "chatId", DUPLICATE);
+    public RecipientView create(EmergencyRecipientRequest request) {
+        var email = request.email();
+        if (recipients.existsByEmail(email)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "email", DUPLICATE);
         }
         var kindIds = kindIds(request.kinds());
-        var saved = recipients.save(new TelegramRecipient(request.name().strip(), chatId, kindIds));
-        auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_CREATE, String.valueOf(saved.getId()),
+        var saved = recipients.save(new EmergencyRecipient(email, kindIds));
+        auditRecorder.recordAdminAction(AuditAction.EMERGENCY_RECIPIENT_CREATE, String.valueOf(saved.getId()),
                 "kinds=" + String.join(",", kindIds));
-        changeAlert.changed("긴급 알림 받는 사람 더함: " + saved.getName());
+        changeAlert.changed("긴급 알림 받는 사람 더함: " + saved.getEmail());
         return view(saved);
     }
 
     @Transactional
-    public RecipientView update(Long id, TelegramRecipientRequest request) {
+    public RecipientView update(Long id, EmergencyRecipientRequest request) {
         var recipient = find(id);
-        var chatId = request.chatId().strip();
-        if (recipients.existsByChatIdAndIdNot(chatId, id)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "chatId", DUPLICATE);
+        var email = request.email();
+        if (recipients.existsByEmailAndIdNot(email, id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "email", DUPLICATE);
         }
         var kindIds = kindIds(request.kinds());
         var before = view(recipient);
-        recipient.change(request.name().strip(), chatId, kindIds);
-        auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_UPDATE, String.valueOf(id),
+        recipient.change(email, kindIds);
+        auditRecorder.recordAdminAction(AuditAction.EMERGENCY_RECIPIENT_UPDATE, String.valueOf(id),
                 "kinds=" + String.join(",", kindIds));
         var after = view(recipient);
         if (!after.equals(before)) {
-            changeAlert.changed("긴급 알림 받는 사람 고침: " + before.name()
-                    + (after.name().equals(before.name()) ? "" : " → " + after.name())
-                    + (after.chatId().equals(before.chatId()) ? "" : ", 받는 텔레그램(chat id) 바뀜")
+            changeAlert.changed("긴급 알림 받는 사람 고침: " + before.email()
+                    + (after.email().equals(before.email()) ? "" : " → " + after.email())
                     + (after.kinds().equals(before.kinds()) ? "" : ", 받을 알림: " + (after.kinds().isEmpty() ? "없음" : String.join(", ", after.kindLabels()))));
         }
         return after;
@@ -128,11 +128,11 @@ public class EmergencyAlertAdminService {
     public void delete(Long id) {
         var recipient = find(id);
         recipients.delete(recipient);
-        changeAlert.changed("긴급 알림 받는 사람 지움: " + recipient.getName());
-        auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_DELETE, String.valueOf(id));
+        changeAlert.changed("긴급 알림 받는 사람 지움: " + recipient.getEmail());
+        auditRecorder.recordAdminAction(AuditAction.EMERGENCY_RECIPIENT_DELETE, String.valueOf(id));
     }
 
-    /** Sends a test message to one recipient and waits for Telegram's answer. */
+    /** Sends a test mail to one recipient and waits for the mail server's answer. */
     @Transactional
     public TestResult test(Long id) {
         var recipient = find(id);
@@ -141,8 +141,8 @@ public class EmergencyAlertAdminService {
         if (last.plusSeconds(TEST_GAP_SECONDS).isAfter(now) || !lastTest.compareAndSet(last, now)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, TEST_WAIT);
         }
-        var result = sender.send(recipient.getChatId(), alerts.text("시험 발송", TEST_TEXT));
-        auditRecorder.recordAdminAction(AuditAction.TELEGRAM_TEST, String.valueOf(id), "sent=" + result.sent());
+        var result = alerts.test(recipient.getEmail(), "시험 발송", TEST_TEXT);
+        auditRecorder.recordAdminAction(AuditAction.EMERGENCY_TEST, String.valueOf(id), "sent=" + result.sent());
         return new TestResult(result.sent(), result.problem());
     }
 
@@ -152,7 +152,7 @@ public class EmergencyAlertAdminService {
         screens.save(PAGE, values);
     }
 
-    private TelegramRecipient find(Long id) {
+    private EmergencyRecipient find(Long id) {
         return recipients.findById(id).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
     }
 
@@ -171,9 +171,9 @@ public class EmergencyAlertAdminService {
         return kinds.all().stream().filter(kind -> kind.id().equals(id)).map(EmergencyAlertKind::label).findFirst().orElse(id);
     }
 
-    private RecipientView view(TelegramRecipient recipient) {
+    private RecipientView view(EmergencyRecipient recipient) {
         var ids = recipient.kinds();
-        return new RecipientView(recipient.getId(), recipient.getName(), recipient.getChatId(), ids,
+        return new RecipientView(recipient.getId(), recipient.getEmail(), ids,
                 ids.stream().map(this::label).toList());
     }
 

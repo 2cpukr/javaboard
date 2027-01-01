@@ -23,6 +23,14 @@ class MailDispatch {
 
     static final String FAILED_ALERT = "MAIL_SERVICE_FAILED";
 
+    /** One server to send through and the sender readers see. */
+    record Ready(MailRoute route, String sender) {
+    }
+
+    /** The server that took a mail; {@code refusing} and why when one asked before it did not (null: none). */
+    record Used(MailRoute route, MailRoute refusing, RuntimeException refused) {
+    }
+
     private final MailRoutes routes;
     private final MailUsage usage;
     private final MailTransport transport;
@@ -40,46 +48,64 @@ class MailDispatch {
 
     /** Sends and waits; the first server's {@code MailException} when none took it, {@link IllegalStateException} when mail is not set up. */
     void send(String to, String subject, String text) {
-        var ordered = ordered(routes.routes());
-        if (ordered.isEmpty()) {
+        var used = sendThrough(ready(), to, subject, text);
+        usage.sent(used.route().provider());
+        if (used.refused() != null) {
+            tell(used.refusing(), used.route(), MailFailures.of(used.refused()).failure());
+        }
+    }
+
+    /** The chosen servers in the order they are asked now: all that {@link #sendThrough} needs. Call inside a read-only transaction. */
+    List<Ready> ready() {
+        return ordered(routes.routes()).stream().map(this::ready).toList();
+    }
+
+    private Ready ready(MailRoute route) {
+        return new Ready(route, sender(route.server().from()));
+    }
+
+    /**
+     * Sends through the first of {@code servers} that takes it, without touching the database (nothing is counted);
+     * throws like {@link #send(String, String, String)}.
+     */
+    Used sendThrough(List<Ready> servers, String to, String subject, String text) {
+        if (servers.isEmpty()) {
             throw new IllegalStateException("mail is not set up");
         }
         RuntimeException refused = null;
         MailRoute refusing = null;
-        for (var route : ordered) {
+        for (var server : servers) {
             try {
-                send(route, to, subject, text);
+                send(server, to, subject, text);
             } catch (RuntimeException e) {
                 if (refused == null) {
                     refused = e;
-                    refusing = route;
+                    refusing = server.route();
                 } else {
                     refused.addSuppressed(e);
                 }
                 continue;
             }
-            if (refused != null) {
-                tell(refusing, route, MailFailures.of(refused).failure());
-            }
-            return;
+            return new Used(server.route(), refusing, refused);
         }
         throw refused;
     }
 
     /** Sends through this one alone (the test mail); throws like {@link #send(String, String, String)}. */
     void send(MailProvider provider, String to, String subject, String text) {
-        send(routes.routes().stream().filter(route -> route.provider() == provider).findFirst()
-                .orElseThrow(() -> new IllegalStateException(provider.label() + " is not set up")), to, subject, text);
+        var route = routes.routes().stream().filter(chosen -> chosen.provider() == provider).findFirst()
+                .orElseThrow(() -> new IllegalStateException(provider.label() + " is not set up"));
+        send(ready(route), to, subject, text);
+        usage.sent(provider);
     }
 
-    private void send(MailRoute route, String to, String subject, String text) {
+    private void send(Ready server, String to, String subject, String text) {
         var message = new SimpleMailMessage();
-        message.setFrom(sender(route.server().from()));
+        message.setFrom(server.sender());
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
-        transport.send(route.server(), route.password(), message);
-        usage.sent(route.provider());
+        transport.send(server.route().server(), server.route().password(), message);
     }
 
     /** The sender as readers see it: the site's name when only an address was saved (사용자 결정 2027-01-01). */

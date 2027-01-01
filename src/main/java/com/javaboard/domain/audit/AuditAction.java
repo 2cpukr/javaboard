@@ -247,12 +247,12 @@ public enum AuditAction implements AuditActionType {
     BLOCK_ALERT_CONFIRM("POST", "/api/admin/block-alerts/{id}/confirm", "ADMIN_ALERT"),
     ADMIN_ALERT_CONFIRM("POST", "/api/admin/system-alerts/{id}/confirm", "ADMIN_ALERT"),
 
-    /** 긴급 알림 Telegram recipients (target: the recipient id; detail {@code kinds=}, never the chat id). */
-    TELEGRAM_RECIPIENT_CREATE("POST", "/api/admin/emergency-alerts/recipients", "TELEGRAM_RECIPIENT"),
-    TELEGRAM_RECIPIENT_UPDATE("PUT", "/api/admin/emergency-alerts/recipients/{id}", "TELEGRAM_RECIPIENT"),
-    TELEGRAM_RECIPIENT_DELETE("DELETE", "/api/admin/emergency-alerts/recipients/{id}", "TELEGRAM_RECIPIENT"),
-    /** A test message sent to one recipient (target: the recipient id; detail {@code sent=true|false}). */
-    TELEGRAM_TEST("POST", "/api/admin/emergency-alerts/recipients/{id}/test", "TELEGRAM_RECIPIENT"),
+    /** 긴급 알림 recipients (target: the recipient id; detail {@code kinds=}, never the address). */
+    EMERGENCY_RECIPIENT_CREATE("POST", "/api/admin/emergency-alerts/recipients", "EMERGENCY_RECIPIENT"),
+    EMERGENCY_RECIPIENT_UPDATE("PUT", "/api/admin/emergency-alerts/recipients/{id}", "EMERGENCY_RECIPIENT"),
+    EMERGENCY_RECIPIENT_DELETE("DELETE", "/api/admin/emergency-alerts/recipients/{id}", "EMERGENCY_RECIPIENT"),
+    /** A test mail sent to one recipient (target: the recipient id; detail {@code sent=true|false}). */
+    EMERGENCY_TEST("POST", "/api/admin/emergency-alerts/recipients/{id}/test", "EMERGENCY_RECIPIENT"),
 
     BANNER_GROUP_CREATE("POST", "/api/admin/banner-groups", "BANNER_GROUP"),
     BANNER_GROUP_UPDATE("PUT", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),

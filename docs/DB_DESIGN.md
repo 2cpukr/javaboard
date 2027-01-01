@@ -19,7 +19,7 @@
 - 메일 서비스마다 하루에 보낸 수(V208): `mail_service_usage`, 돌아온 메일은 `user_profiles.email_bounce`·`email_bounced_at`
 - 마케팅·공지 발송(V72): `marketing_campaigns`, `marketing_failures`
 - 회원순위(V76): `member_ranking_periods`, `member_rankings`
-- 관리자 알림과 정기 작업 기록(V80): `admin_alerts`, `job_runs`, 텔레그램 긴급 알림(V87) `telegram_recipients`, `emergency_alert_sends`
+- 관리자 알림과 정기 작업 기록(V80): `admin_alerts`, `job_runs`, 긴급 알림 `emergency_recipients`(V219, 메일 주소와 받을 종류), `emergency_alert_sends`(V87)
 - 스로틀링 기록(V82): `rate_limit_logs`
 - 이동한 글의 옛 주소(V90): `article_moves`
 - 비회원 상담 문의를 다시 여는 열쇠(V105): `guest_inquiry_keys`

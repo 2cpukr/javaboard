@@ -19,6 +19,7 @@ import org.springframework.mail.SimpleMailMessage;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -88,15 +89,18 @@ class EmailVerificationTest extends BoardWebTest {
         return location(response);
     }
 
-    /** Lets the next mail of the account go out at once (one per minute otherwise). */
     /**
      * Makes the member's mails two minutes older, so the one-minute wait is over, but never older than the start of
      * today (storage time zone): run just after midnight, a mail moved into yesterday would stop counting towards the
-     * daily limit. (In the first minute of the day the wait itself is still on; nothing here can move the clock.)
+     * daily limit. In the first minute of the day the wait would still be on for such a mail, so that minute is sat out.
      */
-    private void waitOver(String username) {
+    private void waitOver(String username) throws InterruptedException {
         var userId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
         var earliest = emailTokens.startOfToday().plusSeconds(1);
+        var early = Duration.between(Instant.now(), earliest.plusSeconds(61));
+        if (early.isPositive()) {
+            Thread.sleep(early);
+        }
         for (var mail : emailVerifications.findAll()) {
             if (!mail.getUser().getId().equals(userId)) {
                 continue;

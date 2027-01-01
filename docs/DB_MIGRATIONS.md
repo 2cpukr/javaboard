@@ -222,3 +222,4 @@
 - V215: `users`에 `idle_noticed_at` TIMESTAMP NULL 추가(오래 안 온 회원에게 정리를 안내한 때. 메일을 보내지 못했어도 적음)
 - V216: `boards.editor_image_max_kb`와 CHECK `ck_boards_editor_image_size` 삭제. 웹편집기 사진 한 장의 크기는 사이트 설정 `editor.image_max_mb` 하나로(처음 값은 그 사이트의 `attachment.max_file_mb`)
 - V218: `google_analytics_connections` 추가(관리자 구글 애널리틱스 화면이 읽는 구글 계정 하나. `email` 320자, 암호화한 `refresh_token` 3000자, `created_at`. 연결을 끊으면 행을 지움)
+- V219: 긴급 알림을 메일로. `telegram_recipients`(V87)를 없애고 `emergency_recipients` 추가(id, `email` 120 UNIQUE `uk_emergency_recipients_email`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`). 받는 사람은 옮기지 않음

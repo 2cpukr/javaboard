@@ -1,7 +1,7 @@
 package com.javaboard.service.emergency;
 
 /**
- * A kind of emergency alert that Telegram recipients may choose on the 긴급 알림 screen. A new kind is a new bean of this
+ * A kind of emergency alert that recipients may choose on the 긴급 알림 screen. A new kind is a new bean of this
  * type that calls {@link EmergencyAlerts#send} when its event happens; the screen and the recipients' choices pick it up
  * without other changes. Ids are stored with the recipients, so keep them.
  */
