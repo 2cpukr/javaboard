@@ -528,6 +528,37 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[data-close]").first().click();
     }
 
+    /** User request 2027-01-01: Tab goes to the next box, not to its question mark, whose words are read with the box and open by F1. */
+    @Test
+    void tabGoesFromBoxToBoxPastTheQuestionMarks() {
+        boardGroups.save(new BoardGroup("tab_rows", "탭 줄 그룹", 0, true));
+        page.navigate("/admin/boards");
+        assertThat(page.locator(".admin-head .opt-ask")).not().hasAttribute("tabindex", "-1"); // A title has no box to go to.
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        var address = board.locator("input[name=code]");
+        board.locator("input[name=name]").click(); // Once the window is open.
+        for (var next : new String[]{"code", "description", "active"}) {
+            page.keyboard().press("Tab");
+            assertThat(board.locator("input[name=" + next + "]")).isFocused();
+        }
+        page.keyboard().press("Shift+Tab");
+        page.keyboard().press("Shift+Tab");
+        assertThat(address).isFocused();
+        assertThat(address).hasAccessibleDescription(java.util.regex.Pattern.compile("만든 뒤에는 바꿀 수 없습니다"));
+        var explained = board.locator(".opt-row:has([name=code]) .opt-more");
+        assertThat(explained).isHidden();
+        page.keyboard().press("F1");
+        assertThat(explained).isVisible();
+        assertThat(address).isFocused();
+        page.keyboard().press("F1");
+        assertThat(explained).isHidden();
+        // A row of choices tells it of the whole group.
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기는"));
+        board.locator("[data-close]").first().click();
+    }
+
     private static void pickSkin(com.microsoft.playwright.Locator dialog, String id) {
         dialog.locator("#board-setting-tabs [data-tab=skin]").click();
         dialog.locator("label:has(input[name=skin][value=" + id + "])").click();

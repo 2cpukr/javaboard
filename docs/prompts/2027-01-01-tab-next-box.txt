@@ -1,0 +1,12 @@
+관리자, 게시판 관리에서 탭을 누르면 밑의 input 박스로 가는게 아니라, 밑의 ?로 가버림.
+(게시판 만들기 창 사진: 이름에서 Tab을 누르면 영문 주소 칸이 아니라 영문 주소의 물음표로 감)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 물음표가 입력 칸보다 먼저 있는 버튼이라 Tab이 거기 멈췄음. 공통 코드 한곳(common-ui/setting-rows.js)에서 고쳐 관리자 설정 줄 전체에 적용.
+- 설명은 칸에 aria-describedby로 이어져 화면 낭독기가 칸과 함께 읽고, 키보드로는 칸에서 F1을 누르면 여닫음(물음표에 마우스를 올리면 "(F1)"이 보임).
+- 그대로 Tab으로 가는 물음표: 화면 제목 옆, 입력할 칸이 없는 줄, 읽기만 하는 관리자의 잠긴 폼.
+- 회원 화면도 같은 규칙(site-ui/common.js): 칸이 aria-describedby로 가리키는 설명의 물음표는 건너뜀. 추첨 창의 인원과 차감 포인트, 휴대폰의 비밀글과 스킨 칸. 추첨 창은 고른 방식의 설명만 읽음. 가입 화면 제목, 투표, 장터 규칙처럼 글 옆의 물음표는 그대로.
+- 보이는 모양은 그대로.
+
+테스트: AdminBoardsBrowserTest(tabGoesFromBoxToBoxPastTheQuestionMarks), AdminLayoutBrowserTest(읽기 전용), BoardFeaturesBrowserTest(추첨 창).

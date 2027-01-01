@@ -40,7 +40,7 @@
                     <label for="winners" class="giveaway-name">인원<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                     <div>
                         <div class="giveaway-ask">
-                            <input th:replace="~{board/giveaway :: number('winners', null, true)}">명
+                            <input th:replace="~{board/giveaway :: number('winners', null, true, 'first-note random-note ladder-note')}">명
                             <span class="for-giveaway giveaway-hint" th:text="|최대 ${maxWinners}명|">최대 100명</span>
                             <span class="for-ladder giveaway-hint" th:text="|${lanes}명|">2~10명</span>
                             <span class="for-first"><th:block th:replace="~{fragments/form :: pressNote('first-note', '선착순', '먼저 신청한 사람이 받습니다. 인원이 차면 바로 마감합니다.', 'press-note-open')}"></th:block></span>
@@ -69,7 +69,7 @@
                     <label for="costPoints" class="giveaway-name">차감 포인트</label>
                     <div>
                         <div class="giveaway-ask">
-                            <input th:replace="~{board/giveaway :: number('costPoints', null, false)}">점
+                            <input th:replace="~{board/giveaway :: number('costPoints', null, false, 'cost-first-note cost-note')}">점
                             <span class="for-first"><th:block th:replace="~{fragments/form :: pressNote('cost-first-note', '차감 포인트', |신청하는 순간 빠지는 포인트입니다(사라짐, 최대 ${maxCost}점). 신청을 취소하거나 당첨자가 정해지기 전에 추첨을 취소하면 돌려줍니다. 포인트가 모자라면 신청할 수 없습니다.|, 'press-note-open')}"></th:block></span>
                             <span class="for-random"><th:block th:replace="~{fragments/form :: pressNote('cost-note', '차감 포인트', |당첨된 사람에게서 빠지는 포인트입니다(사라짐, 최대 ${maxCost}점). 당첨되지 않은 신청자는 이것의 ${feePercent}%를 내고, 그 포인트는 글쓴이에게 갑니다. 포인트가 모자라면 신청할 수 없습니다.|, 'press-note-open')}"></th:block></span>
                         </div>
@@ -80,10 +80,10 @@
                     <span id="conditions-name" class="giveaway-name">신청 조건<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <div>
                         <div class="giveaway-conditions-boxes">
-                            <label><span>가입</span><input th:replace="~{board/giveaway :: number('minJoinDays', '가입한 지 며칠 이상', false)}">일 이상</label>
-                            <label th:if="${pointsOn}"><span>포인트</span><input th:replace="~{board/giveaway :: number('minPoints', '포인트 얼마 이상', false)}">점 이상</label>
-                            <label><span>게시글</span><input th:replace="~{board/giveaway :: number('minArticles', '게시글 몇 개 이상', false)}">개 이상</label>
-                            <label><span>댓글</span><input th:replace="~{board/giveaway :: number('minComments', '댓글 몇 개 이상', false)}">개 이상</label>
+                            <label><span>가입</span><input th:replace="~{board/giveaway :: number('minJoinDays', '가입한 지 며칠 이상', false, null)}">일 이상</label>
+                            <label th:if="${pointsOn}"><span>포인트</span><input th:replace="~{board/giveaway :: number('minPoints', '포인트 얼마 이상', false, null)}">점 이상</label>
+                            <label><span>게시글</span><input th:replace="~{board/giveaway :: number('minArticles', '게시글 몇 개 이상', false, null)}">개 이상</label>
+                            <label><span>댓글</span><input th:replace="~{board/giveaway :: number('minComments', '댓글 몇 개 이상', false, null)}">개 이상</label>
                         </div>
                         <th:block th:each="condition : ${ {'minJoinDays', 'minPoints', 'minArticles', 'minComments'} }"><ul th:replace="~{board/giveaway :: errors(${condition})}"></ul></th:block>
                     </div>
@@ -110,9 +110,10 @@
     </section>
 </main>
 
-<!--/* A number of the form; about is its name for screen readers where the label beside it is short. */-->
-<input th:fragment="number(name, about, required)" type="number" inputmode="numeric" autocomplete="off" th:field="*{__${name}__}"
-       th:attr="aria-label=${about},aria-required=${required} ? 'true',aria-invalid=${#fields.hasErrors(name)},aria-describedby=${#fields.hasErrors(name)} ? |${name}-error|"
+<!--/* A number of the form; about is its name for screen readers where the label beside it is short, notes the ids of
+       its explanations, one for each method (ladder-form.js keeps the chosen method's; null: none). */-->
+<input th:fragment="number(name, about, required, notes)" type="number" inputmode="numeric" autocomplete="off" th:field="*{__${name}__}"
+       th:attr="aria-label=${about},aria-required=${required} ? 'true',aria-invalid=${#fields.hasErrors(name)},aria-describedby=${#fields.hasErrors(name)} ? (${notes} == null ? |${name}-error| : |${notes} ${name}-error|) : ${notes}"
        class="giveaway-box giveaway-number rounded-lg border text-slate-900" th:classappend="${#fields.hasErrors(name)} ? 'border-rose-400 bg-rose-50' : 'border-slate-300'">
 <ul th:fragment="errors(name)" th:if="${#fields.hasErrors(name)}" th:id="|${name}-error|" class="space-y-0.5 text-sm text-rose-700">
     <li th:each="message : ${#fields.errors(name)}" th:text="${message}">오류</li>
