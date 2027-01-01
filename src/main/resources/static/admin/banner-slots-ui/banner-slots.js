@@ -34,6 +34,11 @@ for (const select of document.querySelectorAll(".slot-hover")) {
 for (const select of document.querySelectorAll(".slot-turns")) {
     const saved = select.value;
     select.addEventListener("change", async () => {
+        const { sold } = select.dataset;
+        if (sold && select.value === "false" && !await window.askBox(select, `${sold} 맨 앞 하나만 고정하면 나머지는 안 나옵니다. 바꿀까요?`)) {
+            select.value = saved;
+            return;
+        }
         try {
             await save(select, "turns", { turns: select.value === "true" });
             window.adminNotice.reloadWith(`${select.dataset.name}에 배너가 여러 개면 '${select.selectedOptions[0].text}' 나옵니다.`);
@@ -46,6 +51,7 @@ for (const select of document.querySelectorAll(".slot-turns")) {
 
 // The numbers of banners showing now change with it.
 window.adminApi.switches(".slot-on", {
+    asks: box => box.checked || !box.dataset.sold || window.askBox(box, `${box.dataset.sold} 끄면 그 광고도 안 나옵니다. 끌까요?`),
     save: box => save(box, "on", { on: box.checked }),
     what: box => `${box.dataset.name} 위치를`
 });

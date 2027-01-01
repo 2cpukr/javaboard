@@ -49,7 +49,7 @@
                             <form>
                                 <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700">
                                     <input type="checkbox" role="switch" class="slot-on admin-switch" autocomplete="off" th:checked="${slot.on}"
-                                           th:aria-label="|${slot.label} 표시|" th:attr="data-slot=${slot.slot},data-name=${slot.label}">
+                                           th:aria-label="|${slot.label} 표시|" th:attr="data-slot=${slot.slot},data-name=${slot.label},data-sold=${slot.sold}">
                                     <span class="slot-on-word" aria-hidden="true" th:text="${slot.on} ? '켜짐' : '꺼짐'">켜짐</span>
                                 </label>
                             </form>
@@ -71,6 +71,7 @@
                                     <th:block th:unless="${group.placed}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block>
                                     <span th:if="${slot.on}" class="text-xs tabular-nums text-slate-500" th:text="|게시 중 ${group.live} / ${group.total}|">게시 중 1 / 2</span>
                                     <span th:unless="${slot.on}"><span th:replace="~{admin/banner-places :: off}"></span></span>
+                                    <th:block th:if="${offers.containsKey(group.id)}"><th:block th:replace="~{admin/banner-places :: onSale(${offers[group.id]})}"></th:block></th:block>
                                     <a th:href="@{/admin/banner-groups} + '#group-' + ${group.id}" th:aria-label="|${group.name} 자리 고르기|"
                                        class="move-group admin-row-button">자리 고르기</a>
                                 </li>
@@ -79,7 +80,7 @@
                         <td class="px-4 py-3">
                             <form>
                                 <select class="slot-turns rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                                        autocomplete="off" th:aria-label="|${slot.label}에 배너가 여러 개일 때|" th:attr="data-slot=${slot.slot},data-name=${slot.label}">
+                                        autocomplete="off" th:aria-label="|${slot.label}에 배너가 여러 개일 때|" th:attr="data-slot=${slot.slot},data-name=${slot.label},data-sold=${slot.sold}">
                                     <option value="true" th:selected="${slot.turns}">번갈아 하나씩</option>
                                     <option value="false" th:selected="${!slot.turns}">맨 앞 하나만 고정</option>
                                 </select>

@@ -23,19 +23,22 @@ public class BannerSlotOverview {
     private final BannerAdminService banners;
     private final BannerHoverSettings hovers;
     private final BannerSlotSettings switches;
+    private final BannerSalesDesk sold;
 
     public BannerSlotOverview(BannerGroupAdminService groups, BannerAdminService banners, BannerHoverSettings hovers,
-                              BannerSlotSettings switches) {
+                              BannerSlotSettings switches, BannerSalesDesk sold) {
         this.groups = groups;
         this.banners = banners;
         this.hovers = hovers;
         this.switches = switches;
+        this.sold = sold;
     }
 
     @Transactional(readOnly = true)
     public List<BannerSlotView> slots() {
         var shown = banners.findAll().stream().filter(banner -> ShowingStatus.LIVE.name().equals(banner.status())).toList();
         var all = groups.findAll();
+        var paid = sold.paid();
         var slots = new ArrayList<BannerSlotView>();
         for (var slot : Arrays.asList(BannerSlot.values())) {
             boolean on = !switches.off().contains(slot);
@@ -46,7 +49,8 @@ public class BannerSlotOverview {
                             slot != BannerSlot.HOME_COLUMN || !group.unplaced(), live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
             slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.onPhones(), slot.inApp(), on,
-                    !switches.fixed().contains(slot), hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum()));
+                    !switches.fixed().contains(slot), hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum(),
+                    on ? sold.telling(paid.stream().filter(banner -> banner.getGroup().showsIn(slot)).toList(), "이 위치에") : null));
         }
         return slots;
     }
