@@ -45,7 +45,7 @@ final class PageSource {
      * @param host the link's; a short link's own, so the page's words count too
      */
     static String of(String host, String html) {
-        var metas = metas(html.substring(0, Math.min(html.length(), MAX_READ)));
+        var metas = metas(html);
         var site = metas.getOrDefault("og:site_name", "");
         // "매일경제 | 네이버"
         var parts = metas.getOrDefault("og:article:author", "").split("\\|");
@@ -77,9 +77,9 @@ final class PageSource {
     }
 
     /** The first value of each name. */
-    private static Map<String, String> metas(String html) {
+    static Map<String, String> metas(String html) {
         var found = new HashMap<String, String>();
-        META.matcher(html).results().forEach(meta -> {
+        META.matcher(html.substring(0, Math.min(html.length(), MAX_READ))).results().forEach(meta -> {
             var name = NAME.matcher(meta.group(1));
             var content = CONTENT.matcher(meta.group(1));
             if (name.find() && content.find()) {

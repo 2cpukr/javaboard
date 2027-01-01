@@ -37,10 +37,28 @@ public class PageReader {
         }
     }
 
+    /** The site is there but did not give the page: it answered 4xx (bots kept out, a login, no such page) or hung up. */
+    public static class Withheld extends RuntimeException {
+
+        /** 0 when it hung up. */
+        private final int status;
+
+        public Withheld(int status) {
+            super(status == 0 ? "hung up" : "HTTP " + status, null, false, false);
+            this.status = status;
+        }
+
+        public int status() {
+            return status;
+        }
+    }
+
     private static final int TOO_MANY_REQUESTS = 429;
     static final int MAX_HOPS = 4;
     static final int TIMEOUT_SECONDS = 8;
     static final int MAX_BYTES = 3 * 1024 * 1024;
+    /** How the JDK's {@code BodyHandlers.limiting} says so. */
+    private static final String TOO_BIG = "body exceeds capacity";
     private static final int MAX_ADDRESS = 2000;
     private static final String AGENT = "Mozilla/5.0 (compatible; JavaboardLinkSummary/1.0)";
     private static final Pattern CHARSET = Pattern.compile("charset\\s*=\\s*[\"']?([A-Za-z0-9_:.-]{1,40})", Pattern.CASE_INSENSITIVE);
@@ -83,18 +101,23 @@ public class PageReader {
     }
 
     /**
-     * The page's HTML; empty when it cannot be read (refused address, error, not HTML, too big).
+     * The page's HTML; empty when it cannot be read (refused address, not HTML, too big).
      *
      * @param refused hosts not to be read, also when a redirect leads there
      * @throws NoAnswer when the site is down, too slow or too busy
+     * @throws Withheld when it does not give the page
      */
     public Optional<String> read(URI start, Predicate<String> refused) {
         return read(start, refused, "text/html");
     }
 
-    /** As {@link #read}, for an address that answers with JSON. */
+    /** As {@link #read}, for an address that answers with JSON; also empty when the site does not give it. */
     public Optional<String> readJson(URI start, Predicate<String> refused) {
-        return read(start, refused, "application/json");
+        try {
+            return read(start, refused, "application/json");
+        } catch (Withheld e) {
+            return Optional.empty();
+        }
     }
 
     private Optional<String> read(URI start, Predicate<String> refused, String type) {
@@ -113,6 +136,9 @@ public class PageReader {
             }
             if (response.statusCode() >= 500 || response.statusCode() == TOO_MANY_REQUESTS) {
                 throw new NoAnswer("HTTP " + response.statusCode());
+            }
+            if (response.statusCode() / 100 == 4) {
+                throw new Withheld(response.statusCode());
             }
             var leads = response.headers().firstValue("Location");
             if (response.statusCode() / 100 != 3 || leads.isEmpty()) {
@@ -140,7 +166,10 @@ public class PageReader {
         } catch (HttpTimeoutException | SocketException e) {
             throw new NoAnswer(e.getClass().getSimpleName());
         } catch (IOException e) {
-            return Optional.empty();
+            if (String.valueOf(e.getMessage()).startsWith(TOO_BIG)) {
+                return Optional.empty();
+            }
+            throw new Withheld(0);
         }
     }
 
