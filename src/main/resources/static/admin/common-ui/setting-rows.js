@@ -3,22 +3,22 @@
 // The question marks beside a screen's title and its setting rows (admin/setting-rows.html): each opens its explanation in a
 // small box over the page (user decision 2027-01-02), so nothing below it moves. A press elsewhere, Escape or the mark again
 // closes it, as the browser does for a popover.
-const PLACES = ".admin-head, .opt-row";
+const ASK_PLACES = ".admin-head, .opt-row";
 const FIELD = ":is(input:not([type=hidden]), select, textarea)";
 function explanationOf(ask) {
-    const place = ask.closest(PLACES);
+    const place = ask.closest(ASK_PLACES);
     const note = place.querySelector(":scope > .admin-head-note, :scope > .opt-more");
     if (note.popover) {
         return note;
     }
-    const put = () => {
+    const put = happened => {
         const { left, top, bottom, width, height } = ask.getBoundingClientRect();
         const there = document.elementFromPoint(left + width / 2, top + height / 2);
         if (ask.contains(there) || note.contains(there)) { // The box itself may lie over the mark until it is placed.
             // A box to fill in that stands under the name (on a phone, or several lines) stays in sight.
             const field = place.querySelector(FIELD);
             window.placeAskBox(note, ask, { from: place.getBoundingClientRect().left, over: field?.getBoundingClientRect().top >= bottom });
-        } else {
+        } else if (there || happened.type !== "resize") { // While a window changes its size the mark may be outside for a moment.
             note.hidePopover(); // Scrolled out of sight, or under the header.
         }
     };
