@@ -13,9 +13,8 @@
 // pressed, or a dialog opened or closed, before the answer came.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. The dialog says whom it
-// is about in name, or in what opening(button) fills. With typed (an input),
-// confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
-// undone).
+// is about in name, or in what opening(button) fills. With typed (an input, for steps that cannot be undone),
+// confirm stays off until something is typed there, and action(id, text) gets it for the server to compare.
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
@@ -349,11 +348,10 @@
     function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null }) {
         let targetId = null;
         let targetName = null;
-        let expected = null;
-        const matches = () => typed.value.trim() === expected;
+        const filled = () => typed.value.trim() !== "";
         if (typed) {
             typed.addEventListener("input", () => {
-                confirm.disabled = !matches();
+                confirm.disabled = !filled();
             });
         }
         for (const button of document.querySelectorAll(buttons)) {
@@ -369,7 +367,6 @@
                 opening?.(button);
                 errors.hidden = true;
                 if (typed) {
-                    expected = button.dataset.confirmText;
                     typed.value = "";
                     confirm.disabled = true;
                 }
@@ -377,17 +374,17 @@
             });
         }
         confirm.addEventListener("click", async () => {
-            if (!targetId || (typed && !matches())) {
+            if (!targetId || (typed && !filled())) {
                 return;
             }
             confirm.disabled = true;
             try {
-                await action(targetId);
+                await action(targetId, typed?.value.trim());
                 window.adminNotice.reloadWith(doneMessage(targetName));
             } catch (error) {
                 window.adminApi.showErrors(errors, error);
             } finally {
-                confirm.disabled = typed ? !matches() : false;
+                confirm.disabled = typed ? !filled() : false;
             }
         });
     }

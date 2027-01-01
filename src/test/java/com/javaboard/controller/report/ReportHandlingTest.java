@@ -300,7 +300,7 @@ class ReportHandlingTest extends BoardWebTest {
         var leaving = userRepository.findByUsername("rph-leaving").orElseThrow();
         leaving.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaving);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaving.getId(), "rph-admin", PASSWORD, "")
+        assertThat(purge(leaving, "rph-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(row(reportId)).containsEntry("STATUS", "NO_ACTION").containsEntry("HANDLED_BY", null);
     }

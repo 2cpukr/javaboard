@@ -597,7 +597,7 @@ class BoardCommentTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("cmt-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "cmt-admin", PASSWORD, "")
+        assertThat(purge(leaver, "cmt-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM article_comments WHERE id = ?", Long.class, comment))
                 .isEqualTo(leaver.getId());

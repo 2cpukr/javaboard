@@ -433,7 +433,7 @@ class NotificationTest extends BoardWebTest {
         var leaver = userRepository.findByUsername("ntf-gone-a").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "ntf-admin", PASSWORD, "")
+        assertThat(purge(leaver, "ntf-admin", PASSWORD)
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE user_id = ?", Integer.class,
                 leaver.getId())).isZero();
