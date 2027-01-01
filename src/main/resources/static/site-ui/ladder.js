@@ -3,7 +3,8 @@
 // A post's ladder (templates/fragments/giveaway.html, .giveaway-ladder). While it takes applications: the button says
 // which start is chosen. Once drawn: puts the rungs the server drew (data-rungs "row:lane;…", lane = left of the rung)
 // between the starts and the results and traces the viewer's way down, or everyone's one after another when the viewer
-// has none. Pressing a name in the list traces that way. The results come from the server (the list); this only shows them.
+// has none. Pressing a name in the list traces that way. The results come from the server (the list); this only shows them,
+// under reduced motion too: going down is the ladder itself (as in snail.js).
 (() => {
     const box = document.querySelector(".giveaway-ladder");
     if (!box) {
@@ -31,7 +32,6 @@
     const rows = Number(box.dataset.rows);
     const rungs = box.dataset.rungs.split(";").filter(Boolean).map(pair => pair.split(":").map(Number));
     const entries = [...box.querySelectorAll(".ladder-entry")];
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const SVG = "http://www.w3.org/2000/svg";
     const STEP = 20;
     const bottom = (rows + 1) * STEP;
@@ -75,7 +75,7 @@
         const path = node("polyline", {points: way(lane).map(point => point.join(",")).join(" "), fill: "none", "data-way": lane,
             stroke: colors[lane % colors.length], "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round"});
         svg.append(path);
-        if (still || reduced) {
+        if (still) {
             return;
         }
         const length = path.getTotalLength();

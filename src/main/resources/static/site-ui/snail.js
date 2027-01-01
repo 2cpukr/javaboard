@@ -3,8 +3,9 @@
 // The snail race page (templates/games/snail.html). After a bet the track carries the finishing order the server drew
 // (data-order, winner first): each snail crawls to the finish line at an uneven pace, the winner first, then every
 // lane shows its place and the result appears. A narrow screen runs them longer and more evenly: on its short lane a
-// sprint looks like a jump. With reduced motion the snails jump straight to the line. Then a snail
-// is picked at random for the next race, unless the member picked one while they ran.
+// sprint looks like a jump. They run under reduced motion too: the run is the game, started by the member's own press,
+// and a phone saving its battery may ask for reduced motion by itself. Then a snail is picked at
+// random for the next race, unless the member picked one while they ran.
 // A points button fills the box, and the button of the points in the box is the pressed one.
 (() => {
     const box = document.getElementById("bet");
@@ -29,7 +30,6 @@
         return;
     }
     const result = document.getElementById("snail-result");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const narrow = window.matchMedia("(max-width: 1023px)").matches;
 
     const picks = document.querySelectorAll(".snail-pick input");
@@ -74,10 +74,6 @@
             return;
         }
         const distance = Math.max(0, path.clientWidth - runner.offsetWidth - 4);
-        if (reduced) {
-            runner.style.transform = `translateX(${distance}px)`;
-            return;
-        }
         // Later places take longer, by more than the random spread, so the order holds.
         const duration = narrow
             ? 5000 + index * 750 + Math.random() * 500

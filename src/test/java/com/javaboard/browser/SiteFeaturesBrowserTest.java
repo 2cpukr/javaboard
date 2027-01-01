@@ -335,6 +335,9 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(page.locator(".snail-bet[aria-pressed=true]")).hasCount(0);
             screenshot("snail-bet-mobile");
             bets.nth(1).click();
+            // A phone whose animations are off runs them all the same: the run is the game.
+            page.emulateMedia(new com.microsoft.playwright.Page.EmulateMediaOptions()
+                    .setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE));
             page.locator(".snail-form button[type=submit]").click();
             page.waitForURL("**/games/snail");
             // The result shows once every snail has reached the line (a few seconds of running).

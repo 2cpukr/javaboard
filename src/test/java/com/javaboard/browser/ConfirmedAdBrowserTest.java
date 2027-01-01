@@ -73,6 +73,14 @@ class ConfirmedAdBrowserTest extends BrowserTestSupport {
         var title = row.locator(".post-title");
         assertThat(row.locator(".confirmed-mark")).hasText("광고");
         assertThat(title).hasCSS("text-decoration-line", "line-through");
+        // The mark, the title and its line are the one faint tone, which the grey of an opened post does not darken.
+        var faint = String.valueOf(page.evaluate("() => { const probe = document.body.appendChild(document.createElement('i'));"
+                + " probe.className = 'text-faint'; return getComputedStyle(probe).color; }"));
+        assertThat(row.locator(".confirmed-mark")).hasCSS("color", faint);
+        assertThat(title).hasCSS("color", faint);
+        title.evaluate("title => title.closest('a').classList.add('read-post')");
+        assertThat(title).hasCSS("color", faint);
+        assertThat(title).hasCSS("text-decoration-color", faint);
         assertThat(row.locator(".comment-mark")).not().hasCSS("text-decoration-line", "line-through");
         assertThat(row.locator(".secret-mark")).hasCount(0);
         // Beside each other, with a small gap on either side of the title that is not struck.
