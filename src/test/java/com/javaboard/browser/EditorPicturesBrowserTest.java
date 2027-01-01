@@ -32,7 +32,7 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().members(PASSWORD, Map.of("browser-pictures-mobile", "사진폰", "browser-pictures-desktop", "사진컴"));
-        board(BOARD, 300, false);
+        board(BOARD, true, false);
     }
 
     @ParameterizedTest
@@ -252,19 +252,21 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
 
     @Test
     void oneTooLargeIsMadeSmallerAndWhatIsNotTakenIsTold() {
+        siteSettings().set("editor.image_max_mb", 1);
         open("desktop", "browser-pictures-desktop");
         startPost(BOARD, "카메라 사용기");
+        siteSettings().set("editor.image_max_mb", 20);
         var files = page.locator(".rich-editor input[type=file]");
-        var photo = TestPictures.noise(500, 400);
-        org.assertj.core.api.Assertions.assertThat(photo.length).as("over the board's 300KB").isGreaterThan(400 * 1024);
+        var photo = TestPictures.noise(700, 600);
+        org.assertj.core.api.Assertions.assertThat(photo.length).as("over 1MB").isGreaterThan(1100 * 1024);
         files.setInputFiles(new FilePayload("카메라.png", "image/png", photo));
-        expectLines(text(), "사진 500", "");
+        expectLines(text(), "사진 700", "");
         assertThat(notice()).isHidden();
 
         // A GIF would stop moving.
-        files.setInputFiles(new FilePayload("움직이는 그림.gif", "image/gif", new byte[400 * 1024]));
-        assertThat(notice()).hasText("움직이는 그림.gif: 이미지는 300KB까지 넣을 수 있습니다.");
-        expectLines(text(), "사진 500", "");
+        files.setInputFiles(new FilePayload("움직이는 그림.gif", "image/gif", new byte[1100 * 1024]));
+        assertThat(notice()).hasText("움직이는 그림.gif: 이미지는 1MB까지 넣을 수 있습니다.");
+        expectLines(text(), "사진 700", "");
     }
 
     @Test

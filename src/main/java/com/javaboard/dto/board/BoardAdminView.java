@@ -52,9 +52,4 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
     public int attachmentMaxMb() {
         return Math.max(1, attachments.maxKb() / 1024);
     }
-
-    /** The editor image limit in whole MB. */
-    public int editorImageMaxMb() {
-        return Math.max(1, editor.imageMaxKb() / 1024);
-    }
 }

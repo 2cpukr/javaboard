@@ -36,7 +36,7 @@
 .opt-choice span { display: block; padding: 0.3125rem 0.625rem; border-radius: 0.25rem; color: var(--jb-slate-600); font-weight: 500; }
 .opt-choice input:disabled { cursor: not-allowed; }
 .opt-choice input:disabled + span { opacity: 0.6; }
-.opt-choice input:hover:enabled + span { background: var(--jb-slate-100); }
+.opt-choice input:hover:enabled:not(:checked) + span { background: var(--jb-slate-100); }
 .opt-choice input:checked + span { background: var(--brand-600); color: #fff; }
 .opt-choice input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: 1px; }
 

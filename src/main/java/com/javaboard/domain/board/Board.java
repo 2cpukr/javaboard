@@ -181,9 +181,6 @@ public class Board {
     @Column(name = "content_editor", nullable = false, length = 10)
     private ContentFormat contentEditor = ContentFormat.TEXT;
 
-    @Column(name = "editor_image_max_kb", nullable = false)
-    private Integer editorImageMaxKb = 5120;
-
     @Column(name = "new_mark_hours", nullable = false)
     private Integer newMarkHours = NewMark.DEFAULT_HOURS;
 
@@ -274,7 +271,6 @@ public class Board {
         this.attachmentImageWidth = attachments.imageWidth();
         this.attachmentOriginalView = attachments.originalView();
         this.contentEditor = settings.editor().format();
-        this.editorImageMaxKb = settings.editor().imageMaxKb();
         this.newMarkHours = settings.newMark().hours();
         this.skin = settings.skin();
         this.latestSkin = settings.latestSkin();
@@ -338,7 +334,7 @@ public class Board {
     }
     /** Plain text or the web editor for post text. */
     public BoardEditor getEditor() {
-        return new BoardEditor(contentEditor, editorImageMaxKb);
+        return new BoardEditor(contentEditor);
     }
     /** How long its posts and comments are marked new. */
     public NewMark getNewMark() {

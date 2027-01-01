@@ -45,20 +45,20 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
     BoardRepository boardRepository;
 
     /**
-     * @param imageKb how large a picture of the web editor may be; {@code null} for a board with a text box
+     * @param rich whether it is written in the web editor, not in a text box
      * @param originalView whether a post's pictures open their originals; they are shown in small there
      */
-    void board(String code, Integer imageKb, boolean originalView) {
-        board(code, imageKb, new BoardAttachments(false, 1, 1000, "", false, ImagePosition.TOP, originalView ? 100 : 800, originalView),
+    void board(String code, boolean rich, boolean originalView) {
+        board(code, rich, new BoardAttachments(false, 1, 1000, "", false, ImagePosition.TOP, originalView ? 100 : 800, originalView),
                 null);
     }
 
     /** @param notice what the board says beside its posts and over the form they are written in, or {@code null} */
-    void board(String code, Integer imageKb, BoardAttachments attachments, String notice) {
+    void board(String code, boolean rich, BoardAttachments attachments, String notice) {
         var group = groupRepository.save(new BoardGroup(code + "_group", code, 0, true));
         var made = new Board(group, code, new BoardSettings("글쓰기 " + code, null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                 BoardVoting.OFF, false, false, attachments,
-                imageKb == null ? BoardEditor.TEXT : new BoardEditor(ContentFormat.RICH, imageKb)));
+                new BoardEditor(rich ? ContentFormat.RICH : ContentFormat.TEXT)));
         if (notice != null) {
             made.useWriteTexts(null, false, notice, PostNoticePosition.TOP);
         }

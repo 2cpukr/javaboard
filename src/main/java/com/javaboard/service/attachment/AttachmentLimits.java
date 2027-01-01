@@ -46,10 +46,11 @@ public class AttachmentLimits implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                FILE.definition("파일 1개의 최대 크기(MB): 게시판마다 정한 첨부·편집기 이미지 크기도 이보다 크게 올릴 수 없습니다 (1~100)",
+                FILE.definition("파일 1개의 최대 크기(MB, 1~100): 게시판의 첨부 파일 크기도 이 값까지만 정합니다. 더 큰 사진은 웹에서 저절로 줄여 올립니다(GIF는 빼고). 편집기 사진은 웹편집기 메뉴에서 따로 정합니다. "
+                        + "늘리면 attachment.max_request_mb(한 번에 올리는 전체), attachment.daily_upload_mb(회원의 하루 용량), nginx의 client_max_body_size도 모자라지 않는지 보세요",
                         "파일 1개의 최대 크기는 1~100 사이의 정수(MB)로 입력하세요."),
                 REQUEST.definition("한 번에 올리는 전체 크기 한도(MB): 글 하나에 여러 파일을 함께 올릴 때 모두 합친 크기. "
-                        + "nginx를 쓰면 client_max_body_size도 이 값 이상으로 바꿔야 합니다 (1~2048)",
+                        + "nginx를 쓰면 client_max_body_size도 이 값 이상으로 바꿔야 합니다. Cloudflare를 거치면 무료 요금제는 한 번에 100MB까지만 올라갑니다 (1~2048)",
                         "한 번에 올리는 전체 크기 한도는 1~2048 사이의 정수(MB)로 입력하세요."));
     }
 
@@ -65,7 +66,12 @@ public class AttachmentLimits implements SiteSettingDefinitions {
 
     /** One file's ceiling for the whole site. */
     public long serverMaxBytes() {
-        return fileMb.get() * MEGABYTE;
+        return serverMaxMb() * MEGABYTE;
+    }
+
+    /** The same in MB, as it is set. */
+    public int serverMaxMb() {
+        return fileMb.get();
     }
 
     /** Everything one request may send. */
@@ -75,7 +81,12 @@ public class AttachmentLimits implements SiteSettingDefinitions {
 
     /** The refusal of a file over {@link #serverMaxBytes()}, in plain words. */
     public String fileTooLarge() {
-        return "파일이 너무 큽니다. 파일 1개는 " + AttachmentNames.size(serverMaxBytes()) + "까지 올릴 수 있습니다.";
+        return fileTooLarge(serverMaxBytes());
+    }
+
+    /** The same of a file with a limit of its own. */
+    public static String fileTooLarge(long maxBytes) {
+        return "파일이 너무 큽니다. 파일 1개는 " + AttachmentNames.size(maxBytes) + "까지 올릴 수 있습니다.";
     }
 
     /** The refusal of a request over {@link #requestMaxBytes()}. */

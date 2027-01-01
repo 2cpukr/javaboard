@@ -56,6 +56,18 @@
         <section class="admin-card opt-page" aria-label="허용할 기능">
             <form id="editor-policy-form" class="opt-cards">
                 <div class="setting-card">
+                    <h2 class="opt-title">사진</h2>
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="setting-imageMaxMb">사진 한 장의 크기</label>
+                                <button th:replace="~{admin/setting-rows :: ask('사진 한 장의 크기')}"></button></div>
+                            <div th:replace="~{admin/setting-rows :: numberBox('imageMaxMb', 'MB까지', 1, 100, ${policy.imageMaxMb()})}"></div>
+                            <p class="opt-more">1~100MB. 더 큰 사진은 저절로 줄여서 올립니다(움직이는 GIF는 거절).
+                                <span class="mt-1 block">크게 늘리면 이것들도 모자라지 않는지 보세요: 사이트 설정의 첨부·이미지에서 "한 번에 올리는 전체"와 회원 한 명이 하루에 "올리는 용량", nginx의 client_max_body_size. Cloudflare 무료 요금제는 한 번에 100MB까지입니다.</span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-card">
                     <h2 class="opt-title"><span>허용할 기능</span><span>켠 기능만 편집기 도구 막대에 나오고 저장됩니다</span></h2>
                     <div class="opt-card">
                         <div th:each="feature : ${policy.features()}" class="feature-row opt-row">

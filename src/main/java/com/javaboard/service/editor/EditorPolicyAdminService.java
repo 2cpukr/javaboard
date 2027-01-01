@@ -43,20 +43,23 @@ public class EditorPolicyAdminService {
 
     private final DocumentSchema schema;
     private final EditorFeatures features;
+    private final EditorImageLimit imageLimit;
     private final SiteSettingService settings;
 
-    public EditorPolicyAdminService(DocumentSchema schema, EditorFeatures features, SiteSettingService settings) {
+    public EditorPolicyAdminService(DocumentSchema schema, EditorFeatures features, EditorImageLimit imageLimit,
+                                    SiteSettingService settings) {
         this.schema = schema;
         this.features = features;
+        this.imageLimit = imageLimit;
         this.settings = settings;
     }
 
     @Transactional(readOnly = true)
     public EditorPolicyView view() {
-        return view(features.allowed(), features.phoneTools());
+        return view(features.allowed(), features.phoneTools(), imageLimit.megabytes());
     }
 
-    /** Saves the allowed features when they changed; an unknown feature name is refused (400). */
+    /** Saves the allowed features and the size of a picture when they changed; an unknown feature name or a size out of range is refused (400). */
     @Transactional
     public EditorPolicyView update(EditorPolicyRequest request) {
         var known = known("allowed", request.allowed());
@@ -65,7 +68,12 @@ public class EditorPolicyAdminService {
         if (!Set.copyOf(allowed).equals(features.allowed())) {
             settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.KEY, SettingLines.join(allowed)));
         }
-        return view(Set.copyOf(allowed), features.phoneTools().stream().filter(allowed::contains).toList());
+        int size = imageLimit.megabytes();
+        if (request.imageMaxMb() != null && request.imageMaxMb() != size) {
+            size = request.imageMaxMb();
+            settings.updateSetting(new SiteSettingUpdateRequest(EditorImageLimit.KEY, String.valueOf(size)));
+        }
+        return view(Set.copyOf(allowed), features.phoneTools().stream().filter(allowed::contains).toList(), size);
     }
 
     /** Saves which tools a phone shows first, in this order; an unknown feature name is refused (400). */
@@ -76,7 +84,7 @@ public class EditorPolicyAdminService {
         if (!tools.equals(features.phoneTools())) {
             settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.PHONE_KEY, SettingLines.join(tools)));
         }
-        return view(features.allowed(), tools);
+        return view(features.allowed(), tools, imageLimit.megabytes());
     }
 
     /** Every feature's key; refuses keys that are not among them. */
@@ -88,9 +96,10 @@ public class EditorPolicyAdminService {
         return known;
     }
 
-    private EditorPolicyView view(Set<String> allowed, List<String> phoneTools) {
+    private EditorPolicyView view(Set<String> allowed, List<String> phoneTools, int imageMaxMb) {
         var rows = schema.features().stream().map(feature -> new EditorPolicyView.Feature(feature.key(),
                 feature.label(), feature.description(), feature.output(), allowed.contains(feature.key()))).toList();
-        return new EditorPolicyView(rows, phoneTools.stream().filter(allowed::contains).toList(), ALWAYS_ALLOWED, ALWAYS_FORBIDDEN);
+        return new EditorPolicyView(rows, phoneTools.stream().filter(allowed::contains).toList(), imageMaxMb,
+                ALWAYS_ALLOWED, ALWAYS_FORBIDDEN);
     }
 }

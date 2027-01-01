@@ -6,7 +6,6 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.editor.EditorImageRepository;
-import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.attachment.StoredFiles;
 import com.javaboard.service.attachment.ThumbnailTarget;
@@ -26,7 +25,7 @@ import java.util.function.LongFunction;
 /**
  * Images put into posts through the web editor. Uploading needs a signed-in member who may write or reply on a board
  * that uses the editor while images are allowed; only PNG, JPEG, GIF and WebP recognized by their content are taken
- * (any other file, a .doc for instance, is refused), at most the board's size. Files are kept like attachments (outside
+ * (any other file, a .doc for instance, is refused), at most the site's size ({@link EditorImageLimit}). Files are kept like attachments (outside
  * the web folders, random names, a smaller copy of wide images) and sent only here: an image of a post to those who
  * may read the board (a secret post's only to those who see the post), an image not yet in a post only to its uploader.
  * Reads posts through the repository, since the post page's body renderer depends on this service.
@@ -38,13 +37,13 @@ public class EditorImageService {
 
     private final EditorImageRepository images;
     private final AttachmentStore store;
-    private final AttachmentLimits limits;
+    private final EditorImageLimit limit;
     private final EditorFeatures features;
     private final ArticleReading reading;
     private final ImageUploads uploads;
     private final StoredFiles files;
 
-    public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
+    public EditorImageService(EditorImageRepository images, AttachmentStore store, EditorImageLimit limit,
                               EditorFeatures features, ArticleReading reading,
                               ImageUploads uploads, StoredFiles files) {
         this.uploads = uploads;
@@ -52,13 +51,13 @@ public class EditorImageService {
         this.reading = reading;
         this.images = images;
         this.store = store;
-        this.limits = limits;
+        this.limit = limit;
         this.features = features;
     }
 
-    /** The largest image the board takes: its own limit, at most the server's. */
-    public long maxBytes(Board board) {
-        return Math.min(board.getEditor().imageMaxBytes(), limits.serverMaxBytes());
+    /** The largest image taken now ({@link EditorImageLimit}). */
+    public long maxBytes() {
+        return limit.maxBytes();
     }
 
     @Transactional
@@ -68,7 +67,7 @@ public class EditorImageService {
         }
         BoardAccess.require(permissions.write() || permissions.reply(), "이 게시판에 글을 쓸 권한이 없습니다.");
         BoardAccess.require(features.allowed().contains(IMAGE_FEATURE), "웹편집기에 이미지를 넣을 수 없습니다.");
-        var stored = uploads.store(file, memberId, maxBytes(board), "file");
+        var stored = uploads.store(file, memberId, maxBytes(), "file");
         return view(board, keep(new EditorImage(board.getId(), memberId, stored), board));
     }
 

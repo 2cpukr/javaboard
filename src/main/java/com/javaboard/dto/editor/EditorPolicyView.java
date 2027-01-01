@@ -8,6 +8,7 @@ import java.util.List;
 public record EditorPolicyView(
         @Schema(description = "관리자가 켜고 끄는 기능(화면 순서)") List<Feature> features,
         @Schema(description = "휴대폰(모바일 웹과 앱)에 먼저 보일 기능 이름(보이는 순서, 허용한 것만)", example = "[\"image\", \"bold\"]") List<String> phoneTools,
+        @Schema(description = "사진 한 장의 최대 크기(MB)", example = "20") int imageMaxMb,
         @Schema(description = "언제나 허용되는 문서 구조") List<Rule> alwaysAllowed,
         @Schema(description = "설정과 관계없이 언제나 금지되는 것") List<Rule> alwaysForbidden
 ) {

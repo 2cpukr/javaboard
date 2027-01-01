@@ -144,7 +144,7 @@ class PostCollectionTest extends CollectionWebTest {
         var photos = boardRepository.save(new Board(group, "pcol_photos", new BoardSettings("모음 사진", null, 5,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(false, 1, 100, "", false, ImagePosition.TOP, 200, true),
-                new BoardEditor(ContentFormat.RICH, 100))));
+                new BoardEditor(ContentFormat.RICH))));
         allowCollection(photos, true);
         var photographer = member("pcol-photos");
         long image = editorImage(photographer, photos, png(300, 200));

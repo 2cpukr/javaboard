@@ -34,8 +34,8 @@ class PostFormFilesBrowserTest extends EditorBrowserTestSupport {
     void seed() {
         members().member("browser-dropper", PASSWORD, "끌어놓는이");
         var files = new BoardAttachments(true, 4, MAX_KB, "", false, ImagePosition.TOP, 800, false);
-        board("bpf_text", null, files, null);
-        board("bpf_rich", 300, files, null);
+        board("bpf_text", false, files, null);
+        board("bpf_rich", true, files, null);
     }
 
     private void write(String board, String title) {

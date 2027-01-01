@@ -16,6 +16,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.editor.EditorFeatures;
 import com.javaboard.service.editor.EditorImageCleaner;
+import com.javaboard.service.editor.EditorImageLimit;
 import com.javaboard.service.editor.EditorImageMemberCleaner;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilter;
@@ -81,7 +82,7 @@ class EditorTest extends BoardWebTest {
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("ed_group", "편집 그룹");
-        rich = board(group, "ed_rich", new BoardEditor(ContentFormat.RICH, 1));
+        rich = board(group, "ed_rich", new BoardEditor(ContentFormat.RICH));
         plain = board(group, "ed_plain", BoardEditor.TEXT);
     }
 
@@ -152,7 +153,7 @@ class EditorTest extends BoardWebTest {
     }
 
     @Test
-    void onlyImagesAreTakenAndOnlyWithinTheBoardsSize() throws Exception {
+    void onlyImagesAreTaken() throws Exception {
         var writer = member("ed-writer");
         // A Word document, even named and typed as a picture, and a script are refused: the content decides.
         var doc = upload(writer, rich, new Part("file", "보고서.doc", "application/msword",
@@ -161,10 +162,6 @@ class EditorTest extends BoardWebTest {
         assertThat(doc.body()).contains("이미지 파일(PNG, JPEG, GIF, WebP)만");
         assertThat(upload(writer, rich, new Part("file", "가짜.png", "image/png",
                 "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8))).statusCode()).isEqualTo(400);
-        // The board takes at most 1KB per image.
-        var big = upload(writer, rich, new Part("file", "큰.png", "image/png", png(600, 600)));
-        assertThat(big.statusCode()).isEqualTo(400);
-        assertThat(big.body()).contains("1KB까지");
         // A board without the editor takes none; signed-out visitors cannot upload.
         assertThat(upload(writer, plain, new Part("file", "사진.png", "image/png", png(2, 2))).statusCode()).isEqualTo(404);
         var anonymous = browser();
@@ -180,7 +177,7 @@ class EditorTest extends BoardWebTest {
 
     @Test
     void aFileOverTheServersLimitIsRefusedInPlainWords() throws Exception {
-        // Over the site setting attachment.max_file_mb (20MB): refused before any page, without an error record
+        // Over the site setting editor.image_max_mb (20MB): refused before any page, without an error record
         // (other classes of this context may have left theirs, so only a new one counts).
         var errorsBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class);
         var big = upload(member("ed-writer"), rich, new Part("file", "큰.png", "image/png", new byte[21 * 1024 * 1024]));
@@ -213,7 +210,7 @@ class EditorTest extends BoardWebTest {
     }
 
     private void uploadCeilings(String fileMb, String requestMb) {
-        for (var setting : Map.of(AttachmentLimits.FILE_KEY, fileMb, AttachmentLimits.REQUEST_KEY, requestMb).entrySet()) {
+        for (var setting : Map.of(EditorImageLimit.KEY, fileMb, AttachmentLimits.REQUEST_KEY, requestMb).entrySet()) {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", setting.getValue(),
                     setting.getKey());
             settingCache.onSaved(new SiteSettingChangedEvent(setting.getKey()));
@@ -395,6 +392,45 @@ class EditorTest extends BoardWebTest {
         assertThat(JsonPath.<List<Boolean>>read(none.body(), "$.features[*].allowed")).containsOnly(false);
         assertThat(features.allowed()).isEmpty();
         assertThat(page(member("ed-writer"), "/boards/ed_rich/write")).doesNotContain("data-features=");
+    }
+
+    /** One size for every board, changed beside the features and apart from the limit of attached files. */
+    @Test
+    void administratorsChooseHowLargeAPictureMayBe() throws Exception {
+        try {
+            var saved = imageSize("1");
+            assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+            assertThat(JsonPath.<Integer>read(saved.body(), "$.imageMaxMb")).isEqualTo(1);
+            assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("TARGET_ID", EditorImageLimit.KEY);
+            var html = send(request("/admin/editor", ADMIN, PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
+            assertThat(html.body()).containsPattern("name=\"imageMaxMb\"[^>]*value=\"1\"");
+
+            var over = new byte[1024 * 1024 + 1];
+            var refused = upload(member("ed-writer"), rich, new Part("file", "큰.png", "image/png", over));
+            assertThat(refused.statusCode()).isEqualTo(413);
+            assertThat(refused.body()).contains("1MB까지 올릴 수 있습니다.");
+
+            // A size that is not sent stays, and one no request can carry is refused.
+            assertThat(sendJson("PUT", "/api/admin/editor", ADMIN, PASSWORD, "{\"allowed\":[\"image\"]}").statusCode()).isEqualTo(200);
+            for (var wrong : List.of("0", "101")) {
+                var answer = imageSize(wrong);
+                assertThat(answer.statusCode()).as(wrong).isEqualTo(400);
+                assertThat(answer.body()).contains("1~100 사이의 정수");
+            }
+            assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
+                    EditorImageLimit.KEY)).isEqualTo("1");
+
+            // Over the limit of one attached file, which is another setting.
+            assertThat(imageSize("30").statusCode()).isEqualTo(200);
+            var large = java.util.Arrays.copyOf(png(2, 2), 21 * 1024 * 1024);
+            assertThat(upload(member("ed-writer"), rich, new Part("file", "큰.png", "image/png", large)).statusCode()).isEqualTo(200);
+        } finally {
+            uploadCeilings("20", "100");
+        }
+    }
+
+    private HttpResponse<String> imageSize(String megabytes) throws Exception {
+        return sendJson("PUT", "/api/admin/editor", ADMIN, PASSWORD, "{\"allowed\":[\"image\"],\"imageMaxMb\":" + megabytes + "}");
     }
 
     @Test

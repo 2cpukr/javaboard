@@ -46,12 +46,12 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().members(PASSWORD, Map.of("browser-form-mobile", "글쓴폰", "browser-form-desktop", "글쓴컴"));
-        board("brf_rich", 300, true);
-        board("brf_text", null, false);
+        board("brf_rich", true, true);
+        board("brf_text", false, false);
         var files = new BoardAttachments(true, 5, 1000, "", false, ImagePosition.TOP, 800, false);
-        board("brf_files_rich", 300, files, NOTICE);
-        board("brf_files_text", null, files, NOTICE);
-        board("brf_qna", 300, files, null);
+        board("brf_files_rich", true, files, NOTICE);
+        board("brf_files_text", false, files, NOTICE);
+        board("brf_qna", true, files, null);
         for (var open : List.of("brf_files_rich", "brf_files_text")) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(boardRepository.findByCode(open).orElseThrow().getId()),
                     AclPermission.READ, AclSubjectType.LEVEL, "1"));
