@@ -382,7 +382,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
-| `PUT /api/admin/mail/server` | 메일 서버 저장 |
+| `PUT /api/admin/mail/server` | 쓸 메일 서비스와 하루 한도, 다른 메일 서버, 보내는 주소 저장 |
 | `PUT /api/admin/mail/templates/{id}` | 회원 안내 메일 저장 |
 | `POST /api/admin/mail/templates/{id}/preview` | 메일 미리보기 |
 | `POST /api/admin/mail/templates/{id}/test` | 미리보기 메일 보내기 |
@@ -689,6 +689,14 @@
 | `POST /api/admin/ip-activity/{log}/{id}/personal` | 가린 개인정보 보기 |
 | `GET /api/admin/users/{id}/menu-permissions` | 관리자 메뉴 권한 조회 |
 | `PUT /api/admin/users/{id}/menu-permissions` | 관리자 메뉴 권한 저장 |
+
+## 메일 서비스
+
+쓰는 곳: Resend와 Brevo가 되돌아온 메일을 알릴 때(웹훅). 로그인 대신 서비스의 서명(Resend)이나 토큰(Brevo)을 확인합니다.
+
+| 주소 | 하는 일 | 권한 |
+|---|---|---|
+| `POST /webhooks/mail/{service}` | 되돌아온 메일 알림 받기 | 누구나 |
 
 ## 웹 화면
 
