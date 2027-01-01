@@ -1,11 +1,13 @@
 package com.javaboard.controller.admin.block;
 
 import com.javaboard.dto.block.IpBlockAdminView;
+import com.javaboard.dto.block.IpBlockReasonsRequest;
 import com.javaboard.dto.block.IpBlockRequest;
 import com.javaboard.dto.block.ProtectedAddressesRequest;
 import com.javaboard.dto.block.RecordedAddressBlockRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.block.IpBlockAdminService;
+import com.javaboard.service.block.IpBlockReasonsAdminService;
 import com.javaboard.service.block.ProtectedAddressAdminService;
 import com.javaboard.service.block.RecordedAddressBlocks;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,12 +34,14 @@ public class IpBlockApiController {
     private final IpBlockAdminService service;
     private final RecordedAddressBlocks recorded;
     private final ProtectedAddressAdminService protectedAddresses;
+    private final IpBlockReasonsAdminService reasons;
 
     public IpBlockApiController(IpBlockAdminService service, RecordedAddressBlocks recorded,
-                                ProtectedAddressAdminService protectedAddresses) {
+                                ProtectedAddressAdminService protectedAddresses, IpBlockReasonsAdminService reasons) {
         this.service = service;
         this.recorded = recorded;
         this.protectedAddresses = protectedAddresses;
+        this.reasons = reasons;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -62,6 +66,14 @@ public class IpBlockApiController {
             + "지금 차단 중인 IP면 409. CSRF 토큰이 필요하고 SITE_SETTING_UPDATE로 감사 기록됩니다.")
     public void updateProtected(@RequestBody ProtectedAddressesRequest body) {
         protectedAddresses.update(body.addresses());
+    }
+
+    @PutMapping(value = "/reasons", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "고를 차단 사유 저장", description = "IP를 차단할 때 눌러서 고르는 사유를 한 줄에 하나씩(20개, 30자까지). "
+            + "이미 차단한 IP의 사유는 바뀌지 않습니다. CSRF 토큰이 필요하고 SITE_SETTING_UPDATE로 감사 기록됩니다.")
+    public void updateReasons(@RequestBody IpBlockReasonsRequest body) {
+        reasons.update(body.reasons());
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

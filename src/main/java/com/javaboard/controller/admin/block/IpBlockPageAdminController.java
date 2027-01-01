@@ -30,9 +30,8 @@ public class IpBlockPageAdminController {
 
     @GetMapping(value = "/admin/ip-blocks", produces = MediaType.TEXT_HTML_VALUE)
     public String ipBlocks(HttpServletRequest request, Model model) {
-        var blocks = service.findAll(request.getRemoteAddr());
-        model.addAttribute("blocks", blocks);
-        model.addAttribute("reasons", reasons.of(blocks));
+        model.addAttribute("blocks", service.findAll(request.getRemoteAddr()));
+        model.addAttribute("reasons", reasons.all());
         model.addAttribute("protectedAddresses", protectedAddresses.addresses().stream().map(ProtectedAddress::line).toList());
         model.addAttribute("myAddress", request.getRemoteAddr());
         return "admin/ip-blocks";

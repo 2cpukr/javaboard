@@ -233,6 +233,7 @@
 |---|---|
 | `POST /api/admin/ip-blocks` | IP 차단 등록 |
 | `PUT /api/admin/ip-blocks/protected` | 차단하면 안 되는 IP 저장 |
+| `PUT /api/admin/ip-blocks/reasons` | 고를 차단 사유 저장 |
 | `POST /api/admin/ip-blocks/recorded` | 기록의 IP 차단 |
 | `PUT /api/admin/ip-blocks/{id}` | IP 차단 수정 |
 | `DELETE /api/admin/ip-blocks/{id}` | IP 차단 삭제 |

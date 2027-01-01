@@ -203,6 +203,22 @@ class IpBlockTest extends WebIntegrationTest {
         assertThat(api(admin, "POST", path, block("192.0.2.10", null, null)).statusCode()).isEqualTo(201);
     }
 
+    @Test
+    void theReasonsToPressAreAListOfItsOwn() throws Exception {
+        var admin = admin("ipblock-admin");
+        var path = "/api/admin/ip-blocks/reasons";
+        try {
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\" VPN <b> \\n\\nVPN <b>\\n호스팅\"}").statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단 사유 (2)", "class=\"admin-row-button\">VPN &lt;b&gt;</button>")
+                    .doesNotContain("데이터센터");
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\"" + "가".repeat(31) + "\"}").statusCode()).isEqualTo(400);
+            assertThat(api(admin, "PUT", path, "{\"reasons\":\"\"}").statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단 사유 (0)").doesNotContain("id=\"block-reasons\"");
+        } finally {
+            api(admin, "PUT", path, "{\"reasons\":\"데이터센터\\n수집 봇\\n공격 시도\\n광고 글\"}");
+        }
+    }
+
     private static String protectedBody(String addresses) {
         return "{\"addresses\":\"" + addresses + "\"}";
     }

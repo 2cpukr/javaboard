@@ -4,14 +4,11 @@ import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.service.block.RecordedAddress;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Optional;
 
 /** Blocking an address of "공격 시도", by its row. */
 @Component
 public class AttackAddress implements RecordedAddress {
-
-    private static final String REASON = "공격 시도";
 
     private final AttackLogQueryService attacks;
 
@@ -31,11 +28,6 @@ public class AttackAddress implements RecordedAddress {
 
     @Override
     public String reason(long id) {
-        return REASON;
-    }
-
-    @Override
-    public List<String> reasons() {
-        return List.of(REASON);
+        return "공격 시도";
     }
 }

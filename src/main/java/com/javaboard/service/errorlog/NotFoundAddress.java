@@ -4,8 +4,6 @@ import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.service.block.RecordedAddress;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 /** Blocking an address of the 404 and 403 lists, by its row. */
@@ -31,10 +29,5 @@ public class NotFoundAddress implements RecordedAddress {
     @Override
     public String reason(long id) {
         return errorLogs.kindOf(id).map(RefusedKind::blockReason).orElse(null);
-    }
-
-    @Override
-    public List<String> reasons() {
-        return Arrays.stream(RefusedKind.values()).map(RefusedKind::blockReason).toList();
     }
 }

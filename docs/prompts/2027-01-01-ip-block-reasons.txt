@@ -3,3 +3,17 @@
 차단 사유를 손으로 입력하다가 보니, 입력 안하게 됨. 선택도 할 수 있게 해줘
 (시안 두 가지: 눌러서 고르기, 목록을 열어 고르기) 1안. 눌러서 고르기
 
+(직접 쓴 사유가 저절로 단추가 된다는 말에) ㅇㅇ. 미리 적어두거나 지우는게 좋지. 지우지 못하면 그거도 지옥이쟎아
+(시안 두 가지: 한 줄에 하나씩 적기, 줄마다 칸과 삭제 단추) 1안. 한 줄에 하나씩 적기
+
+사용자 결정:
+- IP 등록 창의 사유는 칸 밑의 단추를 눌러서 고르고 직접 쓸 수도 있게. 고를 사유는 관리자가 미리 적고 지움(처음 네 가지도). 직접 쓴 사유가 저절로 쌓이지는 않음.
+- "차단 사유"와 "차단하면 안 되는 IP" 창 모두 큰 칸에 한 줄에 하나씩. IP 뒤에 한 칸 띄우고 사유.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 차단하면 안 되는 IP: "115.71.3.0/24 사무실"처럼 사유(선택, 50자). 그 IP를 등록하려 하면 사유를 함께 알림. 이미 적어 둔 IP는 그대로 읽힘. 사유 자리에 다른 IP나 "/24"가 있으면 거절(잘못 쓴 줄이 덜 지켜 주는 일이 없게). IP를 가린 화면의 "차단"은 전처럼 IP도 사유도 알리지 않음.
+- 차단 사유: 설정 ip_block.reasons(20개, 30자까지), IP 차단 화면 위의 "차단 사유" 창, PUT /api/admin/ip-blocks/reasons. 지워도 이미 차단한 IP의 사유는 그대로.
+- 재사용: SettingLines, CachedSetting, SettingChanges, adminDialogs.editor, admin-row-button. 새 공통 모양: .opt-picks(눌러서 글 칸을 채우는 낱말).
+
+테스트: ProtectedAddressesTest, IpBlockTest, ErrorLogTest, AttackLogTest, ModuleBoundaryTest, SettingDefaultsTest, ApiListTest, TemplateContentSecurityPolicyTest, AdminDialogRulesTest, AdminBlocksAndLogsBrowserTest(사유 고르기 하나).

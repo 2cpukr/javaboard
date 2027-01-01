@@ -44,6 +44,22 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding, saved) => `IP ${saved?.address ?? fields.address.value.trim()} 차단을 ${adding ? "등록" : "수정"}했습니다.`
 });
 
+// "차단 사유", the reasons to press: the whole list is saved at once.
+window.adminDialogs.editor({
+    dialog: document.querySelector("#reasons-dialog"),
+    title: document.querySelector("#reasons-title"),
+    titles: { edit: "차단 사유" },
+    editButtons: "#open-reasons",
+    errors: document.querySelector("#reasons-errors"),
+    submit: document.querySelector("#reasons-submit"),
+    labels: { reasons: "사유" },
+    fill(fields, data) {
+        fields.reasons.value = data.reasons ?? "";
+    },
+    save: (id, fields) => request(id, { method: "PUT", json: { reasons: fields.reasons.value } }),
+    doneMessage: () => "차단 사유를 저장했습니다."
+});
+
 // "차단하면 안 되는 IP": the whole list is saved at once.
 window.adminDialogs.editor({
     dialog: document.querySelector("#protected-dialog"),
