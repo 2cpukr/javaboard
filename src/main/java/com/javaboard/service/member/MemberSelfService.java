@@ -131,28 +131,32 @@ public class MemberSelfService {
     /**
      * A row of the web's 내 정보: saves the new email or password ({@code null} keeps what it was) of a member who
      * confirmed who they are in this session ({@code reauth}).
+     *
+     * @return whether the email is another one now
      */
     @Transactional
-    public void updateProfile(Long userId, String email, String newPassword, ReauthProof reauth) {
+    public boolean updateProfile(Long userId, String email, String newPassword, ReauthProof reauth) {
         var user = members.requireActive(userId);
         requireReauth(user, reauth);
         var profile = rules.profile(user);
-        change(user, profile, profile.getNickname(), email == null ? profile.getEmail() : email, newPassword);
+        return change(user, profile, profile.getNickname(), email == null ? profile.getEmail() : email, newPassword);
     }
 
     /**
      * Other sessions of the member end when the password changes; this one stays signed in. A new nickname waits out
-     * {@link NicknameChangeLimit}. Nothing is audited when nothing changed.
+     * {@link NicknameChangeLimit}. Nothing is audited when nothing changed. Returns whether the email changed.
      */
-    private void change(User user, UserProfile profile, String nickname, String email, String newPassword) {
+    private boolean change(User user, UserProfile profile, String nickname, String email, String newPassword) {
         nicknameLimit.requireAllowed(profile, nickname);
         var changed = rules.changeOwn(user, profile, nickname, email, newPassword);
         if (!changed.isEmpty()) {
             auditRecorder.recordMemberAction(AuditAction.MEMBER_UPDATE, user);
         }
-        if (changed.contains("email")) {
+        boolean emailChanged = changed.contains("email");
+        if (emailChanged) {
             events.publishEvent(new MemberEmailChangedEvent(user.getId()));
         }
+        return emailChanged;
     }
 
     /**

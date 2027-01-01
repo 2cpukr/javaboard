@@ -35,6 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @WithRecordedMail
 class EmailVerificationTest extends BoardWebTest {
 
+    private static final String WAIT = "방금 인증 메일을 보냈습니다\\. (\\d{1,2}초|1분) 뒤에 다시 보낼 수 있습니다\\.";
+
     @Autowired
     private EmailTokens emailTokens;
 
@@ -150,7 +152,10 @@ class EmailVerificationTest extends BoardWebTest {
         var client = confirmedMember("evf-change");
         assertThat(get(client, "/my/profile").body()).doesNotContain("id=\"email-verification\"");
 
-        assertThat(changeEmail(client, "evf-change2@example.test")).isEqualTo("/my/profile?saved");
+        assertThat(changeEmail(client, "evf-change2@example.test")).isEqualTo("/my/profile?verificationSent=new");
+        assertThat(get(client, "/my/profile?verificationSent=new").body()).contains("새 주소로 인증 메일을 보냈습니다.");
+        assertThat(changeEmail(client, "evf-change2@example.test")).as("the same address once more: no mail went")
+                .isEqualTo("/my/profile?saved");
         assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
                 .containsEntry("EMAIL_VERIFIED", false).containsEntry("SIGNUP_PENDING", false);
         for (var page : List.of("/my", "/my/profile")) {
@@ -160,7 +165,7 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(RecordingMail.to("evf-change@example.test").getSubject()).as("the old address is told")
                 .contains("이메일 주소가 변경되었습니다");
 
-        assertThat(changeEmail(client, "evf-change3@example.test")).isEqualTo("/my/profile?saved");
+        assertThat(changeEmail(client, "evf-change3@example.test")).isEqualTo("/my/profile?verificationSent=new");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
         assertThat(state("evf-change")).containsEntry("EMAIL_VERIFIED", false);
 
@@ -221,11 +226,12 @@ class EmailVerificationTest extends BoardWebTest {
         var client = confirmedMember("evf-resend");
         var resend = "/my/email-verification";
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
-                .isEqualTo("/my/profile?verificationRefused=wait");
-        assertThat(get(client, "/my/profile?verificationRefused=wait").body()).contains(EmailVerificationService.WAIT);
+                .isEqualTo("/my/profile");
+        assertThat(get(client, "/my/profile").body()).containsPattern(WAIT).doesNotContain("id=\"verification-refused\"");
+        assertThat(get(client, "/my/profile").body()).as("said once").doesNotContainPattern(WAIT);
         // Asked on 마이페이지, it answers there.
-        assertThat(location(submitForm(client, "/my", resend, Map.of("home", "true")))).isEqualTo("/my?verificationRefused=wait");
-        assertThat(get(client, "/my?verificationRefused=wait").body()).contains(EmailVerificationService.WAIT);
+        assertThat(location(submitForm(client, "/my", resend, Map.of("home", "true")))).isEqualTo("/my");
+        assertThat(get(client, "/my").body()).containsPattern(WAIT);
         for (int sent = 1; sent < MemberMailSettings.VERIFICATION_LIMIT.defaultValue(); sent++) {
             waitOver("evf-resend");
             assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
@@ -233,7 +239,8 @@ class EmailVerificationTest extends BoardWebTest {
         }
         waitOver("evf-resend");
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
-                .isEqualTo("/my/profile?verificationRefused=daily");
+                .isEqualTo("/my/profile");
+        assertThat(get(client, "/my/profile").body()).contains("id=\"verification-refused\"", EmailVerificationService.DAILY);
         assertThat(RecordingMail.SENT).hasSize(MemberMailSettings.VERIFICATION_LIMIT.defaultValue());
 
         var latest = RecordingMail.SENT.getLast();
@@ -241,6 +248,39 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(confirm(latest)).isEqualTo("/verify-email?done");
         assertThat(state("evf-resend")).containsEntry("MEMBER_LEVEL", MemberLevels.NEW_MEMBER);
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
-                .isEqualTo("/my/profile?verificationRefused=none");
+                .isEqualTo("/my/profile");
+        assertThat(get(client, "/my/profile").body()).contains(EmailVerificationService.NOT_NEEDED);
+    }
+
+    @Test
+    void anEmailChangedAfterTheDaysMailsWereUsedUpIsSavedAndSaysThatNoMailWent() throws Exception {
+        register("evf-used");
+        var client = confirmedMember("evf-used");
+        for (int sent = 1; sent < MemberMailSettings.VERIFICATION_LIMIT.defaultValue(); sent++) {
+            assertThat(changeEmail(client, "evf-used" + sent + "@example.test")).isEqualTo("/my/profile?verificationSent=new");
+        }
+        RecordingMail.clear();
+        assertThat(changeEmail(client, "evf-usedup@example.test")).isEqualTo("/my/profile?saved");
+        assertThat(get(client, "/my/profile?saved").body()).contains("evf-usedup@example.test", EmailVerificationService.DAILY)
+                .doesNotContain("인증 메일을 보냈습니다.");
+        assertThat(RecordingMail.SENT).noneMatch(mail -> mail.getText().contains(EmailVerificationService.PATH));
+    }
+
+    @Test
+    void theMailSaysWhenItMayGoAgain() {
+        assertThat(EmailVerificationService.waitMessage(Duration.ofMillis(42_100))).contains(" 43초 뒤에");
+        assertThat(EmailVerificationService.waitMessage(Duration.ZERO)).contains(" 1초 뒤에");
+        assertThat(EmailVerificationService.waitMessage(Duration.ofSeconds(60))).contains(" 1분 뒤에");
+        assertThat(EmailVerificationService.waitMessage(Duration.ofSeconds(61))).contains(" 2분 뒤에");
+    }
+
+    /** The confirmed link's page leads on: a visitor to the sign-in, whoever is signed in to the front page, a spent link to 내 정보. */
+    @Test
+    void theLinksPageLeadsOn() throws Exception {
+        register("evf-page");
+        assertThat(get(browser(), "/verify-email?done").body()).contains("이메일 인증을 마쳤습니다", "로그인하기").doesNotContain("쓸 수 없는 링크");
+        assertThat(get(member("evf-page"), "/verify-email?done").body()).contains("홈으로").doesNotContain("로그인하기");
+        assertThat(get(browser(), "/verify-email?token=spent").body()).contains("쓸 수 없는 링크입니다", "내 정보로 가기")
+                .doesNotContain("인증하기</button>");
     }
 }
