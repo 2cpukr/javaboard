@@ -28,6 +28,15 @@ public interface BannerDailyStatRepository extends JpaRepository<BannerDailyStat
             + "where s.id.statDate between :from and :to group by s.id.bannerId, s.groupName, s.id.slot order by s.groupName")
     List<Object[]> totals(LocalDate from, LocalDate to);
 
+    /** Each banner's counts in the group it was in and the days it has any, in the period. */
+    @Query("select new com.javaboard.repository.banner.BannerDailyStatRepository$Days(s.groupId, count(distinct s.id.statDate), "
+            + "sum(s.impressions), sum(s.clicks)) from BannerDailyStat s where s.id.statDate between :from and :to "
+            + "and s.groupId is not null group by s.groupId, s.id.bannerId")
+    List<Days> days(LocalDate from, LocalDate to);
+
+    record Days(Long groupId, long days, long impressions, long clicks) {
+    }
+
     /** The first and the last day the banner has counts of, both null without any. */
     @Query("select new com.javaboard.dto.common.DateRange(min(s.id.statDate), max(s.id.statDate)) from BannerDailyStat s "
             + "where s.id.bannerId = :bannerId")

@@ -1,0 +1,12 @@
+그리고 배너광고의 경우 손으로 판매하기 힘듬. 판매를 하는 시스템을 만들어줘. 판매페이지랑
+
+1안. 신청부터 게시까지 사이트에서
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 파는 화면과 신청, 입금은 2cpu-custom에 만들고, javaboard에는 모든 사이트에 쓸모 있는 자리만 더함.
+- PlacedBanners: 입금 뒤처럼 관리자가 없을 때 배너를 올리고, 그림을 바꾸고, 내림.
+- PaidBanners: 이 빈이 알린 배너에는 사이트가 "광고" 표시를 붙이고, 앱 API는 paid를 돌려줌.
+- BannerStatsQueryService.dayOfOne: 그룹의 배너 하나가 하루에 센 평균 노출과 클릭.
+
+테스트: PaidBannerTest, Banner*Test.

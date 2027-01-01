@@ -117,6 +117,24 @@ public class BannerStatsQueryService {
                                 day.getClicks(), 0)).toList()));
     }
 
+    /** What one banner of a group counts in a day, on average. */
+    public record DayOfOne(long impressions, long clicks) {
+    }
+
+    /** By group id, over the last {@code days} whole days; a group whose banners counted nothing then is left out. */
+    @Transactional(readOnly = true)
+    public Map<Long, DayOfOne> dayOfOne(int days) {
+        var today = LocalDate.now(storageTimeZone.zone());
+        var counts = new HashMap<Long, long[]>();
+        for (var banner : stats.days(today.minusDays(days), today.minusDays(1))) {
+            counts.merge(banner.groupId(), new long[]{banner.days(), banner.impressions(), banner.clicks()},
+                    (one, other) -> new long[]{one[0] + other[0], one[1] + other[1], one[2] + other[2]});
+        }
+        var averages = new HashMap<Long, DayOfOne>();
+        counts.forEach((group, sum) -> averages.put(group, new DayOfOne(Math.round((double) sum[1] / sum[0]), Math.round((double) sum[2] / sum[0]))));
+        return averages;
+    }
+
     /** The place {@code slot} names; the last one for counts whose place is not known (empty). */
     private static ItemStats.Place place(String slot) {
         return Arrays.stream(BannerSlot.values()).filter(one -> one.name().equals(slot)).findFirst()
