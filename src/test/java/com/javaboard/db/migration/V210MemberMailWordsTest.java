@@ -50,10 +50,7 @@ class V210MemberMailWordsTest extends SettingGroupMigrationTestSupport {
     /** A site whose mails have the old words, with {@code own} after them. */
     private void migrate(String name, String own) {
         var migrate = site(name, "메일");
-        OLD.forEach((key, words) -> {
-            settings("메일", key);
-            set(key, words + own);
-        });
+        OLD.forEach((key, words) -> setting("메일", key, words + own, 0));
         migrate.run();
     }
 }

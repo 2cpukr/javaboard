@@ -37,11 +37,16 @@ abstract class SettingGroupMigrationTestSupport {
 
     protected void settings(String group, String... keys) {
         for (int i = 0; i < keys.length; i++) {
-            jdbc.update("DELETE FROM site_settings WHERE setting_key = ?", keys[i]);
-            jdbc.update("INSERT INTO site_settings (setting_key, setting_value, value_type, group_id, sort_order, updated_at) "
-                    + "VALUES (?, ?, 'STRING', (SELECT id FROM site_setting_groups WHERE name = ?), ?, TIMESTAMP '2026-01-01 00:00:00')",
-                    keys[i], "값 " + keys[i], group, i);
+            setting(group, keys[i], "값 " + keys[i], i);
         }
+    }
+
+    /** One setting with this value, in place of the one a migration stored. */
+    protected void setting(String group, String key, String value, int order) {
+        jdbc.update("DELETE FROM site_settings WHERE setting_key = ?", key);
+        jdbc.update("INSERT INTO site_settings (setting_key, setting_value, value_type, group_id, sort_order, updated_at) "
+                + "VALUES (?, ?, 'STRING', (SELECT id FROM site_setting_groups WHERE name = ?), ?, TIMESTAMP '2026-01-01 00:00:00')",
+                key, value, group, order);
     }
 
     protected List<String> groups() {
@@ -51,10 +56,6 @@ abstract class SettingGroupMigrationTestSupport {
     protected List<String> keysIn(String group) {
         return jdbc.queryForList("SELECT s.setting_key FROM site_settings s JOIN site_setting_groups g ON g.id = s.group_id "
                 + "WHERE g.name = ? ORDER BY s.sort_order, s.setting_key", String.class, group);
-    }
-
-    protected void set(String key, String value) {
-        jdbc.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
     }
 
     protected String value(String key) {
