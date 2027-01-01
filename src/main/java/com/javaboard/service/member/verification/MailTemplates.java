@@ -30,6 +30,8 @@ public class MailTemplates implements SiteSettingDefinitions {
     public static final String USERNAME = "{아이디}";
     public static final String LOGIN_LINK = "{로그인링크}";
     public static final String RESET_LINK = "{재설정링크}";
+    public static final String PURGE_DATE = "{정리날짜}";
+    public static final String POINTS = "{포인트}";
     public static final String HOURS = EmailVerificationSettings.HOURS;
     private static final String TITLE = "[" + EmailVerificationSettings.SITE_NAME + "] ";
     private static final String IGNORE = "\n\n요청하지 않았다면 이 메일을 무시하면 됩니다.";
@@ -44,7 +46,16 @@ public class MailTemplates implements SiteSettingDefinitions {
                         + LOGIN_LINK + IGNORE, USERNAME, List.of(LOGIN_LINK)),
         PASSWORD_RESET("password-reset", "비밀번호 재설정 메일", "mail.password_reset_subject", TITLE + "비밀번호 재설정 입니다",
                 "mail.password_reset_body", EmailVerificationSettings.GREETING + "비밀번호 재설정은 아래 링크를 클릭하면 됩니다.\n링크는 "
-                        + HOURS + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + RESET_LINK + IGNORE + " 비밀번호는 바뀌지 않습니다.", RESET_LINK, List.of(HOURS));
+                        + HOURS + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + RESET_LINK + IGNORE + " 비밀번호는 바뀌지 않습니다.", RESET_LINK, List.of(HOURS)),
+        IDLE("idle", "글 없는 회원 정리 메일", "mail.idle_subject", TITLE + "회원 정보 삭제 안내 입니다", "mail.idle_body",
+                EmailVerificationSettings.GREETING + "오랫동안 오지 않으셔서 개인정보 보호를 위해 " + PURGE_DATE + "에 탈퇴 처리하고 회원 정보를 삭제합니다.\n\n"
+                        + "계속 쓰시려면 그 전에 아래 링크에서 한 번만 로그인하면 됩니다.\n\n" + LOGIN_LINK
+                        + "\n\n그만 쓰시려면 이 메일을 무시하면 됩니다. 나중에 언제든지 다시 가입할 수 있습니다.", PURGE_DATE, List.of(LOGIN_LINK, POINTS)),
+        IDLE_WRITER("idle-writer", "글 쓴 회원 정리 메일", "mail.idle_writer_subject", TITLE + "회원 정보 삭제 안내 입니다",
+                "mail.idle_writer_body", EmailVerificationSettings.GREETING + "오랫동안 오지 않으셔서 개인정보 보호를 위해 " + PURGE_DATE
+                        + "에 탈퇴 처리하고 회원 정보를 삭제합니다.\n\n계속 쓰시려면 그 전에 아래 링크에서 한 번만 로그인하면 됩니다.\n\n" + LOGIN_LINK
+                        + "\n\n탈퇴 처리되면\n- 쓰신 글과 댓글은 닉네임과 함께 그대로 남고, 고치거나 지울 수 없습니다. 지우고 싶은 글은 그 전에 로그인해서 지워 주세요.\n"
+                        + "- 남은 포인트 " + POINTS + "점은 사라집니다.\n\n그만 쓰시려면 이 메일을 무시하면 됩니다.", PURGE_DATE, List.of(LOGIN_LINK, POINTS));
 
         private final String id;
         private final String label;

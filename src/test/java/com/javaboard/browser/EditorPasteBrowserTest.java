@@ -28,7 +28,7 @@ class EditorPasteBrowserTest extends EditorBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().member("browser-paste", PASSWORD, "붙이는이");
-        board(BOARD, 300, false);
+        board(BOARD, true, false);
     }
 
     @BeforeEach

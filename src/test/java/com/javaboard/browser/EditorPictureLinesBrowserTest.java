@@ -29,7 +29,7 @@ class EditorPictureLinesBrowserTest extends EditorBrowserTestSupport {
     void seed() {
         members().member("browser-lines-mobile", PASSWORD, "나란이");
         members().member("browser-lines-desktop", PASSWORD, "설명이");
-        board(BOARD, 300, false);
+        board(BOARD, true, false);
     }
 
     private void write(String screen) {

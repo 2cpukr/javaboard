@@ -116,6 +116,39 @@ class BoardAdminTest extends WebIntegrationTest {
                 """.formatted(groupId, code, code, pageRows, display);
     }
 
+    /** The size of a file goes by the site's limit as it is now; one kept from before the limit went down stays. */
+    @Test
+    void aFileSizeOverTheSitesLimitIsRefusedUnlessItStaysAsItWas() throws Exception {
+        siteSettings().set("attachment.max_file_mb", 30);
+        long group = createGroup("size_group", "크기 그룹");
+        long id = createBoard(group, "size_board");
+        var path = BOARDS + "/" + id;
+        assertThat(call("PUT", path, size(group, 30)).statusCode()).isEqualTo(200);
+        var refused = call("PUT", path, size(group, 500));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors.attachmentMaxMb"))
+                .containsExactly("파일 크기는 1~30MB여야 합니다. 더 크게 하려면 사이트 설정의 첨부·이미지에서 '파일 1개'를 먼저 늘리세요.");
+
+        siteSettings().set("attachment.max_file_mb", 2);
+        assertThat(call("PUT", path, size(group, 30)).statusCode()).isEqualTo(200);
+        var larger = call("PUT", path, size(group, 29));
+        assertThat(larger.statusCode()).isEqualTo(400);
+        assertThat(JsonPath.<List<String>>read(larger.body(), "$.errors.attachmentMaxMb").getFirst()).contains("1~2MB");
+        // A new board's own default (5MB) is no one's choice.
+        createBoard(group, "size_new");
+
+        siteSettings().set("attachment.max_file_mb", 100);
+        assertThat(JsonPath.<List<String>>read(call("PUT", path, size(group, 101)).body(), "$.errors.attachmentMaxMb"))
+                .containsExactly("파일 크기는 1~100MB여야 합니다.");
+    }
+
+    private static String size(long groupId, int fileMb) {
+        return """
+                {"groupId":%d,"code":"size_board","name":"크기","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
+                 "attachmentMaxMb":%d}
+                """.formatted(groupId, fileMb);
+    }
+
     /** What the board keeps itself, chosen when it is made and when it is changed: each comes back as it was sent. */
     @Test
     void theBoardsOwnChoicesAreKeptWhenMadeAndWhenChanged() throws Exception {

@@ -501,10 +501,6 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // The photos of comments go by the size of one file, so it shows without attachments too.
         assertThat(board.locator("input[name=attachmentMaxCount]")).isHidden();
         assertThat(board.locator("input[name=attachmentMaxMb]")).isVisible();
-        board.locator("#board-setting-tabs [data-tab=write]").click();
-        assertThat(board.locator("input[name=editorImageMaxMb]")).isHidden();
-        board.locator("input[name=contentEditor][value=RICH]").check();
-        assertThat(board.locator("input[name=editorImageMaxMb]")).isVisible();
 
         // The names of the groups stay on one line and nothing runs out of the dialog, on a phone too.
         for (int width : new int[]{1280, 390}) {
@@ -555,7 +551,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(explained).isHidden();
         // A row of choices tells it of the whole group.
         board.locator("#board-setting-tabs [data-tab=write]").click();
-        assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기는"));
+        assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기에서"));
         board.locator("[data-close]").first().click();
     }
 
@@ -872,6 +868,40 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(settings.locator("[name='attachment.max_file_mb']")).isFocused();
         settings.close();
         assertThat(board.locator("input[name=code]")).hasValue("limit_note");
+    }
+
+    @Test
+    void aFileSizeOverTheSitesLimitSaysWhereTheLimitIsChanged() {
+        boardGroups.save(new com.javaboard.domain.board.BoardGroup("over_limit_group", "한도 넘김 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("over_limit");
+        board.locator("input[name=name]").fill("한도 넘김");
+        board.locator("#board-setting-tabs [data-tab=files]").click();
+        var size = board.locator("input[name=attachmentMaxMb]");
+        var warning = board.locator(".opt-row:has(input[name=attachmentMaxMb]) [data-over-limit]");
+        size.fill("20");
+        assertThat(warning).isHidden();
+        size.fill("50");
+        assertThat(warning).containsText("20MB까지만 올라갑니다.");
+        page.locator("#board-submit").click();
+        assertThat(page.locator("#board-errors")).containsText("1~20MB여야 합니다. 더 크게 하려면");
+        screenshot("admin-board-over-file-limit");
+        page.setViewportSize(390, 844);
+        screenshot("admin-board-over-file-limit-phone");
+        var settings = page.waitForPopup(() -> warning.locator("a").click());
+        assertThat(settings.locator("[name='attachment.max_file_mb']")).isFocused();
+        settings.close();
+        try {
+            siteSettings().set("attachment.max_file_mb", 60);
+            page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))");
+            assertThat(warning).isHidden();
+            size.fill("61");
+            assertThat(warning).containsText("60MB까지만 올라갑니다.");
+        } finally {
+            siteSettings().set("attachment.max_file_mb", 20);
+        }
     }
 
     @Test

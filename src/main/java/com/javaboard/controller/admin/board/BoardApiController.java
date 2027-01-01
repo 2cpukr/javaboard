@@ -4,6 +4,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.board.BoardAdminView;
 import com.javaboard.dto.board.BoardRequest;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.attachment.BoardFileSizes;
 import com.javaboard.service.board.BoardAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,21 +29,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class BoardApiController {
 
     private final BoardAdminService service;
+    private final BoardFileSizes fileSizes;
 
-    public BoardApiController(BoardAdminService service) {
+    public BoardApiController(BoardAdminService service, BoardFileSizes fileSizes) {
         this.service = service;
+        this.fileSizes = fileSizes;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "게시판 등록", description = "새 게시판은 자기 권한 없이 그룹의 권한을 따릅니다. CSRF 토큰이 필요하고 BOARD_CREATE로 감사 기록됩니다.")
     public BoardAdminView create(@Valid @RequestBody BoardRequest request) {
+        fileSizes.require(null, request);
         return service.create(request);
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "게시판 수정", description = "코드는 바꿀 수 없습니다(보낸 값은 무시). CSRF 토큰이 필요하고 BOARD_UPDATE로 감사 기록됩니다.")
     public BoardAdminView update(@PathVariable Long id, @Valid @RequestBody BoardRequest request) {
+        fileSizes.require(id, request);
         return service.update(id, request);
     }
 

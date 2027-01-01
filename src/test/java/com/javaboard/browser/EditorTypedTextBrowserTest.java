@@ -28,7 +28,7 @@ class EditorTypedTextBrowserTest extends EditorBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().member("browser-typed", PASSWORD, "그대로씀");
-        board(BOARD, 300, false);
+        board(BOARD, true, false);
     }
 
     @BeforeEach

@@ -118,6 +118,7 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
             var boards = get(client, "/admin/boards").body();
             assertThat(boards).contains("까지만 받습니다.");
             assertThat(boards.contains("/admin/settings#setting-attachment.max_file_mb")).isEqualTo(both);
+            assertThat(boards.contains("최고 관리자에게 사이트 설정의 첨부·이미지에서")).isEqualTo(!both);
         }
     }
 

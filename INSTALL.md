@@ -1488,7 +1488,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지, `JAVABOARD_PROXY_SECRET`을 넣었다면 nginx가 같은 값을 보내는지(8.4) |
 | 업데이트한 뒤 nginx가 502(장애 화면)를 보이는데 앱은 켜져 있음 | nginx가 앱과 다른 컴퓨터에 있으면 `.env`에 `SERVER_ADDRESS=0.0.0.0`이 필요합니다(`prod`는 `127.0.0.1`에서만 받음, 8.4) |
 | `http://` 주소에서 로그인해도 다시 로그인 화면이 나옴 | `prod` 프로필은 HTTPS 전용입니다. HTTPS로 열거나, 내부망 시험 서버면 `prod`를 끕니다(8.4 "시험 서버") |
-| 큰 파일 업로드 실패 | nginx `client_max_body_size`, 관리자 사이트 설정 "첨부·이미지"의 `attachment.max_file_mb`·`attachment.max_request_mb`, 게시판의 첨부 크기 |
+| 큰 파일 업로드 실패 | nginx `client_max_body_size`, 관리자 사이트 설정 "첨부·이미지"의 `attachment.max_file_mb`·`attachment.max_request_mb`, 게시판의 첨부 크기, 웹편집기 사진은 관리자 웹편집기 메뉴의 "사진 한 장의 크기", Cloudflare를 거치면 그 요금제의 한도(무료는 한 번에 100MB) |
 | 업로드·저장 때 권한 오류(`AccessDenied`, `Permission denied`) | 업로드 폴더가 실행 계정(`javaboard`) 소유인지, 경로가 절대 경로인지 |
 | 화면이 예전 모양이거나 CSS가 깨짐 | `custom/` 파일을 바꾼 뒤 재시작했는지, 시작 로그의 `Custom screens` 줄, 브라우저 개발자 도구 콘솔의 CSP 오류([DEVELOPMENT.md](DEVELOPMENT.md) "3") |
 | Turnstile 키를 잘못 넣어 로그인할 수 없음 | `.env`에 `JAVABOARD_TURNSTILE_DISABLED=true`를 넣고 재시작 → 관리자 로그인 → 봇 차단에서 키를 고치거나 "사용"을 끈 뒤 그 줄을 지우고 다시 재시작 |

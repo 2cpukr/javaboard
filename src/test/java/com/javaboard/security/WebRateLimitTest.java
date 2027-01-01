@@ -185,7 +185,7 @@ class WebRateLimitTest extends BoardWebTest {
 
         var rich = boardRepository.save(new Board(board.getGroup(), "weblimit_rich", new BoardSettings("웹 한도 사진", null, 5,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
-                new BoardEditor(ContentFormat.RICH, 100))));
+                new BoardEditor(ContentFormat.RICH))));
         try (var writer = member("weblimit-pictures")) {
             setting("web.write_rate_limits", "1분 1");
             setting("web.rate_block_minutes", "0");

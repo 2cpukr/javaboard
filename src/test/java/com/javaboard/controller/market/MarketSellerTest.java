@@ -72,7 +72,7 @@ class MarketSellerTest extends BoardWebTest {
         market = boardRepository.save(new Board(openGroup("mks_group", "단골 그룹"), "mks_market", new BoardSettings("단골장터",
                 null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "txt", false, ImagePosition.BOTTOM, 800, false),
-                new BoardEditor(ContentFormat.RICH, 1))));
+                new BoardEditor(ContentFormat.RICH))));
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", MarketBoardSkin.ID, market.getId());
         grantDefaults("BOARD", market.getId());
         allow("BOARD", market.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("mks-manager"));

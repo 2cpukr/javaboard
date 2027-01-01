@@ -114,7 +114,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             var board = new Board(group, "brp_board", new BoardSettings("글 읽기", null, 15,
                     DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                     new BoardAttachments(true, 5, 5120, "", false, ImagePosition.TOP, 800, true),
-                    new BoardEditor(ContentFormat.RICH, 10_000)));
+                    new BoardEditor(ContentFormat.RICH)));
             entityManager.persist(board);
 
             var text = Article.post(board, writer, "십 년 동안 켜 둔 서버 두 대를 한 대로 합치면서 배운 이야기",

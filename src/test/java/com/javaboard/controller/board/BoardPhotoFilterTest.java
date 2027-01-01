@@ -56,7 +56,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
         var board = new Board(group, code, new BoardSettings("사진 " + code, null, 5, DeletedCommentDisplay.SHOW_TEXT, 0,
                 true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 3, 100, "txt,png", false, ImagePosition.TOP, 800, false),
-                new BoardEditor(editor, 1), new NewMark(24), "basic"));
+                new BoardEditor(editor), new NewMark(24), "basic"));
         board.changePhotoFilter(offered);
         return boardRepository.save(board);
     }
