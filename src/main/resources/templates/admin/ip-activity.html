@@ -16,6 +16,7 @@
             <a id="ip-back" th:href="@{${overview.back()}}" class="admin-head-back" th:text="${overview.menuLabel()}">스로틀링</a>
             <h1 class="admin-title"><span id="ip-shown" data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> 모아 보기</h1>
             <th:block th:if="${overview.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${overview.from().replace(':', '/')} + '/personal'})}"></button></th:block>
+            <div th:replace="~{admin/personal-info :: check(${overview.ip()})}"></div>
             <button th:replace="~{admin/setting-rows :: ask('모아 보기')}"></button>
             <div class="admin-head-tools gap-x-4">
                 <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="admin-link">봇 차단 →</a>
