@@ -29,11 +29,11 @@ public class MarketRelistPoints implements WritePointRule {
                 ? OptionalInt.of(share(board, write)) : OptionalInt.empty();
     }
 
-    /** What the form says about it: " 올리면 N점을 씁니다.", empty when nothing changes. */
+    /** What the form says about it: " 끌어 올리면 N점을 씁니다.", empty when nothing changes. */
     String note(Board board) {
         var rules = boards.rules(board.getId());
         int points = settings.enabled() && rules.enabled() ? share(board, rules.write()) : 0;
-        return points == 0 ? "" : String.format(" 올리면 %,d점을 %s니다.", Math.abs(points), points < 0 ? "씁" : "받습");
+        return points == 0 ? "" : String.format(" 끌어 올리면 %,d점을 %s니다.", Math.abs(points), points < 0 ? "씁" : "받습");
     }
 
     private int share(Board board, int write) {

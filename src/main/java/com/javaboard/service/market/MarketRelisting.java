@@ -63,7 +63,7 @@ public class MarketRelisting {
     /** The one line the web's form says above the title, empty for none; what it takes stands beside its button when a {@link WritePayment} says so. */
     @Transactional(readOnly = true)
     public String note(Board board, Long articleId, Long memberId) {
-        return ((open(board, articleId) ? "올리면 지난 글은 닫히고 되돌릴 수 없습니다." : "")
+        return ((open(board, articleId) ? "끌어 올리면 지난 글은 닫히고 되돌릴 수 없습니다." : "")
                 + (cost(board, articleId, memberId).isPresent() ? "" : points.note(board))).strip();
     }
 
@@ -82,7 +82,7 @@ public class MarketRelisting {
 
     private String about(Board board, Long articleId) {
         return "지난 글의 제목·내용·사진을 가져왔습니다. 고칠 것만 고쳐 올리세요."
-                + (open(board, articleId) ? " 올리면 지난 글은 비밀글이 되어 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있고, 되돌릴 수 없습니다." : "");
+                + (open(board, articleId) ? " 끌어 올리면 지난 글은 비밀글이 되어 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있고, 되돌릴 수 없습니다." : "");
     }
 
     /** Whether the old post is closed by putting it up again, not closed already. */
