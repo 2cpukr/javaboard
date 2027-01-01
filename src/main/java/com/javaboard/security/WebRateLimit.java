@@ -65,10 +65,10 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     private static final Pattern FILES = Pattern.compile("^/(?:site-ui|site-images|popup-images|level-icons"
             + "|site-icons)/.*|^/boards/[^/]+/images/[^/]+$|^/boards/[^/]+/[^/]+/files/[^/]+/image$|^/favicon\\.ico$");
     /** What a browser reports by itself about a popup notice, the banners or the post it showed. */
-    private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$"
+    private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/(?:seen|link)$"
             + "|^/boards/[^/]+/[^/]+/seen$");
     /** The ones of them that are given a {@link DailyMark} when they come without one. */
-    private static final Pattern MARKED_REPORTS = Pattern.compile("^/popups/.*|^/go/seen$");
+    private static final Pattern MARKED_REPORTS = Pattern.compile("^/popups/.*|^/go/(?:seen|link)$");
     /** Where the web editor sends the pictures of a post. */
     private static final Pattern PICTURES_SENT = Pattern.compile("^/boards/[^/]+/images$");
 

@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardReadController;
 import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
 import com.javaboard.service.banner.SiteBanners;
+import com.javaboard.service.linksummary.LinkOpens;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import org.springframework.stereotype.Component;
@@ -30,7 +31,7 @@ class AccountOpenWhileReadOnly implements OpenWhileReadOnly {
                 // Leaving, and what a member may take back at any time.
                 "/my/withdraw", "/api/v1/me", "/my/consents", "/api/v1/me/consents", "/marketing/*/*/unsubscribe",
                 // Sent by itself while reading.
-                "/popups/**", SiteBanners.SEEN_PATH, BoardReadController.SEEN_PATH, "/notifications/read", "/notifications/read-all",
+                "/popups/**", SiteBanners.SEEN_PATH, LinkOpens.PATH, BoardReadController.SEEN_PATH, "/notifications/read", "/notifications/read-all",
                 "/api/v1/notifications/read-all", "/api/v1/notifications/*/open", "/api/v1/me/push/token");
     }
 }

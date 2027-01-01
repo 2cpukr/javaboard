@@ -5,6 +5,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import com.javaboard.service.banner.SiteBanners;
+import com.javaboard.service.linksummary.LinkOpens;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
@@ -366,10 +367,10 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
         // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
-        // the banners the browser showed (/go/seen) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
+        // the banners the browser showed (/go/seen), a link it opened (/go/link) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
         // take no CSRF token.
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
-                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH),
+                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH), paths.matcher(HttpMethod.POST, LinkOpens.PATH),
                 paths.matcher(HttpMethod.POST, BoardReadController.SEEN_PATH));
         RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
                 paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);

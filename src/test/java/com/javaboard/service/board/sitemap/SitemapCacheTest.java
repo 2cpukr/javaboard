@@ -63,7 +63,7 @@ class SitemapCacheTest {
     private Sitemap sitemap(Duration boardsKept, Duration newKept, Duration oldKept) {
         var basic = mock(BoardSkin.class, CALLS_REAL_METHODS);
         when(basic.id()).thenReturn("basic");
-        return new Sitemap(access, directory, new BoardSkins(List.of(basic)), List.of(), summaries, posts,
+        return new Sitemap(access, directory, new BoardSkins(List.of(basic)), List.of(), summaries, posts, List.of(),
                 boardsKept, newKept, oldKept);
     }
 

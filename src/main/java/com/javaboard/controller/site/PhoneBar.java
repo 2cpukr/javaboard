@@ -21,6 +21,7 @@ public class PhoneBar {
     static {
         PLACES.put("/recent", "home");
         PLACES.put("/popular", "home");
+        PLACES.put("/links", "home");
         PLACES.put("/boards", "boards");
         PLACES.put("/write", "boards");
         PLACES.put("/notifications", "notifications");
