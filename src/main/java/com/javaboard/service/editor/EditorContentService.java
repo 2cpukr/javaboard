@@ -123,7 +123,7 @@ public class EditorContentService {
         if (!board.getEditor().isRich()) {
             return new EditorFormView(false, null, List.of(), List.of(), List.of(), null, null, 0, null, rich);
         }
-        long max = imageService.maxBytes(board);
+        long max = imageService.maxBytes();
         return features.form(startingDocument(form, article == null ? null : article.getContentDoc()),
                 "/boards/" + board.getCode() + "/images", max);
     }

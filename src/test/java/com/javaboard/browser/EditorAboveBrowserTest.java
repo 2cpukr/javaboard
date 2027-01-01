@@ -24,7 +24,7 @@ class EditorAboveBrowserTest extends EditorBrowserTestSupport {
     @BeforeAll
     void seed() {
         members().members(PASSWORD, Map.of("browser-above-mobile", "위에폰", "browser-above-desktop", "위에컴"));
-        board(BOARD, 300, false);
+        board(BOARD, true, false);
     }
 
     private Locator places() {

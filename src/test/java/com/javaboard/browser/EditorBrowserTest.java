@@ -81,7 +81,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         for (var code : new String[]{"bre_mobile", "bre_desktop"}) {
             boardRepository.save(new Board(group, code, new BoardSettings("편집기 " + code.substring(4), null, 15,
                     DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
-                    new BoardEditor(ContentFormat.RICH, 5120))));
+                    new BoardEditor(ContentFormat.RICH))));
         }
         boardRepository.save(new Board(group, "bre_text", new BoardSettings("텍스트", null, 15,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true)));

@@ -12,7 +12,7 @@ public record EditorPolicyRequest(
         @Size(max = 100, message = "허용할 기능이 너무 많습니다.")
         @Schema(description = "허용할 기능 이름. 빠진 기능은 금지되어 새 글에서 지워지고 이미 쓴 글에서도 보이지 않습니다", example = "[\"bold\", \"image\", \"youtube\"]")
         List<String> allowed,
-        @Schema(description = "사진 하나의 최대 크기(MB, 1~100). 없으면 그대로 둡니다", example = "20")
+        @Schema(description = "사진 한 장의 최대 크기(MB, 1~100). 없으면 그대로 둡니다", example = "20")
         Integer imageMaxMb
 ) {
 }

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * The largest picture the web editor takes, for the whole site: site setting {@value #KEY}, changed on the web editor
+ * The largest picture the web editor takes, on every board: site setting {@value #KEY}, changed on the web editor
  * screen (user decision 2027-01-01) and apart from the limit of attached files ({@link AttachmentLimits}).
  */
 @Component
@@ -47,8 +47,8 @@ public class EditorImageLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SIZE.definition("웹편집기로 넣는 사진 하나의 최대 크기(MB, 1~100). 더 큰 사진은 저절로 줄여서 올립니다 (관리자 > 웹편집기 화면에서 수정)",
-                "사진 하나의 최대 크기는 1~100 사이의 정수(MB)로 입력하세요."));
+        return List.of(SIZE.definition("웹편집기로 넣는 사진 한 장의 최대 크기(MB, 1~100). 더 큰 사진은 저절로 줄여서 올립니다 (관리자 > 웹편집기 화면에서 수정)",
+                "사진 한 장의 크기는 1~100 사이의 정수(MB)로 입력하세요."));
     }
 
     public int megabytes() {

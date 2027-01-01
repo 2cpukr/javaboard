@@ -1,0 +1,21 @@
+사이트 전체: 사이트 설정 "첨부·이미지"의 "파일 1개의 최대 크기" --> 이거를 어디에서 바꾸라고 알려주는 메시지를 같이 넣어줘. 20mb 이상가는 사진이 은근히 많아
+그런데, 첨부 이미지 크기는 20mb인데, 웹편집기 이미지 한도는 100mb로 되어 잇어. 이거 어디 하드코딩 된거 아냐?
+웹편집기에 올릴 수 있는 이미지 한도 웹편집기 메뉴에서 변경 가능하게 해줘
+여기에 클라우드 플레어의 무료 플랜이 100mb라고 써줘. 1번에
+(큰 사진은 거절하지 않고 줄여서 올린다는 설명에) ㅇㅇ... 이거는 좋네. Faq에 넣어줘
+(휴대폰 웹과 앱에서도 줄인다는 설명에) 이거까지 다,faq에 넣어줘
+
+사용자 결정:
+- 1안: 웹편집기 메뉴 한곳에서만. 게시판마다의 편집기 사진 크기 칸은 없앰.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 사이트 설정 editor.image_max_mb(EditorImageLimit, 기본 20, 1~100)를 더하고 /admin/editor의 "사진"에서 바꿈. V215가 그 사이트의 attachment.max_file_mb 값으로 시작하게 하고 boards.editor_image_max_kb를 지움.
+- UploadSizeFilter는 편집기 사진 주소에서는 이 한도를, 다른 올리기에서는 attachment.max_file_mb를 봄.
+- 게시판의 "파일 하나에"는 사이트 설정 "파일 1개"를 넘으면 어디서 늘리는지 바로 아래에 알리고 저장도 거절(BoardFileSizes). 그대로 둔 값은 통과해 다른 설정을 저장할 수 있음.
+- "한 번에 올리는 전체" 설명에 Cloudflare 무료 요금제 100MB(공식 문서에서 확인).
+- FAQ에 큰 사진이 줄어 올라가는 규칙(웹, 휴대폰 웹, 앱, 움직이는 사진, HEIC)을 코드에서 확인해 적음.
+- 설정 화면에서 고른 단추에 마우스를 올리면 글자가 안 보이던 것을 고침(setting-rows.css).
+- BoardEditor의 인자 둘 생성자는 2cpu-custom 테스트가 아직 써서 @Deprecated로 남김.
+
+테스트: EditorTest, BoardAdminTest, FlywayMigrationTest(V215), AdminMenuPermissionTest, AdminBoardsBrowserTest, EditorPicturesBrowserTest.

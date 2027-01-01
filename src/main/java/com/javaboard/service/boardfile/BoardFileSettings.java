@@ -104,7 +104,7 @@ public class BoardFileSettings {
                 board.showVotesInList(), board.useReport(), board.usePoll(), board.useScrap(), board.secretMode(),
                 board.listScope(), files.enabled(), files.maxCount(), board.attachmentMaxMb(), files.extensions(),
                 files.imagesOnly(), files.imagePosition(), files.imageWidth(), files.originalView(),
-                board.editor().format(), board.editorImageMaxMb(), board.newMark().hours(), board.skin(),
+                board.editor().format(), board.newMark().hours(), board.skin(),
                 board.latestSkin(), board.popular().enabled(), board.popular().minRecommends(),
                 board.popular().minViews(), board.showGlobalNotices(), board.useGiveaway(), board.listUnderPost(),
                 board.photoFilter(), board.findAds(), board.commentPhotos(), board.commentVideos(), board.secretCommentsShared(),
@@ -133,7 +133,6 @@ public class BoardFileSettings {
         labels.put("authorClosesComments", "글쓴이가 댓글 닫기");
         labels.put("closeCommentsFrom", "글쓴이가 닫을 수 있는 댓글 수");
         labels.put("contentEditor", "본문 입력");
-        labels.put("editorImageMaxMb", "편집기 사진 크기(MB)");
         labels.put("usePoll", "투표 넣기");
         labels.put("useGiveaway", "추첨 넣기");
         labels.put("useAttachment", "파일 첨부");

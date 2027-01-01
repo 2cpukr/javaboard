@@ -92,9 +92,6 @@ public record BoardRequest(
         Boolean attachmentOriginalView,
         @Schema(description = "글 내용 입력 방식: TEXT(텍스트만) 또는 RICH(웹편집기). 없으면 TEXT.", example = "TEXT")
         ContentFormat contentEditor,
-        @Min(value = 1, message = "편집기 사진 크기는 1MB 이상이어야 합니다.")
-        @Schema(description = "웹편집기 이미지 하나의 최대 크기(MB, 1부터 사이트 설정 attachment.max_file_mb까지). 없으면 5.", example = "5")
-        Integer editorImageMaxMb,
         @Min(value = 0, message = "새 글 표시는 0~8760시간이어야 합니다.") @Max(value = NewMark.MAX_HOURS, message = "새 글 표시는 0~8760시간이어야 합니다.")
         @Schema(description = "글·댓글에 새 글 표시(N)를 붙이는 시간(쓴 뒤 몇 시간, 0이면 표시 안 함). 없으면 24.", example = "24")
         Integer newMarkHours,
@@ -186,7 +183,6 @@ public record BoardRequest(
         attachmentImageWidth = attachmentImageWidth == null ? off.imageWidth() : attachmentImageWidth;
         attachmentOriginalView = Boolean.TRUE.equals(attachmentOriginalView);
         contentEditor = contentEditor == null ? ContentFormat.TEXT : contentEditor;
-        editorImageMaxMb = editorImageMaxMb == null ? BoardEditor.TEXT.imageMaxKb() / 1024 : editorImageMaxMb;
         newMarkHours = newMarkHours == null ? NewMark.DEFAULT_HOURS : newMarkHours;
         skin = skin == null || skin.isBlank() ? BoardSettings.DEFAULT_SKIN : skin.strip();
         latestSkin = latestSkin == null || latestSkin.isBlank() ? BoardSettings.DEFAULT_SKIN : latestSkin.strip();
@@ -222,7 +218,7 @@ public record BoardRequest(
                 new BoardVoting(useRecommend, useDisrecommend, showVotesInList), useReport, usePoll,
                 new BoardAttachments(useAttachment, attachmentMaxCount, attachmentMaxMb * 1024, attachmentExtensions,
                         attachmentImagesOnly, attachmentImagePosition, attachmentImageWidth, attachmentOriginalView),
-                new BoardEditor(contentEditor, editorImageMaxMb * 1024), new NewMark(newMarkHours), skin, latestSkin, useScrap, secretMode, listScope,
+                new BoardEditor(contentEditor), new NewMark(newMarkHours), skin, latestSkin, useScrap, secretMode, listScope,
                 new BoardPopular(popularEnabled, Math.max(popularMinRecommends, 0), Math.max(popularMinViews, 0)));
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -95,6 +96,24 @@ class FlywayMigrationTest {
                 .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
         assertThat(jdbcTemplate.queryForList("select setting_value from site_settings where setting_key = 'mail.daily_alert'",
                 String.class)).containsExactly("900");
+    }
+
+    /** V215 on a site whose limit of one file was changed: the web editor's pictures start with that limit. */
+    @Test
+    void v215StartsTheEditorsPictureSizeWithTheSitesFileLimit() {
+        var site = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                "jdbc:h2:mem:editor_picture_size;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1");
+        var before = org.flywaydb.core.Flyway.configure().dataSource(site).locations("classpath:db/migration");
+        before.target("214").load().migrate();
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(site);
+        for (var setting : List.of(List.of("attachment.max_file_mb", "45", "NUMBER"), List.of("editor.features", "bold", "TEXT"))) {
+            jdbc.update("insert into site_settings (setting_key, setting_value, value_type, updated_at) "
+                    + "values (?, ?, ?, '2026-01-01 00:00:00')", setting.toArray());
+        }
+        org.flywaydb.core.Flyway.configure().dataSource(site).locations("classpath:db/migration").target("215").load().migrate();
+        assertThat(jdbc.queryForList("select setting_value from site_settings where setting_key = 'editor.image_max_mb'",
+                String.class)).containsExactly("45");
+        jdbc.execute("SHUTDOWN");
     }
 
     /** V126 again on a site with stored periods: old defaults and what is under the new minimums move, others stay. */

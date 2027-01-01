@@ -42,7 +42,7 @@ class AppBoardActionsTest extends BoardWebTest {
         var group = openGroup("appact_group", "앱 기능 그룹");
         board = boardRepository.save(new Board(group, "appact_board", new BoardSettings("appact_board", null, 10,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(true, true, true), true, true,
-                BoardAttachments.OFF, new BoardEditor(ContentFormat.RICH, 1024), NewMark.DEFAULT,
+                BoardAttachments.OFF, new BoardEditor(ContentFormat.RICH), NewMark.DEFAULT,
                 BoardSettings.DEFAULT_SKIN, BoardSettings.DEFAULT_SKIN, true)));
     }
 

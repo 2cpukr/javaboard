@@ -47,7 +47,7 @@ class GallerySkinTest extends BoardWebTest {
         gallery = boardRepository.save(new Board(group, "gal_board", new BoardSettings("갤러리", null, 10,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "", true, ImagePosition.TOP, 800, false),
-                new BoardEditor(ContentFormat.RICH, 1), new NewMark(24), "gallery")));
+                new BoardEditor(ContentFormat.RICH), new NewMark(24), "gallery")));
         // Everyone may list the board, only members read it.
         allow("BOARD", gallery.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "1");
         allow("BOARD", gallery.getId(), AclPermission.READ, AclSubjectType.LEVEL, "2");

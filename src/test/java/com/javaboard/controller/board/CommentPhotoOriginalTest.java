@@ -59,7 +59,7 @@ class CommentPhotoOriginalTest extends BoardWebTest {
     private Board board(BoardGroup group, String code, boolean originalView) {
         var board = new Board(group, code, new BoardSettings(code, null, 5, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF,
                 false, false, new BoardAttachments(false, 1, 100, "", false, ImagePosition.TOP, 200, originalView),
-                new BoardEditor(ContentFormat.TEXT, 100)));
+                new BoardEditor(ContentFormat.TEXT)));
         board.changeCommentMedia(true, false);
         return boardRepository.save(board);
     }

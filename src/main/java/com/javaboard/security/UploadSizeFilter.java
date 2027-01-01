@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.service.attachment.AttachmentLimits;
+import com.javaboard.service.editor.EditorImageLimit;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,11 +16,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Refuses an upload over the administrators' ceilings ({@link AttachmentLimits}) with 413 before any page or security
  * check reads it, without an error record: a request whose declared length is over the whole-request ceiling is not
- * read at all, and one whose file is over the one-file ceiling is refused once its parts are read. A multipart request
+ * read at all, and one whose file is over the one-file ceiling is refused once its parts are read (a picture of
+ * the web editor goes by its own ceiling, {@link EditorImageLimit}). A multipart request
  * that does not say its length (browsers and the app always do) is refused with 411, since it could not be checked
  * before it is read. Runs right after {@link UncaughtErrorFilter}, before the CSRF check reads the form.
  */
@@ -27,11 +30,16 @@ import java.util.Locale;
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class UploadSizeFilter extends OncePerRequestFilter {
 
+    /** Where the web editor sends its pictures (EditorImageController and the app's). */
+    private static final Pattern EDITOR_IMAGES = Pattern.compile("(/api/v1)?/boards/[^/]+/images");
+
     private final AttachmentLimits limits;
+    private final EditorImageLimit editorImages;
     private final SecurityProblemWriter problems;
 
-    public UploadSizeFilter(AttachmentLimits limits, SecurityProblemWriter problems) {
+    public UploadSizeFilter(AttachmentLimits limits, EditorImageLimit editorImages, SecurityProblemWriter problems) {
         this.limits = limits;
+        this.editorImages = editorImages;
         this.problems = problems;
     }
 
@@ -53,22 +61,22 @@ public class UploadSizeFilter extends OncePerRequestFilter {
             problems.write(request, response, HttpStatus.CONTENT_TOO_LARGE, limits.requestTooLarge());
             return;
         }
-        if (anyFileOverTheLimit(request)) {
-            problems.write(request, response, HttpStatus.CONTENT_TOO_LARGE, limits.fileTooLarge());
+        long max = EDITOR_IMAGES.matcher(request.getServletPath()).matches() ? editorImages.maxBytes() : limits.serverMaxBytes();
+        if (anyFileOver(max, request)) {
+            problems.write(request, response, HttpStatus.CONTENT_TOO_LARGE, AttachmentLimits.fileTooLarge(max));
             return;
         }
         chain.doFilter(request, response);
     }
 
     /** Reads the parts (kept for the page); one the server cannot read is left for the page's own handling. */
-    private boolean anyFileOverTheLimit(HttpServletRequest request) {
+    private boolean anyFileOver(long max, HttpServletRequest request) {
         Collection<Part> parts;
         try {
             parts = request.getParts();
         } catch (IOException | ServletException | IllegalStateException unreadable) {
             return false;
         }
-        long max = limits.serverMaxBytes();
         return parts.stream().anyMatch(part -> part.getSubmittedFileName() != null && part.getSize() > max);
     }
 }

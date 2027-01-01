@@ -501,10 +501,6 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // The photos of comments go by the size of one file, so it shows without attachments too.
         assertThat(board.locator("input[name=attachmentMaxCount]")).isHidden();
         assertThat(board.locator("input[name=attachmentMaxMb]")).isVisible();
-        board.locator("#board-setting-tabs [data-tab=write]").click();
-        assertThat(board.locator("input[name=editorImageMaxMb]")).isHidden();
-        board.locator("input[name=contentEditor][value=RICH]").check();
-        assertThat(board.locator("input[name=editorImageMaxMb]")).isVisible();
 
         // The names of the groups stay on one line and nothing runs out of the dialog, on a phone too.
         for (int width : new int[]{1280, 390}) {
@@ -851,10 +847,9 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("over_limit");
         board.locator("input[name=name]").fill("한도 넘김");
-        board.locator("#board-setting-tabs [data-tab=write]").click();
-        board.locator("input[name=contentEditor][value=RICH]").check();
-        var size = board.locator("input[name=editorImageMaxMb]");
-        var warning = board.locator(".opt-row:has(input[name=editorImageMaxMb]) [data-over-limit]");
+        board.locator("#board-setting-tabs [data-tab=files]").click();
+        var size = board.locator("input[name=attachmentMaxMb]");
+        var warning = board.locator(".opt-row:has(input[name=attachmentMaxMb]) [data-over-limit]");
         size.fill("20");
         assertThat(warning).isHidden();
         size.fill("50");

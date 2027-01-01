@@ -87,7 +87,7 @@
                                 <span th:if="${board.attachments.enabled()}" class="attachment-setting"
                                       th:text="|첨부 ${board.attachments.maxCount()}개 · ${board.attachmentMaxMb()}MB${board.attachments.imagesOnly() ? ' · 이미지만' : ''}|">첨부</span>
                                 <span class="editor-setting"
-                                      th:text="${board.editor.isRich()} ? |웹편집기 · 이미지 ${board.editorImageMaxMb()}MB| : '텍스트만'">텍스트만</span>
+                                      th:text="${board.editor.isRich()} ? '웹편집기' : '텍스트만'">텍스트만</span>
                             </div>
                         </td>
                         <td class="acl-state px-3 py-3 whitespace-nowrap">
@@ -119,7 +119,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board admin-row-button"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-find-ads=${board.findAds},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-edit-lock-comments=${board.editLockComments},data-delete-lock-comments=${board.deleteLockComments},data-author-closes-comments=${board.authorClosesComments},data-close-comments-from=${board.closeCommentsFrom},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-find-ads=${board.findAds},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-edit-lock-comments=${board.editLockComments},data-delete-lock-comments=${board.deleteLockComments},data-author-closes-comments=${board.authorClosesComments},data-close-comments-from=${board.closeCommentsFrom},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}"
@@ -240,18 +240,7 @@
             <section class="board-setting-group" data-group="write" aria-label="글쓰기">
                 <h3 class="opt-title">쓰는 방법</h3>
                 <div class="opt-card">
-                    <div class="opt-part">
-                        <div th:replace="~{admin/setting-rows :: choice('contentEditor', '본문 입력', ${ {'TEXT': '텍스트만', 'RICH': '웹편집기'} }, 'TEXT', '웹편집기는 &quot;웹편집기&quot; 메뉴에서 허용한 서식·이미지·동영상만 받습니다. 텍스트로 바꿔도 이미 쓴 글은 그대로 보이고, 수정할 때 텍스트로 바뀝니다.', 'RICH', null)}"></div>
-                        <div class="opt-under">
-                            <div class="opt-row">
-                                <div class="opt-name"><label for="setting-editorImageMaxMb">편집기 사진 크기</label>
-                                    <button th:replace="~{admin/setting-rows :: ask('편집기 사진 크기')}"></button></div>
-                                <div th:replace="~{admin/setting-rows :: numberBox('editorImageMaxMb', 'MB까지', 1, ${fileLimitMb}, 5)}"></div>
-                                <p class="opt-more">PNG·JPEG·GIF·WebP. <th:block th:replace="~{::siteFileLimit}"></th:block></p>
-                                <p th:replace="~{::overFileLimit}"></p>
-                            </div>
-                        </div>
-                    </div>
+                    <div th:replace="~{admin/setting-rows :: choice('contentEditor', '본문 입력', ${ {'TEXT': '텍스트만', 'RICH': '웹편집기'} }, 'TEXT', '웹편집기에서 쓸 수 있는 서식과 사진 한 장의 크기는 &quot;웹편집기&quot; 메뉴에서 정합니다. 텍스트로 바꿔도 이미 쓴 글은 그대로 보이고, 수정할 때 텍스트로 바뀝니다.', null, null)}"></div>
                     <!--/* The categories are kept in the hidden field (a line each: id, tab, name); board-categories.js draws the
                            rows from it and changes it. Nothing is saved until 저장. */-->
                     <div id="board-categories" class="opt-part">
@@ -319,12 +308,12 @@
                         <div th:replace="~{admin/setting-rows :: numberBox('attachmentMaxMb', 'MB까지', 1, ${fileLimitMb}, 5)}"></div>
                         <!--/* The site's ceiling for one file. The link opens that setting in a new tab, so what is being changed here
                              stays; an administrator without 사이트 설정 sees the words only. */-->
-                        <p class="opt-more">댓글 사진에도 적용됩니다. <th:block th:fragment="siteFileLimit"
+                        <p class="opt-more">댓글 사진에도 적용됩니다. <th:block
                               th:with="canSettings=${@adminMenuAccess.canRead('settings')}"><a th:if="${canSettings}" th:href="@{/admin/settings} + '#setting-' + ${fileLimitKey}"
                               target="_blank" rel="noopener" class="site-file-limit font-medium text-indigo-700 hover:underline">사이트 설정<span class="sr-only">(새 탭)</span></a><th:block th:unless="${canSettings}">사이트 설정</th:block>의
                             한도 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>까지만 받습니다. 더 큰 사진은 저절로 줄여서 올립니다(GIF는 빼고).</th:block></p>
                         <!--/* Shown by boards.js while the number is over the site's limit: typed so, or kept from before the limit went down. */-->
-                        <p th:fragment="overFileLimit" th:with="canSettings=${@adminMenuAccess.canRead('settings')}" class="opt-warned" role="status" data-over-limit hidden>사이트
+                        <p th:with="canSettings=${@adminMenuAccess.canRead('settings')}" class="opt-warned" role="status" data-over-limit hidden>사이트
                             전체 한도가 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>라서 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>까지만 올라갑니다.
                             <th:block th:if="${fileLimitMb < fileLimitTop and canSettings}">더 크게 하려면 <a th:href="@{/admin/settings} + '#setting-' + ${fileLimitKey}"
                                 target="_blank" rel="noopener" class="font-semibold underline">사이트 설정의 첨부·이미지에서 "파일 1개"<span class="sr-only">(새 탭)</span></a>를 먼저 늘리세요.</th:block>

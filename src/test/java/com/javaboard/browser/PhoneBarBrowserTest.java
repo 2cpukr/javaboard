@@ -66,7 +66,7 @@ class PhoneBarBrowserTest extends BrowserTestSupport {
             }
             var board = new Board(group, "bpb_talk", new BoardSettings("막대 게시판", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                     BoardVoting.OFF, false, false, new BoardAttachments(false, 1, 1000, "", false, ImagePosition.TOP, 800, false),
-                    new BoardEditor(ContentFormat.RICH, 1000)));
+                    new BoardEditor(ContentFormat.RICH)));
             entityManager.persist(board);
             var article = Article.post(board, writer, "아주 긴 글", "한 줄씩 길게 이어지는 글입니다.\n".repeat(200), false);
             entityManager.persist(article);

@@ -51,7 +51,7 @@ class EditorOriginalTest extends BoardWebTest {
         return boardRepository.save(new Board(group, code, new BoardSettings(code, null, 5, DeletedCommentDisplay.SHOW_TEXT,
                 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(false, 1, 100, "", false, ImagePosition.TOP, 200, originalView),
-                new BoardEditor(ContentFormat.RICH, 100))));
+                new BoardEditor(ContentFormat.RICH))));
     }
 
     private static String picture(Board board, long image) {
