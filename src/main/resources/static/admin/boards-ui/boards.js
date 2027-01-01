@@ -114,6 +114,37 @@ function fillSettings(fields, data, groups = null) {
     window.boardCategories.show();
 }
 
+// A file size over the site's limit of one file (the box's max) says so under its row, with where that limit is changed.
+// The limit is read anew when the administrator comes back from there, in the tab the link opened.
+const fileLimit = (() => {
+    const form = document.querySelector("#board-form");
+    const boxes = [form.elements.attachmentMaxMb, form.elements.editorImageMaxMb];
+    const warning = box => box.closest(".opt-row").querySelector("[data-over-limit]");
+
+    /** @param page the page as the server has it now, null for the limit as known */
+    function show(page = null) {
+        for (const box of boxes) {
+            const now = page?.getElementById(box.id);
+            if (now) {
+                box.max = now.max;
+                warning(box).replaceChildren(...document.importNode(warning(now), true).childNodes);
+            }
+            warning(box).hidden = !(Number(box.value) > Number(box.max));
+        }
+    }
+
+    form.addEventListener("input", ({ target }) => boxes.includes(target) && show());
+    document.addEventListener("visibilitychange", async () => {
+        if (document.visibilityState === "visible" && boxes.some(box => !warning(box).hidden)) {
+            const html = await window.adminApi.client(location.pathname)("", { html: true }).catch(() => null);
+            if (html) {
+                show(new DOMParser().parseFromString(html, "text/html"));
+            }
+        }
+    });
+    return { show };
+})();
+
 function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
@@ -176,6 +207,7 @@ const copy = (() => {
         });
         const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
         fillSettings(fields, data, groups);
+        fileLimit.show();
         skinChange.reset();
         const extraNames = Object.keys(extraFields).filter(name => form.elements[name].checked);
         chosen = extraNames.length ? { from: from.value, ...Object.fromEntries(extraNames.map(name => [extraFields[name], true])) } : null;
@@ -222,6 +254,7 @@ const openBoard = window.adminDialogs.editor({
         }
         document.querySelector("#board-dialog-name").textContent = data?.name ?? "";
         skinChange.reset();
+        fileLimit.show(page);
         copy.reset(fields, data?.id ?? null, page);
         settingGroups.open(data?.id ?? null, page);
     },
@@ -269,6 +302,7 @@ const openBoard = window.adminDialogs.editor({
         }
         document.querySelector("#board-dialog-name").textContent = board.name;
         skinChange.reset();
+        fileLimit.show(page);
         copy.reset(fields, id, page);
         settingGroups.isFor(id, page ?? document);
     }

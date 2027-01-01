@@ -74,8 +74,8 @@ public record BoardRequest(
         @Min(value = 1, message = "첨부 파일 수는 1~20개여야 합니다.") @Max(value = BoardAttachments.MAX_COUNT, message = "첨부 파일 수는 1~20개여야 합니다.")
         @Schema(description = "글 하나에 첨부할 수 있는 파일 수(1~20). 없으면 5.", example = "5")
         Integer attachmentMaxCount,
-        @Min(value = 1, message = "파일 크기는 1~100MB여야 합니다.") @Max(value = MAX_FILE_MB, message = "파일 크기는 1~100MB여야 합니다.")
-        @Schema(description = "파일 하나의 최대 크기(MB, 1~100; 사이트 설정 attachment.max_file_mb를 넘지 못함). 없으면 5.", example = "5")
+        @Min(value = 1, message = "파일 크기는 1MB 이상이어야 합니다.")
+        @Schema(description = "파일 하나의 최대 크기(MB, 1부터 사이트 설정 attachment.max_file_mb까지). 없으면 5.", example = "5")
         Integer attachmentMaxMb,
         @Size(max = 500, message = "허용 확장자는 500자 이하여야 합니다.")
         @Schema(description = "허용 확장자(쉼표로 구분, 비우면 모든 파일). 소문자·쉼표 형식으로 저장합니다.", example = "pdf, zip, hwp")
@@ -92,8 +92,8 @@ public record BoardRequest(
         Boolean attachmentOriginalView,
         @Schema(description = "글 내용 입력 방식: TEXT(텍스트만) 또는 RICH(웹편집기). 없으면 TEXT.", example = "TEXT")
         ContentFormat contentEditor,
-        @Min(value = 1, message = "편집기 이미지 크기는 1~100MB여야 합니다.") @Max(value = MAX_FILE_MB, message = "편집기 이미지 크기는 1~100MB여야 합니다.")
-        @Schema(description = "웹편집기 이미지 하나의 최대 크기(MB, 1~100; 사이트 설정 attachment.max_file_mb를 넘지 못함). 없으면 5.", example = "5")
+        @Min(value = 1, message = "편집기 사진 크기는 1MB 이상이어야 합니다.")
+        @Schema(description = "웹편집기 이미지 하나의 최대 크기(MB, 1부터 사이트 설정 attachment.max_file_mb까지). 없으면 5.", example = "5")
         Integer editorImageMaxMb,
         @Min(value = 0, message = "새 글 표시는 0~8760시간이어야 합니다.") @Max(value = NewMark.MAX_HOURS, message = "새 글 표시는 0~8760시간이어야 합니다.")
         @Schema(description = "글·댓글에 새 글 표시(N)를 붙이는 시간(쓴 뒤 몇 시간, 0이면 표시 안 함). 없으면 24.", example = "24")
@@ -158,6 +158,7 @@ public record BoardRequest(
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
+    /** The highest limit of one file a site can set; a board goes by its site's ({@code BoardFileSizes}). */
     public static final int MAX_FILE_MB = 100;
 
     public static final int MAX_CATEGORIES = 50;

@@ -246,8 +246,9 @@
                             <div class="opt-row">
                                 <div class="opt-name"><label for="setting-editorImageMaxMb">편집기 사진 크기</label>
                                     <button th:replace="~{admin/setting-rows :: ask('편집기 사진 크기')}"></button></div>
-                                <div th:replace="~{admin/setting-rows :: numberBox('editorImageMaxMb', 'MB까지', 1, 100, 5)}"></div>
+                                <div th:replace="~{admin/setting-rows :: numberBox('editorImageMaxMb', 'MB까지', 1, ${fileLimitMb}, 5)}"></div>
                                 <p class="opt-more">PNG·JPEG·GIF·WebP. <th:block th:replace="~{::siteFileLimit}"></th:block></p>
+                                <p th:replace="~{::overFileLimit}"></p>
                             </div>
                         </div>
                     </div>
@@ -315,13 +316,19 @@
                     <div class="opt-row">
                         <div class="opt-name"><label for="setting-attachmentMaxMb">파일 하나에</label>
                             <button th:replace="~{admin/setting-rows :: ask('파일 하나에')}"></button></div>
-                        <div th:replace="~{admin/setting-rows :: numberBox('attachmentMaxMb', 'MB까지', 1, 100, 5)}"></div>
+                        <div th:replace="~{admin/setting-rows :: numberBox('attachmentMaxMb', 'MB까지', 1, ${fileLimitMb}, 5)}"></div>
                         <!--/* The site's ceiling for one file. The link opens that setting in a new tab, so what is being changed here
                              stays; an administrator without 사이트 설정 sees the words only. */-->
                         <p class="opt-more">댓글 사진에도 적용됩니다. <th:block th:fragment="siteFileLimit"
                               th:with="canSettings=${@adminMenuAccess.canRead('settings')}"><a th:if="${canSettings}" th:href="@{/admin/settings} + '#setting-' + ${fileLimitKey}"
                               target="_blank" rel="noopener" class="site-file-limit font-medium text-indigo-700 hover:underline">사이트 설정<span class="sr-only">(새 탭)</span></a><th:block th:unless="${canSettings}">사이트 설정</th:block>의
-                            한도 <th:block th:text="${attachmentServerMax}">20MB</th:block>까지만 받습니다.</th:block></p>
+                            한도 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>까지만 받습니다. 더 큰 사진은 저절로 줄여서 올립니다(GIF는 빼고).</th:block></p>
+                        <!--/* Shown by boards.js while the number is over the site's limit: typed so, or kept from before the limit went down. */-->
+                        <p th:fragment="overFileLimit" th:with="canSettings=${@adminMenuAccess.canRead('settings')}" class="opt-warned" role="status" data-over-limit hidden>사이트
+                            전체 한도가 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>라서 <th:block th:text="|${fileLimitMb}MB|">20MB</th:block>까지만 올라갑니다.
+                            <th:block th:if="${fileLimitMb < fileLimitTop and canSettings}">더 크게 하려면 <a th:href="@{/admin/settings} + '#setting-' + ${fileLimitKey}"
+                                target="_blank" rel="noopener" class="font-semibold underline">사이트 설정의 첨부·이미지에서 "파일 1개"<span class="sr-only">(새 탭)</span></a>를 먼저 늘리세요.</th:block>
+                            <th:block th:if="${fileLimitMb < fileLimitTop and !canSettings}">더 크게 하려면 최고 관리자에게 사이트 설정의 첨부·이미지에서 "파일 1개"를 늘려 달라고 하세요.</th:block></p>
                     </div>
                 </div>
                 <h3 class="opt-title">글 속의 사진</h3>
