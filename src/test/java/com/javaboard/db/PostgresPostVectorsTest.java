@@ -14,9 +14,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -33,8 +35,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Posts found by what they mean ("AI 답 보기"), on a real PostgreSQL that has pgvector: made in the background of a chosen
- * board's posts, secret ones too, found under other words but never
- * while secret, forgotten when its board is turned off or made one of questions. The service that makes the
+ * board's posts, never of secret ones, found under other words, forgotten when a post becomes secret and when its board is turned off or made one of questions. The service that makes the
  * numbers is a small server here. Opt-in like {@link PostgresFeaturesTest}; skipped where pgvector is not installed.
  * Usernames start with "pgv-".
  */
@@ -60,6 +61,12 @@ class PostgresPostVectorsTest extends BoardWebTest {
 
     private Board market;
     private long disk;
+    private long secret;
+
+    /** Package-private there ({@code service.answer.PostVectorMaker}). */
+    @Autowired
+    @Qualifier("postVectorMaker")
+    private Object maker;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
@@ -103,6 +110,8 @@ class PostgresPostVectorsTest extends BoardWebTest {
         var seller = member("pgv-seller");
         disk = write(seller, market, "8테라 HDD 두 개", "연락 010-1234-5678");
         write(seller, market, "의자 팝니다", "튼튼합니다");
+        secret = write(seller, market, "비밀 거래", "둘만 아는 이야기");
+        jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", secret);
     }
 
     @AfterAll
@@ -124,6 +133,11 @@ class PostgresPostVectorsTest extends BoardWebTest {
         }
     }
 
+    /** The next run forgets what may not be kept, as one does every half hour. */
+    private void cleanNow() {
+        ReflectionTestUtils.setField(maker, "cleaned", Instant.EPOCH);
+    }
+
     private void listScope(String scope) {
         jdbcTemplate.update("UPDATE boards SET list_scope = ? WHERE id = ?", scope, market.getId());
         directory.forget();
@@ -141,7 +155,7 @@ class PostgresPostVectorsTest extends BoardWebTest {
         assertThat(tried("하드디스크").read("$.found", List.class)).as("off: words alone").isEmpty();
         offered("ADMINS");
         kept(2);
-        assertThat(SENT.stream().collect(Collectors.joining("\n"))).contains("8테라 HDD 두 개\n연락 (전화번호)").doesNotContain("010-1234", "벡터판매자");
+        assertThat(SENT.stream().collect(Collectors.joining("\n"))).contains("8테라 HDD 두 개\n연락 (전화번호)").doesNotContain("010-1234", "벡터판매자", "비밀 거래", "둘만 아는");
 
         var found = tried("하드디스크");
         assertThat(found.read("$.found[0].title", String.class)).isEqualTo("8테라 HDD 두 개");
@@ -154,10 +168,14 @@ class PostgresPostVectorsTest extends BoardWebTest {
 
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", disk);
         assertThat(tried("하드디스크").read("$.found[*].title", List.class)).as("at once").isEqualTo(List.of("의자 팝니다"));
+        cleanNow();
+        kept(1);
+        jdbcTemplate.update("UPDATE articles SET title = '몰래 고친 HDD', updated_at = updated_at + INTERVAL '1 second' WHERE id = ?", disk);
         Thread.sleep(500);
+        assertThat(SENT).as("nothing of a secret post").hasSize(sent);
+        jdbcTemplate.update("UPDATE articles SET is_secret = FALSE, title = '8테라 HDD 세 개' WHERE id = ?", disk);
         kept(2);
-        jdbcTemplate.update("UPDATE articles SET is_secret = FALSE, title = '8테라 HDD 세 개', updated_at = updated_at + INTERVAL '1 second' WHERE id = ?", disk);
-        kept(2);
+        assertThat(SENT).as("sent once it is open").hasSize(sent + 1).last().asString().contains("8테라 HDD 세 개");
 
         var admin = browser();
         login(admin, "pgv-admin", PASSWORD);
