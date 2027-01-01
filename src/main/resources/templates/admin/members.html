@@ -256,7 +256,7 @@
                 <div id="info-social" hidden><div class="opt-row opt-tall">
                     <div class="opt-name"><span>연동 SNS</span> <button th:replace="~{admin/setting-rows :: ask('연동 SNS')}"></button></div>
                     <ul id="info-social-list" class="opt-list"></ul>
-                    <p class="opt-more">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다.</p>
+                    <p class="opt-more">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다. 회원이 그 SNS에서 연결을 끊으면 끊은 날이 보이고, 같은 SNS로 다시 로그인하면 사라집니다.</p>
                 </div></div>
                 <div th:if="${@adminMenuAccess.canRead('security-logs')}" class="opt-row">
                     <div class="opt-name"><span>로그인 기록</span></div>

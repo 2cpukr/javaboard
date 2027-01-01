@@ -183,18 +183,19 @@ public class MemberSocialService {
     private void removeLink(User user, String provider) {
         var link = links.findByUser_IdAndProvider(user.getId(), provider)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_LINKED));
-        if (!user.hasPassword() && links.countByUser_Id(user.getId()) <= 1) {
+        if (!user.hasPassword() && !links.existsByUser_IdAndProviderNotAndDisconnectedAtIsNull(user.getId(), provider)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, LAST_SIGN_IN_METHOD);
         }
         links.delete(link);
     }
 
-    /** Remembers when the SNS account was last used to sign in. */
+    /** Remembers when the SNS account was last used to sign in; it is connected again if it was ended at the SNS. */
     @Transactional
     public void recordSignIn(SocialProfile profile) {
         links.findByProviderAndProviderUserId(profile.provider(), profile.providerUserId())
                 .ifPresent(link -> {
                     link.setLastLoginAt(Instant.now());
+                    link.setDisconnectedAt(null);
                     link.setProviderEmail(Masked.email(profile.email()));
                 });
     }

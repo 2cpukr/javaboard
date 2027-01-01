@@ -210,6 +210,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         if (!confirmed) {
             return ReauthSession.target(request).path("reauthError=mismatch");
         }
+        memberSocialService.recordSignIn(profile);
         ReauthSession.confirm(request, userId);
         return ReauthSession.target(request).path();
     }
