@@ -1,6 +1,7 @@
 package com.javaboard.service.member;
 
 import com.javaboard.service.settings.SettingCache;
+import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.member.PurgeDue;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -35,6 +36,10 @@ class MemberAutoPurgeTest {
     private Set<Long> failing = Set.of();
 
     private MemberAutoPurge autoPurge() {
+        return autoPurge(null);
+    }
+
+    private MemberAutoPurge autoPurge(String days) {
         var users = mock(UserRepository.class);
         when(users.findPurgeDue(any(), any(), any(), any())).thenAnswer(call -> {
             Instant afterAt = call.getArgument(1);
@@ -57,12 +62,20 @@ class MemberAutoPurgeTest {
             return purged.add(id);
         });
         var settings = mock(SiteSettingRepository.class);
-        when(settings.findById(any())).thenReturn(Optional.empty());
+        when(settings.findById(any())).thenReturn(Optional.ofNullable(days)
+                .map(value -> new SiteSetting(MemberAutoPurge.DAYS_KEY, value, "NUMBER", null)));
         return new MemberAutoPurge(users, purges, new SettingCache(settings, Duration.ZERO));
     }
 
     private void withdraw(long id, Instant at) {
         withdrawn.add(new PurgeDue(id, at));
+    }
+
+    @Test
+    void administratorsReadHowLongAWithdrawnMembersNameStaysTaken() {
+        assertThat(autoPurge().untilPurged()).startsWith("30일 뒤 저절로 완전 삭제됩니다.");
+        assertThat(autoPurge("7").untilPurged()).startsWith("7일 뒤 저절로 완전 삭제됩니다.");
+        assertThat(autoPurge("0").untilPurged()).startsWith("저절로 완전 삭제되지 않습니다.").doesNotContain("일 뒤");
     }
 
     @Test
