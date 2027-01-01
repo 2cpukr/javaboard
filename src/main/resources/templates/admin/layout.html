@@ -40,6 +40,11 @@
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
             <span><span class="hidden sm:inline">javaboard</span> <span class="text-indigo-600" th:text="${@adminDoors.label() ?: 'Admin'}">Admin</span></span>
         </th:block>
+        <!--/* The running javaboard version, small above the end of the brand (user request 2027-01-01); under the logo on a
+               phone whose header also has a door button, which leaves no room beside it. */-->
+        <span th:if="${javaboardVersion != null}" class="javaboard-version -ml-1 -mt-[5px] self-start text-xs font-medium tabular-nums tracking-normal text-slate-500"
+              th:classappend="${#lists.isEmpty(@adminDoors.switches())} ? '' : 'max-sm:absolute max-sm:bottom-px max-sm:left-4 max-sm:m-0 max-sm:text-[11px] max-sm:leading-none'"
+              title="javaboard 버전" th:text="${javaboardVersion}">0.8.43</span>
     </a>
     <div class="relative flex shrink-0 items-center gap-1 sm:gap-3">
         <!--/* The other admin doors where this administrator has menus (AdminDoors.switches): 쇼핑몰 관리, 사이트 관리. */-->

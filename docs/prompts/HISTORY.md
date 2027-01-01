@@ -1189,3 +1189,4 @@
 - [x] 회원이 네이버·카카오에서 연결을 끊으면 알림을 받아 연동을 지우거나 관리자에게 보이기 (2027-01-01-social-disconnect.txt)
 - [x] 글쓴이가 비밀글 해제로 공개한 글도 AI 광고 찾기가 봄 (2027-01-01-ad-check-opened-post.txt)
 - [x] 글 목록의 닉네임 아이콘을 옆 글자 높이로 줄이고 줄 맞추기 (2027-01-01-list-icon-height.txt)
+- [x] 관리자 모든 화면의 로고 옆에 javaboard 버전 보이기 (2027-01-01-admin-version-header.txt)

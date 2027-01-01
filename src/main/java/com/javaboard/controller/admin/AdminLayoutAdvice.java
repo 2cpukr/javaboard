@@ -6,6 +6,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.github.GithubAccounts;
 import com.javaboard.security.menu.AdminMenuInterceptor;
 import com.javaboard.service.system.AdminAlertLists;
+import com.javaboard.service.system.JavaboardVersion;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,6 +50,12 @@ public class AdminLayoutAdvice {
     @ModelAttribute("openAdminAlerts")
     public List<AdminAlertLists.Open> openAdminAlerts(Authentication authentication) {
         return authentication == null ? List.of() : alerts.openPlaces();
+    }
+
+    /** The running javaboard version, beside the logo: looked at after every update of the server. */
+    @ModelAttribute("javaboardVersion")
+    public String javaboardVersion() {
+        return JavaboardVersion.number();
     }
 
     @ModelAttribute("adminName")
