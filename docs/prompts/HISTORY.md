@@ -1209,3 +1209,5 @@
 - [x] FAQ를 지금 코드와 맞춰 고치고 묶음을 다시 나누기, INSTALL의 pgvector를 부록 F로 (2027-01-01-faq-review.txt)
 - [x] 답변 대기 목록(휴대폰)의 겹친 글자, 거절 화면에서 로그아웃한 것처럼 보이던 것 고치기 (2027-01-01-awkward-screens-broken.txt)
 - [x] 모든 화면의 링크 미리보기에 사이트 공유 그림 넣기, 사진 없는 글도 (2027-01-01-link-preview-every-page.txt)
+- [x] 문서 정리: README 기능 소개 줄이기, 큰 문서 나누기, DB 표와 마이그레이션 이력 채우기, 끝난 일 지우기 (2027-01-01-docs-tidy.txt)
+- [x] 어색한 화면을 승인된 시안대로 고치기: 제목 줄, 계정 찾기·SNS 연동 확인, 내 글 모음, 팝업, 점검 화면 (2027-01-01-awkward-screens-looks.txt)

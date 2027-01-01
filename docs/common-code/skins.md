@@ -1,0 +1,29 @@
+# 게시판 스킨과 최신글 스킨
+
+- 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크). 묻고 답하는 스킨은 `QuestionBoardSkin`을 이어받으면 목록의 답변 대기·완료와 "답변 완료로" 버튼(`AskedAgain`)이 따라옴
+- 글 화면에서 스킨이 게시판 관리자에게만 보일 값은 `BoardSkin.managerExtras`(웹만, 앱에는 보내지 않음), 모두에게 보일 값은 `postExtras`
+- 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
+- 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`). 목록 줄 말고 DB에서 더 읽는 것은 `BoardSkin.forVisitors`로 비회원용 목록에 함께 담음(기억한 목록이 DB를 쓰지 않게)
+- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·한 줄 설명 `description`·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 `badges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
+  - 글에 상태가 있는 스킨(중고장터의 판매중·보류·끝남)은 `BoardSkin.states()`에 `PostState`(값을 둔 칸 `ExtraColumn`)를 선언하면 목록의 "<첫 상태>만" 체크 버튼(회원별로 기억, `ListChoices`), 내 글의 상태별 개수와 거르기, 앱 API(`openState`·`states`)가 따라옴. 내 글의 상태 표시는 `stateBadge`, 끌어 올리기는 `relistable`, 끝나서 비밀이 된 글의 안내는 `endedNotice`, 이름 메뉴 쪽지에 글 제목을 넣으려면 `messagesNamePost`
+  - 게시판 글쓰기 포인트와 다르게 셀 글은 `service/point/WritePointRule` 빈, 포인트가 아닌 것으로 내는 글은 `service/point/WritePayment` 빈(글쓰기 버튼 옆 안내도 함께). 글 하나의 값은 `WritePoints`. 지난 글로 채운 새 글은 `ArticleForm.startFrom(글)`(사진·첨부가 사본으로 옮겨짐)
+  - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
+  - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).
+  - 댓글 이름 뒤 글쓴이 점은 `fragments/board :: writerMark`(`CommentView.byWriter`)
+  - 목록 제목 뒤 댓글 수·N 표시는 `fragments/board :: marks(row)`(댓글 수만은 `commentMark(row)`, 홈 최근 글·기본 위젯), 글 4:3 그림(없으면 빈 그림)은 `fragments/board :: picture(src)`. `category`·`title`·`marks`·`commentMark`는 `row` 안에 적혀 있고 따로 불러도 됨(줄마다 조각을 찾는 일이 목록 CPU의 약 15%였음, 2026-12-23 측정). 줄마다 도는 새 조각도 이렇게 줄 안에 둠. 제목과 `marks`의 태그 사이에는 빈칸을 두지 않음(휴대폰에서 표시만 다음 줄로 떨어짐).
+  - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼). 사이트가 스스로 다는 댓글(댓글 봇)을 받지 않는 스킨은 `siteComments()`를 false로(기본은 `postPages()`와 같음).
+  - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.
+  - 글 화면 머리 아래 스킨 조각은 `BoardSkin.postFragment()`, 비밀글을 더 보여 줄 사람은 `showsSecretTo`, 비밀글이 아니어도 내용을 닫을 때는 `closedNotice`(다른 사람에게는 `board/closed.html`에 안내만; 같은 조건을 쿼리로 `openPosts`에도 써야 검색에서 본문이 새지 않음), 새 글 폼의 스킨 칸 시작값은 `startingExtras`(글 열람 검사는 `SecretReaders`로: `ArticleQueryService.findVisible`·편집기 그림·사이트 검색 요약).
+  - 글 본문 입력 칸은 `fragments/board :: contentBox(editor, compact)`(편집기 없으면 null; compact면 글자 수가 칸 구석에 있고 도움말은 낭독기에만, 아니면 둘 다 칸 아래 줄로 — 글쓰기 화면은 true, 상담 문의는 false)
+- 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴. 저장한 값과 그 전 값이 필요하면 `SkinFieldsSavedEvent`(같은 트랜잭션).
+  - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
+  - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`, 회원그룹 고르기는 `SkinOption.group`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
+  - 게시판 목록 제목 뒤 표시는 `BoardSkin.badges(게시판, 글들)`(`RowBadge`; 목록이 읽은 글로 줄과 함께 만들어 쿼리가 없음. 글에 없는 값이 필요할 때만 `rowBadges`를 직접 구현), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentActionFragment()`(답글·신고 아이콘 앞의 버튼이나 표시)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 글이 주는 포인트를 제목 오른쪽 끝의 작은 상자로 보이려면 `rewardBox`(`RewardBox`, `fragments/post :: header`; 제목 아래 값 줄은 없어짐), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
+  - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
+  - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`, 글 폼에서 이름을 안에 적은 좁은 칸과 옆의 작은 안내(휴대폰은 물음표)로 두려면 `SkinField.explained(안내)`.
+  - 목록의 짧은 표시(제목 칸 오른쪽 끝, 휴대폰은 글쓴이 줄의 댓글 수 왼쪽(`with-badge`), 1:1 문의의 상태 칸)는 `row-badge`, 끝난 것은 `is-done`(site.css). 지나간 글로 보이려면(줄 전체를 흐리게, 제목 앞에 글자 하나의 상자, `is-past`·`past-box`) `RowBadge`에 `letter`를 줌. 글이 주는 포인트처럼 기본 목록의 맨 오른쪽 칸에 글 보기와 같은 상자(`row-reward`)로 두려면 스킨의 `BoardSkin.rewardColumn`이 칸 이름을 줌.
+  - 개인정보인 칸은 `SkinField.personal(가리는 함수)`: 글쓴이 말고는 가린 값만 나가고, 전체 값은 `SkinFields.personal`(부르는 쪽이 감사 로그를 남김).
+  - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
+  - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
+- 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppOneLineController`가 함께 씀).
+- 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·한 줄 설명 `description`·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
