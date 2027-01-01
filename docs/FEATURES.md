@@ -46,6 +46,7 @@
 - [닉네임 아이콘 (Member icon)](features/02-member-icon.md)
 - [회원 레벨 (Member levels)](features/02-member-levels.md)
 - [회원그룹과 회원 관리 (Member management)](features/02-member-management.md)
+- [오래 안 온 회원 정리 (Idle members)](features/02-idle-members.md)
 - [내 글·내 댓글 (My posts)](features/02-my-posts.md)
 - [내 글 모음 (Post collection)](features/02-post-collection.md)
 - [사이트 모음 (Site collection)](features/02-site-collection.md)

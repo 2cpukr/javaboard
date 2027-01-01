@@ -215,6 +215,7 @@
 - V210: 표는 그대로. 회원 메일 네 가지(가입 인증, 본인 확인 코드, 아이디 찾기, 비밀번호 재설정)의 처음 제목과 본문을 바꿔, 저장된 값이 예전 처음 값이면 새 글로 바꿈. 고쳐 둔 사이트는 그대로
 - V213: `user_oauth_accounts`에 `disconnected_at` TIMESTAMP NULL 추가(회원이 네이버·카카오·애플에서 연결을 끊은 때. 그 SNS로만 로그인해 연동을 남겨 둔 회원만 값이 있고, 다시 로그인하면 NULL)
 - V214: `user_oauth_accounts`에 `revoke_token` VARCHAR(1000) NULL 추가(애플로 로그인한 회원만. 탈퇴할 때 애플의 연결을 끊는 데만 쓰고, 탈퇴하면 지움)
+- V215: `users`에 `idle_noticed_at` TIMESTAMP NULL 추가(오래 안 온 회원에게 정리를 안내한 때. 메일을 보내지 못했어도 적음)
 - V205: 공격 시도 `attack_logs`(id, `ip_address` VARCHAR(45), `seen_on` DATE, `kind` VARCHAR(20)(`AttackKind`), `hit_count` BIGINT, `last_request` VARCHAR(300), `user_agent` VARCHAR(300) NULL, `first_seen_at`·`last_seen_at` TIMESTAMP, UNIQUE `uq_attack_logs_ip_day (ip_address, seen_on, kind)`, 인덱스 `idx_attack_logs_day (seen_on)`)
 - V206(`db/vendor/postgresql`, PostgreSQL만): `attack_logs`를 월별 파티션으로(RANGE `seen_on`), 기본 키 `(id, seen_on)`
 - V200: 글쓴이가 지운 중고장터 글의 수. `market_deleted_sales`(`user_id`, `board_id`, `posted`·`sold`·`unsold` BIGINT, `uk_market_deleted_sales_user_board`; 회원이나 게시판을 지우면 함께 지워짐). 테이블 1개 추가

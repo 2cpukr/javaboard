@@ -69,7 +69,8 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
         var hidden = new String[]{"login.max_failures_per_ip", "security.admin_otp_required", "web.rate_limits",
                 "mail.daily_alert", "mcp.member_enabled", "log.audit_retention_months", "alert.sign_in_failures",
                 "db.statement_timeout_seconds", "app.login_keep_days", "app.sign_in_callback", "member.purge_after_days",
-                "member.unverified_purge_days", "message.retention_months", "board.inquiry_lookup_failures"};
+                "member.unverified_purge_days", "member.idle_months", "member.idle_months_writer",
+                "message.retention_months", "board.inquiry_lookup_failures"};
         for (var path : List.of("/api/admin/settings", "/admin/settings")) {
             assertThat(page(SUPER_ADMIN, path)).as(path).contains(hidden).contains("footer.text", "app.maintenance");
             assertThat(page(ADMIN, path)).as(path).doesNotContain(hidden).contains("footer.text", "app.maintenance");
