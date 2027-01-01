@@ -61,7 +61,7 @@ public record BannerGroupAdminView(Long id, String code, String name, String des
 
     private String places(BannerScreen screen) {
         int count = homePlaces.get(screen);
-        return count > 1 ? " " + count + "곳" : count == 0 && !unplaced() ? " 자리 없음" : "";
+        return count > 1 ? " " + count + "곳" : count == 0 && !unplaced() ? " 나올 곳 없음" : "";
     }
 
     /** Whether it is to show between the home page's boxes and has no place there on any screen. */

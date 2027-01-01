@@ -41,6 +41,8 @@ const namesOn = page => new Map([...page.querySelectorAll(".edit-group")].map(({
 let names = namesOn(document);
 let saved = null; // The places of the group being changed as the server has them.
 let revision = null; // What the group was then (BannerGroupAdminView), sent back so that saving puts nothing older over it.
+let sold = null; // What to say of the banners paid for in it (BannerSalesDesk) before they come off the site with it, and whether it was on.
+let wasOn = false;
 let looked = null; // The slot ticked last, and the device of the box ticked or not last.
 let turned = null;
 let leaving = null; // The box of the place this group was opened for to be taken off it.
@@ -197,6 +199,18 @@ document.querySelector("#group-slots").addEventListener("change", event => {
 }, true);
 form.elements.active.addEventListener("change", map.paint);
 
+/** Asks before banners somebody paid for come off the site with the group or its places; throws when it is not to be saved. */
+async function askAboutSold({ active }) {
+    const left = ticked().map(one => one.value);
+    const loses = !sold || !wasOn ? null
+        : !active.checked ? "그룹을 끄면 그 광고도 안 나옵니다."
+        : !left.length ? "자리를 모두 빼면 그 광고도 안 나옵니다."
+        : saved.some(one => !left.includes(one)) || home.value()?.removed.length ? "뺀 자리에는 그 광고도 안 나옵니다." : null;
+    if (loses && !await window.askBox(document.querySelector("#group-submit"), `${sold} ${loses} 저장할까요?`)) {
+        throw Object.assign(new Error("저장하지 않았습니다."), { status: 409 });
+    }
+}
+
 const openForm = window.adminDialogs.editor({
     dialog,
     title: document.querySelector("#group-title"),
@@ -211,6 +225,8 @@ const openForm = window.adminDialogs.editor({
     fill(fields, data, page) {
         saved = data ? spotsOf(data) : null;
         revision = data?.revision ?? null;
+        sold = data?.sold ?? null;
+        wasOn = data?.active === "true";
         leaving = boxes.find(one => one.value === data?.leaves) ?? null;
         const place = leaving && partsOf(leaving);
         looked = place?.slot ?? null;
@@ -229,14 +245,17 @@ const openForm = window.adminDialogs.editor({
         tellChoice();
         map.open(place?.slot, place?.device);
     },
-    save: (id, fields) => request(id ? encodeURIComponent(id) : "", {
-        method: id ? "PUT" : "POST",
-        json: {
-            slots: ticked().map(one => one.value), code: fields.code.value, name: fields.name.value,
-            description: fields.description.value, active: fields.active.checked,
-            homePlaces: home.value(), revision
-        }
-    }),
+    async save(id, fields) {
+        await askAboutSold(fields);
+        return request(id ? encodeURIComponent(id) : "", {
+            method: id ? "PUT" : "POST",
+            json: {
+                slots: ticked().map(one => one.value), code: fields.code.value, name: fields.name.value,
+                description: fields.description.value, active: fields.active.checked,
+                homePlaces: home.value(), revision
+            }
+        });
+    },
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
     // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
     stays(group, page) {
@@ -244,6 +263,8 @@ const openForm = window.adminDialogs.editor({
         saved = spotsOf(group);
         const between = [...before, ...saved].some(one => one.startsWith(COLUMN));
         revision = group.revision;
+        sold = page?.querySelector(`.edit-group[data-id="${CSS.escape(group.id)}"]`)?.dataset.sold ?? null;
+        wasOn = group.active;
         looked = leaving = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);

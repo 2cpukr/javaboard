@@ -305,7 +305,7 @@
             take(page) {
                 list.replaceChildren(...groupsOn(page).cloneNode(true).options);
                 list.selectedIndex = 0; // Taken out of their own list one after another, the last one was left chosen.
-                banners = [...page.querySelectorAll(".edit-banner")].map(({ dataset }) => dataset);
+                banners = [...page.querySelectorAll(".banner-values")].map(({ dataset }) => dataset);
             },
             open(id) {
                 editing = id;
