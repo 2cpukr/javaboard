@@ -35,22 +35,17 @@ public class TodayLinkBoxes {
         this.phones = phones;
     }
 
-    /** The home page's box; empty: there is none. */
+    /** The home page's box; {@code null}: there is none. Without links it is there and says so (user decision 2027-01-01). */
     public List<Item> onHome() {
-        return settings.home() && !phones.phone() ? links.box(viewer()) : List.of();
+        return settings.home() && !phones.phone() ? links.box(viewer()) : null;
     }
 
-    /** The sidebar's box; empty: there is none. {@code home}: on the home page, which has a box of its own. */
+    /** The sidebar's box; {@code null}: there is none. {@code home}: on the home page, which has a box of its own. */
     public List<Item> inSidebar(boolean home) {
-        return settings.sidebar() && !phones.phone() && !(home && settings.home()) && !onPage(path()) ? links.box(viewer()) : List.of();
+        return settings.sidebar() && !phones.phone() && !(home && settings.home()) && !onPage(path()) ? links.box(viewer()) : null;
     }
 
-    /** Whether there is a page to lead to, and a new link on it. */
-    public boolean leadsToPage() {
-        return settings.page() && !links.box(viewer()).isEmpty();
-    }
-
-    /** Whether the page is there for "더보기". */
+    /** Whether the page is there, for "더보기" and a phone's row of board names. */
     public boolean page() {
         return settings.page();
     }

@@ -30,7 +30,7 @@
         <p th:replace="~{fragments/search :: refused(${searchRefusal}, 'mt-3 rounded-lg px-3 py-2')}"></p>
         <div th:if="${links.search().active()}" class="today-links-found"><p th:replace="~{fragments/search :: found(${links.search()}, ${links.stoppedAt() > 0 ? links.total() + '+' : links.total()}, @{/links}, true)}"></p></div>
         <ul th:unless="${links.empty()}" class="today-links-list"><li th:each="item : ${links.links()}" th:insert="~{fragments/today-links :: link(${item}, true, true)}"></li></ul>
-        <p th:if="${links.empty()}" class="py-14 text-center text-slate-500" th:text="${links.search().active()} ? '검색된 링크가 없습니다.' : '아직 올라온 링크가 없습니다.'">아직 올라온 링크가 없습니다.</p>
+        <p th:if="${links.empty()}" class="py-14 text-center text-slate-500" th:text="${links.search().active()} ? '검색된 링크가 없습니다.' : '아직 모인 링크가 없습니다.'">아직 모인 링크가 없습니다.</p>
         <div th:if="${links.navigation().total() > 1}" class="today-links-pages">
             <nav th:replace="~{fragments/board :: pagination(${links.navigation()}, @{${day != null ? day.path() : '/links'}}, ${links.search()})}"></nav>
         </div>

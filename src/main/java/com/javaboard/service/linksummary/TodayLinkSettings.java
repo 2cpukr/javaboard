@@ -22,7 +22,7 @@ public class TodayLinkSettings implements SiteSettingDefinitions {
     private static final SiteSettingDefinition PAGE = SiteSettingDefinition.bool(PAGE_KEY, true,
             "오늘의 링크 화면 (회원들이 글에 올린 링크와 AI 요약을 날짜별로 모은 화면 /links. 휴대폰은 위쪽 게시판 줄의 \"링크\". 링크 AI 요약을 켰을 때만)");
     private static final SiteSettingDefinition HOME = SiteSettingDefinition.bool(HOME_KEY, true,
-            "첫 화면의 오늘의 링크 상자 (최근 게시글 아래에 세 개, PC만. 사흘 동안 올라온 링크가 없으면 숨음)");
+            "첫 화면의 오늘의 링크 상자 (최근 게시글 아래에 세 개, PC만)");
     private static final SiteSettingDefinition SIDEBAR = SiteSettingDefinition.bool(SIDEBAR_KEY, true,
             "오른쪽 메뉴 아래의 오늘의 링크 상자 (요약 없이 출처와 제목만 세 개, PC만. 첫 화면에 상자가 보일 때 그 화면에서는 숨음)");
 
