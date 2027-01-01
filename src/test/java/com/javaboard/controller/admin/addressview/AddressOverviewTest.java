@@ -160,6 +160,7 @@ class AddressOverviewTest extends WebIntegrationTest {
         var page = html("/admin/ip-activity/rate-limits/" + row, READER);
         assertThat(page).contains("로그인 실패 1번", "보안 로그를 볼 권한이 없어 알 수 없음", "admin-read-only")
                 .doesNotContain("로그인 성공 2", "/ipview-broken", "글 1", "봇 차단 →", "IP 차단 →", OFFICE);
+        assertThat(html("/admin/rate-limits", READER)).contains("<h1 class=\"admin-title\">스로틀링</h1>").doesNotContain("IP 차단 →");
         assertThat(open("rate-limits", row, READER).statusCode()).as("looking whole needs MANAGE").isEqualTo(403);
 
         var refused = jdbcTemplate.queryForObject("SELECT MIN(id) FROM not_found_logs WHERE ip_address = ?", Long.class, ROBOT);

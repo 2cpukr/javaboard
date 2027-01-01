@@ -16,7 +16,7 @@
             <h1 class="admin-title">스로틀링</h1>
             <button th:replace="~{admin/setting-rows :: ask('스로틀링')}"></button>
             <div class="admin-head-tools">
-                <a th:href="@{/admin/ip-blocks}" class="admin-link">IP 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" target="_blank" rel="noopener" class="admin-link">IP 차단 →<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note">사이트를 너무 빨리 많이 쓴 곳을 잠시 막은 기록입니다. 시간이 지나면 저절로 풀리니, 한 번뿐이면 할 일은 없습니다.</p>
         </header>

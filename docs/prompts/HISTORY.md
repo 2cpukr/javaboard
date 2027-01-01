@@ -1234,3 +1234,4 @@
 - [x] 링크의 망가진 긴 페이지를 더 빨리 읽어, 가끔 시간을 넘기던 테스트 고치기 (2027-01-01-link-page-read-in-time.txt)
 - [x] 회원 관리의 다른 화면 링크를 새 탭으로, 회원 삭제 창에 다시 가입할 수 없는 기간 (2027-01-02-member-links-new-tab.txt)
 - [x] 관리자가 비밀번호 없는 회원의 마지막 SNS도 해제하고, 회원 목록의 로그인 날짜·가입일 가리기, 관리 칸 왼쪽 정렬 (2027-01-02-admin-sns-unlink-and-hidden-dates.txt)
+- [x] 스로틀링 화면의 "IP 차단"을 새 탭으로, 공격 시도 화면에도 같은 링크 (2027-01-02-throttling-ip-block-new-tab.txt)
