@@ -31,7 +31,7 @@
   - 글자만인 글의 http·https 주소를 링크로 보일 때는 `dto/common/LinkedText.of(글)`(조각 `Part(text, href)`), 템플릿은 `fragments/linked-text :: parts(조각들)`(서명·게시판 안내). 붙여 넣은 로그·표를 상자로도 나눌 때는 `dto/common/TextBlocks.of(글)`과 `fragments/linked-text :: blocks(덩이들)`(글자 글·댓글). 스크립트는 글자로만 넣음(회원 프로필)
   - 관리자가 적은 링크 주소(배너, 팝업)는 `service/common/LinkUrls.checked`(http·https 전체 주소만, `www.example.com`처럼 적으면 `https://`를 붙임)
 - 관리자 화면 컨트롤러: `@AdminPage`(레이아웃 값·CSRF 쿠키 자동), 목록 화면은 `AdminListPage.show`(큰 목록의 키셋 페이징은 `KeyedPage`를 받는 `show`, `admin/pagination`이 `older`·`newer`를 붙임), 새 관리자 메뉴는 화면 컨트롤러의 `@AdminMenu(키, label, icon, group, order)`만 쓰면 사이드바에 들어감(이미 쓰는 사이트에서 "미분류" 대신 어떤 메뉴 뒤에 두려면 `after`, 주소는 `/admin/<키>`, 템플릿 수정 없음, 배치는 `service/admin/menu/AdminSidebar`·`AdminMenuPlacement`, 최고 관리자 전용은 `superAdminOnly`)
-- 공개·회원 화면 컨트롤러: `@SitePage`(`SiteLayoutAdvice`가 로그인 카드 `siteMember`·서비스 시간대·저작권 연도 제공), 로그인 계정 카드는 `MemberCardService`. 구글 애널리틱스·애드센스를 실을 공개 화면은 `@AnalyticsPage`(메서드나 컨트롤러, 없으면 넣지 않음), 지금 화면이 그런지는 `PublicPages.isPublic(request)`
+- 공개·회원 화면 컨트롤러: `@SitePage`(`SiteLayoutAdvice`가 로그인 카드 `siteMember`·서비스 시간대·저작권 연도 제공), 로그인 계정 카드는 `MemberCardService`. 구글 애널리틱스·애드센스를 실을 공개 화면은 `@AnalyticsPage`(메서드나 컨트롤러, 없으면 넣지 않음), 지금 화면이 그런지는 `PublicPages.isPublic(request)`. 거절을 화면으로 보이는 `@ExceptionHandler`는 빈 모델에서 시작하므로 `SiteLayoutModel.restore(request, model)`로 로그인한 회원·게시판 메뉴를 다시 넣습니다(다시 읽지 않음).
 - 요청 안에서 한 번만 계산할 값(권한 규칙 등): `security/RequestMemo`
 - 엔티티가 JPA로 저장·삭제될 때 메모리 사본 잊기: `repository/common/EntityChanges.onChange(타입 목록, 콜백)`(바로, 그리고 트랜잭션이 끝날 때 다시 부름; 바꾸는 쪽은 몰라도 됨, 대량 JPQL 갱신은 못 봄 — `BoardDirectory`), 트랜잭션이 끝날 때 할 일 `EntityChanges.afterTransaction`
 - PostgreSQL인지 묻기(카탈로그를 읽는 화면): `service/common/DatabaseProduct.postgres()`

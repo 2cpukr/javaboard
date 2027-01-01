@@ -10,7 +10,7 @@
 - 본문: TEXT 또는 RICH(게시판과 같은 웹편집기 `fragments/editor :: box`, `EditorFeatures.form`, 10,000자 이하). 편집기 이미지는 `/admin/popup-images`에 올리고(`PopupImageService`, `popup_images`; 올린 지 하루가 지났는데 어느 팝업에도 없는 것은 매시 정리가 지움. 저장하며 글에서 뺀 이미지도 바로 지우지 않고 이렇게 지움: 저장해도 폼이 열려 있어 되돌리기로 다시 넣을 수 있음. 팝업을 지우면 바로 지움), `PopupBody`가 `RichDocuments`로 문서를 검사해 그 팝업의 이미지(`/popup-images/{name}`)만 그립니다. 배경·편집기 이미지는 배너 이미지 폴더에 둡니다(`PopupImageStore`, 새 설정 없음).
 - 보이기: `SitePopups`(빈 `sitePopups`, `javaboard.popup.cache-ttl`, `PopupsChangedEvent`로 비움)가 `fragments/popup :: popups`에 게시 중인 팝업을 닫힌 `<dialog>`와 data 속성으로 줍니다.
   - `site-ui/popup.js`가 localStorage에 숨김이 없으면 열고(`javaboard.popup.hidden.<id>` — 팝업을 고쳐도 숨긴 채로 둠, 사용자 결정 2026-12-26, 앱도 같은 `key`; 방문자 기기 시각으로 마지막 날 자정까지), CSSOM으로 배치하며(style 속성 없음), `POST /popups/{id}/seen`·`/hidden`을 보냅니다(세기만 하므로 CSRF 토큰 없음).
-  - 레이어는 모달이 아니어서 화면과 다른 팝업을 쓸 수 있고, 닫기·Esc와 닫기 버튼 포커스가 있습니다.
+  - 레이어는 모달이 아니어서 화면과 다른 팝업을 쓸 수 있고, 닫기·Esc와 닫기 버튼 포커스가 있습니다. 닫기 줄은 팝업과 같은 바탕에 가는 선 하나입니다(사용자 결정 2027-01-01). 줄의 높이가 바뀌면 `popup` 폼 스크립트의 `BAR`도 맞춥니다.
   - TOP_BAR는 `<dialog>`가 아니라 숨긴 띠(`fragments/popup :: topBar`, `.site-popup-top`)이고, `popup.js`가 숨김이 없으면 순서대로 `body` 맨 앞으로 옮겨 보여 머리글과 본문을 아래로 밀어냄(가로 가득, 높이는 내용만큼, 크기·위치 칸은 안 씀; 닫으면 없앰).
   - 레이아웃을 바꾼 사이트에도 그대로 붙습니다.
 - 이미지(사용자 결정 2026-12-26, `popups.image_fill` V143, 화면은 `data-fill`): 배경 이미지, 또는 이미지 하나뿐인 본문에 씀. 켜면 비율을 지켜 팝업을 꽉 채우고 넘치는 가장자리는 자름, 끄면(처음) 원래 크기로 가운데(크면 잘리고 작으면 여백). 이미지뿐인 팝업(본문 없는 배경, 이미지 하나뿐인 본문)은 여백·스크롤이 없고, 작은 화면에서는 닫기 줄을 뺀 비율대로 함께 줄어듭니다(`popup.js` `onlyPicture`·`drawPicture`). 글이 있는 본문은 넘치면 스크롤. 폼의 단추 둘(`popups-ui/popup-fit.js`): "이미지를 팝업에 채우기"는 켜고 끄기, "팝업을 이미지 비율로"는 너비를 두고 높이를 비율+닫기 줄로 맞추고 채우기를 켬.

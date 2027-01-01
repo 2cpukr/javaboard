@@ -1,6 +1,7 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.controller.site.PrefetchRequest;
+import com.javaboard.controller.site.SiteLayoutModel;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.exception.PostNotFoundException;
 import com.javaboard.service.board.ArticleMoves;
@@ -76,7 +77,7 @@ class BoardErrorAdvice {
                 model.addAttribute("listName", board.getName());
             }
         }
-        var page = show(error.getStatus().value(), error.getMessage(), authentication, response, model);
+        var page = show(error.getStatus().value(), error.getMessage(), authentication, request, response, model);
         if (error instanceof EndedPostException ended && !ended.isForSomeMembers()) {
             model.addAttribute("offerSignIn", false);
         }
@@ -105,18 +106,20 @@ class BoardErrorAdvice {
     private String showDeleted(Authentication authentication, HttpServletRequest request, HttpServletResponse response,
                                Model model) {
         var board = access.open(pathVariable(request, "code"));
+        SiteLayoutModel.restore(request, model);
         response.setStatus(HttpStatus.NOT_FOUND.value());
         model.addAttribute("listCode", access.permissions(authentication, board).list() ? board.getCode() : null);
         return "board/deleted";
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    String malformed(Authentication authentication, HttpServletResponse response, Model model) {
-        return show(404, "글을 찾을 수 없습니다.", authentication, response, model);
+    String malformed(Authentication authentication, HttpServletRequest request, HttpServletResponse response, Model model) {
+        return show(404, "글을 찾을 수 없습니다.", authentication, request, response, model);
     }
 
-    private static String show(int status, String message, Authentication authentication, HttpServletResponse response,
-                               Model model) {
+    private static String show(int status, String message, Authentication authentication, HttpServletRequest request,
+                               HttpServletResponse response, Model model) {
+        SiteLayoutModel.restore(request, model);
         response.setStatus(status);
         model.addAttribute("message", message);
         model.addAttribute("offerSignIn", status == 403 && BoardPages.isVisitor(authentication));

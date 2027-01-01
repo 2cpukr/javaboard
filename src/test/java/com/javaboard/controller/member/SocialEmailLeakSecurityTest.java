@@ -39,7 +39,7 @@ class SocialEmailLeakSecurityTest extends SocialWebTest {
         var browser = browser();
         assertThat(signInWith(browser, "naver", new FakeSocialServer.User("snsleak-n1", "snsleak-victim@example.com", "공격자")))
                 .isEqualTo(LINK);
-        assertThat(get(browser, LINK).body()).contains("이미 가입된 계정이 있습니다", "연동하고 로그인")
+        assertThat(get(browser, LINK).body()).contains("이미 가입한 이메일입니다", "연동하고 로그인")
                 .doesNotContain("link-username", "sns***");
 
         // The member still links it with their password.

@@ -9,19 +9,23 @@
 <!-- nginx가 앱에 닿지 못할 때(502·504) 보이는 화면입니다. 앱이 꺼져 있어도 보여야 하므로 CSS를 이 파일 안에 둡니다.
      사이트에 맞게 바꾸려면 INSTALL.md 8.4 "장애·정비 화면"을 봅니다. -->
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: #f8fafc; color: #1e293b; font: 15px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  main { max-width: 28rem; margin: 1.5rem; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; text-align: center; }
-  h1 { margin: 0 0 .75rem; font-size: 1.25rem; }
-  p { margin: .5rem 0; color: #475569; }
-  a { color: #4f46e5; }
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:#f5f7fb;color:#64748b;font:14px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+  main{box-sizing:border-box;width:100%;max-width:384px;padding:40px 24px;border:1px solid #cfd8e6;border-radius:6px;text-align:center}
+  svg{color:#2456b8}
+  h1{margin:20px 0 8px;font-size:18px;line-height:1.4;color:#1f2f5c}
+  p{margin:0}
 </style>
 </head>
 <body>
 <main>
+  <svg width="200" height="155" viewBox="0 0 176 136" aria-hidden="true">
+  <circle cx="88" cy="68" r="66" fill="currentColor" opacity=".1"/><circle cx="22" cy="34" r="4" fill="currentColor" opacity=".25"/><circle cx="156" cy="40" r="6" fill="currentColor" opacity=".18"/><circle cx="30" cy="112" r="6" fill="currentColor" opacity=".18"/>
+
+  <g stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="48" y="24" width="76" height="26" rx="4" fill="#fff"/><rect x="48" y="55" width="76" height="26" rx="4" fill="#fff"/><rect x="48" y="86" width="76" height="26" rx="4" fill="#fff"/><path d="M84 37h28M84 68h28M84 99h12" stroke-width="4" stroke-linecap="round" opacity=".35"/></g>
+  <g fill="currentColor"><circle cx="60" cy="37" r="3.5"/><circle cx="60" cy="68" r="3.5"/><circle cx="60" cy="99" r="3.5"/><circle cx="126" cy="102" r="23"/></g><path d="M126 91v13M126 112v.2" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/>
+  </svg>
   <h1>잠시 접속이 원활하지 않습니다</h1>
-  <p>서버가 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요.</p>
-  <p>이 화면은 30초마다 다시 열립니다. <a href="/">첫 화면으로</a></p>
+  <p>잠시 뒤 저절로 다시 연결합니다.</p>
 </main>
 </body>
 </html>

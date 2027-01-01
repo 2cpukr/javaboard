@@ -1,0 +1,39 @@
+/* A box of parts under its title (user decision 2027-01-01): the title is its first line, a faint line between the parts.
+   For a page that is one form or a text (신고하기, 포인트 선물하기, the policies). A site's theme may set --box-inset. */
+.parts-box { word-break: keep-all; }
+:where(.parts-box) > * { padding: 1rem var(--box-inset, 1.25rem); }
+.parts-box > * + * + * { border-top: 1px solid var(--jb-slate-200); }
+@media (max-width: 1023px) {
+    :where(.parts-box) > * { padding-left: 1rem; padding-right: 1rem; }
+}
+
+/* 신고하기 (board/report.html) */
+.report-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.25rem; }
+.report-reasons > label { display: flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; cursor: pointer; }
+.report-reasons input { flex: none; width: 1.125rem; height: 1.125rem; }
+.report-foot { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.report-foot > .report-policy-link { margin-right: auto; align-self: center; }
+@media (min-width: 640px) {
+    .report-reasons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .report-reasons > label { min-height: 2.25rem; }
+}
+
+/* 포인트 선물하기 (my/point-gift.html) */
+.point-gift-rules { display: grid; gap: 0.25rem 1.5rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
+.point-gift-rules :is(dt, dd) { display: inline; }
+.point-gift-rules dd { margin-left: 0.25rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--jb-slate-900); }
+.point-gift-boxes > * + .form-field { margin-top: 0.75rem; }
+@media (max-width: 639px) {
+    .point-gift-boxes [id$="-hint"] { display: none; }
+}
+@media (min-width: 640px) {
+    /* The three boxes are of one height, whatever the theme's text is. */
+    .point-gift-boxes { --name-box: calc(1.5rem + 22px); --name-chip: 1.75rem; }
+    .point-gift-boxes .name-box { padding-block: 0; }
+    .point-gift-boxes .form-field > input { min-height: var(--name-box); }
+    .point-gift-rules { display: flex; flex-wrap: wrap; }
+    .point-gift-boxes > .form-field { display: grid; grid-template-columns: 8.5rem minmax(0, 22rem); align-items: center; column-gap: 0.5rem; }
+    .point-gift-boxes > .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+    .point-gift-boxes > .form-field > :is(p, ul) { grid-column: 2; padding-top: 0.25rem; }
+    .point-gift-total { padding-left: 9rem; }
+}

@@ -49,10 +49,9 @@ class MyReportsTest extends BoardWebTest {
         submitForm(reporter, path, path + "/comments/" + comment + "/report", Map.of("reason", "욕설·비방"));
 
         var mine = page(reporter, "/my/reports");
-        assertThat(mine).contains("[게시글]", "신고될 글 제목", "[댓글]", "신고될 댓글 내용",
-                "스팸·광고", "욕설·비방", "미처리", "href=\"" + path + "\"",
-                "href=\"" + path + "?c=" + comment + "\"");
-        assertThat(mine.indexOf("[댓글]")).as("newest first").isLessThan(mine.indexOf("[게시글]"));
+        assertThat(mine).as("newest first").satisfies(inOrder(
+                "href=\"" + path + "?c=" + comment + "\"", "신고될 댓글 내용", ">댓글<", "욕설·비방", "미처리",
+                "href=\"" + path + "\"", "신고될 글 제목", ">게시글<", "스팸·광고", "미처리"));
         // 내 정보 leads to it with how many there are, and has no line for someone who reported nothing.
         assertThat(page(reporter, "/my/profile")).satisfies(inOrder("id=\"my-reports-link\"", "신고", "2건"));
         assertThat(page(writer, "/my/profile")).doesNotContain("my-reports-link");

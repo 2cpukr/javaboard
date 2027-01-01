@@ -89,9 +89,19 @@
    of the phone's pages, which have no boxes (phone-sheet.css). The name stands as high as on other pages. */
 @media (max-width: 639px) {
     #content section:has(> .game-name) { padding-top: 0; }
+    #site-columns #content .game-box > .border-b { padding-inline: 0; }
     #site-columns #content .game-name > .page-name { margin-inline: 0; }
     #site-columns #content > .game-rules { position: absolute; z-index: 20; top: 2.75rem; left: 0; right: 0; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.875rem;
         border: 1px solid var(--jb-slate-300); border-radius: 0.5rem; background-color: var(--jb-page); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2);
         word-break: keep-all; }
 }
 @media (max-width: 639px) and (scripting: none) { #site-columns #content > .game-rules { display: block; position: static; max-height: none; } }
+
+/* A game's boxes (games/*.html, fragments/game-ranking.html): the title is the box's first line, from edge to edge. */
+@media (min-width: 640px) {
+    #content .game-box { padding-top: 0; }
+    .game-box > .border-b { margin: 0 -1.25rem; padding: 0.75rem 1.25rem; }
+    .game-box > h2.border-b + * { margin-top: 0.75rem; }
+    .game-ranking-head > .ranking-periods { margin-block: -0.25rem; }
+    .game-ranking-head > .ranking-periods > label { padding-block: 0.125rem; }
+}
