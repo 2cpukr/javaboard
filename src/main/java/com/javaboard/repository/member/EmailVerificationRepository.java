@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 
 public interface EmailVerificationRepository extends JpaRepository<EmailVerification, Long> {
@@ -17,6 +18,13 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
     Optional<EmailVerification> findByTokenHashAndPurpose(String tokenHash, String purpose);
 
     boolean existsByUserAndPurposeAndCreatedAtAfter(User user, String purpose, Instant after);
+
+    /** When the newest mail of this purpose went out; null when there is none. */
+    @Query("select max(e.createdAt) from EmailVerification e where e.user = :user and e.purpose = :purpose")
+    Instant lastIssuedAt(@Param("user") User user, @Param("purpose") String purpose);
+
+    boolean existsByUserAndEmailAndPurposeInAndVerifiedAtIsNullAndExpiresAtAfter(User user, String email,
+                                                                                 Collection<String> purposes, Instant now);
 
     long countByUserAndPurposeAndCreatedAtAfter(User user, String purpose, Instant after);
 
