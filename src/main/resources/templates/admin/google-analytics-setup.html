@@ -12,12 +12,12 @@
     <div class="admin-page space-y-6">
         <header class="admin-head">
             <h1 class="admin-title">구글 애널리틱스</h1>
+            <a th:replace="~{admin/setting-rows :: manual('stats.html#구글-애널리틱스')}"></a>
         </header>
 
         <section class="admin-card" aria-labelledby="setup-title">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
                 <h2 id="setup-title" class="text-base font-semibold text-slate-900" th:text="${setup.ready()} ? '숫자를 가져오지 못했습니다' : '아직 연결되지 않았습니다'">아직 연결되지 않았습니다</h2>
-                <a href="https://2cpukr.github.io/javaboard/stats.html#구글-애널리틱스" target="_blank" rel="noopener" class="admin-link">설정 방법 ↗</a>
             </div>
             <ol class="divide-y divide-slate-100">
                 <li id="step-measure" class="flex gap-4 px-5 py-4">

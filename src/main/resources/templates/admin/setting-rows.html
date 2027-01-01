@@ -18,6 +18,9 @@
 <a th:fragment="change(key, words)" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + '#setting-' + ${key}"
    th:text="${words}">보관 기간 바꾸기</a>
 
+<!--/* Beside a screen's title: how to set it up, in the published manual (manual/). "place" is the page and heading there. */-->
+<a th:fragment="manual(place)" th:href="|https://2cpukr.github.io/javaboard/${place}|" target="_blank" rel="noopener" class="manual-link admin-link">설정 방법 ↗</a>
+
 <!--/* On or off, saved with the form. */-->
 <div th:fragment="onOff(name, label, checked, more, opens)" class="opt-row">
     <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>

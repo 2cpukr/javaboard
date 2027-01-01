@@ -46,6 +46,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -172,6 +174,9 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         var page = html("/admin/emergency-alerts", "emergency-super");
         assertThat(page).contains("긴급 알림", "운영자", "123456789", "정기 작업 실패", "스로틀링 급증", "1분 5");
         assertThat(page).doesNotContain("id=\"token-missing\"");
+        // How to set it up, in the manual: there with a token too, for the chat ids, and its heading exists.
+        assertThat(page).contains("https://2cpukr.github.io/javaboard/admins.html#긴급-알림-켜기");
+        assertThat(Files.readString(Path.of("manual/admins.md"))).contains("\n### 긴급 알림 켜기\n");
 
         var test = sendJson("POST", API + "/recipients/" + recipient.getId() + "/test", "emergency-super", PASSWORD, "");
         assertThat(test.statusCode()).as(test.body()).isEqualTo(200);
