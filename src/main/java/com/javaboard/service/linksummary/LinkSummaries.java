@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The AI summaries of the links in posts (docs/features/05-link-summaries.md). A saved post's links that stand alone on a
@@ -100,7 +101,8 @@ public class LinkSummaries implements PostLinks {
     @Override
     public Optional<List<String>> withoutSummary(Board board) {
         return settings.enabled() && ai.configured(settings.model()) && access.permissions(null, board).read()
-                ? Optional.of(settings.withoutSummary()) : Optional.empty();
+                ? Optional.of(Stream.concat(settings.withoutSummary().stream(), VideoLink.Site.allHosts().stream()).distinct().toList())
+                : Optional.empty();
     }
 
     /** The page behind a link that its post tells more of in Korean ({@link LinkBox#more}); any other is not found. */

@@ -14,7 +14,7 @@
     /** An address being typed is not there yet. */
     const STILL_MS = 600;
     const NOTE = ["글을 올리고 10초쯤 뒤 새로고침하면 AI\u00a0요약이 보이며, 상황에 따라 AI\u00a0요약이 없을 수도 있습니다."];
-    const without = [location.hostname, "youtube.com", "youtu.be", "tiktok.com", ...noSummary.split(" ").filter(Boolean)];
+    const without = [location.hostname, ...noSummary.split(" ").filter(Boolean)];
     const secret = box.form?.querySelector("input[type=checkbox][name=secret]");
     let timer = 0;
 

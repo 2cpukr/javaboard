@@ -200,9 +200,7 @@ public class ArticleWriteController {
     }
 
     private Board writable(String code, Authentication authentication) {
-        var board = withPostPages(access.open(code));
-        BoardAccess.require(access.permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
-        return board;
+        return access.requireWrite(withPostPages(access.open(code)), authentication);
     }
 
     private static String replyTitle(String title) {
