@@ -10,22 +10,22 @@ import java.util.Optional;
 
 /**
  * Comments, while {@link AdCheckSettings#comments} is on. Not looked at: secret ones and those under a secret post, the
- * site's own, those of who runs the board, and a comment the AI reported before.
+ * site's own, those of {@link TrustedWriters}, and a comment the AI reported before.
  */
 @Component
 class CommentSource implements AdSource {
 
     private final ArticleCommentRepository comments;
     private final AiReports reports;
-    private final BoardRunners runners;
+    private final TrustedWriters trusted;
     private final PhotosToCheck photos;
     private final AdCheckSettings settings;
 
-    CommentSource(ArticleCommentRepository comments, AiReports reports, BoardRunners runners, PhotosToCheck photos,
+    CommentSource(ArticleCommentRepository comments, AiReports reports, TrustedWriters trusted, PhotosToCheck photos,
                   AdCheckSettings settings) {
         this.comments = comments;
         this.reports = reports;
-        this.runners = runners;
+        this.trusted = trusted;
         this.photos = photos;
         this.settings = settings;
     }
@@ -60,6 +60,6 @@ class CommentSource implements AdSource {
         var board = article.getBoard();
         return settings.comments() && board.findsAds() && !comment.isDeleted() && !comment.isSecret() && !article.isSecret()
                 && !comment.isNote() && comment.getSiteWriter() == null
-                && !reports.has(ReportTarget.COMMENT, comment.getId()) && !runners.include(board.getId(), comment.getAuthorId());
+                && !reports.has(ReportTarget.COMMENT, comment.getId()) && !trusted.include(board.getId(), comment.getAuthorId());
     }
 }

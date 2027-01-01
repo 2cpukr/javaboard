@@ -8,19 +8,19 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/** Posts. Not looked at: secret ones, those of who runs the board, and a post the AI reported before. */
+/** Posts. Not looked at: secret ones, those of {@link TrustedWriters}, and a post the AI reported before. */
 @Component
 class PostSource implements AdSource {
 
     private final ArticleRepository articles;
     private final AiReports reports;
-    private final BoardRunners runners;
+    private final TrustedWriters trusted;
     private final PhotosToCheck photos;
 
-    PostSource(ArticleRepository articles, AiReports reports, BoardRunners runners, PhotosToCheck photos) {
+    PostSource(ArticleRepository articles, AiReports reports, TrustedWriters trusted, PhotosToCheck photos) {
         this.articles = articles;
         this.reports = reports;
-        this.runners = runners;
+        this.trusted = trusted;
         this.photos = photos;
     }
 
@@ -51,6 +51,6 @@ class PostSource implements AdSource {
     private boolean looksAt(Article article) {
         var board = article.getBoard();
         return board.findsAds() && !article.isSecret() && !reports.has(ReportTarget.ARTICLE, article.getId())
-                && !runners.include(board.getId(), article.getAuthorId());
+                && !trusted.include(board.getId(), article.getAuthorId());
     }
 }
