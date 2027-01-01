@@ -4,7 +4,7 @@
 <!--/* SNS sign-in, one link per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
        the texts ("로그인", "가입"). icons (the login page) is one row of round marks without words, under the form; list is
        buttons with words (the sign-up page, above its form), each as wide as a fourth of the row
-       on a PC and half of it on a phone however few there are, in the middle (.social-list in site.css).
+       however few there are, in the middle, on a phone without the words (.social-list in site.css).
        Each one starts the provider's sign-in; a new SNS account signs up, a linked one signs in (told first when it came
        from the sign-up page: the links of list say so with ?join=true, SocialSession.startJoin). Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
@@ -40,7 +40,7 @@
 </ul>
 
 <a th:fragment="wordButton(provider, verb)" th:href="@{/oauth2/authorization/{id}(id=${provider.id()},join=true)}" class="social-button"
-   th:classappend="|social-${provider.id()}|"
+   th:classappend="|social-${provider.id()}|" th:title="|${provider.label()}로 ${verb}|"
    th:attr="aria-label=|${provider.label()}로 ${verb}|">
     <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>
     <span th:text="|${provider.label()}로 ${verb}|">네이버로 로그인</span>

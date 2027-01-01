@@ -99,8 +99,9 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(page.url());
 
         page.setViewportSize(360, 740);
-        assertThat(buttons.nth(1).boundingBox().y).as("two a line on a phone").isCloseTo(buttons.nth(0).boundingBox().y, within(1.0));
-        assertThat(buttons.nth(2).boundingBox().y).as("two a line on a phone").isGreaterThan(buttons.nth(0).boundingBox().y);
+        assertThat(buttons.nth(3).boundingBox().y).as("one line on a phone too").isCloseTo(buttons.nth(0).boundingBox().y, within(1.0));
+        assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("카카오로 가입"))).isVisible();
+        assertThat(page.getByText("카카오로 가입")).isHidden();
         assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll(page.url());
     }

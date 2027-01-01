@@ -1194,3 +1194,4 @@
 - [x] 글 목록의 닉네임 아이콘을 옆 글자 높이로 줄이고 줄 맞추기 (2027-01-01-list-icon-height.txt)
 - [x] 장터 목록에서 닫힌 글을 누르면 옮기지 않고 제목 아래 토스트로 알리기 (2027-01-01-market-closed-in-list.txt)
 - [x] 관리자 모든 화면의 로고 옆에 javaboard 버전 보이기 (2027-01-01-admin-version-header.txt)
+- [x] 회원가입 화면의 SNS 버튼을 몇 개든 줄의 1/4 너비로 가운데에, 휴대폰은 표시만 (2027-01-01-sns-button-size.txt)
