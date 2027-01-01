@@ -29,7 +29,7 @@ nav_order: 10
 | `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 24개월 | 3~120 |
 | `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403)과 공격 시도 | 24개월 | 12~120 |
 | `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 24개월 | 3~120 |
-| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정·정리 안내) | 24개월 | 12~120 |
+| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정·SNS 연결·정리 안내) | 24개월 | 12~120 |
 | `log.point_retention_months` | 포인트 내역(지울 달에 남은 포인트는 그때 소멸) | 24개월 | 12~120 |
 | `log.attendance_retention_months` | 출석 기록 | 24개월 | 3~120 |
 
@@ -112,7 +112,7 @@ nav_order: 10
 
 ## 메일 요청 통계
 
-이메일 인증, 본인 확인 코드, 아이디 찾기, 비밀번호 재설정 메일을 얼마나 요청했는지 봅니다. 한 IP가 메일을 많이 요청하는지, 누군가 남의 계정을 찾기 메일로 되풀이해 두드리는지 볼 때 씁니다.
+이메일 인증, 본인 확인 코드, 아이디 찾기, 비밀번호 재설정, 새 SNS 연결 메일을 얼마나 요청했는지 봅니다. 한 IP가 메일을 많이 요청하는지, 누군가 남의 계정을 찾기 메일로 되풀이해 두드리는지 볼 때 씁니다.
 
 ![메일 요청 통계]({{ '/assets/images/mail-request-stats.png' | relative_url }})
 
