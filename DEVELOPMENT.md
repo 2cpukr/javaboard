@@ -76,9 +76,13 @@ cp src/main/resources/templates/fragments/footer.html custom/templates/fragments
 
 글쓰기 화면의 첨부 파일 칸(`fragments/attachment.html`의 `form`)은 `site-ui/attachments.js`가 파일 단추(`.attachment-add`)와 개수(`.attachment-count`), 고른 것이 놓이는 목록(`.attachment-rows`), 새 파일 한 줄의 본보기(`<template>` 안의 `.attachment-thumb`, `.attachment-sheet`, `.attachment-name`, `small`, `.attachment-remove`, `.attachment-turn`), 이미 있던 파일(`.attachment-existing`과 그 안의 `removeFiles` 체크, `.attachment-name`, `.attachment-remove`), 안내(`.attachment-notice`)를 찾아 씁니다. 이 조각을 복사해 고칠 때는 이 클래스들을 남겨 두세요.
 
-글 공유 버튼(`fragments/share.html`)은 `site-ui/share.js` 앞에 글자 복사 공통 스크립트 `site-ui/copy-text.js`를 불러옵니다. 예전 `share.html`을 복사해 둔 사이트는 이 줄을 더해야 "URL"가 동작합니다. 마이페이지는 사이드바가 있는 `layouts/default` 틀의 첫 화면(`/my`, `my/home.html`, 상자 넷), 내 정보(`/my/profile`, `my/info.html`), 내 글·댓글·스크랩(`my/activity.html`)이고, 모두 `fragments/my :: tabs`(링크 id `my-home-link`·`my-articles-link`·`my-comments-link`·`my-scraps-link`·`my-info-link`) 메뉴를 씁니다. 회원 정보 수정 화면(`/my/profile/edit`, `my/profile.html`)은 없어지고 내 정보의 줄마다 그 자리에서 고칩니다. 예전 `my/home.html`이나 `my/profile.html`을 복사해 고친 사이트는 새 파일을 다시 복사해 고치세요. 내 정보의 AI 앱(MCP) 줄은 `button#ai-copy`(`data-copy`)를 `copy-text.js`가 쓰므로, 복사해 고칠 때 남겨 두세요. 머리글(`fragments/header.html`)의 계정 링크(마이페이지·쪽지·로그아웃, 휴대폰 햄버거)와 `site-ui/header.js`는 사이드바 프로필 카드와 겹쳐 없앴습니다. `fragments/head.html`을 복사해 둔 사이트는 `header.js` 줄을 지우세요. 모든 화면의 `head`에는 링크 미리보기(사이트 공유 그림)가 저절로 들어갑니다. 화면의 `assets`에 `og:` 태그를 직접 쓰거나 `index.html`·`board/list.html`을 복사해 둔 사이트는 틀을 부를 때 `ownPreview=true`를 넘기세요(안 넘기면 두 번 나옴). 배너 조각(`fragments/banner.html`)은 광고 차단기에 걸리지 않게 이름을 바꿨습니다: class `site-slot`·`slot-item`, `data-item`, 클릭 주소 `/go/{id}`, 이미지 `/site-images/`, 스크립트 `site-ui/slots.js`(예전 `banner.js`). `fragments/head.html`이나 `fragments/banner.html`을 복사해 둔 사이트는 스크립트 주소와 이름을 바꾸세요(예전 주소 `/banners/{id}/click`·`/banner-images/`는 계속 동작). 새 이름에 banner·ad·sponsor 같은 낱말을 쓰지 마세요. `site-ui/oauth-return.js`는 `site-ui/follow-link.js`로 이름이 바뀌었고 `a[data-follow-link]`를 따라갑니다. `oauth/return.html`을 복사해 둔 사이트는 스크립트 주소를 바꾸고 링크에 `data-follow-link`를 더하세요(SNS로 넘어가는 새 화면 `social/continue.html`도 같은 방식).
+바닥글의 약관·포인트 정책 링크는 `${@siteFooter.links()}`로 그립니다(포인트 정책은 포인트를 켰을 때만). 링크를 코드로 더하려면 `FooterLinkSource` 빈을 하나 만듭니다.
 
-바닥글의 약관·포인트 정책 링크는 `${@siteFooter.links()}`로 그립니다(포인트 정책은 포인트를 켰을 때만). 예전 `footer.html`을 복사해 둔 사이트는 이 반복으로 바꿔야 포인트 정책 링크가 보입니다. 바닥글에 링크를 코드로 더하려면 `FooterLinkSource` 빈을 하나 만듭니다.
+복사해 고칠 때 남겨 둘 것:
+
+- 내 정보(`my/info.html`)의 AI 앱(MCP) 줄: `button#ai-copy`(`data-copy`)를 `copy-text.js`가 씁니다.
+- 마이페이지 화면의 메뉴 `fragments/my :: tabs`: 링크 id `my-home-link`·`my-articles-link`·`my-comments-link`·`my-scraps-link`·`my-info-link`.
+- 배너 조각(`fragments/banner.html`): 새 클래스·파일 이름에 banner·ad·sponsor 같은 낱말을 쓰지 마세요. 광고 차단기가 숨깁니다.
 
 ## 3. 화면 만들 때 지켜야 할 규칙
 
@@ -177,7 +181,7 @@ javaboard:
 | `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등). 머리글 아래 간격은 이 틀이 주므로 화면의 `<main>`에는 위아래 여백을 두지 않음 |
 | `fragments/head.html` | `<head>`: 제목, `site.css`와 고른 테마의 `themes.css`(`fragments/site-style.html`), 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
-| `fragments/phone-bar.html` | 휴대폰 화면 아래의 막대(`bar`): 홈, 게시판(메뉴를 엶, `#board-menu-toggle`), 알림, 쪽지, 마이페이지 또는 로그인. 레이아웃이 그리므로 사이트가 `header.html`을 바꿔도 나옴(이 파일은 바꾸지 않고 모양은 `custom.css`에서 `.phone-bar`·`.phone-bar-item`). 예전 머리글 아이콘 조각 `fragments/header-actions.html`은 빈 조각으로만 남아 있으니 복사해 둔 `header.html`에서 그 줄을 지우세요 |
+| `fragments/phone-bar.html` | 휴대폰 화면 아래의 막대(`bar`): 홈, 게시판(메뉴를 엶, `#board-menu-toggle`), 알림, 쪽지, 마이페이지 또는 로그인. 레이아웃이 그리므로 사이트가 `header.html`을 바꿔도 나옴(이 파일은 바꾸지 않고 모양은 `custom.css`에서 `.phone-bar`·`.phone-bar-item`) |
 | `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 아래 막대의 "게시판"으로 엶), `menu`(같은 메뉴의 옛 이름; 둘 다 게시판을 맡은 사람에게는 이름 옆에 남은 신고·문의 수), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/profile-name.html` | 프로필 카드를 펼쳤을 때의 이름 줄(`name`). 접힌 한 줄에는 닉네임이 늘 나옴. 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀. 레벨은 `fragments/level :: own(level)`(흐린 "Lv 2", 이름이나 아이콘을 정한 레벨은 그것), 그 옆 "관리자"는 `fragments/sidebar-parts :: adminBadge`. 포인트 숫자는 카드가 이 줄들의 첫 줄 오른쪽 끝에 붙이므로 적지 않음 |
 | `fragments/attendance.html` | 출석 화면 카드: `calendarCard`(달력), `todayCard`(오늘 출석), `rankingCard`(명예의 전당), `rulesCard`(출석체크 방법). 배치를 바꿀 때는 `attendance.html`만 덮어쓰고 이 카드는 그대로 씀(이 파일은 바꾸지 않음) |
@@ -296,6 +300,22 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 
 바뀐 내용을 보고 같은 변경을 `custom/`의 파일에 옮깁니다. 크게 바뀌었으면 새 원본을 다시 복사해 내 수정을 다시 하는 편이 쉽습니다.
 
+### 예전에 복사해 둔 화면에서 꼭 바꿀 것
+
+이름이 바뀌거나 없어진 것입니다. 해당하는 파일을 복사해 둔 사이트만 봅니다.
+
+| 복사해 둔 파일 | 바꿀 것 |
+|---|---|
+| `fragments/share.html` | `site-ui/share.js` 앞에 `site-ui/copy-text.js`를 불러오는 줄을 더합니다. 없으면 "URL" 버튼이 동작하지 않습니다. |
+| `index.html`, `board/list.html`, `assets`에 `og:` 태그를 쓴 화면 | 모든 화면의 `head`에 링크 미리보기가 저절로 들어갑니다. 틀을 부를 때 `ownPreview=true`를 넘기세요. 안 넘기면 두 번 나옵니다. |
+| `fragments/footer.html` | 약관 링크를 `${@siteFooter.links()}` 반복으로 바꿉니다. 아니면 포인트 정책 링크가 보이지 않습니다. |
+| `fragments/head.html` | `site-ui/header.js` 줄을 지우고, 배너 스크립트를 `banner.js`에서 `slots.js`로 바꿉니다. |
+| `fragments/header.html` | 계정 링크(마이페이지·쪽지·로그아웃)는 사이드바 프로필 카드에 있어 없앴습니다. `fragments/header-actions.html`을 부르는 줄도 지웁니다(빈 조각만 남음). |
+| `fragments/banner.html` | class `site-slot`·`slot-item`, `data-item`, 클릭 주소 `/go/{id}`, 이미지 `/site-images/`로 바꿉니다(예전 주소 `/banners/{id}/click`·`/banner-images/`도 계속 동작). |
+| `oauth/return.html` | 스크립트를 `oauth-return.js`에서 `follow-link.js`로 바꾸고 링크에 `data-follow-link`를 더합니다(`social/continue.html`도 같은 방식). |
+| `my/home.html`, `my/profile.html` | 새 파일을 다시 복사해 고칩니다. 마이페이지는 첫 화면 `my/home.html`, 내 정보 `my/info.html`, 내 글·댓글·스크랩 `my/activity.html`로 나뉘었고 `my/profile.html`은 없어졌습니다. |
+| 직접 만든 스킨의 `BoardSkin.guestName` | 인자를 `Article`에서 `ArticleHead`로 바꿉니다. |
+
 ## 7. Java 코드로 확장하기
 
 화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. 쇼핑몰처럼 내 사이트에만 있는 새 기능(엔티티·리포지토리·서비스·컨트롤러·마이그레이션)이나 javaboard가 열어 둔 확장 지점(아래 스킨·공유 방식·`FooterLinkSource` 같은 인터페이스 빈, 이벤트)에 새 클래스를 더하는 것은 모두 **사이트 저장소(4절)**에서 javaboard를 고치지 않고 합니다. javaboard의 클래스 자체를 고치는 것(fork)은 javaboard와 결별하는 것이니 피합니다. 어느 쪽이든 아래 규칙을 지키면 원본 업데이트를 받기 쉽습니다.
@@ -319,7 +339,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 - **회원그룹 이름의 링크**: 사이트에 어떤 회원그룹을 설명하는 화면이 있으면 `com.javaboard.service.member.MemberGroupPage` 빈을 더합니다. `path(그룹)`이 주소를 돌려준 그룹은 로그인 상자(프로필 카드)와 내 정보에서 이름이 그 화면으로 가는 링크가 되고, 나머지는 글자 그대로입니다. 그룹이 있는 회원의 모든 화면에서 불리므로 쿼리 없이 답합니다(`KeptValue`에 두고 `EntityChanges`로 비움).
 - **글쓰기의 다른 결제 수단**: 글을 쓸 때 포인트가 드는 게시판에서 포인트 대신 쿠폰 같은 것으로 내게 하려면 `com.javaboard.service.point.WritePayment` 빈을 더합니다. `pays(이벤트, 드는 포인트)`가 글과 같은 트랜잭션에서 값을 치르고 `true`를 돌려주면 포인트를 빼지 않습니다(`false`면 전처럼 포인트). `note(게시판, 회원 id, 드는 포인트)`는 글쓰기 버튼 옆의 한 줄(`WriteCost`)입니다. 새 글·답글·장터의 끌어 올리기에, 웹과 앱에 똑같이 걸립니다.
 
-- **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다(사이트 저장소에서는 클래스는 `com.javaboard.sites.<사이트>`, 템플릿은 `custom/templates/board/skins/`). 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로, 2026-12-14 변경: 직접 만든 스킨이 이 메서드를 구현했다면 인자 형식만 바꾸면 됩니다).
+- **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다(사이트 저장소에서는 클래스는 `com.javaboard.sites.<사이트>`, 템플릿은 `custom/templates/board/skins/`). 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로).
 - **출석 게임**: 출석하는 방법(덕담 글자수 맞히기, 가위바위보)은 게임 하나가 맡습니다. 사이트 저장소에 `com.javaboard.service.attendance.AttendanceGame` 빈(키 `key()`는 소문자·숫자·`-`·`_` 40자 이하, 사이트 이름으로 시작 권장, 예: `twocpu-dice`; 이름 `label()`; 템플릿 `template()`; 회원 입력 검사 `read`, 한 판 `play`, 결과·목록 한 줄 `resultView`·`rowNote`, 오늘 점수 옆에 붙일 말 `pointsNote`(없으면 비움), 포인트 정책 문장 `ruleLines`)과 템플릿(`custom/templates/fragments/attendance-games/<키>.html`, 조각 `form(view)`: `/attendance`로 `greeting`(글)과 `choice`(고른 것)를 보내는 폼, `greeting` 칸 오류도 보임; `result(view)`; `rules(view)`; 목록에서 결과를 그림으로 그리려면 `drawsRows()`와 `row(view, initial)`, 덕담 앞에 두 줄 높이로 나옴)을 더하면 사이트 설정 `attendance.mode`(출석체크 방식) 목록에 나오고 고르면 그 게임으로 출석합니다. 무작위 값은 서버의 `play`에서 뽑습니다(화면에서 뽑지 않음). 하루 한 번·순번·출석 시간·포인트 주고 회수·지우기는 코어가 맡고, 게임이 남길 짧은 결과(100자 이하)는 `attendance_checks.game_result`에 들어가므로 새 테이블이 필요 없습니다. 예: `RpsGame`과 `fragments/attendance-games/rps.html`(FEATURES "Attendance").
 - **사이트 설정 이름**: 사이트 저장소가 더한 설정(`SiteSettingDefinitions` 빈)은 관리자 "사이트 설정"에 저절로 나오고, 설명의 첫 마디가 이름이 됩니다. 짧은 이름, 작은 제목, 숫자의 단위, "위 스위치를 켜야 보임", "다른 설정이 그 값일 때만 보임"을 정하려면 사이트 저장소의 `src/main/resources/setting-names/<사이트>.txt`에 적습니다(형식은 javaboard `src/main/resources/setting-names/core.txt` 맨 위).
 - **글 공유 방식**: 기본은 "URL"만 있습니다. 새 방식은 `service/board/share`에 `ShareTarget` 빈 클래스(키, 버튼 이름, 순서)와, 필요하면 `static/site-ui/share/<키>.js`(`window.javaboardShare.register("<키>", share => …)`, `share.url`·`share.title`·`share.text`·`share.done(메시지)`)를 더하면 글 아래 버튼이 생깁니다. 외부 SDK를 쓰려면 Content-Security-Policy 예외가 필요하므로 따로 검토하세요.

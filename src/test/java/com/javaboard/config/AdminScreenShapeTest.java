@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Admin screens look alike (docs/common-code/screens.md): what a screen is for stands behind the question mark
+ * Admin screens look alike (docs/common-code/admin-screens.md): what a screen is for stands behind the question mark
  * by its title, a list is searched with one button named "찾기", and the buttons at the end of a row share one shape.
  */
 class AdminScreenShapeTest {
