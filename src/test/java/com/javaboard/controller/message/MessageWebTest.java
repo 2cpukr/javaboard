@@ -74,8 +74,6 @@ class MessageWebTest extends WebIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
-    @Autowired
-    private MessageSettings messageSettings;
 
     @Autowired
     private MessageMemberCleaner cleaner;

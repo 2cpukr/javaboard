@@ -6,7 +6,6 @@ import com.javaboard.service.mcp.McpStatus;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.mcp.McpConnectionsAdmin;
-import com.javaboard.service.mcp.McpSettings;
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.settings.ScreenSettings;
 import org.springframework.http.MediaType;

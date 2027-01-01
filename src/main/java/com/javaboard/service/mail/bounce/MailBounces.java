@@ -2,7 +2,6 @@ package com.javaboard.service.mail.bounce;
 
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.mail.MailKeys;
-import com.javaboard.service.mail.MailProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

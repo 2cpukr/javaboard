@@ -39,7 +39,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
-import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.wordfilter.WordFilterList;
 import java.util.List;
 import java.util.Map;
@@ -90,8 +89,6 @@ class MemberManagementTest extends WebIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private WordFilter wordFilter;
 
     private AdminUser admin;
 

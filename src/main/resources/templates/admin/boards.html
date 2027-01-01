@@ -102,7 +102,7 @@
                             <div class="flex justify-end gap-1">
                             <button type="button"
                                     class="edit-acl admin-row-button"
-                                    th:attr="data-type='BOARD',data-key=${board.id},data-name=${board.name},data-parent-type='BOARD_GROUP',data-parent-key=${board.groupId},data-parent-name=${board.groupName}">권한</button>
+                                    th:attr="data-type='BOARD',data-key=${board.id},data-name=${board.name},data-parent-key=${board.groupId},data-parent-name=${board.groupName}">권한</button>
                             <a th:href="@{/admin/boards/{id}/notices(id=${board.id})}"
                                class="board-notices admin-row-button"
                                th:aria-label="|${board.name} 공지|">공지</a>

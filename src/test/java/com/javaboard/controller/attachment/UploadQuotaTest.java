@@ -62,7 +62,6 @@ class UploadQuotaTest extends BoardWebTest {
     @Autowired
     private UploadUsageRetention retention;
 
-    private Board rich;
 
     @BeforeAll
     void seed() {
@@ -70,7 +69,7 @@ class UploadQuotaTest extends BoardWebTest {
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("uq_group", "업로드 그룹");
-        rich = boardRepository.save(new Board(group, "uq_rich", new BoardSettings("uq_rich", null, 5,
+        boardRepository.save(new Board(group, "uq_rich", new BoardSettings("uq_rich", null, 5,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
                 new BoardEditor(ContentFormat.RICH))));
     }

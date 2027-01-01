@@ -1,10 +1,5 @@
 package com.javaboard.controller.mcp;
 
-import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AclPolicy;
-import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
@@ -33,8 +28,6 @@ class McpAdminTest extends McpTestSupport {
     @Autowired
     private AdminUserRepository adminUserRepository;
 
-    @Autowired
-    private SiteSettingRepository siteSettings;
 
     private Board board;
     private long post;

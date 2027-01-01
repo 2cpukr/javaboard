@@ -3,15 +3,15 @@
 # Run it after adding or changing Tailwind classes in templates or admin scripts, and commit the result.
 #
 # The CLI is not committed. Download it once into .tools/ (git-ignored) and check it against the official checksum:
-#   mkdir -p .tools/tailwind-3.4.17
-#   curl -sSfL -o .tools/tailwind-3.4.17/tailwindcss \
-#     https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.17/tailwindcss-linux-x64
-#   sha256sum .tools/tailwind-3.4.17/tailwindcss
-#   # expected: 7d24f7fa191d2193b78cd5f5a42a6093e14409521908529f42d80b11fde1f1d4 (linux-x64)
-#   chmod +x .tools/tailwind-3.4.17/tailwindcss
+#   mkdir -p .tools/tailwind-3.4.19
+#   curl -sSfL -o .tools/tailwind-3.4.19/tailwindcss \
+#     https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.19/tailwindcss-linux-x64
+#   sha256sum .tools/tailwind-3.4.19/tailwindcss
+#   # expected: 4af3198c015616ea7d6617974ec3d70d987ecc00c1ca8463b0a30fd65cc7c06e (linux-x64)
+#   chmod +x .tools/tailwind-3.4.19/tailwindcss
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CLI=".tools/tailwind-3.4.17/tailwindcss"
+CLI=".tools/tailwind-3.4.19/tailwindcss"
 if [[ ! -x "$CLI" ]]; then
     echo "Tailwind CLI not found at $CLI; see the download steps at the top of this script." >&2
     exit 1

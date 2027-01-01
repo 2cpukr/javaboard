@@ -31,11 +31,7 @@ class MemberBioTest extends BoardWebTest {
 
     private SettingCache settingCache;
 
-    @Autowired
-    private MemberBioLimit limit;
 
-    @Autowired
-    private MemberBioSwitch bioSwitch;
 
     private Board board;
 

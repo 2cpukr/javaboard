@@ -34,7 +34,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * A post's poll, for signed-in members only (SecurityConfig): its author fills it in while writing the post and changes

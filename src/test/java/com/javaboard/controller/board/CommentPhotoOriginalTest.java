@@ -68,7 +68,7 @@ class CommentPhotoOriginalTest extends BoardWebTest {
         return "/boards/" + board.getCode() + "/" + article;
     }
 
-    /** Writes a comment with a photo 600 wide on the post; its id. */
+    /** Writes a comment with a photo 600 wide on the post, its smaller copies made; its id. */
     private long photoOn(HttpClient client, String post, boolean secret) throws Exception {
         var fields = new LinkedHashMap<>(Map.of("content", "배선 사진입니다"));
         if (secret) {
@@ -77,6 +77,7 @@ class CommentPhotoOriginalTest extends BoardWebTest {
         var matcher = COMMENT_ID.matcher(location(submitMultipart(client, post, post + "/comments", fields,
                 List.of(new Part("photo", "사진.png", "image/png", png(600, 300))))));
         assertThat(matcher.find()).isTrue();
+        makeTheCopiesLeft();
         return Long.parseLong(matcher.group(1));
     }
 

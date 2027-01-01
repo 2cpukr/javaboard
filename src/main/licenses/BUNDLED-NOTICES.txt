@@ -12,22 +12,22 @@ MIT License (text in section 6), each with its copyright notice:
 
 @tiptap/core, @tiptap/starter-kit, @tiptap/extension-* (blockquote, bold, bullet-list, code, code-block, details,
 document, dropcursor, gapcursor, hard-break, heading, highlight, horizontal-rule, italic, link, list, list-item,
-list-keymap, ordered-list, paragraph, strike, table, text, underline), @tiptap/extensions, @tiptap/pm 3.35.3
+list-keymap, ordered-list, paragraph, strike, table, text, underline), @tiptap/extensions, @tiptap/pm 3.35.4
                                 Copyright (c) 2025, Tiptap GmbH
 orderedmap 2.1.1                Copyright (C) 2016 by Marijn Haverbeke and others
-prosemirror-changeset 2.4.6     Copyright (C) 2017 by Marijn Haverbeke and others
-prosemirror-commands 1.7.2      Copyright (C) 2015-2017 by Marijn Haverbeke and others
+prosemirror-changeset 2.5.1     Copyright (C) 2017 by Marijn Haverbeke and others
+prosemirror-commands 1.7.3      Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-dropcursor 1.8.4    Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-gapcursor 1.4.1     Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-history 1.5.3       Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-inputrules 1.7.0    Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-keymap 1.2.3        Copyright (C) 2015-2017 by Marijn Haverbeke and others
-prosemirror-model 1.25.13       Copyright (C) 2015-2017 by Marijn Haverbeke and others
+prosemirror-model 1.26.0        Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-schema-list 1.6.1   Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-state 1.4.4         Copyright (C) 2015-2017 by Marijn Haverbeke and others
 prosemirror-tables 1.8.5        Copyright (C) 2015-2016 by Marijn Haverbeke and others
-prosemirror-transform 1.12.8    Copyright (C) 2015-2017 by Marijn Haverbeke and others
-prosemirror-view 1.44.1         Copyright (C) 2015-2017 by Marijn Haverbeke and others
+prosemirror-transform 1.14.0    Copyright (C) 2015-2017 by Marijn Haverbeke and others
+prosemirror-view 1.46.0         Copyright (C) 2015-2017 by Marijn Haverbeke and others
 rope-sequence 1.3.4             Copyright (C) 2016 by Marijn Haverbeke
 w3c-keyname 2.2.8               Copyright (C) 2016 by Marijn Haverbeke and others
 linkifyjs 4.4.0                 Copyright (c) 2024 Nick Frasser
@@ -70,7 +70,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 -------------------------------------------------------------------------
 MIT License (text in section 6):
 
-Tailwind CSS 3.4.17 (base styles)   Copyright (c) Tailwind Labs, Inc.          https://github.com/tailwindlabs/tailwindcss
+Tailwind CSS 3.4.19 (base styles)   Copyright (c) Tailwind Labs, Inc.          https://github.com/tailwindlabs/tailwindcss
 daisyUI 4.12.24 (site themes)       Copyright (c) 2020 Pouya Saadeghi          https://github.com/saadeghi/daisyui
 
 The example site themes follow the colours and shapes of these MIT-licensed projects (no code taken; the names are

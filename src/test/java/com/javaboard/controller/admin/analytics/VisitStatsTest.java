@@ -8,7 +8,6 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.analytics.DailyVisitStatRepository;
-import com.javaboard.repository.analytics.VisitLogRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.DailyVisitors;
@@ -66,8 +65,6 @@ class VisitStatsTest extends WebIntegrationTest {
     @Autowired
     private DailyVisitStatRepository statRepository;
 
-    @Autowired
-    private VisitLogRepository logRepository;
 
     @Autowired
     private DailyVisitors dailyVisitors;

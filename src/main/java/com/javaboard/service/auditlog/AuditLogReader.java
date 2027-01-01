@@ -14,7 +14,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.block.AddressSearch;
 import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.member.FormerMemberAlias;
-import com.javaboard.service.member.OpenedPersonal;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;

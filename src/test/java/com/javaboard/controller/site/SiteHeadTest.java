@@ -8,7 +8,6 @@ import com.javaboard.service.settings.SiteTheme;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,10 +25,6 @@ class SiteHeadTest extends WebIntegrationTest {
               gtag('config', 'G-AB12CD34EF');
             </script>""";
 
-    @Autowired
-    private GeneralSiteSettings general;
-    @Autowired
-    private SiteAnalytics analytics;
 
     @AfterEach
     void reset() {

@@ -1,9 +1,6 @@
 package com.javaboard.service.board;
 
-import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
-import com.javaboard.exception.BusinessException;
-import org.springframework.http.HttpStatus;
 
 /**
  * Who sees a secret post or comment: its own author, top administrators, the board's managers and who handles the
@@ -24,18 +21,7 @@ public final class SecretAccess {
         return !secret || moderator || (viewerId != null && viewerId.equals(authorId));
     }
 
-    public static boolean sees(Article article, Long viewerId, boolean moderator) {
-        return sees(article.isSecret(), article.getAuthorId(), viewerId, moderator);
-    }
-
     public static boolean sees(ArticleComment comment, Long viewerId, boolean moderator) {
         return sees(comment.isSecret(), comment.getAuthorId(), viewerId, moderator) || comment.isSharedWith(viewerId);
-    }
-
-    /** Refuses (403) a secret post the viewer may not see. */
-    public static void require(Article article, Long viewerId, boolean moderator) {
-        if (!sees(article, viewerId, moderator)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, REFUSED);
-        }
     }
 }

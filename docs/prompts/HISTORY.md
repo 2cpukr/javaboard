@@ -1229,4 +1229,6 @@
 - [x] 관리자 등록·수정 창의 "취소"를 늘 "닫기"로 바꾸기 (2027-01-01-dialogs-say-close.txt)
 - [x] 할 일이 끝난 지난 마이그레이션 테스트 38개 지우기 (2027-01-01-finished-migration-tests.txt)
 - [x] 팔린 배너를 배너 관리에서 잠그고 배너 그룹·위치에 파는 중인지 보이기(확장 지점 BannerSales·BannerRooms) (2027-01-02-sold-banners.txt)
+- [x] 패키지 업데이트와 CVE 점검, 모두 올리기 (2027-01-01-package-updates.txt)
+- [x] 안 쓰는 메서드·값·import와 테스트 찌꺼기 지우기 (2027-01-01-unused-code.txt)
 - [x] 링크의 망가진 긴 페이지를 더 빨리 읽어, 가끔 시간을 넘기던 테스트 고치기 (2027-01-01-link-page-read-in-time.txt)

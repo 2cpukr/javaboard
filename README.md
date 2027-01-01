@@ -27,7 +27,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 
 ## 기술 스택
 
-- Java 25, Spring Boot 4.2.0, Spring Security 7, Spring Data JPA (Hibernate 7.4)
+- Java 25, Spring Boot 4.2.1, Spring Security 7, Spring Data JPA (Hibernate 7.4)
 - Thymeleaf 3.1 (서버 렌더링 화면), Tailwind CSS 3.4 (빌드한 CSS를 저장소에 포함), 웹편집기 Tiptap 3 (빌드한 스크립트를 저장소에 포함)
 - PostgreSQL 13 이상(개발 환경은 19.0, Ubuntu 26.04 기본은 18), Flyway 12 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)

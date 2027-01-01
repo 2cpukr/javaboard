@@ -45,8 +45,6 @@ class RankingTest extends BoardWebTest {
     @Autowired
     private RankingBuilder builder;
 
-    @Autowired
-    private RankingSettings settings;
 
     @Autowired
     private ServiceTimeZone timeZone;

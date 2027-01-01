@@ -52,18 +52,10 @@ public class MemberQueryService {
     }
 
     /**
-     * Members that are not withdrawn, newest first, only those at {@code level} when it is given. Withdrawn members
-     * are listed by {@link #findWithdrawnPage}. {@code older}/{@code newer} read the next/previous page from the last
-     * page's ids ({@link #keyed}).
-     */
-    public KeyedPage<MemberView> findPage(int page, Integer level, Long older, Long newer) {
-        return findPage(page, new MemberSearch(level, null, null), older, newer);
-    }
-
-    /**
-     * Like {@link #findPage(int, Integer, Long, Long)}, narrowed by {@code search}: a status (active or blocked) and
-     * a whole username, nickname or email (the list masks them, so parts are not looked for). A search's total is counted
-     * each time (not kept), a status's is kept.
+     * Members that are not withdrawn, newest first, narrowed by {@code search}: a level, a status (active or blocked) and
+     * a whole username, nickname or email (the list masks them, so parts are not looked for). Withdrawn members are listed
+     * by {@link #findWithdrawnPage}. {@code older}/{@code newer} read the next/previous page from the last page's ids
+     * ({@link #keyed}). A search's total is counted each time (not kept), a status's is kept.
      */
     public KeyedPage<MemberView> findPage(int page, MemberSearch search, Long older, Long newer) {
         var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.status(), search.text());

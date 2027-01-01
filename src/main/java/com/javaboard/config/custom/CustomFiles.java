@@ -54,10 +54,6 @@ public class CustomFiles {
         this.script = hasOwn(SCRIPT);
     }
 
-    public Path root() {
-        return root;
-    }
-
     public Path templates() {
         return root.resolve("templates");
     }

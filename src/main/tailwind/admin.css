@@ -356,8 +356,7 @@ body { font-size: var(--jb-text-size); }
     @apply md:min-w-[1264px];
 }
 
-/* admin-page-form is the older name of a form screen, for site repositories that still use it. */
-.admin-page, .admin-page-form {
+.admin-page {
     @apply w-full max-w-[1200px];
 }
 

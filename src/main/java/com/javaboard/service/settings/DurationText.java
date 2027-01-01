@@ -37,12 +37,7 @@ public final class DurationText {
         return duration.compareTo(MAX) > 0 ? Optional.empty() : Optional.of(duration);
     }
 
-    /** A system setting holding a length of time ("0" by default), stored in {@link #format}. */
-    public static SiteSettingDefinition setting(String key, String description) {
-        return setting(key, description, Duration.ZERO);
-    }
-
-    /** {@link #setting(String, String)} with a time of its own to start with. */
+    /** A system setting holding a length of time ({@code byDefault} to start with), stored in {@link #format}. */
     public static SiteSettingDefinition setting(String key, String description, Duration byDefault) {
         return new SiteSettingDefinition(key, "STRING", format(byDefault), description,
                 value -> parse(value).map(DurationText::format), INVALID);
