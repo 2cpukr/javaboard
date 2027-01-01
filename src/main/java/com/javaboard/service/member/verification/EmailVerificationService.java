@@ -118,6 +118,14 @@ public class EmailVerificationService implements AppliedLimits {
             limited(user, profile);
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
         }
+        profile.forgetEmailBounce();
+    }
+
+    /** 429 with {@link #DAILY} when no more verification mails go to the member today. */
+    void requireMailLeft(User user) {
+        if (sentToday(user) >= mails.verificationLimit()) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, DAILY);
+        }
     }
 
     @Override

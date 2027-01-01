@@ -171,6 +171,8 @@ class ReauthTest extends SocialWebTest {
                 "/my/consents",
                 // Mails the address the account already has.
                 "/my/email-verification",
+                // Puts right an address whose mail came back, only for who never verified one (MemberMailBounces).
+                "/my/email-verification/address",
                 "/my/icon", "/my/icon/delete",
                 // What others read of the member too (user decision 2026-12-31).
                 "/my/nickname",

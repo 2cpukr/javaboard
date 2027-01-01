@@ -7,7 +7,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.settings.SettingCache;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -16,11 +15,11 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The SMTP server the site's mails go through, edited on the admin screen 메일 설정 (site settings {@code mail.*}): host,
- * port (0 = {@value #DEFAULT_PORT}), account, connection security (empty = STARTTLS), sender address and the site's
- * public address for links. Only the SMTP password is read from the environment ({@code JAVABOARD_MAIL_PASSWORD}, a
- * secret kept out of the database); the rest is set on the screen alone (사용자 요청 2026-12-21: .env 예비값 없앰).
- * Mail is on when a host, a valid sender address and a valid site address are saved.
+ * What is saved on the admin screen 메일 설정 (site settings {@code mail.*}) of the mails: the sender address and the
+ * site's public address for links, which every mail needs, and the SMTP server of one's own ("다른 메일 서버"): host,
+ * port (0 = {@value #DEFAULT_PORT}), account, connection security (empty = STARTTLS). Passwords and keys are only read from
+ * the environment ({@link MailKeys}); the rest is set on the screen alone (사용자 요청 2026-12-21: .env 예비값 없앰).
+ * Which server the mails go through is {@link MailRoutes}.
  */
 @Component
 public class MailSettings implements SiteSettingDefinitions {
@@ -40,7 +39,6 @@ public class MailSettings implements SiteSettingDefinitions {
     public static final String INVALID_FROM = "보내는 주소는 이메일 주소여야 합니다(예: Javaboard <no-reply@example.com>).";
     public static final String INVALID_SITE_URL = "사이트 주소는 http:// 또는 https://로 시작하고 경로가 없어야 합니다.";
 
-    private final String password;
     private final CachedSetting<String> host;
     private final CachedSetting<Integer> port;
     private final CachedSetting<String> username;
@@ -48,9 +46,7 @@ public class MailSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> from;
     private final CachedSetting<String> siteUrl;
 
-    public MailSettings(SettingCache cache,
-                        @Value("${javaboard.mail.password:}") String password) {
-        this.password = password == null ? "" : password;
+    public MailSettings(SettingCache cache) {
         this.host = cache.of(HOST_KEY, MailSettings::host, "");
         this.port = cache.of(PORT_KEY,
                 value -> SiteSettingDefinition.wholeNumber(value, 0, 65535).map(Integer::valueOf), 0);
@@ -74,7 +70,7 @@ public class MailSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                new SiteSettingDefinition(HOST_KEY, "STRING", "", "메일(SMTP) 서버 주소 (관리자 > 메일 설정 화면에서 수정, 비우면 메일을 보내지 않음)",
+                new SiteSettingDefinition(HOST_KEY, "STRING", "", "다른 메일(SMTP) 서버 주소 (관리자 > 메일 설정 화면에서 수정)",
                         MailSettings::host, INVALID_HOST),
                 SiteSettingDefinition.number(PORT_KEY, 0, 0, 65535, "메일 서버 포트 (0이면 587)", INVALID_PORT),
                 new SiteSettingDefinition(USERNAME_KEY, "STRING", "", "메일 서버 아이디 (비밀번호는 서버 환경설정 JAVABOARD_MAIL_PASSWORD)",
@@ -87,7 +83,7 @@ public class MailSettings implements SiteSettingDefinitions {
                         value -> Optional.ofNullable(optionalSiteUrl(value)), INVALID_SITE_URL));
     }
 
-    /** The server in use, when complete. Call inside a read-only transaction. */
+    /** The server of one's own, when complete. Call inside a read-only transaction. */
     public Optional<MailServer> server() {
         var hostName = host.get();
         var sender = from.get();
@@ -102,20 +98,6 @@ public class MailSettings implements SiteSettingDefinitions {
     /** The site's address ({@code https://example.com}, no path), "" when not saved. */
     public String siteUrl() {
         return siteUrl.get();
-    }
-
-    public boolean configured() {
-        return server().isPresent();
-    }
-
-    /** The SMTP password (environment only); never shown or logged. */
-    String password() {
-        return password;
-    }
-
-    /** Whether the server has the SMTP password (it is never shown). */
-    public boolean hasPassword() {
-        return !password.isEmpty();
     }
 
     /** The values saved on the screen ("" or 0 where the default is used). */

@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The 메일 설정 screen (menu {@value #MENU}, super administrators only, since the server address decides where the
- * site connects): the SMTP server (the password stays in the environment) and a test mail that waits for the server
+ * site connects): the services the mails go through ({@link MailRoutes}), the other SMTP server (keys
+ * and the password stay in the environment) and a test mail that waits for the server
  * and says what went wrong. The screen's view, email verification and the members' mails are
  * {@code service.member.verification.MemberMailAdminService}. Settings are saved through
  * {@link SettingChanges} (audited by key, never the value); a test mail is audited as {@code MAIL_TEST} without the
@@ -29,20 +30,24 @@ public class MailAdminService {
 
     public static final String MENU = "mail";
     static final int TEST_GAP_SECONDS = 10;
-    public static final String MAIL_NEEDED = "메일 서버(서버 주소·보내는 주소·사이트 주소)를 먼저 설정하세요.";
+    public static final String MAIL_NEEDED = "메일을 보낼 서비스와 보내는 주소, 사이트 주소를 먼저 설정하세요.";
     public static final String INVALID_TO = "받을 이메일 주소를 다시 입력하세요.";
+    public static final String SAME_TWICE = "대신 쓸 서비스는 먼저 쓸 서비스와 다른 것으로 고르세요.";
+    public static final String NOT_READY = "에 필요한 키나 주소가 아직 없습니다. 저장하고 서버 .env를 확인하세요.";
     public static final String TEST_WAIT = "테스트 메일은 " + TEST_GAP_SECONDS + "초에 한 번 보낼 수 있습니다.";
     static final String TEST_SUBJECT = "테스트 메일";
     static final String TEST_TEXT = "메일 설정에서 보낸 테스트 메일입니다. 이 메일이 보이면 메일 발송이 동작합니다.";
 
+    private final MailRoutes routes;
     private final MailSettings settings;
     private final SettingChanges changes;
     private final MailService mailService;
     private final AuditRecorder auditRecorder;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
-    public MailAdminService(MailSettings settings, SettingChanges changes, MailService mailService,
+    public MailAdminService(MailRoutes routes, MailSettings settings, SettingChanges changes, MailService mailService,
                             AuditRecorder auditRecorder) {
+        this.routes = routes;
         this.settings = settings;
         this.changes = changes;
         this.mailService = mailService;
@@ -70,6 +75,7 @@ public class MailAdminService {
         if (siteUrl == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "siteUrl", MailSettings.INVALID_SITE_URL);
         }
+        updateServices(request);
         changes.saveIfChanged(MailSettings.HOST_KEY, settings.savedHost(), host);
         changes.saveIfChanged(MailSettings.PORT_KEY, String.valueOf(settings.savedPort()), String.valueOf(request.port()));
         changes.saveIfChanged(MailSettings.USERNAME_KEY, settings.savedUsername(), username);
@@ -78,18 +84,49 @@ public class MailAdminService {
         changes.saveIfChanged(MailSettings.SITE_URL_KEY, settings.savedSiteUrl(), siteUrl);
     }
 
-    /** Sends a test mail and waits for the server; 400 with what went wrong (never the password). */
-    @Transactional
-    public void sendTest(String to) {
-        sendTest(to, TEST_SUBJECT, TEST_TEXT);
+    private void updateServices(MailServerRequest request) {
+        var first = request.first() == null ? routes.first().id() : request.first();
+        var saved = routes.second().map(MailProvider::id).orElse(MailRoutes.NONE);
+        var second = request.second() == null ? saved : request.second();
+        if (request.second() != null && second.equals(first)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "second", SAME_TWICE);
+        }
+        changes.saveIfChanged(MailRoutes.FIRST_KEY, routes.first().id(), first);
+        changes.saveIfChanged(MailRoutes.SECOND_KEY, saved, second);
+        updateDaily(MailProvider.RESEND, request.resendDaily());
+        updateDaily(MailProvider.BREVO, request.brevoDaily());
     }
 
-    /** {@link #sendTest(String)} with a mail of the caller's: how one of the site's own mails arrives. */
+    private void updateDaily(MailProvider provider, Integer limit) {
+        if (limit != null) {
+            changes.saveIfChanged(MailRoutes.dailyKey(provider), String.valueOf(routes.dailyLimit(provider)), String.valueOf(limit));
+        }
+    }
+
+    /**
+     * Sends a test mail and waits for the server; 400 with what went wrong (never the password). Through the chosen
+     * {@code service} alone, or when null as the site's mails go.
+     */
+    @Transactional
+    public void sendTest(String to, String service) {
+        var provider = service == null ? null : MailProvider.of(service).filter(routes.chosen()::contains)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "service", "저장한 서비스 가운데 고르세요."));
+        sendTest(provider, to, TEST_SUBJECT, TEST_TEXT);
+    }
+
+    /** {@link #sendTest(String, String)} with a mail of the caller's: how one of the site's own mails arrives. */
     @Transactional
     public void sendTest(String to, String subject, String text) {
+        sendTest(null, to, subject, text);
+    }
+
+    private void sendTest(MailProvider provider, String to, String subject, String text) {
         var address = address(to);
         if (!mailService.available()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, MAIL_NEEDED);
+        }
+        if (provider != null && !routes.ready(provider)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, provider.label() + NOT_READY);
         }
         var now = Instant.now();
         var last = lastTest.get();
@@ -98,7 +135,7 @@ public class MailAdminService {
         }
         auditRecorder.recordAdminAction(AuditAction.MAIL_TEST, null);
         try {
-            mailService.sendNow(address, subject, text);
+            mailService.sendNow(provider, address, subject, text);
         } catch (MailException | IllegalStateException e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "메일을 보내지 못했습니다: " + reason(e));
         }

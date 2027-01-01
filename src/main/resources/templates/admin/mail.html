@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/common-ui/setting-forms.js}"></script>
+        <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <script defer th:src="@{/admin/mail-ui/mail.js}"></script>
     </th:block>
 </head>
@@ -29,9 +30,48 @@
             <section data-section="server" aria-label="메일 서버" class="opt-cards">
                 <form id="server-form" autocomplete="off">
                     <div class="setting-card">
-                        <h2 class="opt-title">서버</h2>
+                        <h2 class="opt-title">쓸 서비스</h2>
                         <div class="opt-card">
-                            <div th:replace="~{admin/setting-rows :: text('mail-host', 'host', '주소', ${mail.host()}, 'smtp.example.com', 253, '서버 주소, 보내는 주소, 사이트 주소가 있어야 메일을 보냅니다.')}"></div>
+                            <div th:replace="~{admin/setting-rows :: choose('first', '먼저 쓸 서비스', ${mail.firstChoices()}, ${mail.first()}, null)}"></div>
+                            <div th:replace="~{admin/setting-rows :: choose('second', '안 될 때 대신 쓸 서비스', ${mail.secondChoices()}, ${mail.second()}, null)}"></div>
+                        </div>
+                    </div>
+                    <!--/* Only the chosen ones show; mail.js follows the two boxes above. */-->
+                    <div class="setting-card opt-row-wide" id="mail-services" th:hidden="${#lists.isEmpty(mail.services().?[chosen()])}">
+                        <h2 id="mail-services-title" class="opt-title">서비스</h2>
+                        <div class="opt-card">
+                            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="mail-services-title">
+                                <table class="admin-table">
+                                    <thead class="admin-table-head">
+                                    <tr>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3">서비스</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3">보내기 키</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3">하루 한도</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3">오늘 보냄</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3">되돌아온 메일 받기</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                    <tr th:each="one : ${mail.services()}" th:data-service="${one.id()}" th:hidden="${!one.chosen()}"
+                                        th:with="badge='shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ', on='bg-emerald-50 text-emerald-700 ring-emerald-200', off='bg-slate-100 text-slate-600 ring-slate-200'">
+                                        <th scope="row" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-900" th:text="${one.label()}">Resend</th>
+                                        <td class="px-4 py-3"><span th:class="${badge} + (${one.hasKey()} ? ${on} : ${off}) + ' send-key'" th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span></td>
+                                        <td class="whitespace-nowrap px-4 py-3"><input th:name="|${one.id()}Daily|" inputmode="numeric" pattern="[0-9]*" autocomplete="off" size="5" maxlength="7" th:value="${one.dailyLimit()}"
+                                                   th:aria-label="|${one.label()} 하루 한도(0이면 없음)|" title="0이면 한도 없음" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"> 통</td>
+                                        <td class="whitespace-nowrap px-4 py-3 tabular-nums"><span class="sent-today" th:text="${one.sentToday()}">0</span>통</td>
+                                        <td class="whitespace-nowrap px-4 py-3"><span th:class="${badge} + (${one.hasWebhookSecret()} ? ${on} : ${off}) + ' bounce-key'" th:text="${one.hasWebhookSecret()} ? '키 있음' : '키 없음'">키 있음</span>
+                                            <button type="button" th:disabled="${one.webhookUrl().isEmpty()}" th:attr="data-copy=${one.webhookUrl()},aria-label=|${one.label()}에 적을 주소 복사|" class="ml-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">주소 복사</button></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <p class="mt-1.5 text-mark text-slate-500"><span id="mail-stand-in" th:hidden="${mail.chosen().size() < 2}">한도를 다 쓰면 그날은 대신 쓸 서비스로 보냅니다. </span>키는 서버 <code>.env</code>에만 둡니다.</p>
+                    </div>
+                    <div class="setting-card" id="mail-other" th:hidden="${mail.first() != 'smtp' and mail.second() != 'smtp'}">
+                        <h2 class="opt-title">다른 메일 서버</h2>
+                        <div class="opt-card">
+                            <div th:replace="~{admin/setting-rows :: text('mail-host', 'host', '주소', ${mail.host()}, 'smtp.example.com', 253, null)}"></div>
                             <div class="opt-row">
                                 <div class="opt-name"><label for="mail-port">포트</label></div>
                                 <div class="opt-number"><input id="mail-port" name="port" type="number" min="0" max="65535" th:value="${mail.port() == 0 ? '' : mail.port()}" placeholder="587"></div>
@@ -64,11 +104,17 @@
                     <div class="setting-card">
                         <h2 class="opt-title">시험</h2>
                         <div class="opt-card">
+                            <div th:if="${mail.chosen().size() > 1}" class="opt-row">
+                                <div class="opt-name"><span id="mail-test-service">보낼 서비스</span></div>
+                                <div class="opt-choice" role="radiogroup" aria-labelledby="mail-test-service">
+                                    <label th:each="one, it : ${mail.chosen()}"><input type="radio" name="service" th:value="${one.value()}" th:checked="${it.first}"> <span th:text="${one.label()}">Resend</span></label>
+                                </div>
+                            </div>
                             <div class="opt-row">
                                 <div class="opt-name"><label for="mail-test-to">받을 주소</label> <button th:replace="~{admin/setting-rows :: ask('받을 주소')}"></button></div>
                                 <div class="opt-with-button"><input id="mail-test-to" name="to" type="email" maxlength="320" autocomplete="email" placeholder="name@example.com" class="admin-input">
                                     <button type="submit" data-manage th:disabled="${!mail.configured()}" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">보내기</button></div>
-                                <p class="opt-more">저장한 메일 서버로 테스트 메일을 한 통 보냅니다.</p>
+                                <p class="opt-more">저장한 설정으로 테스트 메일을 한 통 보냅니다.</p>
                                 <div th:replace="~{admin/dialogs :: errors('test-errors')}"></div>
                             </div>
                         </div>

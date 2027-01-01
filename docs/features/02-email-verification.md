@@ -6,6 +6,8 @@
 - `GET /verify-email?token=`(누구나, `noindex`, `no-referrer`)은 "인증하기" 버튼만 보여 주고, `POST /verify-email`이 인증합니다(`user_profiles.email_verified`/`email_verified_at`, `SIGNUP` 링크의 레벨 1 회원을 2로, `MEMBER_EMAIL_VERIFY`, 올렸으면 `level=2`). 메일 검사기가 링크를 열어도 인증되지 않습니다.
 - 링크: 무작위 32바이트, SHA-256 저장, 한 번, 가장 최근 것만, 이메일이 아직 그 회원 것이고 활동 중일 때만.
 - 마이페이지 첫 화면과 내 정보에 "이메일 인증 전입니다."와 "인증 메일 다시 보내기"(`POST /my/email-verification`, 기본 1분에 한 번, 회원마다 하루 5통(`MemberMailSettings`) — 새 이메일의 메일은 바로 가지만 셈).
+- 인증 메일이 되돌아오면(`MemberMailBounces`, V208 `user_profiles.email_bounce`·`email_bounced_at`, [메일 설정](02-mail-settings.md) "되돌아온 메일"): 그 안내 자리에 이유를 보여 줍니다(없는 주소, 메일함 가득 참, 받지 못하는 주소). 한 번도 인증한 적 없이 가입 인증을 기다리는 회원은 그 자리에서 비밀번호 없이 주소를 고치고 인증 메일을 받습니다(`POST /my/email-verification/address`, 하루 통수에 셈). 다른 회원은 내 정보에서 비밀번호를 넣고 바꿉니다. 메일함이 가득 찼으면 다시 보내기만. 처음 알게 된 이유는 알림(`MAIL_BOUNCED`)으로도 알립니다.
+  - 관리자 회원 목록에는 "메일 되돌아옴: 이유"와 때가 보입니다(인증한 회원도). 이메일을 바꾸거나 인증하거나 다시 보내면 지웁니다(`UserProfile.forgetEmailBounce`). 아이디·비밀번호 찾기 화면은 되돌아왔다는 것을 말하지 않습니다.
 - 인증 안 한 가입 취소(`service/member/UnverifiedMemberCleanup`, 설정 `member.unverified_purge_days` 기본 30, 0 = 안 함, 사용자 결정 2026-12-20): 인증이 켜져 있고 메일이 될 때(`EmailVerificationService.active`)만, 매일 04:25(`javaboard.member.unverified-purge-cron`) 가입하고 그 날 수가 지나도록 가입 인증을 기다리는 회원 — 활성, `signup_pending`, 레벨 1, 이메일 있음, `email_verified_at` 없음, 관리자 계정 아님(`UserRepository.findUnverifiedSince`) — 을 100명씩 따로 트랜잭션으로 완전 삭제합니다(`MemberPurgeService.cancelUnverified`: 탈퇴 처리 뒤 완전 삭제와 같고 닉네임도 가명으로 바꿔 다른 사람이 쓸 수 있음, 감사 `MEMBER_PURGE` `unverified=true`).
   - 이런 회원은 닉네임도 가명으로 바꿔 풀어 줍니다(탈퇴 회원은 닉네임을 남김).
   - `signup_pending`은 인증이 켜진 채 가입해 레벨 1로 시작할 때만 켜지고, 인증하거나(관리자의 "인증됨" 포함) 관리자가 레벨을 바꾸면(한꺼번에 바꾸기 포함) 꺼집니다. 그래서 인증을 켜기 전에 가입한 회원과 옮겨 온 회원은 나중에 이메일을 바꾸거나 레벨 1로 내려가도 취소되지 않습니다.

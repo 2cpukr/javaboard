@@ -18,12 +18,15 @@ import java.util.List;
  * @param emailPending whether the member waits on level 1 until their email is verified
  * @param iconBanned whether an administrator took nickname icons away from the member
  * @param signInLockedUntil when a member kept out by wrong passwords may try again (as {@code createdAt}), else {@code null}
+ * @param emailBounce why a mail to the member's email came back ({@code MailBounce} label), else {@code null}
+ * @param emailBouncedAt when (as {@code createdAt})
  */
 @Schema(description = "회원")
 public record MemberView(Long id, String username, String nickname, String email, List<MemberGroupView> groups,
                          @Schema(example = "ACTIVE", allowableValues = {"ACTIVE", "BLOCKED", "WITHDRAWN"}) String status,
                          int level, String createdAt, String lastLoginAt, String lastLoginIp,
-                         String blockReason, String blockedUntil, boolean emailPending, boolean iconBanned, String signInLockedUntil) {
+                         String blockReason, String blockedUntil, boolean emailPending, boolean iconBanned, String signInLockedUntil,
+                         String emailBounce, String emailBouncedAt) {
 
     /** Group codes joined by commas, used by the page script to preselect checkboxes. */
     public String groupCodes() {

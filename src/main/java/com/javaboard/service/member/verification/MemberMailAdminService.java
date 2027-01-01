@@ -1,6 +1,7 @@
 package com.javaboard.service.member.verification;
 
 import com.javaboard.dto.mail.EmailVerificationRequest;
+import com.javaboard.dto.mail.MailServiceView;
 import com.javaboard.dto.mail.MailSettingsView;
 import com.javaboard.dto.mail.MailTemplateRequest;
 import com.javaboard.dto.mail.MailTemplateView;
@@ -8,7 +9,13 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.mail.MailSecurity;
 import com.javaboard.service.mail.MailService;
+import com.javaboard.service.mail.MailKeys;
+import com.javaboard.service.mail.MailProvider;
+import com.javaboard.service.mail.MailRoutes;
 import com.javaboard.service.mail.MailSettings;
+import com.javaboard.service.mail.MailUsage;
+import com.javaboard.service.mail.bounce.MailBounces;
+import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.settings.SettingChanges;
 import org.springframework.http.HttpStatus;
@@ -18,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 
 /**
- * The members' part of the 메일 설정 screen ({@link MailAdminService#MENU}): the screen's view (the server next to
+ * The members' part of the 메일 설정 screen ({@link MailAdminService#MENU}): the screen's view (the services and servers next to
  * email verification with today's sends and the members' other mails), email verification with its mail template,
  * and the other mails' subjects and texts. Settings are saved through {@link SettingChanges} (audited by key, never
  * the value). The server and the test mail are {@link MailAdminService}.
@@ -26,6 +33,9 @@ import java.util.Arrays;
 @Service
 public class MemberMailAdminService {
 
+    private final MailRoutes routes;
+    private final MailKeys keys;
+    private final MailUsage usage;
     private final MailSettings settings;
     private final EmailVerificationSettings verification;
     private final MailTemplates templates;
@@ -33,8 +43,11 @@ public class MemberMailAdminService {
     private final MailService mailService;
     private final EmailTokens tokens;
 
-    public MemberMailAdminService(MailSettings settings, EmailVerificationSettings verification, MailTemplates templates,
+    public MemberMailAdminService(MailRoutes routes, MailKeys keys, MailUsage usage, MailSettings settings, EmailVerificationSettings verification, MailTemplates templates,
                                   SettingChanges changes, MailService mailService, EmailTokens tokens) {
+        this.routes = routes;
+        this.keys = keys;
+        this.usage = usage;
         this.settings = settings;
         this.verification = verification;
         this.templates = templates;
@@ -45,13 +58,23 @@ public class MemberMailAdminService {
 
     @Transactional(readOnly = true)
     public MailSettingsView view() {
-        return new MailSettingsView(settings.savedHost(), settings.savedPort(), settings.savedUsername(),
+        return new MailSettingsView(routes.first().id(), routes.second().map(MailProvider::id).orElse(MailRoutes.NONE),
+                MailRoutes.choices(), MailRoutes.secondChoices(), routes.chosen().stream()
+                .map(provider -> new SiteSettingDefinition.Choice(provider.id(), provider.label())).toList(),
+                MailProvider.services().stream().map(this::service).toList(), settings.savedHost(), settings.savedPort(), settings.savedUsername(),
                 settings.savedSecurity().map(Enum::name).orElse(""), settings.savedFrom(), settings.savedSiteUrl(),
-                settings.hasPassword(), settings.configured(), Arrays.asList(MailSecurity.values()),
+                keys.sends(MailProvider.OTHER), routes.available(), Arrays.asList(MailSecurity.values()),
                 verification.enabled(), verification.hours(), verification.subject(),
                 verification.body(), tokens.issuedToday(), Arrays.stream(MailTemplates.Kind.values())
                 .map(kind -> new MailTemplateView(kind.id(), kind.label(), templates.subject(kind), templates.body(kind),
                         kind.placeholders(), kind.required())).toList());
+    }
+
+    private MailServiceView service(MailProvider provider) {
+        var site = settings.siteUrl();
+        return new MailServiceView(provider.id(), provider.label(), routes.chosen().contains(provider), keys.sends(provider),
+                routes.dailyLimit(provider), usage.sentToday(provider), keys.hearsBounces(provider),
+                site.isEmpty() ? "" : site + MailBounces.PATH + provider.id());
     }
 
     @Transactional

@@ -7,6 +7,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.FakeAnalyticsServer;
+import com.javaboard.support.WithMailServices;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.FrameLocator;
@@ -47,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Tag("browser")
 @EnabledIfEnvironmentVariable(named = "JAVABOARD_MANUAL_SCREENSHOTS", matches = "true")
+@WithMailServices
 class AdminManualScreenshots extends BrowserTestSupport {
 
     private static final Path IMAGES = Path.of("manual/assets/images");
@@ -386,6 +388,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
         signIn();
         go("/admin/google-analytics");
         shoot("google-analytics-setup");
+        siteSettings().set("mail.first", "resend");
+        siteSettings().set("mail.second", "brevo");
         siteSettings().set("analytics.property_id", FakeAnalyticsServer.PROPERTY);
         for (var menu : MENUS) {
             go(menu[1]);

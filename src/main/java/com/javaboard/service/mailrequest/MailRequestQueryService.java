@@ -48,6 +48,8 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
     static final int DEFAULT_DAYS = 7;
     static final int TOP = 10;
     static final int RECENT = 50;
+    /** The mail server took the mail, whatever came of it. */
+    private static final Set<MailRequestResult> TAKEN = Set.of(MailRequestResult.SENT, MailRequestResult.BOUNCED);
 
     /** What a search looks for (a member by nickname or username): the parameter value and the column it compares. */
     enum Field {
@@ -213,9 +215,9 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
     /** Rows of {value, requests, sent, one of its records}, most requests first. */
     private List<Object[]> top(Filter filter, String column) {
         return filter.bind(entityManager.createQuery("select " + column + ", count(r), "
-                        + "sum(case when r.result = :sent then 1 else 0 end), max(r.id) from MailRequest r where " + filter.where()
+                        + "sum(case when r.result in :sent then 1 else 0 end), max(r.id) from MailRequest r where " + filter.where()
                         + " and " + column + " is not null group by " + column + " order by count(r) desc, " + column,
-                        Object[].class)).setParameter("sent", MailRequestResult.SENT).setMaxResults(TOP).getResultList();
+                        Object[].class)).setParameter("sent", TAKEN).setMaxResults(TOP).getResultList();
     }
 
     private List<MailRequest> recent(Filter filter) {
@@ -231,7 +233,7 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
                     .computeIfAbsent((MailRequestKind) row[1], kind -> new long[2]);
             long count = ((Number) row[3]).longValue();
             cell[0] += count;
-            if (row[2] == MailRequestResult.SENT) {
+            if (TAKEN.contains((MailRequestResult) row[2])) {
                 cell[1] += count;
             }
         }
@@ -271,12 +273,12 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
         String reason = null;
         if (row.getFailure() != null && result != MailRequestResult.SENT) {
             reason = row.getFailure().label() + (row.getReplyCode() == null ? "" : " (응답 " + row.getReplyCode() + ")")
-                    + (row.getAttempts() > 1 ? " · " + row.getAttempts() + "번 시도" : "");
+                    + (row.getAttempts() > 1 && result != MailRequestResult.BOUNCED ? " · " + row.getAttempts() + "번 시도" : "");
         }
         var tone = switch (result) {
             case SENT -> "sent";
             case SENDING -> "sending";
-            case FAILED -> "failed";
+            case FAILED, BOUNCED -> "failed";
             case LIMITED -> "limited";
             case NO_MEMBER -> "none";
         };

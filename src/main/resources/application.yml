@@ -164,9 +164,17 @@ javaboard:
       phone-height: 40
       cache-ttl: 30s
   # Mail (MailSettings): the SMTP server and the site's public address are set on the admin screen 메일 설정 only.
-  # The SMTP password, a secret, is only read from here: keep it in .env.
+  # The secrets (MailKeys) are only read from here: keep them in .env. password is the other SMTP server's; the
+  # webhook ones prove that a report of a bounced mail is the service's own.
   mail:
     password: ${JAVABOARD_MAIL_PASSWORD:}
+    resend:
+      api-key: ${JAVABOARD_RESEND_API_KEY:}
+      webhook-secret: ${JAVABOARD_RESEND_WEBHOOK_SECRET:}
+    brevo:
+      smtp-login: ${JAVABOARD_BREVO_SMTP_LOGIN:}
+      smtp-key: ${JAVABOARD_BREVO_SMTP_KEY:}
+      webhook-token: ${JAVABOARD_BREVO_WEBHOOK_TOKEN:}
   # 긴급 알림 (service/emergency): the site's Telegram bot token from BotFather. Only read from here (keep it in .env);
   # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
   telegram:

@@ -86,6 +86,7 @@ class CoreTableDescriptions implements TableDescriptions {
             post_vectors=AI 답 보기가 뜻으로 찾는 글의 벡터(pgvector가 있을 때)
             ai_usage_days=날짜와 AI마다 부른 횟수·토큰·추정 비용
             mail_request_logs=메일 요청 기록
+            mail_service_usage=메일 서비스마다 오늘 보낸 수
             post_collections=내 모음
             post_collection_items=내 모음에 담은 글
             post_collection_images=모음 사진

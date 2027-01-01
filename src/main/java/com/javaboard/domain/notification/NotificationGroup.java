@@ -18,7 +18,7 @@ public enum NotificationGroup {
             NotificationType.GIVEAWAY, NotificationType.LADDER, NotificationType.GIVEAWAY_CANCELED,
             NotificationType.POLL_CLOSED, NotificationType.TRADE_CLOSED),
     SITE_NEWS("사이트 소식", "공지, 소식, 안내", Announced.BY_CHOICE,
-            NotificationType.NOTICE, NotificationType.MARKETING, NotificationType.MARKETING_CONSENT),
+            NotificationType.NOTICE, NotificationType.MARKETING, NotificationType.MARKETING_CONSENT, NotificationType.MAIL_BOUNCED),
     /** Offered to members who manage a board. */
     BOARD_WORK("게시판 관리", "새 문의, 새 신고", Announced.BY_CHOICE, NotificationType.INQUIRY, NotificationType.REPORT),
     /** Tells the member that someone else may be using their account, so it cannot be switched off. */

@@ -2,12 +2,11 @@ package com.javaboard.service.mail;
 
 import java.time.Instant;
 import com.javaboard.service.outbox.OutboxQueue;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Sends the site's plain-text mails through the SMTP server of {@link MailSettings}. A mail is queued in the database
+ * Sends the site's plain-text mails through the servers of {@link MailRoutes}. A mail is queued in the database
  * ({@link OutboxQueue}, in the caller's transaction) and sent by {@link MailOutboxHandler} after the commit, so a page
  * answers equally fast whether or not a mail went out (account recovery must not tell who is a member), a slow or
  * failing mail server never holds a request, and a failed mail is tried again. Failures are logged without the address
@@ -16,19 +15,21 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class MailService {
 
+    private final MailRoutes routes;
     private final MailSettings settings;
-    private final MailTransport transport;
+    private final MailDispatch dispatch;
     private final OutboxQueue outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public MailService(MailSettings settings, MailTransport transport, OutboxQueue outbox) {
+    public MailService(MailRoutes routes, MailSettings settings, MailDispatch dispatch, OutboxQueue outbox) {
+        this.routes = routes;
         this.settings = settings;
-        this.transport = transport;
+        this.dispatch = dispatch;
         this.outbox = outbox;
     }
 
     public boolean available() {
-        return settings.configured();
+        return routes.available();
     }
 
     /** Queues a plain-text mail; does nothing when mail is not set up. */
@@ -49,7 +50,7 @@ public class MailService {
      * of it under {@code track} (null: nobody).
      */
     public void send(String to, String subject, String text, Instant expiresAt, MailTrack track) {
-        if (settings.configured()) {
+        if (routes.available()) {
             outbox.add(MailOutboxHandler.KIND, json.writeValueAsString(new QueuedMail(to, subject, text,
                     expiresAt == null ? null : expiresAt.toEpochMilli(), track)));
         }
@@ -67,25 +68,19 @@ public class MailService {
     }
 
     /**
-     * Sends at once and waits for the server; throws the {@code MailException} when it fails and
-     * {@link IllegalStateException} when mail is not set up.
+     * Sends at once and waits for the server, through {@code provider} alone or, when null, as {@link #send} would;
+     * throws the {@code MailException} when it fails and {@link IllegalStateException} when mail is not set up.
      */
-    public void sendNow(String to, String subject, String text) {
-        var server = settings.server().orElseThrow(() -> new IllegalStateException("mail is not set up"));
-        transport.send(server, settings.password(), message(server, to, subject, text));
+    public void sendNow(MailProvider provider, String to, String subject, String text) {
+        if (provider == null) {
+            dispatch.send(to, subject, text);
+        } else {
+            dispatch.send(provider, to, subject, text);
+        }
     }
 
     /** An absolute link to a path of this site, for mails; only when {@link #available()}. */
     public String link(String path) {
-        return settings.server().map(server -> server.link(path)).orElseThrow();
-    }
-
-    static SimpleMailMessage message(MailServer server, String to, String subject, String text) {
-        var message = new SimpleMailMessage();
-        message.setFrom(server.from());
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
-        return message;
+        return settings.siteUrl() + path;
     }
 }

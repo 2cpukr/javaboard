@@ -1,6 +1,6 @@
 "use strict";
 
-// 메일 설정: the SMTP server (PUT server), a test mail (POST test, waits for the server), email verification with
+// 메일 설정: the services and servers the mails go through (PUT server), a test mail (POST test, waits for the server), email verification with
 // its template (PUT verification) and the members' other mails (PUT templates/{id}). Each form sends its fields as
 // JSON, saved with the bar of the screen (common-ui/setting-forms.js). "미리보기" shows a mail as its boxes stand, saved or not (POST
 // templates/{id}/preview), and sends that same mail as a test from the dialog (POST templates/{id}/test).
@@ -32,17 +32,42 @@
         });
     }
 
-    settings(document.querySelector("#server-form"), "server", fields => ({
+    const serverForm = document.querySelector("#server-form");
+
+    /** Shows the services and the server that are chosen, and offers the first one not as its own stand-in. */
+    function drawChosen() {
+        const { first, second } = serverForm.elements;
+        for (const option of second.options) {
+            option.hidden = option.disabled = option.value === first.value;
+        }
+        if (second.value === first.value || second.selectedIndex < 0) {
+            second.value = "none";
+        }
+        const chosen = [first.value, second.value];
+        const rows = [...document.querySelectorAll("[data-service]")];
+        rows.forEach(row => { row.hidden = !chosen.includes(row.dataset.service); });
+        document.querySelector("#mail-services").hidden = rows.every(row => row.hidden);
+        document.querySelector("#mail-stand-in").hidden = second.value === "none";
+        document.querySelector("#mail-other").hidden = !chosen.includes("smtp");
+    }
+
+    serverForm.addEventListener("input", drawChosen);
+    window.addEventListener("pageshow", drawChosen);
+    drawChosen();
+
+    settings(serverForm, "server", fields => ({
+        first: fields.first.value, second: fields.second.value,
+        resendDaily: fields.resendDaily.value || 0, brevoDaily: fields.brevoDaily.value || 0,
         host: fields.host.value, port: fields.port.value || 0, username: fields.username.value,
         security: fields.security.value, from: fields.from.value, siteUrl: fields.siteUrl.value
-    }), "메일 서버 설정을 저장했습니다.");
+    }), "메일 설정을 저장했습니다.");
 
     const testForm = document.querySelector("#test-form");
     testForm.addEventListener("submit", event => {
         event.preventDefault();
         run(testForm, testForm.querySelector("button[type=submit]"), async () => {
             const to = testForm.elements.to.value;
-            await request("test", { method: "POST", json: { to } });
+            await request("test", { method: "POST", json: { to, service: testForm.elements.service?.value ?? null } });
             window.adminNotice.show(`테스트 메일을 ${to.trim()}(으)로 보냈습니다.`);
         });
     });

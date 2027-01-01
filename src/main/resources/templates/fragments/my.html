@@ -114,7 +114,26 @@
         <span th:case="'wait'" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).WAIT}">잠시 후 다시 시도하세요.</span>
         <span th:case="*" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).NOT_NEEDED}">인증할 이메일이 없습니다.</span>
     </p>
-    <form th:if="${emailVerificationPending}" id="email-verification" th:action="@{/my/email-verification}" method="post"
+    <!--/* The mail came back (MemberMailBounces): why, and how to put it right. */-->
+    <div th:if="${emailBounce != null}" id="email-bounce" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800"
+         th:with="button='rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100'">
+        <p class="font-semibold" th:text="${emailBounce.bounce().notice()}">없는 메일 주소입니다. 주소를 확인해 주세요.</p>
+        <p th:if="${signupCancelDate}" th:text="|${signupCancelDate}까지 인증하지 않으면 가입이 취소됩니다.|">2027-01-19까지 인증하지 않으면 가입이 취소됩니다.</p>
+        <form th:if="${emailBounce.fixable()}" th:action="@{/my/email-verification/address}" method="post" novalidate class="mt-2 flex flex-wrap items-center gap-2">
+            <input th:if="${home}" type="hidden" name="home" value="true">
+            <input name="email" type="email" id="email-fix" maxlength="120" size="26" autocomplete="email" aria-label="이메일" th:value="${emailFixTyped ?: emailBounce.email()}"
+                   th:attr="aria-invalid=${emailFixWrong != null},aria-describedby=${emailFixWrong != null ? 'email-fix-error' : null}"
+                   class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900">
+            <button type="submit" th:class="${button}">고치고 인증 메일 받기</button>
+        </form>
+        <p th:if="${emailFixWrong != null}" id="email-fix-error" role="alert" class="mt-2" th:text="${emailFixWrong}">이메일을 다시 입력하세요.</p>
+        <form th:unless="${emailBounce.fixable()}" th:action="@{/my/email-verification}" method="post" class="mt-2 flex flex-wrap items-center gap-2">
+            <input th:if="${home}" type="hidden" name="home" value="true">
+            <button th:if="${emailBounce.full()}" type="submit" th:class="${button}">인증 메일 다시 보내기</button>
+            <a th:href="@{/my/profile(edit='email')}" th:class="${button}">주소 바꾸기</a>
+        </form>
+    </div>
+    <form th:if="${emailVerificationPending and emailBounce == null}" id="email-verification" th:action="@{/my/email-verification}" method="post"
           class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
         <input th:if="${home}" type="hidden" name="home" value="true">
         <span>이메일 인증 전입니다.<strong th:if="${signupCancelDate}" id="signup-cancel-date" class="font-semibold"

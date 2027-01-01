@@ -60,7 +60,9 @@ public enum NotificationType {
     /** The site's AI took the member's comment for an advertisement and closed it as secret (V204; target: the comment). */
     COMMENT_CLOSED("안내", "내 댓글", "을 AI가 광고로 보고 비밀 댓글로 바꿨습니다. AI의 평가라 틀릴 수 있으니, 광고가 아니면 댓글에서 알려 주세요."),
     /** A comment closed that way was looked at and opened again (V204; target: the comment). */
-    COMMENT_REOPENED("안내", "내 댓글", "을 관리자가 확인하고 다시 공개했습니다.");
+    COMMENT_REOPENED("안내", "내 댓글", "을 관리자가 확인하고 다시 공개했습니다."),
+    /** A mail to the member's email came back (V208; target: the member, summary: the {@code MailBounce} label, named in the sentence). */
+    MAIL_BOUNCED("안내", "이메일", "로 보낸 메일이 되돌아왔습니다({summary}). 마이페이지에서 이메일 주소를 확인해 주세요.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {
