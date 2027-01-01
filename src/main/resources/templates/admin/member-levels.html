@@ -39,7 +39,7 @@
                         <th scope="col" class="w-20 whitespace-nowrap px-4 py-3">아이콘</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">이름</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">회원</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">관리</th>
                     </tr>
                     </thead>
                     <tbody id="levels" class="divide-y divide-slate-100">
@@ -51,7 +51,7 @@
                         </td>
                         <td class="level-name px-4 py-3 font-medium text-slate-900" th:text="${item.name()}">비회원</td>
                         <td class="level-members whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600" th:text="${item.members()}">0</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                        <td class="whitespace-nowrap px-4 py-3">
                             <button data-manage type="button"
                                     class="edit-level admin-row-button"
                                     th:attr="data-id=${item.level()},data-name=${item.name()},data-icon-file=${item.iconFile()},data-icon-url=${item.iconUrl()}">수정</button>

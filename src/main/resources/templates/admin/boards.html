@@ -99,7 +99,7 @@
                             <span th:if="${board.active and not groupOpen}" class="group-closed mt-0.5 block text-xs text-slate-500">그룹이 닫힘</span>
                         </td>
                         <td class="admin-table-actions">
-                            <div class="flex justify-end gap-1">
+                            <div class="flex gap-1">
                             <button type="button"
                                     class="edit-acl admin-row-button"
                                     th:attr="data-type='BOARD',data-key=${board.id},data-name=${board.name},data-parent-key=${board.groupId},data-parent-name=${board.groupName}">권한</button>
@@ -113,7 +113,7 @@
                                     class="edit-write-texts admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 양식·안내문|">양식</button>
                             </div>
-                            <div class="mt-1 flex justify-end gap-1">
+                            <div class="mt-1 flex gap-1">
                             <button data-manage th:if="${skinsWithOptions.contains(board.skin)}" type="button"
                                     class="edit-skin-options admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>

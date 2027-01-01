@@ -1,7 +1,8 @@
 "use strict";
 
 // The account part of the member edit dialog (admin/members.html): on opening it shows whether the member's email is
-// verified, their SNS links with "해제" (DELETE /api/admin/members/{id}/social/{provider}, at once), the day a
+// verified, their SNS links with "해제" (DELETE /api/admin/members/{id}/social/{provider}, at once; for a member's
+// only way to sign in it says so before asking), the day a
 // member ended one at the SNS itself, and points
 // "로그인 기록 보기" at the security log of that member; on saving it sends the verified box when it was changed
 // (PUT /api/admin/members/{id}/email-verified). members.js calls read, show and save.
@@ -16,9 +17,13 @@ window.memberAccount = (() => {
     const fields = verifiedBox.closest("form").elements;
     let loaded = null;
 
+    /** No password, and no other link that still works: unlinked, the member cannot sign in. */
+    const onlySignIn = (link, { hasPassword, links, disconnected }) => !hasPassword
+        && !links.some(other => other.linked && other.provider !== link.provider && !disconnected?.[other.provider]);
+
     function socialRow(memberId, link, disconnected) {
         const row = document.createElement("li");
-                const text = document.createElement("span");
+        const text = document.createElement("span");
         const name = document.createElement("span");
         name.className = "font-medium";
         name.textContent = link.label;
@@ -75,14 +80,27 @@ window.memberAccount = (() => {
         socialBox.hidden = account.links.length === 0;
     }
 
+    function question(link, account) {
+        const asked = `${link.label} 연동을 해제할까요? 바로 저장됩니다.`;
+        if (!onlySignIn(link, account)) {
+            return [asked];
+        }
+        const back = account.canResetPassword
+            ? "다시 들어오려면 등록된 이메일로 비밀번호 찾기를 해야 하니, 회원이 지금 쓰는 이메일인지 먼저 확인하세요."
+            : "비밀번호 찾기도 할 수 없는 회원이라, 새 비밀번호를 저장해 알려 주어야 다시 들어올 수 있습니다.";
+        return [asked, { note: `비밀번호가 없어 이 회원은 로그인할 방법이 없어집니다. ${back}` }];
+    }
+
     async function unlink(memberId, link, button) {
-        if (!await window.askBox(button, `${link.label} 연동을 해제할까요? 바로 저장됩니다.`)) {
+        if (!await window.askBox(button, ...question(link, loaded.account))) {
             return;
         }
         button.disabled = true;
         try {
-            showLinks(memberId, await request(`${encodeURIComponent(memberId)}/social/${encodeURIComponent(link.provider)}`,
-                { method: "DELETE" })); // The verified box stays as it was ticked.
+            const { links, disconnected } = await request(
+                `${encodeURIComponent(memberId)}/social/${encodeURIComponent(link.provider)}`, { method: "DELETE" });
+            Object.assign(loaded.account, { links, disconnected }); // The verified box stays as it was ticked.
+            showLinks(memberId, loaded.account);
             errors.hidden = true;
         } catch (error) {
             window.adminApi.showErrors(errors, error, {});
@@ -90,10 +108,17 @@ window.memberAccount = (() => {
         }
     }
 
-    // Sends the verified box only when the administrator changed it.
-    async function save(memberId) {
-        if (!loaded || loaded.id !== memberId || !fields.email.value.trim()
-            || fields.emailVerified.checked === loaded.account.emailVerified) {
+    // Sends the verified box when it is not what the server has. changed: a new email or password was just saved, and with
+    // the email the server took the verified mark away, so what it has is read again first.
+    async function save(memberId, changed) {
+        if (!loaded || loaded.id !== memberId) {
+            return;
+        }
+        if (changed) {
+            loaded.account = await request(`${encodeURIComponent(memberId)}/account`);
+            showLinks(memberId, loaded.account);
+        }
+        if (!fields.email.value.trim() || fields.emailVerified.checked === loaded.account.emailVerified) {
             return;
         }
         show(memberId, await request(`${encodeURIComponent(memberId)}/email-verified`,
