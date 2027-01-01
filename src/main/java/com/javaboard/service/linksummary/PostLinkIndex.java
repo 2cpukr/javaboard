@@ -76,7 +76,7 @@ class PostLinkIndex {
         }
     }
 
-    private void read(Long articleId) {
+    void read(Long articleId) {
         // Turned off, no new ones come, but what is listed must still go when its post does.
         var before = links.findByArticleId(articleId);
         if (before.isEmpty() && !settings.enabled()) {

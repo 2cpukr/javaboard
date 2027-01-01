@@ -3,11 +3,13 @@ package com.javaboard.controller.linksummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.linksummary.EarlierPostLinks;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The rows that tie links to posts (post_links) follow the posts: edited, copied, moved and deleted. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostLinksDataTest extends LinkPostsWebTest {
+
+    @Autowired
+    private EarlierPostLinks earlierPosts;
 
     private Board open;
     private Board target;
@@ -77,6 +82,25 @@ class PostLinksDataTest extends LinkPostsWebTest {
         assertThat(links(moved)).containsExactly(link("moved"));
         assertThat(moved == id(post) ? List.of() : links(id(post))).isEmpty();
         assertThat(jdbcTemplate.queryForObject("SELECT board_id FROM post_links WHERE article_id = ?", Long.class, moved)).isEqualTo(target.getId());
+    }
+
+    /** As after the update that brought the table: posts of the last 30 days get theirs, without what the author took off and secret ones. */
+    @Test
+    void earlierPostsGetTheirsWhenTheSiteStarts() throws Exception {
+        var writer = member("postlink-writer");
+        var earlier = post(writer, open, "전에 쓴 글", link("earlier") + "\n" + link("taken"));
+        submitForm(writer, earlier, earlier + "/link-summary/remove", Map.of("address", link("taken")));
+        var old = post(writer, open, "오래된 글", link("old"));
+        var secret = post(writer, open, "숨긴 글", link("secret"));
+        jdbcTemplate.update("DELETE FROM post_links");
+        jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -31, created_at) WHERE id = ?", id(old));
+        jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", id(secret));
+        for (int start = 0; start < 2; start++) {
+            earlierPosts.readAll();
+            assertThat(links(id(earlier))).containsExactly(link("earlier"));
+            assertThat(links(id(old))).isEmpty();
+            assertThat(links(id(secret))).isEmpty();
+        }
     }
 
     /** Turned off, no new ones come, but a deleted post still takes its own away. */
