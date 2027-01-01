@@ -638,7 +638,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(dialog.locator("input[name=name]")).hasValue("브라우저 배너");
     }
 
-    /** 취소 and 이대로 저장 are in sight without scrolling, also in 크게 보기; 취소 asks once something was written. */
+    /** 닫기 and 이대로 저장 are in sight without scrolling, also in 크게 보기; 닫기 asks once something was written. */
     @Test
     void thePopupFormIsLeftWithoutScrolling() {
         page.setViewportSize(1280, 700);
@@ -808,7 +808,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.reload(); // The same popup, with its picture.
         assertThat(pictures).hasJSProperty("complete", true);
         assertThat(pictures).not().hasJSProperty("naturalWidth", 0);
-        assertThat(page.locator("#popup-cancel")).hasText("취소");
+        assertThat(page.locator("#popup-cancel")).hasText("닫기");
     }
 
     /** The list's switch, and what the list says to those who no longer see a popup they closed for the day. */

@@ -93,7 +93,7 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         assertThat(bars.stream().map(bar -> style(bar, "scrollbarColor")).toList()).isEqualTo(underTheMouse);
     }
 
-    /** 취소 and 저장 of every form dialog are at its bottom edge however far a long form is scrolled. */
+    /** 닫기 and 저장 of every form dialog are at its bottom edge however far a long form is scrolled. */
     @Test
     void theButtonsOfAFormDialogStayInSightWhileItScrolls() {
         var scrolled = 0;
@@ -110,6 +110,9 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
                             for (const dialog of document.querySelectorAll("dialog:has(.admin-dialog-actions)")) {
                                 dialog.showModal();
                                 const bar = dialog.querySelector(".admin-dialog-actions");
+                                if (bar.querySelector("[data-close]").textContent !== "닫기") {
+                                    wrong.push(`${dialog.id} is not left by 닫기`);
+                                }
                                 const inside = dialog.querySelector(".admin-dialog-scroll");
                                 const box = inside && getComputedStyle(inside).overflowY === "auto" ? inside : dialog;
                                 // On a phone the banner preview comes under the form: the bar goes to the form's end.

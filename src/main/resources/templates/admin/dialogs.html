@@ -8,7 +8,7 @@
 <div th:fragment="errors(id)" th:id="${id}" role="alert"
      class="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800" hidden></div>
 
-<!--/* Footer of a form dialog: cancel, and the submit button. It stays in sight at the bottom while a long form scrolls
+<!--/* Footer of a form dialog: 닫기, and the submit button. It stays in sight at the bottom while a long form scrolls
        (admin-dialog-actions; the form's padding is p-6). */-->
 <div th:fragment="formActions(submitId, label)" class="admin-dialog-actions flex justify-end gap-2">
     <th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block>
@@ -43,10 +43,10 @@
     <div class="ml-auto flex items-center gap-2"><span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span><th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block></div>
 </th:block>
 
-<!--/* The cancel and submit buttons of a form dialog's footer. */-->
+<!--/* The buttons of a form dialog's footer: 닫기, which asks first while something is not saved (dialogs.js), and submit. */-->
 <th:block th:fragment="actionButtons(submitId, label)">
     <button type="button" data-close
-            class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
+            class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
     <button type="submit" th:id="${submitId}" th:text="${label}"
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
 </th:block>
