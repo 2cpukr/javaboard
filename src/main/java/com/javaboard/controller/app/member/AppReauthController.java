@@ -52,7 +52,7 @@ public class AppReauthController {
 
     @PostMapping(value = "/sns", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "SNS로 본인 재확인", description = "providers 중 하나로 SNS 로그인처럼 앱 브라우저에서 startPath에 "
-            + "challenge를 붙여 열고, 돌아온 code와 verifier를 여기로 보냅니다(로그인 토큰 대신 티켓). 이 회원에게 연동된 SNS가 "
+            + "challenge와 again=true(SNS에 이미 로그인돼 있어도 다시 로그인)를 붙여 열고, 돌아온 code와 verifier를 여기로 보냅니다(로그인 토큰 대신 티켓). 이 회원에게 연동된 SNS가 "
             + "아니면 400.")
     public AppReauthTicket sns(@Valid @RequestBody AppSocialExchangeRequest exchange,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal) {
