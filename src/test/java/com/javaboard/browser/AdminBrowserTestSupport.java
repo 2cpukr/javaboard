@@ -36,6 +36,8 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
 
     protected static final String PASSWORD = "Br0wser!pass";
     protected static final String SUPER_ADMIN = "browser-super";
+    /** Beside a form's buttons once it was saved and stays open. */
+    protected static final String SAVED_HERE = "[data-says]:visible:has-text('저장했습니다.'), [data-unsaved]:visible:text-is('저장했습니다.')";
 
     /** The pages the browser asked about in its own words ("사이트에서 나가시겠습니까?") before they were left. */
     private final List<String> askedByTheBrowser = new ArrayList<>();
@@ -123,7 +125,8 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
     protected void saveAndLeave(String submit, String message) {
         page.locator(submit).click();
         var close = page.locator(submit).locator("xpath=ancestor::*[.//*[@data-close]][1]").locator("[data-close]");
-        assertThat(close).hasText("닫기"); // It said 취소 until it was saved.
+        assertThat(close).hasText("닫기");
+        assertThat(page.locator(SAVED_HERE).first()).isVisible();
         close.click();
         expectNotice(message);
     }

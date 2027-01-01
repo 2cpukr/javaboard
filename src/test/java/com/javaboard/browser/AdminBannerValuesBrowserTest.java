@@ -306,7 +306,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         tab.locator("#banner-form input[name=name]").fill("값 배너 새 이름");
         tab.locator("#banner-form input[name=adsenseSlot]").fill("9876543210");
         tab.locator("#banner-submit").click();
-        assertThat(tab.locator("#banner-dialog [data-close]")).hasText("닫기");
+        assertThat(tab.locator("#banner-dialog [data-says]")).containsText("저장했습니다.");
         tab.close();
         change(FIRST, "값 첫째 새 이름");
 

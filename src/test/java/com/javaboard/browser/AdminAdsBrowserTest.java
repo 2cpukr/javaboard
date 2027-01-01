@@ -195,7 +195,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         field(form, "startsDay").fill("2099-01-01");
         field(form, "endsDay").fill("2099-01-31");
         assertThat(unsaved).hasText("아직 저장 안 됨");
-        assertThat(close).hasText("취소");
+        assertThat(close).hasText("닫기");
         page.locator("#banner-submit").click();
         assertThat(says).hasText("저장했습니다. 2099년 1월 1일(목)부터 2099년 1월 31일(토)까지 첫 화면 맨 위에 나옵니다.");
         assertThat(unsaved).isEmpty();
@@ -233,8 +233,8 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
         // Only looked at: it closes as it always did.
         row("한빛메모리 1월").locator(".edit-banner").click();
-        assertThat(page.locator("#banner-dialog")).isVisible(); // It opens once the list was read again; "취소" is there before.
-        assertThat(close).hasText("취소");
+        assertThat(page.locator("#banner-dialog")).isVisible(); // It opens once the list was read again.
+        assertThat(close).hasText("닫기");
         page.keyboard().press("Escape");
         assertThat(page.locator("#banner-dialog")).isHidden();
     }
