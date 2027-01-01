@@ -5,6 +5,7 @@ import com.javaboard.domain.banner.BannerGroup;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,11 @@ public interface BannerRepository extends JpaRepository<Banner, Long> {
 
     @Query("select b.group from Banner b where b.id = :id")
     Optional<BannerGroup> findGroupOf(Long id);
+
+    List<Banner> findByGroup_IdOrderBySortOrderAscIdAsc(Long groupId);
+
+    @Query("select b from Banner b join fetch b.group where b.id in :ids")
+    List<Banner> findAllWithGroup(Collection<Long> ids);
 
     boolean existsByGroup_Id(Long groupId);
 

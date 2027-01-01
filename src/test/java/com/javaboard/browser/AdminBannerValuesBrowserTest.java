@@ -102,6 +102,53 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         stored(SECOND, "HEADER_LARGE");
     }
 
+    /** Banners paid for come off the site with their place or group only after the administrator was told (BannerSalesDesk). */
+    @Test
+    void takingPaidBannersOffTheSiteIsAskedAboutFirst() {
+        var asked = page.locator(".ask-box");
+        // No module sells banners here: the pages come as they would with one that does.
+        page.route("**/admin/banner-*", route -> {
+            if (!route.request().method().equals("GET")) {
+                route.resume();
+                return;
+            }
+            var answer = route.fetch();
+            route.fulfill(new Route.FulfillOptions().setResponse(answer).setBody(answer.text()
+                    .replace("data-code=\"" + FIRST + "\"", "data-code=\"" + FIRST + "\" data-sold=\"돈 받은 광고 1개가 이 그룹에 나오고 있습니다(01-13까지).\"")
+                    .replace("data-name=\"첫 화면 맨 위\"", "data-name=\"첫 화면 맨 위\" data-sold=\"돈 받은 광고 1개가 이 위치에 나오고 있습니다(01-13까지).\"")));
+        });
+        page.navigate("/admin/banner-slots");
+        var place = page.locator("tr[data-slot=HOME_TOP]");
+        place.locator(".slot-on").click();
+        assertThat(asked).containsText("돈 받은 광고 1개가 이 위치에 나오고 있습니다(01-13까지). 끄면 그 광고도 안 나옵니다. 끌까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(place.locator(".slot-on")).isChecked();
+        place.locator(".slot-turns").selectOption("false");
+        assertThat(asked).containsText("맨 앞 하나만 고정하면 나머지는 안 나옵니다. 바꿀까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(place.locator(".slot-turns")).hasValue("true");
+        page.reload();
+        assertThat(place.locator(".slot-on")).isChecked();
+
+        page.navigate("/admin/banner-groups");
+        var form = open(page, FIRST);
+        form.locator("input[name=name]").fill("값 첫째 새 이름");
+        save(form); // Nothing of it goes: not asked.
+        box(form, "HOME_TOP:APP").uncheck();
+        page.locator("#group-submit").click();
+        assertThat(asked).containsText("뺀 자리에는 그 광고도 안 나옵니다. 저장할까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(page.locator("#group-errors")).hasText("저장하지 않았습니다.");
+        box(form, "HOME_TOP:APP").check();
+        form.locator("input[name=active]").uncheck();
+        page.locator("#group-submit").click();
+        assertThat(asked).containsText("그룹을 끄면 그 광고도 안 나옵니다. 저장할까요?");
+        page.locator(".ask-box-yes").click();
+        assertThat(form.locator("[data-unsaved]")).hasText("저장했습니다.");
+        leave(page);
+        assertThat(row(page, FIRST).locator(".active-badge")).hasText("꺼짐");
+    }
+
     /** The list was opened before another tab changed the group: the form shows the change, and saving keeps it. */
     @Test
     void anOlderListBringsNoOlderValuesBack() {
@@ -228,7 +275,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         save(form);
         stored(SECOND);
         leave(page);
-        assertThat(row(page, SECOND).locator("td").first()).hasText("자리 없음");
+        assertThat(row(page, SECOND).locator("td").first()).hasText("나올 곳 없음");
         open(page, SECOND);
         shows(form, "값 둘째", "", true);
         leave(page);

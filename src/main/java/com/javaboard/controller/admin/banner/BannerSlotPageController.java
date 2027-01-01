@@ -4,6 +4,7 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.banner.BannerSalesDesk;
 import com.javaboard.service.banner.BannerSlotOverview;
 import com.javaboard.service.banner.BlockedAdNotice;
 import org.springframework.http.MediaType;
@@ -25,15 +26,18 @@ public class BannerSlotPageController {
 
     private final BannerSlotOverview overview;
     private final BlockedAdNotice blockedAdNotice;
+    private final BannerSalesDesk sold;
 
-    public BannerSlotPageController(BannerSlotOverview overview, BlockedAdNotice blockedAdNotice) {
+    public BannerSlotPageController(BannerSlotOverview overview, BlockedAdNotice blockedAdNotice, BannerSalesDesk sold) {
         this.overview = overview;
         this.blockedAdNotice = blockedAdNotice;
+        this.sold = sold;
     }
 
     @GetMapping(value = "/admin/" + MENU, produces = MediaType.TEXT_HTML_VALUE)
     public String slots(Model model) {
         model.addAttribute("slots", overview.slots());
+        model.addAttribute("offers", sold.offers());
         model.addAttribute("hovers", BannerHover.values());
         model.addAttribute("blockedNotice", blockedAdNotice.text());
         model.addAttribute("blockedNoticeMax", BlockedAdNotice.MAX_LENGTH);

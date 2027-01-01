@@ -10,6 +10,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerAdminService;
 import com.javaboard.service.banner.BannerGroupAdminService;
 import com.javaboard.service.banner.BannerImageStore;
+import com.javaboard.service.banner.BannerSalesDesk;
 import com.javaboard.service.banner.BannerSettings;
 import com.javaboard.service.banner.BannerSlotSettings;
 import com.javaboard.service.board.VisitorSamples;
@@ -32,21 +33,24 @@ public class BannerPageController {
     private final BannerSettings settings;
     private final BannerSlotSettings switches;
     private final VisitorSamples samples;
+    private final BannerSalesDesk sold;
 
     public BannerPageController(BannerAdminService banners, BannerGroupAdminService groups, BannerImageStore images,
-                                BannerSettings settings, BannerSlotSettings switches, VisitorSamples samples) {
+                                BannerSettings settings, BannerSlotSettings switches, VisitorSamples samples, BannerSalesDesk sold) {
         this.banners = banners;
         this.groups = groups;
         this.images = images;
         this.settings = settings;
         this.switches = switches;
         this.samples = samples;
+        this.sold = sold;
     }
 
     @GetMapping(value = "/admin/banners", produces = MediaType.TEXT_HTML_VALUE)
     public String banners(Model model) {
         var all = banners.findAll();
         model.addAttribute("banners", all);
+        model.addAttribute("sellers", sold.sellers());
         model.addAttribute("statuses", ShowingStatus.values());
         model.addAttribute("counts", all.stream().collect(Collectors.groupingBy(BannerAdminView::status, Collectors.counting())));
         model.addAttribute("groups", groups.findAll());

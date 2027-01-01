@@ -12,7 +12,13 @@
 <span th:fragment="off" class="place-off inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">위치 꺼짐</span>
 
 <!--/* Beside a group of the home columns that has no place on the home page yet, and for one that is put in no place at all. */-->
-<span th:fragment="unplaced" class="place-none inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">자리 없음</span>
+<span th:fragment="unplaced" class="place-none inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">나올 곳 없음</span>
+
+<!--/* Of a group whose place is on sale (BannerSalesDesk.OnSale): how it stands, and the way to the screen that sells it. */-->
+<th:block th:fragment="onSale(offer)">
+    <a th:if="${offer.href}" th:href="@{${offer.href}}" class="on-sale text-xs font-medium text-indigo-600 hover:underline" th:text="${offer.words}">파는 중, 1주 80,000원</a>
+    <span th:unless="${offer.href}" class="on-sale text-xs text-slate-500" th:text="${offer.words}">파는 중, 1주 80,000원</span>
+</th:block>
 
 <!--/* Beside a form: the site's own page (or a drawing of the app's) with every place a banner can go, drawn by
        banners-ui/place-map.js. Needs the model's slots (BannerSlot), offSlots and fixedSlots (names) and samples (VisitorSamples). */-->
