@@ -1,0 +1,11 @@
+입력할때는 box가 커지게 해줘
+(화면 사진: AI 링크 요약의 "요약하지 않을 사이트" 칸이 세 줄만 보임)
+시안을 보고 고른 카드: "이대로 넣기"
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 관리자 화면의 여러 줄 적는 칸(textarea.admin-input)이 모두 적은 만큼 커짐. 저장된 글이 길면 열 때부터. 화면 높이의 70%에서 멈추고 안에서 넘김.
+- 아래에 붙은 저장 막대가 쓰는 줄을 가리지 않게 함.
+- 스크립트 없이 CSS(field-sizing)로. 모르는 브라우저에서는 지금처럼 정해진 줄 수.
+
+테스트: AdminGrowingBoxesBrowserTest, AllScreensBrowserTest, TemplateContentSecurityPolicyTest.
