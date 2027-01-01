@@ -77,7 +77,7 @@ public class UserProfile {
     @Column(name = "mcp_hidden", nullable = false)
     private boolean mcpHidden = false;
 
-    /** "요약 있는 것만" over "오늘의 링크" (V210); read and changed by service/linksummary/TodayLinkChoice. */
+    /** "요약 있는 것만" over "오늘의 링크" (V212); read and changed by service/linksummary/TodayLinkChoice. */
     @Column(name = "links_told_only", nullable = false)
     private boolean linksToldOnly = false;
 

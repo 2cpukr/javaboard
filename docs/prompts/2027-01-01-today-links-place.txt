@@ -7,9 +7,9 @@
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
-- 첫 화면의 오늘의 링크 상자는 첫 화면 배치(home.rows)에 links라고 적은 자리에만 나옴(긴 상자나 반 칸). 켜는 스위치 today_links.home_enabled는 없앰(V209). 기본 첫 화면에도 없음.
+- 첫 화면의 오늘의 링크 상자는 첫 화면 배치(home.rows)에 links라고 적은 자리에만 나옴(긴 상자나 반 칸). 켜는 스위치 today_links.home_enabled는 없앰(V211). 기본 첫 화면에도 없음.
 - recent, recent2, popular, popular2, links는 새 게시판의 영문 주소로 쓸 수 없음(HomeLayout.WORDS).
 - 요약이 없는 링크도 나옴. 요약 자리는 비우고 높이는 같게, 제목을 모르면 주소. X·스레드는 누구 글인지와 주소만, 요약하지 않을 사이트는 주소만.
-- /links와 날짜 화면에 "요약 있는 것만"(처음에는 꺼짐). 회원 것은 기억(user_profiles.links_told_only, V210), 비회원은 주소로.
+- /links와 날짜 화면에 "요약 있는 것만"(처음에는 꺼짐). 회원 것은 기억(user_profiles.links_told_only, V212), 비회원은 주소로.
 
 테스트: SiteMenuTest, TodayLinksWebTest, TodayLinksSecurityTest, TodayLinksBrowserTest, BoardAdminTest, LinkSummaryAdminTest.
