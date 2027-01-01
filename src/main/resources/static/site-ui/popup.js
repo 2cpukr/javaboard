@@ -1,18 +1,16 @@
 "use strict";
 
-// Popup notices (fragments/popup, popup/window.html). On a site page each due popup is a closed <dialog>; it opens
+// Popup notices (fragments/popup). On a site page each due popup is a closed <dialog>; it opens
 // unless the visitor chose "다시 보지 않기" for it, edited since or not (kept in localStorage until the chosen day ends),
 // or closed it on this visit: in any tab, until no page that has it was opened for an hour. On a page that is filled in
 // (<main data-no-popups>: sign-in, sign-up, writing) no layer opens, as it would cover the form; the bars do.
-// A WINDOW popup opens /popups/{id} in its own window at its size and position; when the browser blocks that, and on
-// phones, it opens as a layer like a LAYER popup. A layer is a non-modal dialog (the page and other popups stay
+// A layer is a non-modal dialog (the page and other popups stay
 // usable) placed by its distance from the top and, across, from the middle of the screen, so it stands over the same
 // part of the page on every monitor (none, and always on phones: centered, several popups stepped aside), and kept
 // inside the screen, also when that is turned or made smaller. A
 // TOP_BAR popup is a bar moved to the very top of the page, pushing the header and the page down.
 // Sizes, positions and backgrounds are set through the style object, never style attributes (Content-Security-Policy).
-// Shown popups and "다시 보지 않기" are reported for the daily statistics, each once a day per browser (today.js); the
-// popup window reports itself. Clicks on the popup's own link are counted by the server on their way
+// Shown popups and "다시 보지 않기" are reported for the daily statistics, each once a day per browser (today.js). Clicks on the popup's own link are counted by the server on their way
 // (/popups/{id}/click); those on a link written into the body go straight there, so they are reported.
 (() => {
     const HIDDEN = "javaboard.popup.hidden.";
@@ -107,9 +105,9 @@
         }
     }
 
-    // The bar and the links of a popup; close() closes the layer, the bar or the window. Returns what 닫기 does (also
+    // The bar and the links of a popup; close() closes the layer or the bar. Returns what 닫기 does (also
     // for Esc): it keeps what is checked in the bar, and closes.
-    function wire(box, close, inWindow) {
+    function wire(box, close) {
         const done = () => {
             if (box.querySelector(".popup-hide")?.checked && !drawing) {
                 window.javaboardToday.keep(HIDDEN + box.dataset.key, Number(box.dataset.hideDays));
@@ -140,9 +138,6 @@
             const link = box.dataset.click + (drawing ? "?again=true" : ""); // A preview is followed, not counted.
             if (box.dataset.newWindow === "true") {
                 window.open(link, "_blank", "noopener");
-            } else if (inWindow && window.opener && !window.opener.closed) {
-                window.opener.location.assign(link);
-                window.close();
             } else {
                 window.location.assign(link);
             }
@@ -193,7 +188,7 @@
     }
 
     function openLayer(dialog) {
-        const done = wire(dialog, () => dialog.close(), false);
+        const done = wire(dialog, () => dialog.close());
         dialog.addEventListener("keydown", event => {
             if (event.key === "Escape") {
                 done();
@@ -222,35 +217,14 @@
         }
     });
 
-    function openWindow(dialog) {
-        if (drawing || narrow.matches) {
-            return false;
-        }
-        const width = Number(dialog.dataset.width);
-        const height = Number(dialog.dataset.height);
-        const left = (screen.availLeft ?? 0) + Math.max(0, (screen.availWidth - width) / 2 + Number(dialog.dataset.offsetX ?? 0));
-        const top = dialog.dataset.top ? Number(dialog.dataset.top)
-            : (screen.availTop ?? 0) + Math.max(0, (screen.availHeight - height) / 2);
-        const opened = window.open(dialog.dataset.report, `javaboard-popup-${dialog.dataset.popup}`,
-            `popup=yes,width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`);
-        return Boolean(opened);
-    }
-
-    // The popup's own window.
     const page = document.body;
-    if (page.classList.contains("popup-window")) {
-        drawPicture(page, 1);
-        wire(page, () => window.close(), true);
-        report(page, "seen");
-        return;
-    }
 
     // Bars across the top (TOP_BAR): moved to the start of the page in their order, so they push it down.
     const bars = [...document.querySelectorAll("div.site-popup-top")].filter(bar => !staysAway(bar));
     for (const bar of bars.reverse()) {
         page.prepend(bar);
         drawPicture(bar, 1);
-        wire(bar, () => bar.remove(), false);
+        wire(bar, () => bar.remove());
         bar.classList.remove("hidden");
         report(bar, "seen");
     }
@@ -260,9 +234,6 @@
     const filledIn = document.querySelector("main[data-no-popups]");
     for (const dialog of filledIn ? [] : [...document.querySelectorAll("dialog.site-popup")].reverse()) {
         if (staysAway(dialog)) {
-            continue;
-        }
-        if (dialog.dataset.type === "WINDOW" && openWindow(dialog)) {
             continue;
         }
         dialog.style.zIndex = String(layer++);

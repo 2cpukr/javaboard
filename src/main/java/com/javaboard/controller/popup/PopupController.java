@@ -38,13 +38,6 @@ public class PopupController {
         this.images = images;
     }
 
-    @GetMapping("/popups/{id}")
-    public String window(@PathVariable Long id, Model model) {
-        model.addAttribute("popup", popups.window(id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "팝업을 찾을 수 없습니다.")));
-        return "popup/window";
-    }
-
     @GetMapping("/popups/{id}/click")
     public ResponseEntity<Void> click(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response) {
         return visits.click(request, response, "/popups/" + id + "/click", mark -> popups.click(id, mark));

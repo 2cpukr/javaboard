@@ -73,14 +73,6 @@ public class SitePopups {
                 .map(Entry::shown).toList();
     }
 
-    /** A popup opened in its own window: while it is shown to this visitor. */
-    @Transactional(readOnly = true)
-    public Optional<ShownPopup> window(Long id) {
-        var now = Instant.now();
-        boolean signedIn = signedIn();
-        return find(id).filter(entry -> entry.showingAt(now) && entry.audience().shows(signedIn)).map(Entry::shown);
-    }
-
     /** Any popup as it would open, whatever its period or switch, for administrators' preview. */
     @Transactional(readOnly = true)
     public Optional<ShownPopup> preview(Long id) {

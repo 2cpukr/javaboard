@@ -3,7 +3,7 @@
 <body>
 <!--/* Popup notices of the page (SitePopups.show): one hidden <dialog> each, with its size, position, background and
        links in data attributes; site-ui/popup.js opens those not hidden or closed (kept in the browser; none over a form, <main data-no-popups>),
-       as a window (WINDOW, /popups/{id}) or a layer (LAYER, also when the window is blocked or on phones), and applies
+       as a layer (LAYER) or a bar across the top (TOP_BAR), and applies
        the attributes (no style attributes in the page). Nothing is drawn when no popup is due. */-->
 <th:block th:fragment="popups" th:with="popups=${@sitePopups.show()}">
     <th:block th:unless="${#lists.isEmpty(popups)}">
@@ -49,7 +49,7 @@
     </div>
 </div>
 
-<!--/* The inside of a popup, shared by the layer above and the popup window (popup/window.html): the body (web editor
+<!--/* The inside of a popup, the body (web editor
        HTML written by the site, or text) and a bar with "다시 보지 않기" (when the popup offers it) and 닫기. */-->
 <th:block th:fragment="box(popup)">
     <div class="popup-body min-h-0 flex-1 overflow-auto bg-cover bg-center p-4"

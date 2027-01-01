@@ -61,11 +61,9 @@ public class MemberAccountApiController {
 
     @DeleteMapping(value = "/social/{provider}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "SNS 연동 해제",
-            description = "회원의 SNS 연동을 해제합니다. 비밀번호가 없는 회원의 마지막 SNS는 로그인할 방법이 없어지므로 400입니다. "
+            description = "회원의 SNS 연동을 해제합니다. 비밀번호가 없는 회원의 마지막 SNS도 해제하며, 그 회원은 로그인할 방법이 없어집니다. "
                     + "MEMBER_SOCIAL_ADMIN_UNLINK로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "해제 성공", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "마지막 로그인 방법",
-            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "회원 없음 또는 연동되지 않은 SNS",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public AdminMemberAccountView unlink(@PathVariable Long id, @PathVariable String provider) {

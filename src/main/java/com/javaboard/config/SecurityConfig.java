@@ -374,15 +374,14 @@ public class SecurityConfig {
         RequestMatcher bannerImages = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/site-images/*"),
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
-        // Popup notices: the popup window page and link clicks, and what the browser reports it showed, hid or followed a link of; with them
+        // Popup notices: link clicks, and what the browser reports it showed, hid or followed a link of; with them
         // the banners the browser showed (/go/seen), a link it opened (/go/link) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
         // take no CSRF token.
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
                 paths.matcher(HttpMethod.POST, "/popups/*/clicked"), paths.matcher(HttpMethod.POST, "/popups/*/hidden"),
                 paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH), paths.matcher(HttpMethod.POST, LinkOpens.PATH),
                 paths.matcher(HttpMethod.POST, BoardReadController.SEEN_PATH));
-        RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
-                paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
+        RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;
         // reading is open and decided per board by the member ACL (BoardAccess).
         RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write/**"),
