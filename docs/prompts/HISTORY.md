@@ -1236,3 +1236,4 @@
 - [x] 관리자가 비밀번호 없는 회원의 마지막 SNS도 해제하고, 회원 목록의 로그인 날짜·가입일 가리기, 관리 칸 왼쪽 정렬 (2027-01-02-admin-sns-unlink-and-hidden-dates.txt)
 - [x] 스로틀링·공격 시도·오류 기록·IP 모아 보기의 IP를 AbuseIPDB에서 새 창으로 조회하기 (2027-01-02-abuseipdb-link.txt)
 - [x] 탈퇴 회원 완전 삭제는 회원 아이디 전체를 넣어 확인하고, 그 기록에 아이디 일부 남기기 (2027-01-02-purge-by-username.txt)
+- [x] 관리자의 포인트 주기·빼기를 최고 관리자에게도 (2027-01-02-points-to-top-admin.txt)
