@@ -93,9 +93,11 @@ class LinkSummaryWriter implements OutboxHandler {
             save(key, null, false, Optional.empty());
             settings.retryTimes().after(putOff).ifPresent(wait -> queue.addLater(KIND, (putOff + 1) + " " + address, wait));
             return;
+        } catch (PageReader.Withheld e) {
+            page = Optional.empty();
         }
-        if (page.isEmpty()) {
-            save(key, null, false, Optional.empty());
+        if (page.isEmpty() || !page.get().text().readable()) {
+            save(key, null, false, page.flatMap(LinkPage::unasked));
             return;
         }
         try {

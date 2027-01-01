@@ -17,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +26,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -218,6 +221,29 @@ class LinkSummaryAdminTest extends BoardWebTest {
         assertThat(send("POST", "try", "{\"address\":\"https://closed.lsadm.example.com/\"}").body()).contains("페이지를 읽지 못했습니다");
         // The try before did not leave the screen busy.
         assertThat(send("POST", "try", "{\"address\":\"https://closed.lsadm.example.com/\"}").statusCode()).isEqualTo(400);
+        verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
+    }
+
+    @Test
+    void aSiteThatKeepsUsOutIsToldFromAPageWithoutText() throws Exception {
+        var closed = "{\"address\":\"https://closed.lsadm.example.com/\"}";
+        for (var why : Map.of(403, "접속을 막았습니다(HTTP 403)", 404, "없는 페이지입니다(HTTP 404)", 0, "접속을 끊었습니다").entrySet()) {
+            doThrow(new PageReader.Withheld(why.getKey())).when(pages).read(any(), any());
+            var answer = send("POST", "try", closed);
+            assertThat(answer.statusCode()).isEqualTo(400);
+            assertThat(answer.body()).contains(why.getValue());
+        }
+        doReturn(Optional.of("<title>Just a moment...</title>")).when(pages).read(any(), any());
+        var empty = send("POST", "try", closed).body();
+        assertThat(JsonPath.<String>read(empty, "$[0].failure")).contains("본문이 거의 없고 제목도 알 수 없습니다");
+        assertThat(empty).doesNotContain("Just a moment");
+
+        doReturn(Optional.of("<meta property=\"og:title\" content=\"구독자만 읽는 기사\">")).when(pages).read(any(), any());
+        var titled = send("POST", "try", closed).body();
+        assertThat(JsonPath.<List<String>>read(titled, "$[*].source")).containsExactly("closed.lsadm.example.com");
+        assertThat(JsonPath.<String>read(titled, "$[0].title")).isEqualTo("구독자만 읽는 기사");
+        assertThat(JsonPath.<String>read(titled, "$[0].summary")).contains("출처와 제목만 나옵니다");
+        assertThat(JsonPath.<String>read(titled, "$[0].failure")).as("not an error").isNull();
         verify(ai, never()).askOne(any(), anyString(), anyString(), anyInt());
     }
 
