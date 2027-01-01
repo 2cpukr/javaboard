@@ -35,8 +35,8 @@ import java.util.function.BooleanSupplier;
 public class IdleMemberCleanup implements SiteSettingDefinitions {
 
     public static final String SILENT_KEY = "member.idle_months";
-    public static final String WRITER_KEY = "member.idle_writer_months";
-    public static final String DAILY_KEY = "member.idle_mail_daily";
+    public static final String WRITER_KEY = "member.idle_months_writer";
+    public static final String DAILY_KEY = "member.idle_notice_daily";
     /** From being told to being purged. */
     public static final Duration NOTICE = Duration.ofDays(30);
     /** A notice this old was never acted on (the setting was off, or the server): the member is told again. */
@@ -77,11 +77,6 @@ public class IdleMemberCleanup implements SiteSettingDefinitions {
     @Override
     public boolean superAdminOnly(String key) {
         return true;
-    }
-
-    @Override
-    public List<String> startingOrder() {
-        return List.of(SILENT_KEY, WRITER_KEY, DAILY_KEY);
     }
 
     @Override

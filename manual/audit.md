@@ -29,7 +29,7 @@ nav_order: 10
 | `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 24개월 | 3~120 |
 | `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403)과 공격 시도 | 24개월 | 12~120 |
 | `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 24개월 | 3~120 |
-| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정) | 24개월 | 12~120 |
+| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정·정리 안내) | 24개월 | 12~120 |
 | `log.point_retention_months` | 포인트 내역(지울 달에 남은 포인트는 그때 소멸) | 24개월 | 12~120 |
 | `log.attendance_retention_months` | 출석 기록 | 24개월 | 3~120 |
 
