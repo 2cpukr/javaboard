@@ -1,0 +1,16 @@
+# 서버 상태, 그림, 바깥 서비스, AI
+
+- 시스템 상태 화면에 나오기: 메모리에 모았다가 쓰는 빈은 `service/system/MemoryQueue` 구현(수는 `QueueActivity`: `wrote`·`dropped`·`failed`, `DailyCounter`면 `status(label)`), `@Scheduled` 메서드에는 `@JobLabel("하는 일")`(필수, 매분 도는 `cron`이면 `frequent = true`, `JobLabelTest`), 지금 바쁜 정도는 `StatusGauge` 구현; 다른 서버로 보내는 것(메일, 푸시 등)은 `service/outbox/OutboxQueue.add`(DB 보낼 함, 커밋 뒤 보내고 실패하면 다시; 새 종류는 `OutboxHandler` 빈, 종류마다 줄이 따로이고 함께 보낼 수는 `atOnce`, 마지막 실패로 포기할 때 `dropped`), 업로드가 몰려 못 만든 사진 사본은 `service/attachment/ThumbnailQueue.later`(새 종류의 파일은 아래 `StoredFileKind` 빈)
+- 지금 도는 정기 작업 이름: `service/system/RunningJob.label()`(`ScheduledJobWatch`가 `@Scheduled` 실행 앞뒤로 넣고 지움, 요청·기동 스레드에서는 비어 있음). 요청의 메서드·경로(쿼리 문자열 없음)·계정은 `service/errorlog/RequestOrigin.of`. DB 문장 시간 재기는 `config/StatementWatch`(듣는 쪽 하나, 지금은 `service/slowquery/SlowQueryLog`).
+- 첨부 폴더에 두는 사진 표 더하기: 엔티티는 `domain/attachment/StoredPicture`(이름·형식·크기·작은 사본 칸), 리포지토리는 `repository/attachment/StoredFileRepository`, 빈은 `service/attachment/StoredFileKind`(작은 사본 만들기와 폴더 청소가 함께 알게 됨) 상속. 저장·복사·삭제는 파일까지 함께 `service/attachment/StoredFiles`의 `keep`·`copy`·`delete`
+- 같은 그림을 더 작은 파일로(배너): `service/storage/SmallerFile.of(경로)`(PNG·JPEG를 너비·높이가 같은 WebP로, 움직이거나 색이 달라질 그림과 얼마 줄지 않는 그림은 빈 값). WebP로 쓰기는 `service/storage/WebpWriter`(`lossy`, 글자가 있는 그림은 `lossyWithLetters`, 화소까지 같게 `lossless`; 서버에서 못 쓰면 빈 값, 첨부 사본도 씀)
+- 이미지 크기 읽기: `service/storage/ImageDimensions.of(경로)`(첨부·팝업·배너 이미지, 보이는 방향 기준), 이미지 리더 열기·줄여 읽기(작은 사본용)는 `service/storage/ImageReaders`(`withReader`, `readScaled`: 메모리에 4천만 화소 넘게 올려야 하면 읽지 않음, EXIF 방향대로 세워 줌 `PhotoOrientation`), 웹편집기 폼(허용 기능·색·업로드 주소)은 `EditorFeatures.form(문서, 업로드 주소, 최대 크기)`(게시판·팝업)
+- 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
+- 회원이 적은 주소를 서버가 열기 전에: `service/web/PublicAddresses`(이름 주소인지 `namesHost`, 공인 IP뿐인지 `callable`; 옮겨 갈 때마다 다시). 웹 페이지 읽기는 `service/linksummary/PageReader`·`PageText`
+- 구글 서비스 계정으로 구글 API 부르기: `service/google/GoogleServiceAccount`(키 파일 → `accessToken()`, 범위(scope)만 다름, 거절되면 `forgetToken()`; 앱 푸시와 구글 애널리틱스 화면이 씀)
+- 바깥 서버의 답을 정한 시간 안에 본문까지 받기: `service/web/WholeAnswer.of(http, 요청, 본문 처리기, 제한)`(넘으면 끊고 `HttpTimeoutException`). `HttpRequest.timeout`은 헤더까지만 재므로 본문이 늦게 오면 끝없이 기다림
+- AI에 묻기: `service/ai/AiChat.ask(기능의 모델, AI마다의 규칙, 질문, 길이)`(JSON 답, 트랜잭션 밖, 다시 물을 `Unavailable`과 손봐야 할 `Refused`; 기능의 모델은 `AiModels.ofFeature(설정, 키, 기능 이름)`로 만들고 처음 값은 `ai.first`를 따름, 대신 쓸 모델은 `ai.second`, 한 모델에만 물으려면 `askOne`). 모델 목록과 단가는 `AiModels`, 키와 주소는 `AiServices`. 호출·토큰·비용은 `AiUsage`가 저절로 셈
+- 회원이 쓴 글을 바깥 AI로 보낼 때: `service/ai/SentText.withoutPersonalData(글)`로 전화번호·이메일·주민등록번호·카드·계좌·주소를 지우고, 앞부분만 보낼 때는 `opening(글, 길이)`(DB에서 `MARGIN`만큼 더 읽음).
+- 글의 뜻을 숫자로: `service/ai/AiEmbedding.of(글들)`(1,024개, 트랜잭션 밖), 사람이 기다리는 검색어는 `ofSearch(검색어)`(5초까지). AI 회사에 보내는 HTTP는 `AiHttp`(본문까지 40초, 상태 코드를 `Unavailable`·`Refused`로).
+- AI마다의 프롬프트와 시험: `service/ai/AiPrompts`(기능마다 상속해 설정 앞부분·바꿀 수 없는 규칙·처음 프롬프트만 줌), `service/ai/AiTryOut`(키가 있는 모델 모두에게 함께 묻기, 지금 모델이 맨 앞, 한 번에 하나), 화면은 조각 `admin/ai-prompts :: prompts(목록)`과 `static/admin/ai-ui/ai-prompts.js`(`aiPrompts.attach`)
+- 커밋 뒤 뒤에서 할 바깥 일(메일·푸시·AI에 묻기): `service/outbox/OutboxHandler` 빈과 `OutboxQueue.add(종류, 내용)`(나중에 할 것은 `addLater`; 실패하면 다시, 버릴 때 관리자 알림에 `advice`)

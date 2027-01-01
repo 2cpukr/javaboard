@@ -1,0 +1,15 @@
+# 앱 쪽지, 알림, 푸시 (App messages and push)
+
+- 쪽지 신고(`AppMessageReportController`): `GET·POST /api/v1/messages/{id}/report`. 웹과 같은 `MessageReportService`(사이트 설정 `report.messages`, 받은 쪽지만 — 남의 쪽지는 404, 쪽지마다 한 번 — 409). 신고 버튼은 쪽지 읽기의 `reportable`이 true일 때만 보입니다.
+- 알림(`AppNotificationController`, `/api/v1/notifications`): 목록(웹과 같은 `NotificationListView`, `?filter=unread`면 안 읽은 것만, 응답 `filter`는 `all`·`unread`), `unread-count`, `POST /{id}/open`(읽음 + 갈 곳 `AppDestination`: `ARTICLE`(게시판 코드·글·댓글 번호), `POINTS`, `MESSAGE`(쪽지 번호), `WEB`), `read-all`, 하나·전체 삭제. 쪽지 알림의 `messageId`로 앱이 쪽지 API(`GET /api/v1/messages/{id}`)를 엽니다.
+- 푸시(`service/app/push`): 기기 토큰은 앱 로그인 행 `app_sessions.push_token`(V51; 로그아웃·만료·비밀번호 변경 때 함께 사라지고, 같은 토큰을 다른 로그인이 등록하면 옮김).
+  - `PUT /api/v1/me/push/token`, 상태 `GET /api/v1/me/push`(`enabled`, `registered`, `available`), 켜기·끄기 `PUT /api/v1/me/push`(`enabled`) = 알림 방법 `APP_PUSH`(회원의 모든 기기, 웹 알림 설정과 같음).
+  - 알려 줄 종류 `GET /api/v1/me/push/groups`([`id`, `label`, `description`, `on`, `choosable`]), 하나씩 켜고 끄기 `PUT /api/v1/me/push/groups/{id}`(`enabled`; 끌 수 없는 종류는 400). 웹 알림 설정과 같은 값("04-notifications" 알려 줄 종류).
+  - 새 알림을 저장할 때(`NotificationCreatedEvent`, 같은 트랜잭션) 보낼 함(`OutboxQueue`, 종류 `PUSH`, 내용 `<알림 id>:<회원 id>`)에 넣고(푸시를 받는 기기가 없거나 그 종류를 끈 회원은 넣지 않음), 커밋 뒤 `PushOutboxHandler`가 한 번에 8개까지 함께 `NotificationQueryService.push`(제목: 종류, 내용: 누가 무엇을 + 글 제목이나 내용 앞부분)를 회원의 기기마다 보냅니다(한 기기도 받지 못했고 잠깐 실패한 기기가 있으면 보낼 함이 다시 보냄. 없어진 기기는 받은 것으로 치지 않고, 한 기기라도 받았으면 두 번 울리지 않게 다시 보내지 않음).
+  - 데이터에 `notificationId`·`kind`·`link`·`boardCode`·`articleId`·`commentId`·`messageId`.
+  - 보내는 곳 `AppPushSender`: `JAVABOARD_FCM_CREDENTIALS_FILE`(`javaboard.push.fcm.credentials-file`)이 있으면 `FcmPushSender`(FCM HTTP v1, 서비스 계정 키로 서명한 JWT → 접근 토큰, 끝나기 5분 전까지 재사용; 404·UNREGISTERED면 그 토큰을 지움), 없으면 `NoPushSender`(보내지 않음).
+  - 키 파일 내용은 기록하지 않습니다.
+- 쪽지(`AppMessageController`, `AppMessageBlockController`, `/api/v1/messages`): 웹 쪽지(`MessageQueryService`, `MessageService`, `MessageBlockService`)를 그대로 써서 하루 한도(429)·새 회원 작성 제한·금지어·차단 규칙이 웹과 같습니다.
+  - 쪽지함 `GET ?box=inbox|sent|kept&page&field&q`(`AppMessagePage`, 안 읽은 수 포함, 보관함은 받은·보낸 쪽지를 함께), 보관·보관 해제 `POST /keep {ids, keep}`(`MessageKeeping`, 한도 넘으면 409), `unread-count`, 읽기 `GET /{id}`(받은 쪽지는 읽음, `AppMessageView`에 `canAnswer`), 쓰기 화면 값 `GET /compose?to&reply`(답장 제목 `MessageQueryService.replyTitle`, 최대 인원·하루 한도), 보내기 `POST`(웹 `MessageForm` JSON, `CheckedForms.checked`, 201 `{sent}`; 사진과 함께면 multipart `message`(같은 JSON)와 `files`, 개수·크기는 `compose`의 `photoMax`(0이면 못 붙임)·`photoMaxBytes`, 읽기의 `photos[id, name, size, width, height, url]`, 목록 행의 `photos`), 받는 사람 확인 `GET /recipients/check?nickname`, 지우기 `DELETE /{id}`·`POST /delete {ids}`(내 쪽지함에서만).
+  - 쪽지 차단 목록 `GET·POST /api/v1/messages/blocks`(`{nickname}`), `DELETE /blocks/{공개ID}`(목록의 `key`).
+- 쪽지 `/api/v1/messages`(받은·보낸 쪽지함·보관함, 읽기, 보내기, 지우기, 보관·보관 해제, 안 읽은 수, 목록의 안내 문구 `notice`; 쓰기 화면 값 `compose`의 `recent`(최근 상대)·`quote`(답장에 넣을 이전 내용); 읽기의 `mailingUrl`(사이트 소식의 웹 화면)), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
