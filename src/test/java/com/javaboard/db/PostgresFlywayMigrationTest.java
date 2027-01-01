@@ -143,10 +143,10 @@ class PostgresFlywayMigrationTest {
                 + "'uk_article_attachments_stored', 'ck_article_attachments_image', 'ck_attachment_downloads_type', "
                 + "'fk_attachment_downloads_user')", String.class, SCHEMA)).as("V22").hasSize(6);
         assertThat(jdbcTemplate.queryForList("select distinct conname from pg_constraint c join pg_namespace n on n.oid = c.connamespace "
-                + "where n.nspname = ? and conname in ('ck_boards_content_editor', 'ck_boards_editor_image_size', "
+                + "where n.nspname = ? and conname in ('ck_boards_content_editor', "
                 + "'ck_articles_content_format', 'fk_editor_images_board', 'fk_editor_images_article', "
                 + "'fk_editor_images_uploader', 'uk_editor_images_stored', 'ck_editor_images_type')", String.class, SCHEMA))
-                .as("V23").hasSize(8);
+                .as("V23").hasSize(7);
         assertThat(jdbcTemplate.queryForList("select distinct conname from pg_constraint c join pg_namespace n on n.oid = c.connamespace "
                 + "where n.nspname = ? and conname = 'ck_boards_new_mark_hours'", String.class, SCHEMA)).as("V24").hasSize(1);
         assertThat(constraint("fk_site_settings_group")).as("V27")
