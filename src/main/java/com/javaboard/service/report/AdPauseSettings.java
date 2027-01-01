@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * How long a member whose post or comment the AI closed as an advertisement may not write ({@link AdPauses}): the first
- * time, the second, and from the third on (1, 24 and 48 hours, user decision 2027-01-01), and for how many days a time
+ * time, the second, and from the third on (1, 24 and 72 hours, user decision 2027-01-01), and for how many days a time
  * counts. Changed on the admin screen AI 광고 글 찾기.
  */
 @Component
@@ -31,7 +31,7 @@ public class AdPauseSettings implements SiteSettingDefinitions {
             "AI가 광고로 보고 비밀글로 바꾼 글이나 댓글을 쓴 회원의 글과 댓글 쓰기를 한동안 멈춤 (true/false, 기본 true. 로그인과 읽기는 그대로)");
     private static final NumberSetting FIRST = new NumberSetting(FIRST_KEY, 1, 0, MAX_HOURS);
     private static final NumberSetting SECOND = new NumberSetting(SECOND_KEY, 24, 0, MAX_HOURS);
-    private static final NumberSetting THIRD = new NumberSetting(THIRD_KEY, 48, 0, MAX_HOURS);
+    private static final NumberSetting THIRD = new NumberSetting(THIRD_KEY, 72, 0, MAX_HOURS);
     private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 1, 365);
 
     private final CachedSetting<Boolean> on;
@@ -62,7 +62,7 @@ public class AdPauseSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(ON, FIRST.definition("AI 광고로 처음 걸렸을 때 글쓰기를 멈출 시간 (0~720, 기본 1, 0은 멈추지 않음)", HOURS),
                 SECOND.definition("AI 광고로 두 번째 걸렸을 때 글쓰기를 멈출 시간 (0~720, 기본 24, 0은 멈추지 않음)", HOURS),
-                THIRD.definition("AI 광고로 세 번째부터 걸릴 때마다 글쓰기를 멈출 시간 (0~720, 기본 48, 0은 멈추지 않음)", HOURS),
+                THIRD.definition("AI 광고로 세 번째부터 걸릴 때마다 글쓰기를 멈출 시간 (0~720, 기본 72, 0은 멈추지 않음)", HOURS),
                 DAYS.definition("AI 광고로 걸린 횟수를 세는 기간(일) (1~365, 기본 30)", "횟수를 세는 기간은 1~365 사이의 정수로 입력하세요."));
     }
 
