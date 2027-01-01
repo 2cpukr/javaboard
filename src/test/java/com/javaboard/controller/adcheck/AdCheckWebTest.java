@@ -127,7 +127,7 @@ class AdCheckWebTest extends AdCheckTestSupport {
         answer(AD);
         edit(writer, article, "이제 광고");
         assertThat(reports(article)).hasSize(1);
-        jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_id = ? AND target_type = 'ARTICLE'", article);
+        jdbcTemplate.update("UPDATE board_reports SET status = 'NO_ACTION' WHERE target_id = ? AND target_type = 'ARTICLE'", article);
         edit(writer, article, "또 고침");
         assertThat(reports(article)).as("people have decided").hasSize(1);
         askedTimes(2);
@@ -216,10 +216,9 @@ class AdCheckWebTest extends AdCheckTestSupport {
         assertThat(told("POST_CLOSED", "adchk-writer", article)).isOne();
         assertThat(page(writer, post)).contains("id=\"ai-held\"", "AI의 평가라 틀릴 수 있습니다", "광고가 아닙니다</button>");
 
-        // Neither an edit without the tick nor the author's button opens it.
+        // It is not edited, and the author's button does not open it.
         var edit = post + "/edit";
-        submitForm(writer, edit, edit, fields("거의 확실한 광고", "고침", false));
-        looked();
+        assertThat(get(writer, edit).statusCode()).isEqualTo(409);
         assertThat(secret(article)).isTrue();
         assertThat(submitForm(writer, post, post + "/secret", Map.of("secret", "false")).statusCode()).isNotEqualTo(302);
         assertThat(secret(article)).isTrue();

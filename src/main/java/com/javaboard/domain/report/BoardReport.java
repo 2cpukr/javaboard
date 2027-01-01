@@ -178,6 +178,7 @@ public class BoardReport {
     public String getTargetSummary() { return targetSummary; }
     public Long getReporterId() { return reporterId; }
     public boolean isByAi() { return byAi; }
+    public boolean isHoldsPost() { return holdsPost; }
     public Instant getObjectedAt() { return objectedAt; }
 
     public void object(Instant now) { this.objectedAt = now; }

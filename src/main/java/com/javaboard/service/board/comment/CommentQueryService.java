@@ -111,7 +111,7 @@ public class CommentQueryService {
         var full = fullThreads(all);
         var names = threadNames(all, authors);
         var photos = photoSizes(board, all);
-        var heldAds = heldAds(all, viewerId);
+        var reported = reported(board, all, viewerId);
         var items = new ArrayList<CommentView>();
         var now = Instant.now();
         for (var comment : inDisplayOrder(all)) {
@@ -119,7 +119,7 @@ public class CommentQueryService {
                 items.add(view(comment, photos, authors, writerId, viewerId, moderator, permissions,
                         board.getNewMark().shows(comment.getCreatedAt(), now),
                         editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
-                        full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of()), heldAds.get(comment.getId())));
+                        full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of()), reported.get(comment.getId())));
             }
         }
         return new ArticleComments(List.copyOf(items), (int) live.count(), PageNavigation.of(current, pages), false,
@@ -143,7 +143,7 @@ public class CommentQueryService {
         }
         return comments.findOne(board.getId(), post.getId(), commentId).filter(comment -> !comment.isDeleted())
                 .map(comment -> view(comment, photoSizes(board, List.of(comment)), names.authors(java.util.Collections.singletonList(comment.getAuthorId())), post.getAuthorId(), viewerId,
-                        permissions.moderate(), permissions, false, false, false, java.util.Set.of(), heldAds(List.of(comment), viewerId).get(comment.getId())));
+                        permissions.moderate(), permissions, false, false, false, java.util.Set.of(), reported(board, List.of(comment), viewerId).get(comment.getId())));
     }
 
     /**
@@ -201,11 +201,14 @@ public class CommentQueryService {
         return photoSizes.of(board, comments.stream().map(ArticleComment::getImageId).filter(Objects::nonNull).toList());
     }
 
-    /** The viewer's own comments that something keeps closed; asked only when they have a secret one here. */
-    private Map<Long, String> heldAds(List<ArticleComment> comments, Long viewerId) {
-        var own = viewerId == null ? List.<Long>of() : comments.stream().filter(comment -> comment.isSecret() && !comment.isDeleted()
-                && comment.isWrittenBy(viewerId)).map(ArticleComment::getId).toList();
-        return own.isEmpty() ? Map.of() : held.notes(own);
+    /**
+     * The viewer's own comments here that the AI reported; asked only when it looks at the board, or has closed one of
+     * them (it was secret).
+     */
+    private Map<Long, HeldComments.Report> reported(Board board, List<ArticleComment> comments, Long viewerId) {
+        var own = viewerId == null ? List.<Long>of() : comments.stream().filter(comment -> (board.findsAds() || comment.isSecret())
+                && !comment.isDeleted() && comment.isWrittenBy(viewerId)).map(ArticleComment::getId).toList();
+        return own.isEmpty() ? Map.of() : held.of(own);
     }
 
     private MemberDisplayNames.Author author(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors) {
@@ -263,11 +266,11 @@ public class CommentQueryService {
 
     private CommentView view(ArticleComment comment, Map<Long, CommentPhoto> photos, Map<Long, MemberDisplayNames.Author> authors, Long writerId, Long viewerId,
                              boolean moderator, BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
-                             java.util.Set<String> threadNames, String heldAd) {
+                             java.util.Set<String> threadNames, HeldComments.Report report) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null, null, null, null, false, false, null, null);
+                    false, false, null, false, null, false, repliesFull, null, null, null, null, false, false, null, null, false);
         }
         var author = author(comment, authors);
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
@@ -279,6 +282,7 @@ public class CommentQueryService {
                 hidden ? null : comment.getImageId(), hidden || comment.getImageId() == null ? null : photos.get(comment.getImageId()),
                 hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null), comment.isNote(),
                 writerId != null && comment.isWrittenBy(writerId),
-                comment.getSiteWriter() == null ? null : siteWriters.rules(comment.getSiteWriter()), heldAd);
+                comment.getSiteWriter() == null ? null : siteWriters.rules(comment.getSiteWriter()),
+                report == null ? null : report.note(), report != null);
     }
 }
