@@ -100,6 +100,5 @@ public class McpClient {
     public String getIpAddress() { return ipAddress; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
-    public boolean hasWritten() { return written; }
     public Instant getDocumentExpiresAt() { return documentExpiresAt; }
 }

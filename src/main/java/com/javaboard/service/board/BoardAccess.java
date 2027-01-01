@@ -82,6 +82,13 @@ public class BoardAccess {
         return board;
     }
 
+    /** The board, when the visitor may write a new post on it (403 otherwise; a reply alone is not enough). */
+    @Transactional(readOnly = true)
+    public Board requireWrite(Board board, Authentication authentication) {
+        require(permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
+        return board;
+    }
+
     /** Every permission on the board in one ACL lookup; no replies where its skin has no reply posts, whatever its rules. */
     @Transactional(readOnly = true)
     public BoardPermissions permissions(Authentication authentication, Board board) {

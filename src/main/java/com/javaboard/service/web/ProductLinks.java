@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Turns a shop's short affiliate links in a post or comment into the product's own address, so nobody is paid for them
@@ -45,8 +46,9 @@ public class ProductLinks {
             shop("link\\.coupang\\.com|coupa\\.ng", "(?:www\\.|m\\.)?coupang\\.com"),
             shop("(?:s\\.click|a)\\.aliexpress\\.com", "(?:[a-z0-9-]+\\.)?aliexpress\\.(?:com|us)"),
             shop("amzn\\.(?:to|eu|asia)|a\\.co", "(?:www\\.)?amazon\\.(?:com|co\\.jp|co\\.uk|de|ca)"));
-    private static final Pattern LEADING = Pattern.compile("https?://(?:link\\.coupang\\.com|coupa\\.ng|(?:s\\.click|a)\\.aliexpress\\.com"
-            + "|amzn\\.(?:to|eu|asia)|a\\.co)/[A-Za-z0-9/?&=%._~+-]{1,1500}", Pattern.CASE_INSENSITIVE);
+    /** A short address of any of the shops, in a text. */
+    private static final Pattern LEADING = Pattern.compile("https?://(?:" + SHOPS.stream().map(shop -> shop.leading().pattern())
+            .collect(Collectors.joining("|")) + ")/[A-Za-z0-9/?&=%._~+-]{1,1500}", Pattern.CASE_INSENSITIVE);
     /** What may stand in a text, and in the editor's JSON, as it is. */
     private static final Pattern PLAIN = Pattern.compile("[A-Za-z0-9:/?&=%._~+,;@!$()*#-]{1,1500}");
 
