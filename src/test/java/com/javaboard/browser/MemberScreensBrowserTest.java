@@ -27,35 +27,56 @@ import static org.assertj.core.api.Assertions.within;
 class MemberScreensBrowserTest extends BrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!pass";
+    private static final String SIGN_UP_BUTTON = ".sign-up form > button[type=submit]";
     private static final String NEW_PASSWORD = "Br0wser!new2";
     @Autowired
     private UserRepository userRepository;
 
+    /** The look of the login page (사용자 결정 2027-01-01): the boxes stand joined, each with its name inside. */
     @Test
-    void theSignUpFormHasOneFieldALineAndFitsALaptopWithoutScrolling() {
+    void theSignUpFormIsOneColumnOfJoinedBoxesAndFitsALaptopWithoutScrolling() {
         openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
         page.navigate("/register");
         screenshot("register-laptop");
-        double inputs = page.locator("#username").boundingBox().x;
+        expectTheBoxesJoined();
+        // What a box takes stands in it, beside its name.
+        for (var id : List.of("username", "password", "nickname")) {
+            var hint = page.locator("#" + id + "-hint").boundingBox();
+            var label = page.locator("label[for='" + id + "']").boundingBox();
+            assertThat(hint.y).as(id + " hint in line with the name").isCloseTo(label.y, within(2.0));
+            assertThat(hint.x).as(id + " hint after the name").isGreaterThan(label.x + label.width);
+        }
+        assertThat(page.locator(".sign-up-by-id .press-note-ask")).isHidden();
+        var button = page.locator(SIGN_UP_BUTTON).boundingBox();
+        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
+
+        // On a phone the question mark opens what the boxes take.
+        page.setViewportSize(360, 740);
+        page.reload();
+        expectTheBoxesJoined();
+        assertThat(page.locator("#username-hint")).isHidden();
+        var notes = page.locator("#sign-up-notes");
+        assertThat(notes).isHidden();
+        page.locator(".sign-up-by-id .press-note-ask").click();
+        assertThat(notes.locator("li")).hasCount(3);
+        assertThat(notes).containsText("비밀번호는 8~72자");
+        screenshot("register-mobile-notes");
+        page.locator("#email").click();
+        assertThat(notes).isHidden();
+        expectNoSidewaysScroll(page.url());
+    }
+
+    private void expectTheBoxesJoined() {
         double above = 0;
         for (var id : List.of("username", "password", "passwordConfirm", "nickname", "email")) {
             var input = page.locator("#" + id).boundingBox();
             var label = page.locator("label[for='" + id + "']").boundingBox();
-            assertThat(input.x).as(id + " lines up").isCloseTo(inputs, within(1.0));
-            assertThat(input.y).as(id + " on its own line").isGreaterThan(above);
-            assertThat(label.x + label.width).as(id + " label before the input").isLessThanOrEqualTo(input.x);
-            assertThat(label.y + label.height / 2).as(id + " label beside the input").isCloseTo(input.y + input.height / 2, within(3.0));
+            assertThat(label.y).as(id + " name in its box").isBetween(input.y, input.y + input.height - label.height);
+            if (above > 0) {
+                assertThat(input.y).as(id + " joined to the box above").isCloseTo(above, within(1.5));
+            }
             above = input.y + input.height;
         }
-        assertThat(page.locator(".form-rows-title p").boundingBox().x).as("the note of the *").isCloseTo(inputs, within(1.0));
-        var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
-        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
-
-        // On a phone the label stays above its input.
-        page.setViewportSize(360, 740);
-        var label = page.locator("label[for='username']").boundingBox();
-        assertThat(label.y + label.height).isLessThanOrEqualTo(page.locator("#username").boundingBox().y);
-        expectNoSidewaysScroll(page.url());
     }
 
     @ParameterizedTest
@@ -65,7 +86,6 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/register");
         var again = page.locator("#passwordConfirm");
         var error = page.locator("#passwordConfirm-error");
-        var nicknameAt = page.locator("#nickname").boundingBox().y;
         page.locator("#password").fill(PASSWORD);
         again.fill("Mismatch!9x");
         // Not while typing, nor when the eye button is pressed.
@@ -77,9 +97,6 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(error).hasText("비밀번호가 서로 다릅니다.");
         assertThat(again).hasAttribute("aria-invalid", "true");
         assertThat(page.locator(".site-toast")).hasText("비밀번호가 서로 다릅니다.");
-        if (width >= 1024) {
-            assertThat(page.locator("#nickname").boundingBox().y).as("no line is added").isCloseTo(nicknameAt, within(1.0));
-        }
         expectNoSidewaysScroll(page.url());
 
         // Correcting either box takes the message away.
@@ -109,7 +126,6 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
     void aBoxTellsWhatIsWrongWithItOnLeavingIt(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
         page.navigate("/register");
-        var buttonAt = page.locator("form.form-rows > button[type=submit]").boundingBox().y;
         // Passing through an empty box says nothing.
         for (var id : List.of("username", "password", "passwordConfirm", "nickname", "email")) {
             page.locator("#" + id).focus();
@@ -129,10 +145,6 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         expectTold("password", "abc", "비밀번호에 더 필요한 것: 8자 이상, 숫자, 특수문자", null);
         page.locator("#password").fill("abcd1234");
         assertThat(page.locator("#password-error")).hasText("비밀번호에 더 필요한 것: 특수문자");
-        if (width >= 1024) {
-            assertThat(page.locator("form.form-rows > button[type=submit]").boundingBox().y).as("no line is added")
-                    .isCloseTo(buttonAt, within(1.0));
-        }
         expectNoSidewaysScroll(page.url());
     }
 

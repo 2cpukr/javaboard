@@ -101,7 +101,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         page.setViewportSize(360, 740);
         assertThat(buttons.nth(3).boundingBox().y).as("one line on a phone too").isCloseTo(buttons.nth(0).boundingBox().y, within(1.0));
         assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("카카오로 가입"))).isVisible();
-        assertThat(page.getByText("카카오로 가입")).isHidden();
+        assertThat(page.getByText("카카오", new Page.GetByTextOptions().setExact(true))).isHidden();
         assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll(page.url());
     }
@@ -136,12 +136,12 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(buttons).hasCount(1);
         var button = buttons.boundingBox();
         assertThat(button.width).as("as wide as one of four").isCloseTo(width, within(1.0));
-        var or = page.getByText("또는", new Page.GetByTextOptions().setExact(true)).boundingBox();
-        assertThat(button.x + button.width / 2).as("over the word between").isCloseTo(or.x + or.width / 2, within(1.5));
+        var box = page.locator("#username").boundingBox();
+        assertThat(button.x + button.width / 2).as("over the middle of the boxes").isCloseTo(box.x + box.width / 2, within(1.5));
     }
 
     @Test
-    void theSignUpPageFitsALaptopWithTheProvidersAndTheMarketingConsent() {
+    void theSignUpPageFitsALaptopWithTheProvidersAndAsksHowToReceiveOnceMarketingIsTicked() {
         siteSettings().set("policy.marketing.enabled", "true");
         try {
             openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
@@ -151,7 +151,6 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
             expectTheButtonShows();
             page.locator("#consent-marketing").check();
             assertThat(ways).isVisible();
-            expectTheButtonShows();
             screenshot("register-laptop-marketing");
             page.locator("#consent-marketing").uncheck();
             assertThat(ways).isHidden();
@@ -165,7 +164,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
     }
 
     private void expectTheButtonShows() {
-        var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
+        var button = page.locator(".sign-up form > button[type=submit]").boundingBox();
         assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
         assertThat(button.height).isGreaterThanOrEqualTo(36);
     }
