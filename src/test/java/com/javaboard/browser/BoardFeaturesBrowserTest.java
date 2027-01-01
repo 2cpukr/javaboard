@@ -311,6 +311,15 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             window.locator("[name=winners]").fill("3");
             expectNoSidewaysScroll("giveaway-window");
             screenshot(name.formatted("first-come"));
+            // Tab passes over a question mark; F1 in the box opens it, and only the chosen method's words are read with the box.
+            var people = window.locator("[name=winners]");
+            people.focus();
+            assertThat(people).hasAccessibleDescription(java.util.regex.Pattern.compile("^먼저 신청한 사람이 받습니다.*마감합니다\\.$"));
+            page.keyboard().press("F1");
+            assertThat(window.locator("#first-note")).isVisible();
+            page.keyboard().press("Tab");
+            assertThat(window.locator("#first-note")).isHidden();
+            assertThat(window.locator(".press-note-ask:focus")).hasCount(0);
             // An explanation is behind its question mark, and what the others pay is said of a random one only.
             window.locator(".giveaway-row:has([name=costPoints]) .press-note-ask:visible").click();
             assertThat(window.locator(".press-note:visible")).containsText("신청하는 순간 빠지는");

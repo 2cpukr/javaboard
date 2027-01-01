@@ -467,6 +467,9 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
             assertThat(form.locator("textarea, input").first()).isDisabled();
             assertThat(form.locator("button[type=submit]")).isHidden();
             assertThat(form.locator("#add-recommended")).isHidden();
+            // With the boxes locked, Tab stops at the question marks instead.
+            assertThat(form.locator(".opt-ask").first()).isVisible();
+            assertThat(form.locator(".opt-ask[tabindex]")).hasCount(0);
             screenshot("admin-read-only");
         } finally {
             jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", key);

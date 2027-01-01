@@ -7,7 +7,10 @@
 for (const form of document.querySelectorAll("main form:not([action])")) {
     for (const element of form.elements) {
         if (element.matches(".opt-ask")) {
-            continue; // What a setting means may still be read.
+            // What a setting means may still be read: with its box locked, Tab stops at the mark itself.
+            element.removeAttribute("tabindex");
+            element.title = element.getAttribute("aria-label");
+            continue;
         }
         if (element.type === "submit") {
             element.hidden = true;

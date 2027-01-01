@@ -58,6 +58,8 @@ function askFirst(form) {
 // empty in the page and its contents are fetched from that address the first time it is opened (the footer of a
 // phone's page, /site-footer), or at once when the button is not shown (a phone browser on a wide screen).
 // With data-fold-away the part is a small box over the page, closed again by a press elsewhere, moving on or Escape.
+// Where a box to fill in is described by that part (aria-describedby), Tab passes over the button, so it goes from box to box,
+// and F1 in the box opens the part.
 // window.javaboardFolds(root) starts those of a part that came later (a form's window, form-window.js).
 window.javaboardFolds = root => root.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]").forEach(toggle => {
     const part = document.getElementById(toggle.getAttribute("aria-controls"));
@@ -91,6 +93,10 @@ window.javaboardFolds = root => root.querySelectorAll("button[aria-controls][ari
         }
     });
     if (toggle.hasAttribute("data-fold-away")) {
+        if (document.querySelector(`:is(input, select, textarea)[aria-describedby~="${part.id}"]`)) {
+            toggle.tabIndex = -1;
+            toggle.title = `${toggle.getAttribute("aria-label")} (F1)`;
+        }
         const away = event => {
             if (toggle.getAttribute("aria-expanded") === "true" && !toggle.contains(event.target) && !part.contains(event.target)) {
                 toggle.click();
@@ -106,6 +112,18 @@ window.javaboardFolds = root => root.querySelectorAll("button[aria-controls][ari
     }
 });
 window.javaboardFolds(document);
+document.addEventListener("keydown", event => {
+    if (event.key !== "F1" || !event.target.matches?.("input, select, textarea")) {
+        return;
+    }
+    const parts = (event.target.getAttribute("aria-describedby") ?? "").split(" ");
+    const toggle = [...document.querySelectorAll("button[data-fold-away]")]
+        .find(button => parts.includes(button.getAttribute("aria-controls")) && button.checkVisibility());
+    if (toggle) {
+        event.preventDefault(); // The browser's own help.
+        toggle.click();
+    }
+});
 
 // Signing out leads home, or leaves the member on a page everyone sees (MemberSignOut), so a toast says it is done, unless
 // the button is still there: then the sign-out was refused (a page left open since an earlier sign-in). What was typed on
