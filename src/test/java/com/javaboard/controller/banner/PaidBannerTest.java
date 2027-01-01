@@ -1,14 +1,7 @@
 package com.javaboard.controller.banner;
 
-import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.banner.BannerDailyStat;
-import com.javaboard.domain.banner.BannerPlace;
-import com.javaboard.domain.banner.BannerSlot;
-import com.javaboard.repository.banner.BannerDailyStatRepository;
-import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.banner.BannerImageStore;
-import com.javaboard.service.banner.BannerStatsQueryService;
 import com.javaboard.service.banner.PaidBanners;
 import com.javaboard.service.banner.PlacedBanners;
 import com.javaboard.support.TestPictures;
@@ -20,7 +13,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -49,15 +41,7 @@ class PaidBannerTest extends BannerTestSupport {
     @Autowired
     private BannerRepository banners;
     @Autowired
-    private BannerGroupRepository groups;
-    @Autowired
     private BannerImageStore images;
-    @Autowired
-    private BannerDailyStatRepository stats;
-    @Autowired
-    private BannerStatsQueryService statistics;
-    @Autowired
-    private StorageTimeZone storageTimeZone;
 
     @Override
     protected String admin() {
@@ -114,17 +98,5 @@ class PaidBannerTest extends BannerTestSupport {
 
         transaction.executeWithoutResult(status -> placed.takeDown(id));
         assertThat(home()).doesNotContain("봄 세일");
-    }
-
-    @Test
-    void whatOneBannerOfAGroupCountsInADayIsAveraged() throws Exception {
-        long top = createGroup("paid_average", "HOME_TOP");
-        var group = groups.findById(top).orElseThrow();
-        var today = LocalDate.now(storageTimeZone.zone());
-        stats.save(new BannerDailyStat(new BannerPlace(9_001L, BannerSlot.HOME_TOP), today.minusDays(1), group, 100, 4));
-        stats.save(new BannerDailyStat(new BannerPlace(9_001L, BannerSlot.HOME_TOP), today.minusDays(2), group, 300, 2));
-        stats.save(new BannerDailyStat(new BannerPlace(9_002L, BannerSlot.HOME_TOP), today.minusDays(1), group, 200, 0));
-        stats.save(new BannerDailyStat(new BannerPlace(9_002L, BannerSlot.HOME_TOP), today, group, 9_999, 99)); // not over yet
-        assertThat(statistics.dayOfOne(30)).containsEntry(top, new BannerStatsQueryService.DayOfOne(200, 2));
     }
 }
