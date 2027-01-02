@@ -107,7 +107,6 @@ accounts controller/board/BoardArticleTest.java
 accounts controller/board/BoardCategoryTest.java
 accounts controller/board/BoardCommentTest.java
 accounts controller/board/BoardVoteTest.java
-accounts controller/board/BoardWriteTextTest.java
 accounts controller/board/GlobalNoticeTest.java
 accounts controller/board/InquiryBoardTest.java
 accounts controller/board/SecretArticleTest.java

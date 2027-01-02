@@ -7,8 +7,8 @@ import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.OwnPosts;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.dto.board.PostNotice;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.boardtext.PostNotices;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.posting.PostingKind;
@@ -35,10 +35,13 @@ public class AppArticleViewer {
     private final AppAnalytics analytics;
     private final OwnPosts ownPosts;
     private final AiHeldPosts held;
+    private final PostNotices notices;
 
     public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits,
-                            AppAnalytics analytics, OwnPosts ownPosts, AiHeldPosts held) {
+                            AppAnalytics analytics, OwnPosts ownPosts, AiHeldPosts held,
+                              PostNotices notices) {
         this.held = held;
+        this.notices = notices;
         this.ownPosts = ownPosts;
         this.analytics = analytics;
         this.limits = limits;
@@ -72,7 +75,7 @@ public class AppArticleViewer {
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),
-                PostNotice.of(board), commentWait(viewerId, permissions), analytics.title(board, article),
+                notices.of(board), commentWait(viewerId, permissions), analytics.title(board, article),
                 ownPosts.of(board, opened.post().head(), viewerId, permissions),
                 article.mine() && article.secret() ? held.note(id) : null);
     }

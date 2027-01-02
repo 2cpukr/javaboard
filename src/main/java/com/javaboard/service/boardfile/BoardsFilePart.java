@@ -16,7 +16,7 @@ import com.javaboard.service.board.BoardAdminService;
 import com.javaboard.service.board.skin.BoardSkinChoices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinOptionsService;
-import com.javaboard.service.board.text.BoardWriteTextService;
+import com.javaboard.service.boardtext.BoardWriteTextService;
 import com.javaboard.service.point.BoardPointSettingsService;
 import com.javaboard.service.settings.SettingsFilePart;
 import jakarta.validation.Valid;
@@ -222,11 +222,21 @@ class BoardsFilePart implements SettingsFilePart<BoardsFilePart.Content> {
         if (!Objects.equals(now.template(), then.template())) {
             lines.add(new Line("글쓰기 양식", Objects.toString(now.template(), ""), Objects.toString(then.template(), "")));
         }
+        lookLine("글쓰기 양식", now.templateDoc(), then.templateDoc(), lines);
         if (now.noticePosition() != then.noticePosition()) {
             lines.add(new Line("안내문 위치", now.noticePosition().label(), then.noticePosition().label()));
         }
         if (!Objects.equals(now.notice(), then.notice())) {
             lines.add(new Line("안내문", Objects.toString(now.notice(), ""), Objects.toString(then.notice(), "")));
+        }
+        lookLine("안내문", now.noticeDoc(), then.noticeDoc(), lines);
+    }
+
+    /** One of the two written in the web editor: what its words alone do not show. */
+    private static void lookLine(String label, String now, String then, List<Line> lines) {
+        if (!Objects.equals(now, then)) {
+            lines.add(now != null && then != null ? new Line(label + " 꾸밈", "지금 모양", "파일의 모양")
+                    : new Line(label + " 입력 방식", now == null ? "텍스트" : "웹편집기", then == null ? "텍스트" : "웹편집기"));
         }
     }
 

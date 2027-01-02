@@ -17,6 +17,7 @@ import com.javaboard.service.attendance.AttendanceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -934,6 +935,12 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             expectNotice("이용약관을(를) 게시했습니다.");
             assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^\\s*공식본 \\d{4}-\\d{2}-\\d{2}부터 시행\\s+·\\s+공개 화면 보기 ↗\\s*$"));
             assertThat(page.locator("#policy-terms .policy-public")).hasAttribute("href", "/legal/terms");
+            // The path to write in the footer links, to copy.
+            assertThat(page.locator("#policy-terms .policy-path code")).hasText("/legal/terms");
+            page.context().grantPermissions(List.of("clipboard-read", "clipboard-write"));
+            page.locator("#policy-terms .policy-path button").click();
+            expectNotice("복사했습니다.");
+            org.assertj.core.api.Assertions.assertThat(page.evaluate("() => navigator.clipboard.readText()")).isEqualTo("/legal/terms");
             assertThat(page.locator("#policy-terms .policy-pending")).hasCount(0);
             page.locator("#policy-terms .policy-versions summary").click();
             assertThat(page.locator("#policy-terms .policy-version-current")).containsText("현재");

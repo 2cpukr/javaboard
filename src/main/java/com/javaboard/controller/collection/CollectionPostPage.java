@@ -7,13 +7,13 @@ import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.CommentPageLinks;
-import com.javaboard.dto.board.PostNotice;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.boardtext.PostNotices;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.visitor.VisitorIdentity;
@@ -37,9 +37,11 @@ class CollectionPostPage {
     private final PostShares shares;
     private final CollectionFooters footers;
     private final BoardSkins skins;
+    private final PostNotices notices;
 
     CollectionPostPage(PostReader posts, BoardAccess access, AttachmentQueryService attachments, CommentQueryService comments,
-                       PostShares shares, CollectionFooters footers, BoardSkins skins) {
+                       PostShares shares, CollectionFooters footers, BoardSkins skins,
+                              PostNotices notices) {
         this.posts = posts;
         this.access = access;
         this.attachments = attachments;
@@ -47,6 +49,7 @@ class CollectionPostPage {
         this.shares = shares;
         this.footers = footers;
         this.skins = skins;
+        this.notices = notices;
     }
 
     void add(Model model, PostCollection collection, Board board, Long id, int commentPage, DatabaseUserPrincipal principal,
@@ -63,7 +66,7 @@ class CollectionPostPage {
         model.addAttribute("article", article);
         model.addAttribute("rewardBox", skins.of(board.getSkin()).rewardBox(board, opened.post().head()).orElse(null));
         model.addAttribute("attachments", files);
-        model.addAttribute("postNotice", PostNotice.of(board));
+        model.addAttribute("postNotice", notices.of(board));
         model.addAttribute("share", shares.of(board, article, files));
         model.addAttribute("comments", comments.of(board, id, opened.post().head().getAuthorId(), viewerId,
                 permissions.moderate(), permissions, commentPage));

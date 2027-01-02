@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.support.BrowserTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * /admin/editor, "휴대폰에서 먼저 보일 단추": the tools are put in, moved and taken out with buttons or by dragging, and a
  * phone's editor follows. What another tab saved meanwhile is {@link AdminOlderTabBrowserTest}.
  */
+@BrowserTest
 class EditorPhonePickerBrowserTest extends AdminBrowserTestSupport {
 
     private static final List<String> FIRST = List.of("이미지", "굵게", "링크", "유튜브 동영상", "글머리 목록");
