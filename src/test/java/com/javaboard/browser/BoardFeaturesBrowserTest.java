@@ -123,6 +123,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(contact.getId()), permission,
                     AclSubjectType.USER, desk));
         }
+        aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.MANAGE,
+                AclSubjectType.USER, desk));
     }
 
     /** A fresh desktop browser, signed in as the member (or a visitor when null). */
@@ -687,6 +689,23 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aMemberVotesOnAPhone() {
+        open("browser-feat-writer", false);
+        var post = aPollGoesWithThePost();
+
+        open("browser-feat-reader", true);
+        page.navigate(post);
+        expectNoSidewaysScroll("a poll");
+        page.locator(".poll-vote label", new Page.LocatorOptions().setHasText("김밥")).tap();
+        page.locator(".poll-submit").tap();
+        assertThat(page.locator(".poll-voters")).hasText("1명 참여");
+        assertThat(page.locator(".poll-option", new Page.LocatorOptions().setHasText("김밥")).locator(".poll-mine"))
+                .hasText("나의 선택");
+        expectNoSidewaysScroll("a poll's result");
+        screenshot("poll-voted-phone");
+    }
+
+    @Test
     void sendingAPostWithAFileShowsTheProgressAtTheAddButtonUntilTheServerAnswers() {
         open("browser-feat-writer", false);
         page.navigate("/boards/brf_files/write");
@@ -826,6 +845,29 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("attachment-view");
     }
 
+    /** A name with no place to break it fits the width too. */
+    @Test
+    void aFileWithALongNameIsDownloadedOnAPhone() {
+        var name = "server_rack_measurements_final_".repeat(3) + "v2.txt";
+        open("browser-feat-writer", true);
+        page.navigate("/boards/brf_files/write");
+        page.locator("#title").fill("긴 이름 첨부 글");
+        page.locator("#article-body").fill("휴대폰에서 받습니다.");
+        page.locator("#article-files").setInputFiles(new FilePayload(name, "text/plain", "치수".getBytes(StandardCharsets.UTF_8)));
+        assertThat(page.locator(".attachment-new")).hasCount(1);
+        expectNoSidewaysScroll("a chosen file with a long name");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_files/\\d+$"));
+        var post = page.url().substring(page.url().indexOf("/boards/"));
+
+        open("browser-feat-reader", true);
+        page.navigate(post);
+        expectNoSidewaysScroll("a file with a long name");
+        screenshot("attachment-view-phone");
+        var download = page.waitForDownload(() -> page.locator(".attachment-download").tap());
+        org.assertj.core.api.Assertions.assertThat(download.suggestedFilename()).isEqualTo(name);
+    }
+
     /** ↻ on a chosen photo: a quarter each time, back to the chosen file after four; other files have no such button. */
     @Test
     void aChosenPhotoIsTurnedBeforeItIsSent() {
@@ -885,6 +927,33 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("main")).containsText("비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다.");
         org.assertj.core.api.Assertions.assertThat(page.content()).doesNotContain("나만 보는 글 본문");
         screenshot("secret-refused");
+    }
+
+    /** The managers' line under a post: 비밀글로 shuts it to other members at once, 비밀글 해제 opens it again. */
+    @Test
+    void aManagerMakesAPostSecretAndOpensItAgainOnAPhone() {
+        open("browser-feat-writer", true);
+        var post = write("brf_secret", "관리자가 잠글 글", false);
+        for (boolean secret : new boolean[]{true, false}) {
+            open("browser-feat-desk", true);
+            page.navigate(post);
+            var button = page.locator(".post-admin .secret-button");
+            assertThat(button).hasText(secret ? "비밀글로" : "비밀글 해제");
+            button.click();
+            assertThat(button).hasText(secret ? "비밀글 해제" : "비밀글로");
+            assertThat(page.locator("h1 .secret-mark, .article-title .secret-mark")).hasCount(secret ? 1 : 0);
+            expectNoSidewaysScroll("a post's managers' line");
+            screenshot(secret ? "secret-locked-phone" : "secret-opened-phone");
+
+            open("browser-feat-reader", true);
+            if (secret) {
+                expectStatus(403);
+            }
+            assertThat(page.navigate(post).status()).isEqualTo(secret ? 403 : 200);
+            assertThat(page.locator("main")).containsText(secret ? "비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다." : "관리자가 잠글 글 본문");
+            expectNoSidewaysScroll("a post as another member meets it");
+            screenshot(secret ? "secret-refused-phone" : "secret-open-to-all-phone");
+        }
     }
 
     /** 비밀글 is on the title's line, after it at the card's right end, and Enter goes from the title to the text. It is
@@ -958,6 +1027,30 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         open("browser-feat-reader", false);
         page.navigate("/boards/brf_inquiry");
         assertThat(page.locator("a", new Page.LocatorOptions().setHasText("배송 문의"))).hasCount(0);
+    }
+
+    @Test
+    void aOneToOneQuestionIsAskedAndAnsweredOnAPhone() {
+        open("browser-feat-writer", true);
+        var question = write("brf_inquiry", "휴대폰 문의", false);
+        expectNoSidewaysScroll("a question");
+
+        open("browser-feat-desk", true);
+        page.navigate(question);
+        page.locator("#comment-form textarea").fill("내일 도착합니다.");
+        page.locator("#comment-form button[type=submit]").click();
+        page.waitForURL("**?c=*");
+
+        open("browser-feat-writer", true);
+        page.navigate("/boards/brf_inquiry");
+        var row = page.locator(".article-row", new Page.LocatorOptions().setHasText("휴대폰 문의"));
+        assertThat(row.locator(".answer-done")).hasText("답변 완료");
+        expectNoSidewaysScroll("the questions");
+        screenshot("inquiry-answered-phone");
+        row.locator("a").first().click();
+        assertThat(page.locator(".comment")).containsText("내일 도착합니다.");
+        expectNoSidewaysScroll("an answered question");
+        screenshot("inquiry-answer-phone");
     }
 
     @Test
