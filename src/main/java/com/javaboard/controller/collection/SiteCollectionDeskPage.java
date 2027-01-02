@@ -9,7 +9,6 @@ import com.javaboard.service.collection.CollectionDirectory;
 import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.collection.site.SiteCollectionDesk;
 import com.javaboard.service.collection.site.SiteCollectionFinder;
-import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.service.collection.site.SiteCollectionPicks;
 import com.javaboard.service.collection.site.SiteCollectionTakedowns;
 import com.javaboard.service.mail.SiteAddress;
@@ -27,20 +26,18 @@ public class SiteCollectionDeskPage {
     private final SiteCollectionPicks picks;
     private final SiteCollectionFinder finder;
     private final SiteCollectionTakedowns takedowns;
-    private final SiteCollectionFirstPage firstPage;
     private final SiteCollectionSwitch siteSwitch;
     private final CollectionDirectory directory;
     private final CollectionLookBox lookBox;
     private final SiteAddress address;
 
     SiteCollectionDeskPage(SiteCollectionDesk desk, SiteCollectionPicks picks, SiteCollectionFinder finder,
-                           SiteCollectionTakedowns takedowns, SiteCollectionFirstPage firstPage, SiteCollectionSwitch siteSwitch,
+                           SiteCollectionTakedowns takedowns, SiteCollectionSwitch siteSwitch,
                            CollectionDirectory directory, CollectionLookBox lookBox, SiteAddress address) {
         this.desk = desk;
         this.picks = picks;
         this.finder = finder;
         this.takedowns = takedowns;
-        this.firstPage = firstPage;
         this.siteSwitch = siteSwitch;
         this.directory = directory;
         this.lookBox = lookBox;
@@ -105,8 +102,6 @@ public class SiteCollectionDeskPage {
         model.addAttribute("site", site);
         model.addAttribute("look", look);
         model.addAttribute("siteOff", !siteSwitch.enabled());
-        model.addAttribute("firstPage", firstPage.isPicked(site));
-        model.addAttribute("firstPageForEveryone", firstPage.forEveryone());
         model.addAttribute("collectionUrl", address.current() + look.path());
         model.addAttribute("postCount", picks.count(site));
         model.addAttribute("freshRequests", takedowns.fresh(site));

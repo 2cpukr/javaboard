@@ -96,8 +96,7 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(keysIn(groupOf("banner.hover_effects"))).containsExactly("banner.ads_txt", "banner.app_ads_txt", "banner.blocked_notice", "banner.hover_effects",
                 "banner.slots_fixed", "banner.slots_off", "banner.stats_flush_seconds");
         assertThat(groupName("site.collection_enabled")).isEqualTo("모음");
-        assertThat(keysIn(groupOf("site.collection_enabled"))).containsExactly("member.collection_enabled",
-                "site.collection_enabled", "home.first_page", "home.first_page_for");
+        assertThat(keysIn(groupOf("site.collection_enabled"))).containsExactly("member.collection_enabled", "site.collection_enabled");
         // What is only changed on a feature's own screen is together, a feature after the other.
         assertThat(keysIn(groupOf("seo.robots_txt")).stream().map(key -> key.substring(0, key.indexOf('.'))).distinct())
                 .containsExactly("ad_check", "ai", "ai_answer", "link_summary", "today_links", "attendance", "minigame",

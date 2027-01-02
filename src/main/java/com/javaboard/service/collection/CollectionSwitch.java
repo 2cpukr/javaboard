@@ -1,7 +1,6 @@
 package com.javaboard.service.collection;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
@@ -35,10 +34,10 @@ public class CollectionSwitch implements SiteSettingDefinitions {
         return SettingGroups.COLLECTION;
     }
 
-    /** The members' collections, the site's, then the first page one of the site's may be. */
+    /** The members' collections, then the site's. */
     @Override
     public List<String> startingOrder() {
-        return List.of(KEY, SiteCollectionSwitch.KEY, SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.AUDIENCE_KEY);
+        return List.of(KEY, SiteCollectionSwitch.KEY);
     }
 
     @Override

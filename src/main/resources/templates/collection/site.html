@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot=${firstPage == true ? 'HOME_TOP' : null}, ownPreview=true)}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, ownPreview=true)}">
 <head>
     <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">회원들이 남긴 좋은 글 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -16,9 +16,8 @@
 </head>
 <body>
 <!--/* A 모음 (SiteCollectionScreen): members' posts picked by its manager, in the site's own frame and the collection's
-       colours. Also the site's first page when the site settings choose it. */-->
+       colours. */-->
 <main id="content">
-    <th:block th:if="${firstPage}" th:replace="~{fragments/banner :: top('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
     <p th:unless="${look.open()}" class="pc-note pc-note-warn sc-closed">닫힌 모음입니다. 지금은 담당자와 관리자에게만 보입니다.</p>
     <p th:if="${previewed}" class="pc-note pc-note-warn sc-closed">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</p>

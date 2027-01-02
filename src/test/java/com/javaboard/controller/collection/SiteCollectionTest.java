@@ -3,7 +3,6 @@ package com.javaboard.controller.collection;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.SiteCollectionSwitch;
-import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -240,42 +239,32 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(get(dresser, banner).statusCode()).isEqualTo(404);
     }
 
+    /** The first page is the newest posts for everyone; the open collections are only tabs above them. */
     @Test
-    void itIsTheFirstPageForWhomTheSettingsSay() throws Exception {
-        long article = write(member("site-other"), everyone, "첫 화면의 글", "첫 화면 글의 본문");
+    void theFirstPageStaysTheNewestPosts() throws Exception {
+        var reader = member("site-other");
+        long article = write(reader, everyone, "첫 화면의 글", "첫 화면 글의 본문");
         long id = make(admin, "첫 화면 모음", "site-home");
         var manager = member("site-home");
-        siteSettings().put(SiteCollectionFirstPage.KEY, String.valueOf(id));
+        openSite(manager, id, true);
+        pick(manager, id, everyone, article);
         try {
-            assertThat(page(browser(), "/")).as("closed: the newest posts").contains("recent-posts").doesNotContain("첫 화면 글의 본문");
-            openSite(manager, id, true);
-            assertThat(page(browser(), "/")).as("empty: the newest posts").contains("recent-posts");
-            pick(manager, id, everyone, article);
-            assertThat(page(browser(), "/")).contains("<h1>첫 화면 모음</h1>", "첫 화면 글의 본문", "href=\"/latest\"",
-                    "<link rel=\"canonical\" href=\"http://localhost:" + port + siteAddress(id) + "\"").doesNotContain("recent-posts");
-            assertThat(page(browser(), "/latest")).contains("recent-posts", "첫 화면 모음");
-            assertThat(page(member("site-other"), "/")).as("visitors only").contains("recent-posts");
-            siteSettings().put(SiteCollectionFirstPage.AUDIENCE_KEY, SiteCollectionFirstPage.EVERYONE);
-            assertThat(page(member("site-other"), "/")).contains("<h1>첫 화면 모음</h1>");
-            assertThat(page(manager, desk(manager, id))).contains("사이트의 첫 화면으로 쓰고 있습니다.");
-            var settings = JsonPath.<List<String>>read(getJson(admin, "/api/admin/settings").body(),
-                    "$[?(@.settingKey=='home.first_page')].choices[*].label");
-            assertThat(settings).contains("최신 글", "첫 화면 모음");
-            assertThat(page(admin, "/admin/settings")).containsPattern("(?s)name=\"home.first_page\"[^>]*checked=\"checked\"[^>]*>\\s*<span>첫 화면 모음</span>");
+            for (var client : List.of(browser(), reader)) {
+                assertThat(page(client, "/")).contains("recent-posts", "href=\"" + siteAddress(id) + "\"")
+                        .doesNotContain("<h1>첫 화면 모음</h1>");
+            }
+            assertThat(page(browser(), siteAddress(id))).contains("<h1>첫 화면 모음</h1>", "첫 화면 글의 본문")
+                    .containsPattern("href=\"/\"[^>]*>최신 글</a>");
+            assertThat(page(admin, "/admin/settings")).contains("site.collection_enabled").doesNotContain("home.first_page");
             siteSettings().put(SiteCollectionSwitch.KEY, "false");
             assertThat(page(browser(), "/")).as("off").contains("recent-posts").doesNotContain("sc-tabs");
             assertThat(get(browser(), siteAddress(id)).statusCode()).isEqualTo(404);
             assertThat(get(browser(), "/site-collections").statusCode()).isEqualTo(404);
             siteSettings().put(SiteCollectionSwitch.KEY, "true");
             assertThat(api(admin, "DELETE", API + "/" + id, null).statusCode()).isEqualTo(204);
-            assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = 'home.first_page'", String.class))
-                    .isEqualTo(SiteCollectionFirstPage.LATEST);
-            assertThat(page(browser(), "/")).contains("recent-posts");
             assertThat(page(browser(), post(everyone, article))).as("the post stays").contains("첫 화면 글의 본문");
         } finally {
             siteSettings().put(SiteCollectionSwitch.KEY, "true");
-            siteSettings().put(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
-            siteSettings().put(SiteCollectionFirstPage.AUDIENCE_KEY, SiteCollectionFirstPage.VISITORS);
         }
     }
 
