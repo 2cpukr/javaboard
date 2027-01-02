@@ -41,7 +41,7 @@
             formats,
             fill(text, written) {
                 plain.value = text ?? "";
-                rich.javaboardOpen(written, text ?? "");
+                rich.javaboardOpen(written, ""); // Plain text goes into it once it is chosen.
                 formats.value = written ? "RICH" : "TEXT";
                 show();
             },
