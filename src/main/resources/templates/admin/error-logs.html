@@ -40,10 +40,10 @@
                     </p>
                     <p class="mt-1 break-all text-xs text-slate-500">
                         <span class="error-member" data-personal="nickname" th:text="${error.member()}">회원</span> ·
-                        <span class="error-ip"><a th:replace="~{admin/personal-info :: ip(${error.ipAddress()}, 'error-logs', ${error.id()})}">203.0.113.7</a></span> ·
+                        <span class="error-ip"><a th:replace="~{admin/personal-info :: ip(${error.ipAddress()}, 'error-logs', ${error.id()})}">203.0.113.7</a></span>
+                        <th:block th:if="${error.named() or #strings.contains(error.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/error-logs/' + ${error.id()} + '/personal'})}"></button></th:block> ·
                         <span th:text="${error.userAgent()}">Mozilla/5.0</span>
                     </p>
-                    <th:block th:if="${error.named() or #strings.contains(error.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/error-logs/' + ${error.id()} + '/personal'})}"></button></th:block>
                     <details th:if="${error.hasStackTrace()}" class="error-stack-details mt-2" th:data-id="${error.id()}">
                         <summary class="cursor-pointer text-xs font-medium text-indigo-700">스택 트레이스</summary>
                         <pre class="error-stack admin-ink mt-2 max-h-96 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">불러오는 중...</pre>

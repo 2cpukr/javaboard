@@ -1,12 +1,16 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* "개인정보 보기" of the log screens, on the line below the first masked value of a row: posts to url (needs the
+<!--/* "개인정보 보기" of the log screens, right beside the first masked value of a row: posts to url (needs the
        menu's MANAGE, data-manage), which audits it, and fills the row's [data-personal=nickname], [data-personal=username]
        and [data-personal=ip] (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest
        [data-personal-row], whose value names it on the page, so the same member's other rows open with it. */-->
-<button th:fragment="reveal(url)" data-manage type="button" th:attr="data-personal-url=${url}"
-        class="reveal-personal mt-1 block whitespace-nowrap text-xs font-medium text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">개인정보 보기</button>
+<button th:fragment="reveal(url)" th:replace="~{:: opener('personal', ${url})}"></button>
+
+<!--/* How "개인정보 보기" looks wherever it stands: a small button right beside the name or the IP address it opens. kind:
+       'personal' (personal-info.js) or 'info' (members-ui/member-info.js), which script it is for. */-->
+<button th:fragment="opener(kind, url)" data-manage type="button" th:attr="data-personal-url=${kind == 'personal' ? url : null},data-info-url=${kind == 'info' ? url : null}"
+        th:class="|reveal-${kind} inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-400|">개인정보 보기</button>
 
 <!--/* An IP address of a row, masked or whole ("*" in it: masked, so the row needs its "개인정보 보기"): opens "IP 모아 보기" of
        row id of the record log (AddressTrail), which stands for the address so no link carries one. */-->

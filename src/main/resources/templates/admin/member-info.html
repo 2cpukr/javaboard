@@ -4,8 +4,7 @@
 <!--/* The member lists' masked details (MemberMask) and how to see them whole: "개인정보 보기" (needs the menu's MANAGE,
        data-manage) posts to url, writes an audit log line and fills the row's .nickname, .username, .email,
        .last-login-ip, .last-login-at and .joined-time (admin/members-ui/member-info.js). Used by admin/members and admin/withdrawn-members. */-->
-<button th:fragment="reveal(url)" data-manage type="button" th:attr="data-info-url=${url}"
-        class="reveal-info inline-flex shrink-0 items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-400">개인정보 보기</button>
+<button th:fragment="reveal(url)" th:replace="~{admin/personal-info :: opener('info', ${url})}"></button>
 
 <!--/* Who the row is: nickname, username and email, one to a line; a long one is cut and shown whole on pointing at it. */-->
 <div th:fragment="identity(member, url)">
