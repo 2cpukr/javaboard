@@ -60,7 +60,7 @@
                         <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">찾은 테이블이 없습니다.</td>
                     </tr>
                     <tr th:each="table : ${list.tables()}" class="db-table">
-                        <td class="whitespace-nowrap px-4 py-2"><a th:href="@{/admin/db-tables/{name}(name=${table.name()})}" th:text="${table.name()}"
+                        <td class="whitespace-nowrap px-4 py-2"><a th:href="@{/admin/db-tables/{name}(name=${table.name()})}" target="_blank" rel="noopener" th:text="${table.name()}"
                             class="font-mono text-sm font-medium text-indigo-600 hover:underline">articles</a></td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${table.description()}">게시글</td>
                         <td class="whitespace-nowrap px-4 py-2"><span th:if="${table.partitions()}" th:text="${table.partitions()}"
