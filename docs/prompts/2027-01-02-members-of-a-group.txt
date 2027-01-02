@@ -2,10 +2,12 @@
 (포인트 화면의 지급·차감 합계) 굳이 보여줄 필요 있는 정보야?
 (평소에는 건수만 보이고 회원을 찾았을 때만 보유·지급·차감을 보일까요?) ㅇㅇ
 그대신 검색의 기간을 넣어줘
+(회원 관리 표) 회원그룹 옆으로 늘리지 말고 밑으로 써줘. 회원그룹이 옆으로 2개 있으니 공간만 차지함
 
 사용자 결정:
 - 회원그룹 관리의 회원 수를 누르면 회원 관리가 그 그룹으로 걸러져 열림(새 탭). 회원 관리의 찾기 줄에 회원그룹 고르기.
 - 포인트 화면은 평소에 건수만. 회원 한 명을 찾았을 때만 보유·지급·차감. 찾기 줄에 기간.
+- 회원 관리 표의 회원그룹은 한 줄에 하나씩 아래로.
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
@@ -14,4 +16,4 @@
 - 포인트: 모두의 합계는 세지 않고 건수만 세어 30초 보관. 회원 한 명은 합계와 건수를 쿼리 하나로. 기간은 있는 색인(회원·게시판·시각)을 그대로 씀(300만 건에서 목록 2ms 아래, 한 달 건수 17ms).
 - 재사용: admin/stats :: period, AdminListPage, RecentCache.
 
-테스트: MemberSearchTest, PointTest, PointTotalsCacheTest.
+테스트: MemberSearchTest, PointTest, PointTotalsCacheTest, MemberManagementTest, AdminMembersBrowserTest, AdminLayoutBrowserTest.

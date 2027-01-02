@@ -82,7 +82,7 @@
                             </span>
                         </td>
                         <td class="px-3 py-3">
-                            <div class="member-groups flex min-w-[6rem] flex-wrap gap-1">
+                            <div class="member-groups flex flex-col items-start gap-1">
                                 <th:block th:each="group : ${member.groups}"><span th:replace="~{admin/badges :: memberGroup(${group})}"></span></th:block>
                                 <span th:if="${#lists.isEmpty(member.groups)}" class="no-groups text-slate-300" title="부여된 회원그룹이 없습니다.">–</span>
                             </div>
