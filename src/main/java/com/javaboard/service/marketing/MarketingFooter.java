@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * The common text under every marketing mailing (setting {@value #KEY}, plain text an administrator changes on the
- * mailing screen, {@link MarketingAdminService#saveFooter}): added after the body of a message and shown under the body on the mailing's page, above its
- * unsubscribe button.
+ * mailing screen, {@link MarketingSettings}): added after the body of a message and shown under the body on the
+ * mailing's page, above its unsubscribe button.
  */
 @Component
 public class MarketingFooter implements SiteSettingDefinitions {

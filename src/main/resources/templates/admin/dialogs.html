@@ -51,7 +51,8 @@
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
 </th:block>
 
-<!--/* Footer of a confirm dialog: cancel, and the button that carries out the action, in the main colour like 저장. */-->
+<!--/* Footer of a confirm dialog: cancel, and the button that carries out the action, in the main colour like 저장. Unless
+       something is typed in it, dialogs.js shows the dialog as a small box by the pressed button. */-->
 <div th:fragment="confirmActions(confirmId, label)" class="mt-6 flex justify-end gap-2">
     <button type="button" data-close
             class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>

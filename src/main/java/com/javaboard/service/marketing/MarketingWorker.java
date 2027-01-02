@@ -97,7 +97,7 @@ public class MarketingWorker {
         }
         var sender = senders.of(campaign.getChannel());
         if (sender.isEmpty() || (!campaign.isNotice() && !senders.consentAsked())) {
-            finish(id, MarketingStatus.STOPPED);
+            finish(id, MarketingStatus.HALTED);
             return;
         }
         var text = campaign.isNotice() ? campaign.getContent() : MarketingFooter.join(campaign.getContent(), footer.text());

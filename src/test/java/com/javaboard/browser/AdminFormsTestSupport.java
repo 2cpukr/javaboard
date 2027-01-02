@@ -69,6 +69,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("ip-blocks", "reasons-dialog", "#open-reasons", "[name=reasons]").storing("호스팅 업체"),
             dialog("ip-blocks", "protected-dialog", "#open-protected", "[name=addresses]").storing("203.0.113.250"),
             dialog("email-domain-blocks", "block-dialog", ".edit-block[data-id='{domainBlock}']", "[name=reason]").storing("다른 탭 이유"),
+            dialog("marketing", "settings-dialog", "#open-settings", "[name=footer]").storing("다른 탭 문구"),
             dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=email]").storing("other-tab@example.test"),
             dialog("ai", "model-dialog", "#open-create", "[name=name]"),
             dialog("site-collections", "collection-dialog", "#new-collection", "[name=title]"),

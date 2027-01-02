@@ -586,12 +586,14 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.locator("#article-title").click();
         count.click(new Locator.ClickOptions().setPosition(4, 4));
         assertThat(newComment()).isFocused();
-        // Why a comment is refused stands under the box, not beside it, and the whole box is tinted.
+        // Why a comment is refused is told in a small box by the whole box, over the page, and the whole box is tinted.
         newComment().fill("  ");
         send().click();
         var box = page.locator("#comment-form .comment-box");
-        var error = page.locator("#comment-form-content-error");
-        assertThat(error.boundingBox().y).isGreaterThanOrEqualTo(box.boundingBox().y + box.boundingBox().height);
+        var tip = page.locator(".field-tip");
+        assertThat(tip).isVisible();
+        var foot = box.boundingBox().y + box.boundingBox().height;
+        assertThat(tip.boundingBox()).matches(at -> at.y >= foot || at.y + at.height <= box.boundingBox().y, "beside the box, not on it");
         assertThat(style(box, "background-color")).isNotEqualTo(style(page.locator("#content > article"), "background-color"));
         screenshot("comment-count-" + screen);
     }

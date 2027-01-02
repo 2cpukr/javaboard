@@ -69,7 +69,7 @@ public class ArticleWriteController {
     public String writeForm(@PathVariable String code, Authentication authentication, Model model) {
         var board = writable(code, authentication);
         var permissions = access.permissions(authentication, board);
-        waits.requirePostOpen(permissions);
+        waits.requirePostOpen(board, permissions, null);
         var form = new ArticleForm("", WriteTemplates.startingContent(board), false);
         form.setExtras(skins.of(board.getSkin()).startingExtras(board));
         return page.show(model, board, permissions, Mode.WRITE, null, true, form);
@@ -91,7 +91,7 @@ public class ArticleWriteController {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
         var parent = answerable(board, id, principal, permissions, model);
-        waits.requirePostOpen(permissions);
+        waits.requirePostOpen(board, permissions, null);
         return page.show(model, board, permissions, Mode.REPLY, id, false, new ArticleForm(replyTitle(parent.getTitle()), "", false));
     }
 

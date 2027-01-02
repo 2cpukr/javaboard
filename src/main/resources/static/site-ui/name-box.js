@@ -41,6 +41,9 @@
             status.classList.toggle("sr-only", !error);
             box.classList.toggle("name-box-refused", error);
             box.classList.toggle("field-box", !error);
+            status.id ||= `${input.id}-status-error`;
+            const others = (input.getAttribute("aria-describedby") ?? "").split(" ").filter(id => id && id !== status.id);
+            input.setAttribute("aria-describedby", [...error ? [status.id] : [], ...others].join(" "));
             input.setAttribute("aria-invalid", String(error));
         }
 

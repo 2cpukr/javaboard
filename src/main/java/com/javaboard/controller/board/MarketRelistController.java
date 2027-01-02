@@ -43,7 +43,7 @@ public class MarketRelistController {
         var board = writable(code, authentication);
         var form = relisting.form(board, id, principal.getUserId());
         var permissions = access.permissions(authentication, board);
-        waits.requirePostOpen(permissions);
+        waits.requirePostOpen(board, permissions, id);
         model.addAttribute("formNote", relisting.note(board, id, principal.getUserId()));
         return page.show(model, board, permissions, Mode.RELIST, id, true, form);
     }

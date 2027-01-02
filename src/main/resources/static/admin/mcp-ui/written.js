@@ -47,7 +47,7 @@ button?.addEventListener("click", () => {
         ? `되살릴 수 없습니다. ${stays}`
         : `${along ? `글에 달린 댓글 ${along}개도 함께 지워지고, ` : ""}되살릴 수 없습니다. ${stays}`;
     errors.hidden = true;
-    dialog.showModal();
+    window.adminDialogs.ask(dialog, button, confirm);
 });
 
 confirm.addEventListener("click", async () => {

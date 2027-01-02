@@ -1,0 +1,24 @@
+(카드: 회원 화면의 칸 밑 안내도 관리자처럼 팝업 상자로 바꿀까요?) 관리자처럼 팝업 상자로
+팝업이 더 간지남
+(시안) 이대로 만들기
+
+사용자 결정:
+- 회원 화면의 칸 밑 글자도 관리자 화면과 같은 상자(흰 바탕, 빨간 테두리)로.
+- 틀린 칸은 모두 빨갛게, 상자는 지금 있는 칸 하나에. 동의하지 않은 약관은 네모 칸을 빨갛게.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- field-box.js를 site-ui로 옮겨 관리자·회원 화면이 함께 쓰고, 새 field-refusals.js가 서버나 스크립트가 쓴 까닭(aria-describedby의 "-error")을 상자로 띄움. 스크립트가 꺼진 브라우저나 popover가 없는 옛 브라우저에서는 전처럼 칸 밑 글자.
+- 빈칸은 "입력하세요" 한 줄만. 비밀번호처럼 더 필요한 것이 남는 안내는 치는 대로 상자의 글이 바뀜.
+- 긴 본문 칸은 첫 줄 밑에. 저장 단추를 가리면 칸 위로.
+- 까닭과 칸이 이어져 있지 않던 곳(출석 덕담, 달팽이, 섯다, vs, 투표 항목, 사다리 결과, 마케팅 받을 방법)을 이음.
+- 그대로 둔 것: 로그인 실패와 폼 전체의 오류, 첨부 파일의 오류.
+
+테스트: MemberScreens(새 테스트)·PostForm·Editor·CommentWriting·BoardFeatures·MessageScreens·DailyVote·PostCollection·PointGift·SiteFeatures·MyPages·AdminSettings·AdminBoards BrowserTest, ScreenSettingsSecurityTest, TemplateContentSecurityPolicyTest, SlimAssetsTest.
+
+이거는 어떻게 설정해? (ads.txt 설정 캡처)
+한줄에 하나씩이라는 말 때문에 헷갈렸어. 한줄에 1개의 아이템을 쓰라는 줄 알고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- ads.txt와 app-ads.txt의 물음표 설명과 오류 글을 "광고 회사 하나를 한 줄에, 쉼표로 이어 적습니다. 예: google.com, pub-숫자, DIRECT, f08c47fec0942fa0"로 바꿈. 쉼표로 이은 값을 직접 적는 다른 설정은 없었음. 매뉴얼도 같게.
