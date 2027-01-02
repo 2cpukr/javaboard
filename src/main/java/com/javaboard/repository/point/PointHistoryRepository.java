@@ -57,18 +57,27 @@ public interface PointHistoryRepository extends JpaRepository<PointHistory, Long
             + "AND h.expired = false AND h.expiresAt <= :until")
     long expiringBefore(@Param("userId") Long userId, @Param("until") Instant until);
 
-    /** Entries newest first, of one member and/or one board (null = all). */
-    @Query("SELECT h FROM PointHistory h WHERE (:userId IS NULL OR h.user.id = :userId) "
-            + "AND (:boardId IS NULL OR h.boardId = :boardId) ORDER BY h.createdAt DESC, h.id DESC")
-    Page<PointHistory> search(@Param("userId") Long userId, @Param("boardId") Long boardId, Pageable page);
+    /** The member's entries newest first. */
+    @Query("SELECT h FROM PointHistory h WHERE h.user.id = :userId ORDER BY h.createdAt DESC, h.id DESC")
+    Page<PointHistory> findOf(@Param("userId") Long userId, Pageable page);
 
-    /** {@link #search} of everyone, without counting the entries. */
-    @Query("SELECT h FROM PointHistory h WHERE :boardId IS NULL OR h.boardId = :boardId ORDER BY h.createdAt DESC, h.id DESC")
-    List<PointHistory> findNewest(@Param("boardId") Long boardId, Pageable page);
+    /** What {@link #findNewest}, {@link #countEntries} and {@link #totals} look at: one member and/or one board (null = all), from {@code since} until before {@code until}. */
+    String FILTER = "WHERE (:userId IS NULL OR h.user.id = :userId) AND (:boardId IS NULL OR h.boardId = :boardId) "
+            + "AND h.createdAt >= :since AND h.createdAt < :until";
 
-    /** Points given and taken in the same filter as {@link #search}, and how many entries: [given, taken, entries]. */
+    /** Entries newest first, without counting them. */
+    @Query("SELECT h FROM PointHistory h " + FILTER + " ORDER BY h.createdAt DESC, h.id DESC")
+    List<PointHistory> findNewest(@Param("userId") Long userId, @Param("boardId") Long boardId,
+                                  @Param("since") Instant since, @Param("until") Instant until, Pageable page);
+
+    @Query("SELECT COUNT(h) FROM PointHistory h " + FILTER)
+    long countEntries(@Param("userId") Long userId, @Param("boardId") Long boardId,
+                      @Param("since") Instant since, @Param("until") Instant until);
+
+    /** Points given and taken, and how many entries: [given, taken, entries]. */
     @Query("SELECT COALESCE(SUM(CASE WHEN h.deltaPoints > 0 THEN h.deltaPoints ELSE 0 END), 0), "
             + "COALESCE(SUM(CASE WHEN h.deltaPoints < 0 THEN h.deltaPoints ELSE 0 END), 0), COUNT(h) FROM PointHistory h "
-            + "WHERE (:userId IS NULL OR h.user.id = :userId) AND (:boardId IS NULL OR h.boardId = :boardId)")
-    List<Object[]> totals(@Param("userId") Long userId, @Param("boardId") Long boardId);
+            + FILTER)
+    List<Object[]> totals(@Param("userId") Long userId, @Param("boardId") Long boardId,
+                          @Param("since") Instant since, @Param("until") Instant until);
 }

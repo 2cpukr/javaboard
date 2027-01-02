@@ -52,14 +52,16 @@ public class MemberQueryService {
     }
 
     /**
-     * Members that are not withdrawn, newest first, narrowed by {@code search}: a level, a status (active or blocked) and
+     * Members that are not withdrawn, newest first, narrowed by {@code search}: a level, a member group, a status (active or blocked) and
      * a whole username, nickname or email (the list masks them, so parts are not looked for). Withdrawn members are listed
      * by {@link #findWithdrawnPage}. {@code older}/{@code newer} read the next/previous page from the last page's ids
-     * ({@link #keyed}). A search's total is counted each time (not kept), a status's is kept.
+     * ({@link #keyed}). The total of a search or a group is counted each time
+     * (not kept, so a group's is the number 회원그룹 관리 showed), a status's is kept.
      */
     public KeyedPage<MemberView> findPage(int page, MemberSearch search, Long older, Long newer) {
-        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.status(), search.text());
-        String key = search.text() != null ? null
+        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.groupId(),
+                search.status(), search.text());
+        String key = search.text() != null || search.groupId() != null ? null
                 : "members" + (search.level() == null ? "" : "-level-" + search.level())
                 + (search.status() == null ? "" : "-" + search.status());
         var rows = keyed(filter, page, older, newer, key);
@@ -149,6 +151,11 @@ public class MemberQueryService {
     /** Active member groups, for the create and edit forms. */
     public List<MemberGroupView> findGroups() {
         return groupRepository.findAllByIsActiveTrueOrderBySortOrderAscIdAsc().stream().map(MemberViews::group).toList();
+    }
+
+    /** Every member group, to narrow the list to: one turned off still has its members. */
+    public List<MemberGroupView> findAllGroups() {
+        return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(MemberViews::group).toList();
     }
 
 }

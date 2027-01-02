@@ -6,6 +6,8 @@ import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.member.LogPersonalViewService;
 import com.javaboard.service.point.PointQueryService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +16,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.util.UriComponentsBuilder;
+
+import java.time.LocalDate;
+import java.util.Optional;
 
 /** The point screen: every member's point history newest first (of one member and/or board), and giving points. */
 @AdminMenu(value = PointQueryService.MENU, label = "포인트", group = "회원", order = 36,
@@ -31,15 +36,21 @@ public class PointPageController {
 
     /**
      * {@code member} (nickname, exact) or {@code memberId} (the member list's link, which so carries no username) and
-     * {@code board} filter; {@code page} is 1-based.
+     * {@code board} and the days {@code from} to {@code to} filter; {@code page} is 1-based.
      */
     @GetMapping(value = "/admin/points", produces = MediaType.TEXT_HTML_VALUE)
     public String pointsPage(@RequestParam(required = false) String member, @RequestParam(required = false) Long memberId,
-                             @RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page, Model model) {
-        var filter = points.filter(member, memberId, board);
-        AdminListPage.show(model, "rows", page, number -> points.adminPage(filter, number));
+                             @RequestParam(required = false) Long board,
+                             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+                             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+                             @RequestParam(defaultValue = "1") int page, Model model) {
+        var filter = points.filter(member, memberId, board, from, to);
+        var totals = points.totals(filter);
+        long entries = totals != null ? totals.entries() : points.entries(filter);
+        AdminListPage.show(model, "rows", page, number -> points.adminPage(filter, entries, number));
         model.addAttribute("filter", filter);
-        model.addAttribute("totals", points.totals(filter));
+        model.addAttribute("totals", totals);
+        model.addAttribute("entries", entries);
         model.addAttribute("boards", points.boards());
         var url = UriComponentsBuilder.fromPath("/admin/points");
         if (!filter.nickname().isEmpty()) {
@@ -50,6 +61,8 @@ public class PointPageController {
         if (board != null) {
             url.queryParam("board", board);
         }
+        url.queryParamIfPresent("from", Optional.ofNullable(filter.from()));
+        url.queryParamIfPresent("to", Optional.ofNullable(filter.to()));
         model.addAttribute("listUrl", url.encode().build().toUriString());
         return "admin/points";
     }

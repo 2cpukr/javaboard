@@ -24,9 +24,22 @@ public interface UserGroupMemberRepository extends JpaRepository<UserGroupMember
     @Query("select g from UserGroupMember m join m.group g where m.user.id = :userId and g.isActive = true order by g.sortOrder, g.id")
     List<UserGroup> findActiveGroups(Long userId);
 
-    /** Rows of {group id, member count} for groups that have members. */
-    @Query("select m.group.id, count(m) from UserGroupMember m group by m.group.id")
-    List<Object[]> countMembersByGroup();
+    /** For each group that someone holds, how many the member list shows (as {@link MemberListFilter}) and how many hold it in all. */
+    @Query("select m.id.groupId as groupId, sum(case when u.status <> com.javaboard.domain.member.MemberStatus.WITHDRAWN "
+            + "and a.id is null then 1 else 0 end) as listed, count(u.id) as held "
+            + "from UserGroupMember m join m.user u left join AdminUser a on a.user = u and (a.isActive = true or a.appointed = false) "
+            + "group by m.id.groupId")
+    List<GroupCount> countMembersByGroup();
+
+    /** One row of {@link #countMembersByGroup}. */
+    interface GroupCount {
+
+        Long getGroupId();
+
+        long getListed();
+
+        long getHeld();
+    }
 
     /** Of these members, those in the group while it is active (marketing audiences). */
     @Query("select m.user.id from UserGroupMember m where m.group.id = :groupId and m.group.isActive = true "
