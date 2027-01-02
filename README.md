@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.9.11-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.9.12-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -156,7 +156,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - [마이페이지](docs/features/02-my-account.md): 내 글·댓글·스크랩, 내 정보 고치기, 로그인한 기기와 로그인 방법, 다른 기기 로그아웃, 내 신고·차단, 회원 탈퇴
 - [내 게시판](docs/features/02-site-pages.md): 자주 가는 게시판을 별로 모아 메뉴 위에 둠(웹과 앱이 같은 목록)
 - [자기소개·서명](docs/features/02-member-bio.md), [닉네임 아이콘](docs/features/02-member-icon.md), [회원 레벨](docs/features/02-member-levels.md)
-- [내 글 모음](docs/features/02-post-collection.md)(기본 끔): 회원이 고른 자기 글을 밖에 보여 주는 화면. [사이트 모음](docs/features/02-site-collection.md)(기본 끔): 담당자가 회원들의 글을 골라 보여 주는 화면
+- [내 글 모음](docs/features/02-post-collection.md)(기본 끔): 회원이 고른 자기 글을 밖에 보여 주는 화면. [모음](docs/features/02-site-collection.md)(기본 끔): 담당자가 회원들의 글을 골라 보여 주는 화면
 - [포인트](docs/features/07-points.md): 활동마다 적립과 차감, 소멸, 회원끼리 선물하기(기본 끔)
 - [출석체크](docs/features/07-attendance.md), [회원순위](docs/features/07-member-rankings.md), [미니 게임](docs/features/07-mini-games.md)(기본 끔: 달팽이 경주, 섯다, [A vs B](docs/features/07-daily-vote.md) 투표, 댓글 봇)
 - [쪽지](docs/features/04-messages.md)(사진 첨부, 보관함, 하루 한도), [회원 차단](docs/features/04-member-blocks.md)(쪽지를 막고 그 회원의 글·댓글을 가림), [알림](docs/features/04-notifications.md)

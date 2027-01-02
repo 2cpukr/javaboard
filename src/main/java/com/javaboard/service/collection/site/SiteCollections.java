@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
-/** Finds the site's collections (사이트 모음) for whoever looks at them; none while the site has them off. */
+/** Finds the site's collections (모음) for whoever looks at them; none while the site has them off. */
 @Service
 public class SiteCollections {
 
@@ -49,6 +49,6 @@ public class SiteCollections {
     }
 
     public static BusinessException missing() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "사이트 모음을 찾을 수 없습니다.");
+        return new BusinessException(HttpStatus.NOT_FOUND, "모음을 찾을 수 없습니다.");
     }
 }

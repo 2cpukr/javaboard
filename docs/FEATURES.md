@@ -51,7 +51,7 @@
 - [오래 안 온 회원 정리 (Idle members)](features/02-idle-members.md)
 - [내 글·내 댓글 (My posts)](features/02-my-posts.md)
 - [내 글 모음 (Post collection)](features/02-post-collection.md)
-- [사이트 모음 (Site collection)](features/02-site-collection.md)
+- [모음 (Site collection)](features/02-site-collection.md)
 - [스크랩 (Scraps)](features/02-scraps.md)
 
 ## 3. 권한(ACL)과 관리자 메뉴 (Permissions (ACL), Admin menus)

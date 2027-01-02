@@ -473,16 +473,16 @@
 | `PUT /api/admin/bot-block` | 봇 차단 설정 저장 |
 | `PUT /api/admin/bot-block/turnstile` | Cloudflare Turnstile 설정 저장 |
 
-### 사이트 모음 (`site-collections`)
+### 모음 (`site-collections`)
 
 | 주소 | 하는 일 |
 |---|---|
-| `POST /admin/site-collections/{id:\d+}/footer/images` | 사이트 모음 아래쪽 이미지 올리기 |
-| `POST /api/admin/site-collections` | 사이트 모음 만들기 |
+| `POST /admin/site-collections/{id:\d+}/footer/images` | 모음 아래쪽 이미지 올리기 |
+| `POST /api/admin/site-collections` | 모음 만들기 |
 | `GET /api/admin/site-collections/managers` | 담당자로 정할 회원 찾기 |
-| `DELETE /api/admin/site-collections/{id}` | 사이트 모음 없애기 |
+| `DELETE /api/admin/site-collections/{id}` | 모음 없애기 |
 | `PUT /api/admin/site-collections/{id}/manager` | 담당자 정하기 |
-| `PATCH /api/admin/site-collections/{id}/place` | 사이트 모음 순서 바꾸기 |
+| `PATCH /api/admin/site-collections/{id}/place` | 모음 순서 바꾸기 |
 
 ### 설정 파일 (`settings-file`, 최고 관리자만)
 
@@ -768,7 +768,7 @@
 | `GET /moum/images/{imageId}` | 모음 이미지 | 누구나 |
 | `POST /my/collection/footer/images` | 내 글 모음 아래쪽 이미지 올리기 | 로그인 |
 | `GET /my/points/gift/check` | 선물 받을 회원 확인 | 로그인 |
-| `POST /my/site-collections/{id:\d+}/footer/images` | 맡은 사이트 모음 아래쪽 이미지 올리기 | 로그인 |
+| `POST /my/site-collections/{id:\d+}/footer/images` | 맡은 모음 아래쪽 이미지 올리기 | 로그인 |
 | `GET /popup-images/{name}` | 팝업 이미지 | 누구나 |
 | `GET /prefetch-rules/pointer.json` | 글 미리 받기 규칙(PC) | 누구나 |
 | `GET /prefetch-rules/touch.json` | 글 미리 받기 규칙(휴대폰) | 누구나 |

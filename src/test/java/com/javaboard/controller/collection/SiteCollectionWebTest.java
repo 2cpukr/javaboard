@@ -21,7 +21,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What the tests of 사이트 모음 share: a super administrator who makes them and changes any in the admin area, managers who sign
+ * What the tests of 모음 share: a super administrator who makes them and changes any in the admin area, managers who sign
  * in to the site and change their own there, and what both press.
  */
 abstract class SiteCollectionWebTest extends CollectionWebTest {

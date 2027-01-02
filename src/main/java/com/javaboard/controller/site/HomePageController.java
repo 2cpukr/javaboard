@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * The home page ({@code templates/index.html} in {@code layouts/default.html}), open to everyone: the newest posts
- * and a widget per board the visitor may read, or the 사이트 모음 the site settings choose ({@link SiteCollectionScreen});
+ * and a widget per board the visitor may read, or the 모음 the site settings choose ({@link SiteCollectionScreen});
  * the newest posts then stay at {@code /latest}. The sidebar shows a
  * login card or, once signed in, the account's profile card ({@link SiteLayoutAdvice}).
  */
