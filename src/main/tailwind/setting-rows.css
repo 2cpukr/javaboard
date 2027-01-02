@@ -188,6 +188,9 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
 .clear-box { position: relative; flex: 0 1 60%; min-width: 0; }
 .opt-with-button > .clear-box { flex: 1; }
 .opt-tall > .clear-box { flex-basis: 100%; }
+/* A web editor among the rows of a dialog, which scrolls by itself: as low as a text box, its tools at the dialog's top. */
+dialog .opt-tall .rich-editor { --rich-tools-top: 0px; }
+dialog .opt-tall .rich-input { min-height: 8rem; }
 .clear-box > .admin-input { margin: 0; padding-right: 2.25rem; }
 .clear-box > button { position: absolute; top: 0; right: 0; width: 2.25rem; height: 2.375rem; color: var(--jb-slate-500); }
 .clear-box svg { width: 0.625rem; height: 0.625rem; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }

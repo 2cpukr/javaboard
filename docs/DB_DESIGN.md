@@ -70,7 +70,7 @@
 - 지운 중고장터 글의 수(V200): `market_deleted_sales`
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
 - 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`(`extra_1`은 색인 `idx_articles_state (board_id, extra_1)`, V158)·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
-- 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`
+- 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`, 웹편집기로 썼을 때의 문서 `write_template_doc`·`post_notice_doc`(V223)
 - 세션: `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`
 
 마이그레이션마다 바뀐 것은 [DB_MIGRATIONS.md](DB_MIGRATIONS.md)에 번호순으로 있습니다.

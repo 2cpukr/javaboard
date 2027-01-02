@@ -70,7 +70,7 @@ public class ArticleWriteController {
         var board = writable(code, authentication);
         var permissions = access.permissions(authentication, board);
         waits.requirePostOpen(board, permissions, null);
-        var form = new ArticleForm("", WriteTemplates.startingContent(board), false);
+        var form = WriteTemplates.startingForm(board);
         form.setExtras(skins.of(board.getSkin()).startingExtras(board));
         return page.show(model, board, permissions, Mode.WRITE, null, true, form);
     }

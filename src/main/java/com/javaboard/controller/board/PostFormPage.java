@@ -5,7 +5,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
-import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.point.WriteCost;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.SignedInMember;
@@ -14,6 +13,7 @@ import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.board.PostLinks;
 import com.javaboard.service.board.skin.SkinFields;
+import com.javaboard.service.boardtext.PostNotices;
 import com.javaboard.service.editor.EditorContentService;
 import com.javaboard.service.point.WritePoints;
 import com.javaboard.service.web.ProductLinks;
@@ -40,10 +40,13 @@ class PostFormPage {
     private final ProductLinks products;
     private final WritePoints writePoints;
     private final PostLinks links;
+    private final PostNotices notices;
 
     PostFormPage(AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                 BoardCategories categories, ProductLinks products, WritePoints writePoints, PostLinks links) {
+                 BoardCategories categories, ProductLinks products, WritePoints writePoints, PostLinks links,
+                              PostNotices notices) {
         this.links = links;
+        this.notices = notices;
         this.writePoints = writePoints;
         this.products = products;
         this.attachments = attachments;
@@ -94,7 +97,7 @@ class PostFormPage {
         model.addAttribute("noSummarySites", links.withoutSummary(board).orElse(null));
         model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
-        model.addAttribute("postNotice", PostNotice.of(board));
+        model.addAttribute("postNotice", notices.of(board));
         if (mode != Mode.EDIT) {
             model.addAttribute("writeCost", writeCost(board, mode == Mode.RELIST ? id : null));
         }
