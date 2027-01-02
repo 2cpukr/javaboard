@@ -75,7 +75,7 @@
     .vote-new > .vote-new-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
     .vote-new > .vote-new-row > .vote-total { text-align: center; }
 }
-.vote-side-new:has(> input[aria-invalid]) { border-color: #e11d48; }
+.vote-side-new:has(> input[aria-invalid="true"]) { border-color: #e11d48; }
 .vote-new-row > button { flex: none; height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--vote-line); border-radius: 0.25rem; }
 .vote-new-row > button:hover { border-color: var(--brand-800); }
 .vote-photo-add { display: grid; flex: none; place-items: center; width: 2.5rem; border-left: 1px solid var(--vote-line); cursor: pointer; color: var(--jb-slate-700); }

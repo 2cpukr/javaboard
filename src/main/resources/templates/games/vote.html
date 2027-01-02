@@ -147,19 +147,19 @@
             <div class="vote-new-row">
                 <div class="vote-side-new" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true'">
                     <label for="choiceA" class="sr-only">첫째</label>
-                    <input id="choiceA" th:field="*{choiceA}" maxlength="15" autocomplete="off" required placeholder="예: 공랭" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true'">
+                    <input id="choiceA" th:field="*{choiceA}" maxlength="15" autocomplete="off" required placeholder="예: 공랭" th:attr="aria-invalid=${#fields.hasErrors('choiceA')} ? 'true',aria-describedby=${#fields.hasErrors('choiceA')} ? 'vote-new-error'">
                     <th:block th:replace="~{:: photoAdd('A', '첫째')}"></th:block>
                 </div>
                 <span class="vote-total">vs</span>
                 <div class="vote-side-new" th:attr="aria-invalid=${#fields.hasErrors('choiceB')} ? 'true'">
                     <label for="choiceB" class="sr-only">둘째</label>
-                    <input id="choiceB" th:field="*{choiceB}" maxlength="15" autocomplete="off" required placeholder="예: 수랭" th:attr="aria-invalid=${#fields.hasErrors('choiceB')} ? 'true'">
+                    <input id="choiceB" th:field="*{choiceB}" maxlength="15" autocomplete="off" required placeholder="예: 수랭" th:attr="aria-invalid=${#fields.hasErrors('choiceB')} ? 'true',aria-describedby=${#fields.hasErrors('choiceB')} ? 'vote-new-error'">
                     <th:block th:replace="~{:: photoAdd('B', '둘째')}"></th:block>
                 </div>
                 <button type="submit">올리기</button>
             </div>
             <th:block th:replace="~{:: chosen(null)}"></th:block>
-            <p th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
+            <p id="vote-new-error" th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
         </form>
     </section>
 
@@ -197,14 +197,14 @@
     <div th:if="${editing.words()}" class="vote-new-row">
         <div th:each="side : ${ {'A', 'B'} }" class="vote-side-new" th:with="name=|choice${side}|" th:attr="aria-invalid=${#fields.hasErrors(name)} ? 'true'">
             <label th:for="${name}" class="sr-only" th:text="${side == 'A'} ? '첫째' : '둘째'">첫째</label>
-            <input th:id="${name}" th:name="${name}" th:value="${form[name]}" maxlength="15" autocomplete="off" required th:attr="aria-invalid=${#fields.hasErrors(name)} ? 'true'">
+            <input th:id="${name}" th:name="${name}" th:value="${form[name]}" maxlength="15" autocomplete="off" required th:attr="aria-invalid=${#fields.hasErrors(name)} ? 'true',aria-describedby=${#fields.hasErrors(name)} ? 'vote-change-error'">
         </div>
         <span class="vote-total">vs</span>
     </div>
     <p th:if="${!editing.words() and !editing.hung()}" class="vote-new-row vote-change-words"><span class="vote-word" th:text="${a}">공랭</span><span class="vote-word" th:text="${b}">수랭</span><span class="vote-total">vs</span></p>
     <th:block th:replace="~{:: chosen(${photos})}"></th:block>
     <p class="vote-change-end"><a th:href="@{/games/vote(page=${nav.current})}">취소</a><button type="submit">저장</button></p>
-    <p th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
+    <p id="vote-change-error" th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
 </form>
 
 <!--/* The photos of the form as they will hang, filled by daily-vote.js, each on its side; a side without one has the place to put it.

@@ -22,7 +22,7 @@
 
     /* The page's name. It is the first thing, whatever stands before it in the page (a banner). */
     body:has(#content .page-name):not(:has(#board-strip)) > #site-top, body:has(#board-menu:not(.hidden)) > #site-top { display: none; }
-    body:has(#content .page-name, #board-menu:not(.hidden)) > #site-top ~ div:not(.site-toast) { padding-top: 0; }
+    body:has(#content .page-name, #board-menu:not(.hidden)) > #site-top ~ div:not(.site-toast, .field-tip) { padding-top: 0; }
     #site-columns .page-name {
         order: -1; display: flex; align-items: center; gap: 0.25rem; width: auto; min-height: 2.75rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
         font-size: var(--jb-text-size); font-weight: 700; line-height: 1.25rem; color: var(--brand-800);

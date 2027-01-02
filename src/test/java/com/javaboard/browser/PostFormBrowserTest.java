@@ -109,9 +109,9 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         submit().click();
         var error = page.locator("#content-error");
         assertThat(error).hasText("내용을 입력하세요.");
-        text = page.locator(".text-box").boundingBox();
-        org.assertj.core.api.Assertions.assertThat(error.boundingBox().y).as("under the text's box")
-                .isGreaterThanOrEqualTo(text.y + text.height);
+        // In a small box under the first line, over the page: the text's own box stays as it was.
+        assertThat(page.locator(".field-tip")).hasText("내용을 입력하세요.");
+        assertThat(page.locator(".field-tip")).isInViewport();
         assertThat(page.locator(".attachment-new")).hasCount(3);
         screenshot("post-form-" + board + "-" + width + "-refused");
     }
@@ -447,7 +447,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
             text.fill(log);
         }
         page.waitForNavigation(() -> submit().click());
-        assertThat(page.locator("#content-error")).isInViewport();
+        assertThat(page.locator(".field-tip")).isInViewport();
         assertThat(text).isFocused();
         assertThat(text).containsText("FAILED");
         screenshot(screen + "-post-form-refused-" + board);

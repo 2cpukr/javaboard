@@ -105,6 +105,41 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(again).hasAttribute("aria-invalid", "false");
     }
 
+    /** Every refused box is red, and the one the cursor is in says why in a small box over the page (user decision 2027-01-02). */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void aRefusedBoxSaysWhyUnderItselfAndNothingMoves(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+        page.navigate("/register");
+        var height = page.locator(".sign-in-boxes").boundingBox().height;
+        page.locator("#content button[type=submit]").click();
+        var tip = page.locator(".field-tip");
+        assertThat(tip).hasText("아이디를 입력하세요.");
+        assertThat(page.locator("#username")).isFocused();
+        assertThat(page.locator(":is(#username, #password, #nickname, #email, #agreeTerms)[aria-invalid=true]")).hasCount(5);
+        org.assertj.core.api.Assertions.assertThat(page.locator(".sign-in-boxes").boundingBox().height).isCloseTo(height, within(1.0));
+        screenshot("register-refused-" + width);
+
+        page.locator("#email").click();
+        assertThat(tip).hasText("이메일을 입력하세요.");
+        page.keyboard().type("m");
+        assertThat(tip).hasCount(0);
+        assertThat(page.locator("#email")).hasAttribute("aria-invalid", "false");
+        page.locator("#agreeTerms").focus();
+        assertThat(tip).hasText("이용약관에 동의해 주세요.");
+        page.locator("#agreeAll").check();
+        assertThat(tip).hasCount(0);
+        assertThat(page.locator("[type=checkbox][aria-invalid=true]")).hasCount(0);
+        // What is still missing follows the typing.
+        page.locator("#password").fill("abc");
+        page.locator("#nickname").focus();
+        page.locator("#password").focus();
+        assertThat(tip).hasText("비밀번호에 더 필요한 것: 8자 이상, 숫자, 특수문자");
+        page.locator("#password").fill("abcd1234");
+        assertThat(tip).hasText("비밀번호에 더 필요한 것: 특수문자");
+        expectNoSidewaysScroll(page.url());
+    }
+
     /** With the keyboard alone: Tab passes the eye buttons, and leaving the second password box tells the difference. */
     @Test
     void tabGoesFromBoxToBoxAndADifferentPasswordIsTold() {

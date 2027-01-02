@@ -1,7 +1,7 @@
 "use strict";
 
-// Tells what is wrong with a box on leaving it, not while typing: a toast says it and a message stays at the box until it
-// is put right. Boxes left empty or as the server filled them are not told, and the server checks everything again when
+// Tells what is wrong with a box on leaving it, not while typing: a toast says it and the box keeps the message until it
+// is put right (shown while the cursor is in it, field-refusals.js). Boxes left empty or as the server filled them are not told, and the server checks everything again when
 // the form is sent. Loaded after form-errors.js.
 // - The rules of a box come with the page (fragments/form :: boxRules, AccountBoxRules): the first one that does not hold
 //   is told, except that the parts still missing (letters, digits, …) are told together.
@@ -56,6 +56,7 @@
                 }
                 error = window.javaboardFormErrors.show(box, message);
                 error.classList.add("form-field-side");
+                error.dataset.followsTyping = ""; // It is put right below as the box is (field-refusals.js).
                 return error;
             },
             /** Follows what is typed once the message shows. */
@@ -71,13 +72,13 @@
         };
     }
 
-    function toast(error) {
+    function toast(error, box) {
         // The toast is read out, so the message is not read a second time.
         error.removeAttribute("role");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
             if (error.isConnected) {
-                window.javaboardToast(error.textContent, error);
+                window.javaboardToast(error.textContent, box);
             }
         }, TOAST_AFTER_MS);
     }
@@ -103,7 +104,7 @@
         onLeaving(box, () => {
             const error = watched.tell();
             if (error) {
-                toast(error);
+                toast(error, box);
             }
         });
         box.addEventListener("input", watched.typed);
@@ -146,7 +147,7 @@
                 const error = watched.tell();
                 // Between the two the message is enough, and what is wrong with the first one itself is told first.
                 if (error && next !== field && next !== again && (box === again || box.getAttribute("aria-invalid") !== "true")) {
-                    toast(error);
+                    toast(error, again);
                 }
             });
             box.addEventListener("input", () => {
