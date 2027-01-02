@@ -4,8 +4,10 @@ import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerDevice;
 import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.domain.banner.BannerSpot;
+import com.javaboard.domain.common.ImageType;
 import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
+import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -23,6 +25,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static com.javaboard.support.TestPictures.noise;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,6 +41,9 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private BannerRepository banners;
+
+    @Autowired
+    private BannerImageStore images;
 
     @BeforeAll
     void seedABoardForVisitors() {
@@ -182,10 +188,11 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     @Test
     void aGroupIsLookedAtInItsPlaces() {
         var group = group(FIRST);
+        var pictures = List.of(images.storeWithSmaller(noise(300, 60), ImageType.PNG), images.storeWithSmaller(noise(300, 60), ImageType.PNG));
         for (var name : List.of("미리 하나", "미리 둘")) {
             var banner = new Banner(group, name);
             banner.place(group, name, name.endsWith("둘") ? BannerDevice.PC : BannerDevice.ALL, null, null, 0, 50, true);
-            banner.showImage(name.endsWith("둘") ? "two.png" : "one.png", "", null, false);
+            banner.showImage(pictures.get(name.endsWith("둘") ? 1 : 0), "", null, false);
             banners.save(banner);
         }
         page.navigate("/admin/banner-groups");
@@ -196,12 +203,12 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(look.locator("h3")).hasText("'값 첫째' 미리보기");
         var place = page.frameLocator("#look-preview-screen:not([aria-busy]) iframe:last-child").locator(".site-slot:not(.place-unseen)");
         assertThat(place).hasCount(1);
-        assertThat(place.locator("img")).hasAttribute("src", "/site-images/one.png");
+        assertThat(place.locator("img")).hasAttribute("src", images.shownUrl(pictures.getFirst()));
         assertThat(look.locator("#look-name")).hasText("미리 하나 (1/2)");
         assertThat(look.locator("#look-preview-status")).hasText("게시 중인 배너 2개가 번갈아 나옵니다.");
         look.locator("[data-turn='1']").click();
         assertThat(look.locator("#look-name")).hasText("미리 둘 (2/2)");
-        assertThat(place.locator("img")).hasAttribute("src", "/site-images/two.png");
+        assertThat(place.locator("img")).hasAttribute("src", images.shownUrl(pictures.getLast()));
         place.dispatchEvent("click"); // Only looked at.
         assertThat(look.locator("#look-preview-status")).hasText("게시 중인 배너 2개가 번갈아 나옵니다.");
         screenshot("admin-banner-group-look");
@@ -209,14 +216,14 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(look.locator("#look-name")).hasText("미리 하나 (1/1)");
         assertThat(look.locator("[data-turn='1']")).isDisabled();
         assertThat(place.locator("img")).hasCount(1);
-        look.locator("[data-page=POST]").click();
-        assertThat(look.locator("#look-preview-status")).hasText("이 화면에는 이 그룹의 자리가 없습니다.");
         page.keyboard().press("Escape");
         assertThat(look).isHidden();
 
         row(page, SECOND).locator(".look-group").click();
         assertThat(look.locator("#look-preview-status")).hasText("PC 웹에 지금 나올 배너가 없습니다.");
         assertThat(place).hasText("머리글 큰 배너");
+        look.locator("[data-screen=app]").click();
+        assertThat(look.locator("#look-preview-status")).hasText("앱에는 이 그룹의 자리가 없습니다.");
         look.locator("[data-close]").click();
         assertThat(look).isHidden();
         open(page, FIRST); // The form's own map is beside it as before.
