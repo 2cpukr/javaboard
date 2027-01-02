@@ -11,9 +11,14 @@ import java.util.Optional;
 
 public interface MemberBioRepository extends JpaRepository<MemberBio, Long> {
 
-    /** The text of this member's profile when it is public (only this column). */
-    @Query("select b.content from MemberBio b where b.userId = :userId and b.open = true")
-    Optional<String> findPublicContent(Long userId);
+    /** A profile text and, when it was written in the web editor, its document. */
+    record Content(String text, String doc) {
+    }
+
+    /** This member's profile text when it is public (only its columns). */
+    @Query("select new com.javaboard.repository.member.MemberBioRepository$Content(b.content, b.contentDoc) from MemberBio b "
+            + "where b.userId = :userId and b.open = true")
+    Optional<Content> findPublicContent(Long userId);
 
     /** This member's signature (only this column). */
     @Query("select b.signature from MemberBio b where b.userId = :userId")
@@ -21,7 +26,7 @@ public interface MemberBioRepository extends JpaRepository<MemberBio, Long> {
 
     /** Profile texts and signatures below a member id, newest first, with the nickname, for the administrator's word search. */
     @Query("select new com.javaboard.repository.member.BioText(b.userId, concat(coalesce(b.content, ''), ' ', "
-            + "coalesce(b.signature, '')), p.nickname, b.updatedAt) from MemberBio b join UserProfile p on p.userId = b.userId "
+            + "coalesce(b.signature, '')), b.contentDoc, p.nickname, b.updatedAt) from MemberBio b join UserProfile p on p.userId = b.userId "
             + "where b.userId < :before order by b.userId desc")
     List<BioText> findTextsBefore(@Param("before") Long before, Limit limit);
 }

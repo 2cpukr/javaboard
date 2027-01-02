@@ -8,6 +8,7 @@ import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -278,6 +279,56 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#row-nickname .my-row-close").click();
         page.locator("#row-nickname > summary").click();
         assertThat(page.locator("#nickname")).hasValue("한줄메뉴");
+    }
+
+    /** 자기소개 as plain text or in the web editor: the words go along, 취소 puts back what is stored, and the popup shows it formatted. */
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 390})
+    void theProfileTextIsWrittenInTheWebEditorToo(int width) {
+        jdbcTemplate.update("DELETE FROM member_bios WHERE user_id = ?", members().id("brm-member"));
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/profile");
+        var row = page.locator("#row-bio");
+        var editor = row.locator(".rich-input");
+        row.locator("summary").click();
+        row.getByText("텍스트", new Locator.GetByTextOptions().setExact(true)).click();
+        page.locator("#bio-content").fill("편집기로 갈 글");
+        row.getByText("웹편집기").click();
+        assertThat(page.locator("#bio-content")).isHidden();
+        assertThat(editor).hasText("편집기로 갈 글");
+        assertThat(row.locator(".char-count:visible")).containsText("8 / 200");
+        var box = page.locator("#my-profile").boundingBox();
+        assertThat(editor.boundingBox().width).as("as wide as the box").isGreaterThan(box.width - 50);
+
+        row.locator(".my-row-close").click();
+        row.locator("summary").click();
+        assertThat(row.locator("textarea:visible, .rich-input:visible")).hasCount(1);
+        assertThat(row.locator("form")).not().containsText("편집기로 갈 글");
+
+        row.getByText("웹편집기").click();
+        editor.click();
+        page.keyboard().type("굵은 소개 " + width);
+        page.keyboard().press("ControlOrMeta+a");
+        page.keyboard().press("ControlOrMeta+b");
+        page.locator("#bio-open").setChecked(true);
+        page.locator("#save-bio").click();
+        assertThat(row.locator(".my-fact-now")).hasText("굵은 소개 " + width);
+        row.locator("summary").click();
+        assertThat(editor).isFocused();
+        assertThat(editor.locator("strong")).hasText("굵은 소개 " + width);
+
+        // Back to plain text keeps the words.
+        row.getByText("텍스트", new Locator.GetByTextOptions().setExact(true)).click();
+        assertThat(page.locator("#bio-content")).hasValue("굵은 소개 " + width);
+
+        var key = jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = 'brm-member'", String.class);
+        page.evaluate("""
+                key => { const button = document.createElement("button"); button.id = "show"; button.className = "member-name"; button.textContent = "한줄메뉴";
+                    button.dataset.memberProfile = `/members/${key}/profile`; document.querySelector("main").prepend(button); }""", key);
+        page.locator("#show").click();
+        page.getByText("프로필 보기", new Page.GetByTextOptions().setExact(true)).click();
+        assertThat(page.locator("dialog[open] .member-profile-text strong")).hasText("굵은 소개 " + width);
     }
 
     /** Left or refused, what was written is there on Back. A password does not even wait, though it was being shown. */

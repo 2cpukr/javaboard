@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberBio;
 import com.javaboard.dto.common.LinkedText;
+import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.dto.member.BioForm;
 import com.javaboard.dto.member.SignatureForm;
 import com.javaboard.repository.member.MemberBioRepository;
@@ -27,12 +28,13 @@ import java.util.Optional;
 @Service
 public class MemberBioService {
 
-    /** A member's profile for the popup: empty {@code parts} when they show none. */
     /** A member's profile text and signature for the admin member dialog ("" when none). */
     public record AdminTexts(String bio, String signature) {
     }
 
-    public record BioView(String nickname, List<LinkedText.Part> parts) {
+    /** A member's profile for the popup: empty {@code parts} when they show none; {@code html} of one written in the web
+     * editor (made by the site), else {@code null}. */
+    public record BioView(String nickname, List<LinkedText.Part> parts, String html) {
     }
 
     private final MemberBioRepository bios;
@@ -41,9 +43,12 @@ public class MemberBioService {
     private final MemberDisplayNames names;
     private final AuditRecorder auditRecorder;
     private final MemberBioSwitch bioSwitch;
+    private final BioDocuments documents;
 
     public MemberBioService(MemberBioRepository bios, UserProfileRepository profiles, MemberLookup members,
-                            MemberDisplayNames names, AuditRecorder auditRecorder, MemberBioSwitch bioSwitch) {
+                            MemberDisplayNames names, AuditRecorder auditRecorder, MemberBioSwitch bioSwitch,
+                            BioDocuments documents) {
+        this.documents = documents;
         this.bioSwitch = bioSwitch;
         this.bios = bios;
         this.profiles = profiles;
@@ -60,10 +65,17 @@ public class MemberBioService {
     /** The member's own profile as the form shows it (empty and private when never written). */
     @Transactional(readOnly = true)
     public BioForm form(Long userId) {
-        return bios.findById(userId).map(bio -> new BioForm(bio.getContent(), bio.isOpen())).orElseGet(BioForm::new);
+        return bios.findById(userId).map(bio -> new BioForm(bio.getContent(), bio.getContentDoc(), bio.isOpen()))
+                .orElseGet(BioForm::new);
     }
 
-    /** Saves the member's profile (form already checked) and whether others see it; audited as MEMBER_BIO_UPDATE. */
+    /** The web editor the form offers beside its plain text box, starting from what the form holds. */
+    @Transactional(readOnly = true)
+    public EditorFormView editor(BioForm form) {
+        return documents.editor(form);
+    }
+
+    /** Saves the member's profile (form already checked; a document is checked here, 409 on {@code content}) and whether others see it; audited as MEMBER_BIO_UPDATE. */
     @Transactional
     public void save(Long userId, BioForm form) {
         if (!bioSwitch.enabled()) {
@@ -71,30 +83,43 @@ public class MemberBioService {
         }
         var user = members.requireActive(userId);
         var bio = bios.findById(userId).orElseGet(() -> new MemberBio(userId));
-        bio.change(form.getContent(), form.isOpen());
+        if (form.isRich()) {
+            var written = documents.check(form.getContentDoc());
+            bio.change(written.text(), written.text().isEmpty() ? null : written.doc(), form.isOpen());
+        } else {
+            bio.change(form.getContent(), null, form.isOpen());
+        }
         bios.save(bio);
         profiles.markBioShown(userId, bio.shown());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_BIO_UPDATE, user);
     }
 
-    /** The member's profile text and signature as an administrator sees them (empty when none). */
+    /** {@link #save} for the app, which writes plain text only: while the words stay as they are, so does their formatting. */
+    @Transactional
+    public void saveWords(Long userId, BioForm form) {
+        var same = bios.findById(userId).filter(bio -> bio.getContent().strip().equals(form.getContent()));
+        form.setContentDoc(same.map(MemberBio::getContentDoc).orElse(null));
+        save(userId, form);
+    }
+
+    /** The member's profile text (with the addresses behind its links) and signature as an administrator sees them (empty when none). */
     @Transactional(readOnly = true)
     public AdminTexts adminTexts(Long userId) {
-        return bios.findById(userId).map(bio -> new AdminTexts(blankToEmpty(bio.getContent()), blankToEmpty(bio.getSignature())))
+        return bios.findById(userId).map(bio -> new AdminTexts(shownToAdmin(bio), blankToEmpty(bio.getSignature())))
                 .orElseGet(() -> new AdminTexts("", ""));
     }
 
     /**
      * An administrator's edit of the member's profile text and signature (removing unsuitable parts; lengths already
      * checked), whether or not those features are switched on and without auditing (the caller does). {@code null}
-     * keeps a text; the public/private choice stays. Returns the names of what changed ({@code bio}, {@code signature}).
+     * keeps a text; a changed profile becomes plain text; the public/private choice stays. Returns the names of what changed ({@code bio}, {@code signature}).
      */
     @Transactional
     public List<String> editByAdmin(Long userId, String content, String signature) {
         var bio = bios.findById(userId).orElseGet(() -> new MemberBio(userId));
         var changed = new java.util.ArrayList<String>();
-        if (content != null && !content.strip().equals(blankToEmpty(bio.getContent()).strip())) {
-            bio.change(content, bio.isOpen());
+        if (content != null && !content.strip().equals(shownToAdmin(bio).strip())) {
+            bio.change(content, null, bio.isOpen());
             changed.add("bio");
         }
         if (signature != null && !signature.strip().equals(blankToEmpty(bio.getSignature()).strip())) {
@@ -107,6 +132,10 @@ public class MemberBioService {
             profiles.markSignatureShown(userId, bio.signatureShown());
         }
         return changed;
+    }
+
+    private String shownToAdmin(MemberBio bio) {
+        return blankToEmpty(documents.words(bio.getContent(), bio.getContentDoc()));
     }
 
     private static String blankToEmpty(String text) {
@@ -154,11 +183,9 @@ public class MemberBioService {
         if (!bioSwitch.enabled()) {
             return Optional.empty();
         }
-        return names.byPublicId(publicId).map(named -> new BioView(named.nickname(), text(named.id())));
-    }
-
-    private List<LinkedText.Part> text(Long userId) {
-        return bios.findPublicContent(userId).filter(content -> !content.isBlank()).map(LinkedText::of)
-                .orElseGet(List::of);
+        return names.byPublicId(publicId).map(named -> bios.findPublicContent(named.id())
+                .filter(content -> !content.text().isBlank())
+                .map(content -> new BioView(named.nickname(), LinkedText.of(content.text()), documents.html(content.doc())))
+                .orElseGet(() -> new BioView(named.nickname(), List.of(), null)));
     }
 }

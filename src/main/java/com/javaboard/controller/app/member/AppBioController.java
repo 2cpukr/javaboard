@@ -48,7 +48,7 @@ public class AppBioController {
     }
 
     @GetMapping(value = "/api/v1/me/bio", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "내 프로필 글", description = "안 썼으면 빈 글·비공개. 관리자가 프로필을 켜지 않았으면 404(앱은 프로필 칸을 숨김)")
+    @Operation(summary = "내 프로필 글", description = "안 썼으면 빈 글·비공개. rich면 웹편집기로 쓴 글. 관리자가 프로필을 켜지 않았으면 404(앱은 프로필 칸을 숨김)")
     public AppBioView mine(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
         requireEnabled();
         return view(principal.getUserId());
@@ -57,9 +57,9 @@ public class AppBioController {
     @PutMapping(value = "/api/v1/me/bio", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "내 프로필 글 저장", description = "content(일반 텍스트, maxLength 이하, 빈 글 가능), open(공개). "
-            + "너무 길거나 금지어·제어 문자면 400")
+            + "글이 그대로면 웹편집기의 꾸밈도 그대로, 바뀌면 일반 텍스트가 됨. 너무 길거나 금지어·제어 문자면 400")
     public AppBioView save(@RequestBody BioForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        bios.save(principal.getUserId(), forms.checked(form));
+        bios.saveWords(principal.getUserId(), forms.checked(form));
         return view(principal.getUserId());
     }
 
@@ -82,7 +82,7 @@ public class AppBioController {
 
     @GetMapping(value = "/api/v1/members/{publicId}/profile", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 프로필 보기", description = "공개 ID(글·댓글의 authorKey)로. nickname, parts([{text, href}], "
-            + "href는 링크 주소 또는 null; 비공개·빈 프로필이면 빈 목록). 없는 회원, 프로필을 쓰지 않으면 404")
+            + "href는 링크 주소 또는 null; 비공개·빈 프로필이면 빈 목록), html(웹편집기로 쓴 글을 서버가 만든 HTML, 아니면 null). 없는 회원, 프로필을 쓰지 않으면 404")
     public MemberBioService.BioView profile(@PathVariable String publicId) {
         requireEnabled();
         return bios.byPublicId(publicId)
@@ -107,6 +107,6 @@ public class AppBioController {
 
     private AppBioView view(Long userId) {
         var form = bios.form(userId);
-        return new AppBioView(form.getContent(), form.isOpen(), limit.maxLength());
+        return new AppBioView(form.getContent(), form.isOpen(), form.isRich(), limit.maxLength());
     }
 }

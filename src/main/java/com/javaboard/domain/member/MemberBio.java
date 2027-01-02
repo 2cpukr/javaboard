@@ -10,7 +10,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * A member's own profile text and signature (마이페이지 > 프로필, 서명): plain text. The profile is shown only in the
+ * A member's own profile text and signature (마이페이지 > 프로필, 서명): plain text, the profile also as the web editor's document.
+ * The profile is shown only in the
  * "프로필 보기" popup of their name while {@code public} and not empty; the signature under each of their posts while
  * not empty (V73). Kept out of {@link UserProfile} so reading a member never reads these texts.
  */
@@ -24,6 +25,10 @@ public class MemberBio {
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
+
+    /** The web editor's document when it was written there (V226); {@code content} is then the text it holds. */
+    @Column(name = "content_doc", columnDefinition = "TEXT")
+    private String contentDoc;
 
     @Column(name = "is_public", nullable = false)
     private boolean open;
@@ -70,13 +75,16 @@ public class MemberBio {
         this.signature = signature == null ? "" : signature;
     }
 
-    public void change(String content, boolean open) {
+    /** {@code contentDoc}: {@code null} for plain text. */
+    public void change(String content, String contentDoc, boolean open) {
         this.content = content == null ? "" : content;
+        this.contentDoc = contentDoc;
         this.open = open;
     }
 
     public Long getUserId() { return userId; }
     public String getContent() { return content; }
+    public String getContentDoc() { return contentDoc; }
     public boolean isOpen() { return open; }
     public String getSignature() { return signature; }
 }

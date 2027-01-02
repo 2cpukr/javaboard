@@ -18,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Which editor features are allowed now (site setting {@value #KEY}: the keys of {@link DocumentSchema#features()},
@@ -102,9 +103,14 @@ public class EditorFeatures implements SiteSettingDefinitions {
 
     /** An empty editor without pictures, for what administrators write that keeps none of its own. */
     public EditorFormView formWithoutImages(String page) {
-        var form = form(RichDocuments.fromText(""), page, 0);
-        return new EditorFormView(true, form.doc(), form.features().stream().filter(key -> !ImageNode.TYPE.equals(key)).toList(),
-                form.phoneTools(), form.colors(), form.uploadUrl(), form.imageUrl(), 0, form.imageMaxSize(), false);
+        return formWith(key -> !ImageNode.TYPE.equals(key), RichDocuments.fromText(""), page);
+    }
+
+    /** An editor starting from {@code doc} with only these of the features allowed now (no pictures: nothing is uploaded). */
+    public EditorFormView formWith(Predicate<String> tools, String doc, String page) {
+        var form = form(doc, page, 0);
+        return new EditorFormView(true, form.doc(), form.features().stream().filter(tools).toList(),
+                form.phoneTools().stream().filter(tools).toList(), form.colors(), form.uploadUrl(), form.imageUrl(), 0, form.imageMaxSize(), false);
     }
 
     /** The editor of a form whose images are shown at another address ({@code imageUrl}) than they are uploaded to. */

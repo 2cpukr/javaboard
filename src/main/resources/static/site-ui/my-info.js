@@ -5,8 +5,9 @@
 // the row where it is; the form of a row the server opened holds what was typed, so there 취소 loads the page again.
 for (const row of document.querySelectorAll(".my-row")) {
     const enter = () => {
-        const box = row.querySelector("[aria-invalid=true]")
-            ?? row.querySelector("form input:not([type=hidden], [hidden]), form textarea, form button:not([hidden])");
+        const box = row.querySelector("[data-editor-fields]:not([hidden]) .rich-input")
+            ?? row.querySelector("[aria-invalid=true]")
+            ?? row.querySelector("form input:not([type=hidden], [type=radio], [hidden]), form textarea, form button:not([hidden])");
         box?.focus();
         if (box?.matches("input:not([type=checkbox], [type=file])")) {
             box.select();
@@ -32,6 +33,20 @@ for (const row of document.querySelectorAll(".my-row")) {
         row.open = false;
         row.querySelector("summary").focus();
     });
+}
+
+// 자기소개, as plain text or in the web editor. 취소 (the form's reset) puts the stored document back too.
+const bio = document.querySelector("#bio-text");
+if (bio) {
+    const form = bio.closest("form");
+    const editorPart = bio.querySelector("[data-editor-fields]");
+    const stored = form.elements.bioFormat.value === "RICH" ? editorPart.dataset.stored : null;
+    const text = window.javaboardTextOrEditor(bio, form.elements.bioFormat);
+    bio.querySelector(".rich-input").setAttribute("aria-label", "자기소개");
+    form.addEventListener("reset", () => queueMicrotask(() => {
+        text.fill(text.plain.defaultValue, stored);
+        text.rich.dispatchEvent(new Event("input"));
+    }));
 }
 
 // Back from the SNS, from the confirmation or with a reason: the box is not at the top, so it is brought into view.

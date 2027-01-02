@@ -1270,3 +1270,4 @@
 - [x] 모음을 /moum/ 하나로, 모음 관리자 여러 명이 함께 관리 (2027-01-02-moum-one.txt)
 - [x] 글의 추첨 당첨자를 표로 보이고, 당첨자·선착순 자리·사다리에 닉네임 아이콘 보이기 (2027-01-02-giveaway-winner-icons.txt)
 - [x] 코어 PR의 site 검사가 2cpu-custom과 함께 javaboard-custom도 합쳐 보기 (2027-01-02-site-check-javaboard-kr.txt)
+- [x] 내 정보의 자기소개·서명 칸을 넓게 펼치고, 자기소개는 웹편집기로도 쓰기 (2027-01-02-bio-in-the-editor.txt)
