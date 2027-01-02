@@ -645,7 +645,7 @@ class MemberManagementTest extends WebIntegrationTest {
             var script = client.send(request("/admin/common-ui/notice.js", "members-admin", PASSWORD).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(script.statusCode()).isEqualTo(200);
-            assertThat(script.body()).contains("window.adminNotice", "sessionStorage", "window.javaboardToast(message)");
+            assertThat(script.body()).contains("window.adminNotice", "sessionStorage", "window.javaboardToast(message, near)");
         }
     }
 

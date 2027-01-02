@@ -37,8 +37,6 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
 
     protected static final String PASSWORD = "Br0wser!pass";
     protected static final String SUPER_ADMIN = "browser-super";
-    /** Beside a form's buttons once it was saved and stays open. */
-    protected static final String SAVED_HERE = "[data-says]:visible:has-text('저장했습니다.'), [data-unsaved]:visible:text-is('저장했습니다.')";
 
     /** The pages the browser asked about in its own words ("사이트에서 나가시겠습니까?") before they were left. */
     private final List<String> askedByTheBrowser = new ArrayList<>();
@@ -116,7 +114,13 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
         menu.click();
     }
 
-    /** Saves a form that stays open afterwards, and leaves it: the list tells what was saved, at its row. */
+    /** What was changed in a form that stays open is saved: nothing beside its buttons, and a toast told so. */
+    protected static void expectSaved(Locator form) {
+        assertThat(form.locator("[data-unsaved]")).isEmpty();
+        assertThat(form.page().locator(".site-toast")).isVisible();
+    }
+
+    /** Saves a form that stays open afterwards, which a toast tells, and leaves it: the list goes to the row saved. */
     protected void saveAndClose(String submit, String message) {
         saveAndLeave(submit, message);
         assertThat(page.locator(".is-arrived")).isInViewport();
@@ -127,9 +131,24 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
         page.locator(submit).click();
         var close = page.locator(submit).locator("xpath=ancestor::*[.//*[@data-close]][1]").locator("[data-close]");
         assertThat(close).hasText("닫기");
-        assertThat(page.locator(SAVED_HERE).first()).isVisible();
-        close.click();
         expectNotice(message);
+        assertThat(page.locator(submit)).isEnabled();
+        var loadsAgain = (boolean) page.locator(submit).evaluate("""
+                button => [button.closest("dialog"), button.closest("#popup-actions")]
+                        .some(box => box && window.adminDialogs.reloads(box))""");
+        if (loadsAgain) {
+            leaveForTheList(close::click);
+        } else {
+            close.click();
+        }
+    }
+
+    /** Leaves a form that was saved: the list is loaded again, and says nothing more, as a toast did when it was saved. */
+    protected void leaveForTheList(Runnable leaving) {
+        page.evaluate("window.left = true");
+        leaving.run();
+        page.waitForFunction("() => !window.left && document.readyState === 'complete'");
+        assertThat(page.locator(".site-toast")).hasCount(0);
     }
 
     /** What the shared notice at the top says after a change. */

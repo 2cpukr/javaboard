@@ -4,8 +4,8 @@
 // way, not left as text on the page). window.javaboardToast(message, near, row) shows one; a newer one replaces it. A message
 // of two parts, [why, from when], is a small box with the second on a line of its own. Given the
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
-// at the bottom of the screen. It waits under the mouse; given what that element stands in as well (row), it starts no further left than that, where
-// it fits. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
+// at the bottom of the screen; over an open dialog it stands in that. It waits under the mouse; given what that element
+// stands in as well (row), it starts no further left than that, where it fits. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
 // loads and is hidden; without scripts it simply stays on the page. window.javaboardToastNext(message) keeps one for the
 // page that is loaded next (a button sent in place, then the page again). Errors stay on the page; only why a pressed
 // button did nothing is said this way, beside it (board.js, data-act).
@@ -71,7 +71,11 @@
                     leaveIn(SHOWN_MS);
                 }
             });
-            document.body.append(box);
+        }
+        // Over an open dialog nothing outside of it can be seen.
+        const over = near?.closest?.("dialog[open]") ?? [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body;
+        if (box.parentElement !== over) {
+            over.append(box);
         }
         clearTimeout(timer);
         leaves = false;

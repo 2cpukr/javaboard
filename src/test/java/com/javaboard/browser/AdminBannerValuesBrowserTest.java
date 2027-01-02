@@ -144,7 +144,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         page.locator("#group-submit").click();
         assertThat(asked).containsText("그룹을 끄면 그 광고도 안 나옵니다. 저장할까요?");
         page.locator(".ask-box-yes").click();
-        assertThat(form.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(form);
         leave(page);
         assertThat(row(page, FIRST).locator(".active-badge")).hasText("꺼짐");
     }
@@ -178,8 +178,8 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         tab.close();
 
         // Left without a change, a list that is older than what the form showed is read again.
-        leave(page);
         expectNotice("배너 그룹 '다른 탭 이름'을(를) 수정했습니다.");
+        leaveForTheList(() -> leave(page));
         change(FIRST, "서버에서 바꾼 이름");
         open(page, FIRST);
         leave(page);
@@ -282,8 +282,8 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         open(page, FIRST);
         press("HEADER_LARGE:PC");
         save(form);
-        leave(page);
         expectNotice("배너 그룹 '값 첫째'을(를) 수정했습니다.");
+        leaveForTheList(() -> leave(page));
 
         // A banner of a group in no place says where to choose one.
         page.navigate("/admin/banners");
@@ -353,7 +353,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         tab.locator("#banner-form input[name=name]").fill("값 배너 새 이름");
         tab.locator("#banner-form input[name=adsenseSlot]").fill("9876543210");
         tab.locator("#banner-submit").click();
-        assertThat(tab.locator("#banner-dialog [data-says]")).containsText("저장했습니다.");
+        expectSaved(tab.locator("#banner-dialog"));
         tab.close();
         change(FIRST, "값 첫째 새 이름");
 
@@ -385,7 +385,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     private void save(Locator form) {
         form.locator("#group-submit").click();
-        assertThat(form.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(form);
     }
 
     /** The form's box of a place on one device, e.g. {@code HOME_TOP:PC}. */
