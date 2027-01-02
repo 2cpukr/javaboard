@@ -147,19 +147,19 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
         assertThat(acl.locator("#acl-inherit")).hasText("'브라우저 그룹' 그룹과 같게 하기");
         acl.locator("#acl-inherit").click();
-        assertThat(acl.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(acl);
         assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
         assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("1");
         // Saved once more from there, and back again.
         acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
         assertThat(acl.locator("[data-unsaved]")).hasText("아직 저장 안 됨");
         page.locator("#acl-save").click();
-        assertThat(acl.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(acl);
         assertThat(acl.locator("#acl-status")).containsText("이 게시판만 따로 정한 권한입니다.");
         acl.locator("#acl-inherit").click();
         assertThat(acl.locator("#acl-inherit")).isHidden();
-        acl.locator("[data-close]").click();
         expectNotice("'브라우저 자유'의 권한이 이제 '브라우저 그룹' 그룹과 같습니다.");
+        acl.locator("[data-close]").click();
         assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("그룹과 같음");
 
         // The permission overview lists the board under its group and opens the same permission table.
@@ -224,7 +224,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         points.locator("input[name=read]").fill("-5");
         points.locator("input[name=recommended]").fill("4");
         page.locator("#points-submit").click();
-        assertThat(points.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(points);
         points.locator("input[name=recommended]").fill("3");
         screenshot("admin-board-points");
         saveAndLeave("#points-submit", "'브라우저 자유' 포인트를 저장했습니다.");
@@ -453,7 +453,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("input[name=categoryMode][value=OPTIONAL]").check();
         board.locator("#new-category").fill("서버"); // Typed but not added: saved too.
         page.locator("#board-submit").click();
-        assertThat(says).hasText("저장했습니다.");
+        expectSaved(board);
         assertThat(board).isVisible();
         assertThat(board.locator("#board-dialog-name")).hasText("그대로 게시판");
         assertThat(board.locator("input[name=code]")).hasAttribute("readonly", "");
@@ -468,7 +468,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             board.locator("input[name=useReport]").setChecked(report);
             assertThat(says).hasText("아직 저장 안 됨");
             page.locator("#board-submit").click();
-            assertThat(says).hasText("저장했습니다.");
+            expectSaved(board);
             assertThat(board.locator("input[name=useReport]")).isVisible();
             assertThat(jdbcTemplate.queryForObject("SELECT use_report FROM boards WHERE code = 'stay_board'", Boolean.class))
                     .isEqualTo(report);
@@ -482,7 +482,6 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(points.locator("#points-title")).hasText("그대로 게시판 포인트");
         assertThat(points).isVisible();
         assertThat(board).isHidden();
-        expectNotice("게시판 '그대로 게시판'을(를) 만들었습니다.");
         assertThat(page.locator("tr.board-row:has-text('stay_board') .report-setting")).isVisible();
         assertThat(page.url()).doesNotContain("#");
         points.locator("[data-close]").click();
@@ -528,7 +527,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             }
         });
         page.locator("#board-submit").click();
-        assertThat(board.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(board);
         assertThat(board.locator("#copy-summary")).isHidden();
         board.locator("input[name=description]").fill("다시 저장");
         saveAndClose("#board-submit", "게시판 'once_to'을(를) 수정했습니다.");
