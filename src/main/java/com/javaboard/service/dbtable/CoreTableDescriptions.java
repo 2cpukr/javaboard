@@ -102,6 +102,7 @@ class CoreTableDescriptions implements TableDescriptions {
             banners=배너
             banner_groups=배너 그룹
             banner_group_slots=배너 그룹이 기기마다 나오는 위치
+            banner_group_banners=배너 그룹마다 들어 있는 배너
             banner_daily_stats=배너 통계
             deleted_banners=삭제한 배너
             site_logos=기간마다 바뀌는 로고
