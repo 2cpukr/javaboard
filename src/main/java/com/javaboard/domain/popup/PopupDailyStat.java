@@ -12,6 +12,11 @@ public class PopupDailyStat {
     @EmbeddedId
     private PopupDailyStatId id;
 
+    /** Only for the foreign key: counts that come after the popup was deleted are refused by the database. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "popup_id", insertable = false, updatable = false)
+    private Popup popup;
+
     @Column(nullable = false)
     private Long impressions = 0L;
 

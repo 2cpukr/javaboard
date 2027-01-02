@@ -35,7 +35,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
     @AfterEach
     void removeAds() {
-        for (var table : List.of("banner_daily_stats", "deleted_banners", "banners", "banner_group_slots", "banner_groups", "popup_daily_stats", "deleted_popups", "popups")) {
+        for (var table : List.of("banner_daily_stats", "deleted_banners", "banners", "banner_group_slots", "banner_groups", "popup_daily_stats", "popups")) {
             jdbcTemplate.update("DELETE FROM " + table);
         }
     }

@@ -2,7 +2,6 @@ package com.javaboard.service.popup;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.common.ShowingStatus;
-import com.javaboard.domain.popup.DeletedPopup;
 import com.javaboard.domain.popup.Popup;
 import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.dto.editor.EditorFormView;
@@ -10,7 +9,7 @@ import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupEditView;
 import com.javaboard.dto.popup.PopupRequest;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.popup.DeletedPopupRepository;
+import com.javaboard.repository.popup.PopupDailyStatRepository;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
@@ -28,8 +27,8 @@ import java.util.Objects;
 /**
  * Popup notices ({@code popups}) on the admin menu {@value #MENU}. The period is entered in the service time zone; a
  * background image must be one uploaded to {@link PopupImageStore}; the body is checked by {@link PopupBody}. Deleting
- * a popup deletes its images; its statistics stay ({@link DeletedPopup}). Every change is audited in the same transaction and refreshes the popups
- * of the site pages.
+ * a popup deletes its images and statistics with it, and is refused while it is shown on the site (사용자 결정 2027-01-02).
+ * Every change is audited in the same transaction and refreshes the popups of the site pages.
  */
 @Service
 public class PopupAdminService {
@@ -38,7 +37,7 @@ public class PopupAdminService {
     private static final String COPIED = " (복사)";
 
     private final PopupRepository popups;
-    private final DeletedPopupRepository deletedPopups;
+    private final PopupDailyStatRepository stats;
     private final PopupImageStore store;
     private final PopupImageService images;
     private final PopupBody body;
@@ -46,11 +45,11 @@ public class PopupAdminService {
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
 
-    public PopupAdminService(PopupRepository popups, DeletedPopupRepository deletedPopups, PopupImageStore store,
+    public PopupAdminService(PopupRepository popups, PopupDailyStatRepository stats, PopupImageStore store,
                              PopupImageService images, PopupBody body, AuditRecorder auditRecorder,
                              DisplayTime displayTime, ApplicationEventPublisher events) {
         this.popups = popups;
-        this.deletedPopups = deletedPopups;
+        this.stats = stats;
         this.store = store;
         this.images = images;
         this.body = body;
@@ -144,10 +143,14 @@ public class PopupAdminService {
         }
     }
 
+    /** Refused while the popup is shown; counts still in memory are dropped when they find no popup ({@link PopupStatsWriter}). */
     @Transactional
     public void delete(Long id) {
         var popup = find(id);
-        deletedPopups.save(new DeletedPopup(popup, Instant.now()));
+        if (status(popup, Instant.now()) == ShowingStatus.LIVE) {
+            throw new BusinessException(HttpStatus.CONFLICT, "게시 중인 팝업은 삭제할 수 없습니다. 먼저 스위치를 끄세요.");
+        }
+        stats.deleteOf(id);
         images.deleteAll(id);
         popups.delete(popup);
         store.deleteAfterCommit(popup.getBackgroundImage());
@@ -184,6 +187,10 @@ public class PopupAdminService {
                 popup.getPositionTop(), popup.getOffsetX(), popup.getContentFormat().label(), popup.getHideDays(),
                 displayTime.periodStart(popup.getStartsAt()), displayTime.periodEnd(popup.getEndsAt()),
                 popup.isActive(),
-                ShowingStatus.of(popup.isActive(), popup.getStartsAt(), popup.getEndsAt(), now).name());
+                status(popup, now).name());
+    }
+
+    private static ShowingStatus status(Popup popup, Instant now) {
+        return ShowingStatus.of(popup.isActive(), popup.getStartsAt(), popup.getEndsAt(), now);
     }
 }
