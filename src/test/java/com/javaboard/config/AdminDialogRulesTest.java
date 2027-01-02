@@ -25,6 +25,7 @@ class AdminDialogRulesTest {
 
     /** The script and how many dialogs it opens itself. */
     private static final Map<String, Long> THEMSELVES = Map.of(
+            "banner-groups-ui/group-preview.js", 1L, // shows a group's banners
             "common-ui/dialogs.js", 3L, // adminDialogs: the form dialogs, the small boxes that only ask, and those with something to type
             "common-ui/acl.js", 1L, // open while the permissions are read, watched (adminDialogs.watch) from then on
             "boards-ui/boards.js", 1L, // what to copy, taken into the board's own dialog

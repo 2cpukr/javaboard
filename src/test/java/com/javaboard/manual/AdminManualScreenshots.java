@@ -421,6 +421,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
         shoot("banner-stats-one");
 
         go("/admin/banner-groups");
+        page.locator(".look-group").first().click();
+        page.frameLocator("#look-preview-screen:not([aria-busy]) iframe:last-child").locator(".place-chosen img").waitFor();
+        page.waitForTimeout(500);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-look.png")));
+        page.locator("#look-dialog [data-close]").click();
         page.locator(".edit-group").first().click();
         bannerPreview().locator(".place-draft").waitFor();
         page.waitForTimeout(500);

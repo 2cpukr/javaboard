@@ -45,7 +45,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final List<String> WORDS = List.of(RECENT, RECENT_WIDE, POPULAR, POPULAR_WIDE, LINKS);
 
     private static final String REFUSED = "줄마다 recent, recent2, popular, popular2, links(글 수 없이), 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
-            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹. 뒤에 :pc나 :phone을 붙이면 그 화면에만)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
+            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:코드(첫 화면 상자 사이의 배너. 배너 그룹 창에서 자리를 누르면 저절로 적힘. 뒤에 :pc나 :phone을 붙이면 그 화면에만)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
     private final HomeLinks links;
@@ -68,7 +68,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄). 하나만 쓰면 긴 상자, 가운데 |를 넣으면 반 칸 둘(예: recent | free). "
                 + "긴 상자는 recent2·popular2, 반 칸은 recent·popular(글쓴이 없이), 오늘의 링크 links(PC만), 게시판 영문 주소, "
-                + "banner:배너그룹코드(뒤에 :pc나 :phone이면 그 화면만). "
+                + "banner:코드(배너 그룹 창에서 자리를 누르면 적힘, :pc·:phone은 그 화면만). "
                 + "한 칸 띄고 글 수(1~30, 안 쓰면 10, 게시판은 스킨대로). 비우면 기본 첫 화면",
                 HomeLayout::checked, REFUSED));
     }

@@ -1,8 +1,12 @@
 (배너 그룹 등록 창에서 코드·이름·설명·사용 상자에 동그라미를 친 사진) 배너그룹 등록에서 이게 위에 있어야 하는거 아냐?
+(팝업 목록의 버튼과 배너 그룹 목록의 수정·삭제 사진) 팝업은 복사, 통계가 추가로 있는데, 배너는 수정/삭제만 있슴. 그리고 배너도 미리보기를 넣을 수 있나?
+그런데, 배너그룹은 왜 코드가 필요해?
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
-- 배너 그룹 등록·수정 창의 이름, 코드, 설명, 사용을 표시 위치 표 위로 옮김(시안 A안, 사용자 결정). 이름이 맨 위.
-- 칸과 저장 방식은 그대로이고 순서만 바뀜.
+- 배너 그룹 등록·수정 창의 이름, 설명, 사용을 표시 위치 표 위로 옮김(시안 A안, 사용자 결정).
+- 코드는 첫 화면 배치(home.rows)의 banner:코드에만 쓰이므로 창과 목록에서 빼고 저절로 정해지게 함(사용자 결정).
+- 목록에 미리보기와 통계 버튼. 미리보기는 그 그룹의 자리만 지금 나올 배너로 채운 사이트 화면이고, 꺼 둔 그룹도 볼 수 있음. GET /api/admin/banner-groups/{id}/banners(노출로 세지 않음).
+- 복사는 다음 작업(자리와 배너까지 꺼진 상태로 복사)으로 나눔.
 
-테스트: BannerAdminTest(칸 순서), AdminBannerValuesBrowserTest, AdminMailAndBannersBrowserTest. 매뉴얼의 배너 그룹 창 사진 세 장을 다시 찍음.
+테스트: BannerAdminTest, AdminBannerValuesBrowserTest, AdminMailAndBannersBrowserTest, AdminAdsBrowserTest. 매뉴얼의 배너 그룹 사진을 다시 찍고 미리보기 사진을 더함.

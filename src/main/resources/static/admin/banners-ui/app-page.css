@@ -16,3 +16,5 @@ header { padding: 16px; color: #1e3a5f; }
 .slot-item { overflow: hidden; border-radius: 12px; }
 .slot-item img { display: block; width: 100%; height: auto; }
 footer { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-around; height: 52px; background: #e9ebf2; }
+.slot-item:has(> .slot-mark) { position: relative; }
+.slot-mark { position: absolute; top: 4px; right: 4px; padding: 0 4px; border-radius: 3px; background: rgb(15 23 42 / .55); color: #fff; font-size: 11px; line-height: 16px; }

@@ -34,3 +34,5 @@ a, button { cursor: default !important; }
 /* A phone's page leaves the wide screens' places out as the site does (site.css). */
 @media (max-width: 1023px) { #site-sidebar > .site-slot { display: none; } }
 @media (max-width: 767px) { .header-slots .site-slot { display: none; } }
+/* Not the group's that is looked at (group-preview.js), nor the row between the home page's boxes it is alone in. */
+.place-unseen, .home-wide:has(.place-unseen):not(:has(.home-column > :not(.place-unseen))) { display: none !important; }
