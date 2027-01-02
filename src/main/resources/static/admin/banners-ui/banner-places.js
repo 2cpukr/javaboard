@@ -83,9 +83,13 @@
             return box;
         }
 
-        // The groups that show in a place on the map, those switched on first.
+        // The groups put in a place on the map, the one showing there first: others are switched off or have other days.
+        const STANDS = ["LIVE", "SCHEDULED", "OFF", "ENDED"];
         const groupsIn = (place, device) => groups().filter(group => slotsOf(group, device).some(slot => map.holds(place, slot, group.dataset.code)))
-            .sort((one, other) => (other.dataset.active === "true") - (one.dataset.active === "true"));
+            .sort((one, other) => STANDS.indexOf(one.dataset.status) - STANDS.indexOf(other.dataset.status));
+        // The days of something shown, or what is left of them from "from" until "to".
+        const within = ({ startsAt, endsAt }, from = "", to = window.bannerBooking.FOREVER) => ({
+            from: [startsAt || "", from].sort()[1], to: [endsAt || window.bannerBooking.FOREVER, to].sort()[0] });
 
         const map = window.placeMap.start(dialog, {
             fields: [list],
@@ -102,7 +106,7 @@
             // The chosen group is not there: the banner goes to the group that is, or that place to the chosen group or a new one.
             offer(place, device) {
                 const { slot } = place.dataset;
-                const [group] = groupsIn(place, device);
+                const group = groupsIn(place, device).find(({ dataset }) => slot === COLUMN || ["LIVE", "SCHEDULED"].includes(dataset.status));
                 pressed = { slot, device, group };
                 const { label } = map.place(slot);
                 const mine = chosen().dataset.name;
@@ -154,6 +158,13 @@
             if (chosen().dataset.active !== "true") {
                 return "꺼 둔 배너 그룹이라 저장해도 보이지 않습니다.";
             }
+            if (chosen().dataset.status === "ENDED") {
+                return "기간이 끝난 배너 그룹이라 저장해도 보이지 않습니다.";
+            }
+            const days = groupDays();
+            if (days.from >= days.to) {
+                return "이 배너 그룹의 기간과 겹치지 않아 저장해도 보이지 않습니다.";
+            }
             if (!here.length) {
                 return "자리가 없는 배너 그룹이라 저장해도 보이지 않습니다. 배너 그룹 수정 창에서 자리를 고르세요.";
             }
@@ -162,21 +173,38 @@
                 : "고른 위치가 꺼져 있거나 이 기기에 없어 저장해도 보이지 않습니다. 배너 위치 관리에서 위치를 켜세요.";
         }
 
+        // The banner's days from now on that its group shows too.
+        function groupDays() {
+            const { from, to } = within(chosen().dataset, period.now());
+            return within({ startsAt: period.startsAt(), endsAt: period.endsAt() }, from, to);
+        }
+
+        // What its group leaves of its days, when that is less; null when not.
+        function shortened() {
+            const { from, to } = groupDays();
+            const { day, last } = window.adminPeriod.words;
+            const now = period.now();
+            const cut = [from > now && from !== period.startsAt() ? `${day(from, now)}부터` : "",
+                to !== (period.endsAt() ?? window.bannerBooking.FOREVER) ? `${last(to, now)}까지` : ""].filter(Boolean);
+            return cut.length ? `배너 그룹의 기간 때문에 ${cut.join(" ")}만 나옵니다.` : null;
+        }
+
         // For each place that shows the banner, the others that show or are to show there on its devices, in its order, and what they mean
         // for this one's days: [[place, bannerBooking.of(...)]].
         function booked() {
-            const { of, FOREVER } = window.bannerBooking;
+            const { of } = window.bannerBooking;
             const { elements: { type, share, sortOrder } } = form;
             const now = period.now();
-            const mine = { from: period.begun() ? now : period.startsAt(), to: period.endsAt() ?? FOREVER,
+            const mine = { ...groupDays(),
                 type: type.value, share: Math.max(0, Number(share.value) || 0) };
             const mineStands = standing({ groupId: list.value, sortOrder: sortOrder.value, id: editing ?? Infinity });
             // One between the home page's boxes is its group's alone.
             const others = ({ slot }) => mine.from >= mine.to ? [] : banners.filter(({ id, status, groupId }) => {
                 const group = groupOf(groupId);
                 return id !== editing && ["LIVE", "SCHEDULED"].includes(status) && group && (slot !== COLUMN || group === chosen());
-            }).sort((one, other) => before(standing(one), standing(other)) ? -1 : 1).map(banner => ({
-                name: banner.name, from: banner.startsAt || "", to: banner.endsAt || FOREVER,
+            }).sort((one, other) => before(standing(one), standing(other)) ? -1 : 1).map(banner => ({ banner, days: within(banner, ...Object.values(within(groupOf(banner.groupId).dataset))) }))
+                .filter(({ days }) => days.from < days.to).map(({ banner, days }) => ({
+                name: banner.name, ...days,
                 devices: showing(groupOf(banner.groupId), slot, banner), type: banner.type, share: Number(banner.share),
                 scheduled: banner.status === "SCHEDULED", first: before(standing(banner), mineStands)
             }));
@@ -227,7 +255,7 @@
                 : `${shown.map(place => place.label + (only(place) && `(${only(place)})`)).join(", ")}에 나옵니다.`;
             window.adminPeriod.say(line, period, {
                 where, never: never(),
-                also: [...lines(plans.map(([place, plan]) => [place, plan.line])),
+                also: [...shortened() ? [shortened()] : [], ...lines(plans.map(([place, plan]) => [place, plan.line])),
                     ...left.length ? [`${labels(left)}에는 나오지 않습니다(꺼 둔 위치이거나 첫 화면에 자리가 없음).`] : []],
                 saved: window.adminDialogs.saved(dialog)
             });

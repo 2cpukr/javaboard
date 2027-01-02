@@ -15,6 +15,6 @@ public record BannerSlotView(String slot, String label, String where, boolean on
      * A banner group in the slot, on the screens {@code only} names ({@code null}: on all it has); {@code placed} is false
      * for one of the home columns without a place there.
      */
-    public record Group(Long id, String code, String name, boolean active, String only, boolean placed, long live, long total) {
+    public record Group(Long id, String code, String name, String status, String only, boolean placed, long live, long total) {
     }
 }

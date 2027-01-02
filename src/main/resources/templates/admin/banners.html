@@ -152,8 +152,8 @@
                             <div class="opt-name"><label for="banner-group">배너 그룹</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
                             <select id="banner-group" name="groupId" required class="admin-input">
                                 <option th:each="group : ${groups}" th:value="${group.id}"
-                                        th:attr="data-places=${group.places()},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-unplaced=${group.unplacedOn()}"
-                                        th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 꺼 둔 그룹')">메인 (첫 화면 맨 위)</option>
+                                        th:attr="data-places=${group.places()},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-status=${group.status},data-starts-at=${group.startsAtInput},data-ends-at=${group.endsAtInput},data-unplaced=${group.unplacedOn()}"
+                                        th:text="${group.name} + ' (' + ${group.where()} + ')' + ${group.status == 'OFF' ? ' - 꺼 둔 그룹' : group.status == 'ENDED' ? ' - 기간이 끝난 그룹' : ''}">메인 (첫 화면 맨 위)</option>
                             </select>
                         </div>
                         <div class="opt-row">

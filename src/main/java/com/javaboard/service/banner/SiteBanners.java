@@ -37,7 +37,7 @@ import java.util.stream.Stream;
 /**
  * The banners site pages show ({@code @siteBanners} in {@code fragments/banner}). The active banners of active
  * groups are read once and kept for {@code javaboard.banner.cache-ttl} (dropped at once when an administrator changes
- * banners, {@link BannersChangedEvent}); each page then picks the ones inside their period for the visitor's device.
+ * banners, {@link BannersChangedEvent}); each page then picks the ones inside their and their group's period for the visitor's device.
  * An impression is counted only when the browser reports the banner took up room on the screen ({@link #seen}, design
  * review 03 R08): a banner the page hides for the screen's width is not counted, a page answered "not modified" (304)
  * still is, and robots are not ({@link VisitorAgent}).
@@ -152,7 +152,7 @@ public class SiteBanners implements ColumnBanners {
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return in(slot, mobile && slot.onPhones() ? BannerScreen.PHONE : BannerScreen.PC)
-                .filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
+                .filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isOnSiteAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .toList();
     }
@@ -184,7 +184,7 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> showInApp(BannerSlot place) {
         var now = Instant.now();
-        return one(place, in(place, BannerScreen.APP).filter(banner -> banner.isShowingAt(now)
+        return one(place, in(place, BannerScreen.APP).filter(banner -> banner.isOnSiteAt(now)
                         && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
                 .toList());
     }
@@ -203,7 +203,7 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public boolean adSenseShowing() {
         var now = Instant.now();
-        return live().stream().anyMatch(banner -> banner.getType() == BannerType.ADSENSE && banner.isShowingAt(now));
+        return live().stream().anyMatch(banner -> banner.getType() == BannerType.ADSENSE && banner.isOnSiteAt(now));
     }
 
     /**
@@ -225,7 +225,7 @@ public class SiteBanners implements ColumnBanners {
      * only place its group has.
      */
     private Optional<BannerPlace> shownIn(BannerPlace told) {
-        return kept(told.bannerId()).filter(banner -> banner.isShowingAt(Instant.now())).flatMap(banner -> {
+        return kept(told.bannerId()).filter(banner -> banner.isOnSiteAt(Instant.now())).flatMap(banner -> {
             var slots = banner.getGroup().getSlots();
             var slot = told.slot() == null && slots.size() == 1 ? slots.getFirst() : told.slot();
             return slots.contains(slot) && !switches.off().contains(slot)

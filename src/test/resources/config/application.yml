@@ -128,6 +128,8 @@ javaboard:
     icon-dir: ${java.io.tmpdir}/javaboard-test-level-icons-${random.uuid}
   # Banner tests write the statistics themselves (BannerCounter.flush) and keep images in a throwaway folder.
   banner:
+    # Banner groups are handed over by the tests themselves (SoldBannerTest).
+    handover-cron: "-"
     cache-ttl: 0s
     scheduled-flush: false
     upload-dir: ${java.io.tmpdir}/javaboard-test-banners-${random.uuid}

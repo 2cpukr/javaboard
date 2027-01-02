@@ -31,10 +31,11 @@
     <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
 </div>
 
-<!--/* requiredActions with a line above it for what is wrong already and is saved all the same; the screen's script fills it, and
+<!--/* sayingActions with a line above it for what is wrong already and is saved all the same; the screen's script fills it, and
        it is not there while empty. */-->
 <div th:fragment="warningActions(submitId, label, warningId)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
     <p th:id="${warningId}" role="status" class="basis-full break-keep text-sm font-semibold text-amber-800 empty:hidden"></p>
+    <p data-says role="status" class="basis-full break-keep text-sm text-slate-700"></p>
     <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
 </div>
 

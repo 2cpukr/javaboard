@@ -3,20 +3,14 @@ package com.javaboard.service.banner;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerDevice;
-import com.javaboard.domain.common.ImageType;
-import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.time.Instant;
 
 /**
@@ -74,17 +68,7 @@ public class PlacedBanners {
     }
 
     private void show(Banner banner, Picture picture) {
-        banner.showImage(copy(picture.imageFile()), picture.imageAlt(), LinkUrls.checked(picture.linkUrl()), true);
-    }
-
-    private String copy(String imageFile) {
-        var image = images.find(imageFile)
-                .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "imageFile", "배너 이미지가 없습니다."));
-        try {
-            return images.storeWithSmaller(Files.readAllBytes(image.path()), ImageType.byExtension(imageFile).orElseThrow());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        banner.showImage(images.copy(picture.imageFile()), picture.imageAlt(), LinkUrls.checked(picture.linkUrl()), true);
     }
 
     private void changed(AuditAction action, Long id) {
