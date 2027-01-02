@@ -90,7 +90,7 @@
         <!--/* Under the marketing consent, how to receive it: shown once it is ticked (site.css), chosen here, none ticked for the member (consent.js ties them
                to the consent; at least one when agreeing, PolicyConsentForm.channelsChosen). */-->
         <th:block th:if="${policy.id() == 'marketing'}">
-            <th:block th:with="signupChannels=${@memberConsentService.signupChannels(#object.channels)}">
+            <th:block th:with="signupChannels=${@memberConsentService.signupChannels(#object.channels)},channelsRefused=${#fields.hasErrors('channelsChosen')}">
                 <fieldset th:replace="~{fragments/form :: marketingChannels(${signupChannels})}"></fieldset>
             </th:block>
             <p th:if="${#fields.hasErrors('channelsChosen')}" id="channels-error" class="pl-8 text-sm text-rose-700" th:errors="*{channelsChosen}">오류</p>
@@ -138,7 +138,8 @@
 
 <!--/* How marketing information is received (MarketingChannelView: id, label, chosen), under the marketing consent:
        checkboxes named "channels"; "_channels" makes none checked arrive as none. Sign-up and the member page. */-->
-<fieldset th:fragment="marketingChannels(channels)" id="marketing-channels" class="pl-8">
+<fieldset th:fragment="marketingChannels(channels)" id="marketing-channels" class="pl-8"
+          th:attr="aria-invalid=${channelsRefused} ? 'true', aria-describedby=${channelsRefused} ? 'channels-error'">
     <legend class="text-xs text-slate-500">받을 방법 (동의할 때 하나 이상)</legend>
     <input type="hidden" name="_channels" value="on">
     <div class="flex flex-wrap gap-x-4">

@@ -1,6 +1,6 @@
 "use strict";
 
-// What to know about the value just picked in a field, in a small box right under it (adminFieldBox, field-box.js) that lies
+// What to know about the value just picked in a field, in a small box right under it (javaboardFieldBox, field-box.js) that lies
 // over the page (user decision 2027-01-02); the field keeps an amber frame while there is something to know. Saving is not
 // stopped. adminFieldNote(field) gives say(lines, { show }): the lines to tell ([] for none any more), shown at once with
 // show. They are shown again when the field is come back to; a press elsewhere, Escape or going on to another
@@ -33,7 +33,7 @@ window.adminFieldNote = field => {
     function show() {
         hide();
         if (text && field.isConnected) {
-            close = window.adminFieldBox(field, text, { tone: "caution" });
+            close = window.javaboardFieldBox(field, text, { tone: "caution" });
             document.addEventListener("pointerdown", elsewhere, true);
             document.addEventListener("focusin", elsewhere);
             document.addEventListener("keydown", escaped);

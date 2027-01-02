@@ -1,7 +1,7 @@
 "use strict";
 
 // Which box was filled in wrongly (user decision 2027-01-02): every refused box of a form has a red border (.admin-invalid), and
-// the one the cursor is in says why in a small box right under it (field-box.js), over the page, so nothing moves.
+// the one the cursor is in says why in a small box right under it (site-ui/field-box.js), over the page, so nothing moves.
 // Nothing of it is told beside the save button. Every admin form gets this through adminApi.showErrors.
 // adminFieldErrors.show(scope, reasons) marks the boxes of a form (or dialog) by the names the server knows them by, goes to
 // the first and returns the names it found no box for, which are to be told elsewhere. reasons: why, by name.
@@ -39,7 +39,7 @@ window.adminFieldErrors = (() => {
     function tell(box) {
         hide();
         told = box;
-        close = window.adminFieldBox(box, reasonOf.get(box));
+        close = window.javaboardFieldBox(box, reasonOf.get(box));
     }
 
     function clear(what) {
