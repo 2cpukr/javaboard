@@ -138,9 +138,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                 page.evaluate("Object.keys(localStorage).filter(key => key.startsWith('javaboard.popup.closed.')).forEach(key => localStorage.removeItem(key))");
             }
             page.navigate("/");
-            layer.locator(".popup-hide").check();
             // Answered before the browser is closed, so the report is not lost.
-            page.waitForResponse(response -> response.url().endsWith("/hidden"), () -> layer.locator(".popup-close").click());
+            page.waitForResponse(response -> response.url().endsWith("/hidden"), () -> layer.locator(".popup-hide").click());
         }
         popupCounter.flush();
         org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForMap(
@@ -163,8 +162,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat(page.evaluate("document.body.firstElementChild.classList.contains('site-popup-top')"))
                 .isEqualTo(true);
         screenshot("popup-top-bar");
-        bar.locator(".popup-hide").check();
-        bar.locator(".popup-close").click();
+        bar.locator(".popup-hide").click();
         assertThat(page.locator(".site-popup-top")).hasCount(0);
         page.navigate("/");
         assertThat(page.locator(".site-popup-top")).isHidden();

@@ -1272,4 +1272,5 @@
 - [x] 코어 PR의 site 검사가 2cpu-custom과 함께 javaboard-custom도 합쳐 보기 (2027-01-02-site-check-javaboard-kr.txt)
 - [x] 긴 기간 설정 25칸을 일·개월·년으로 고르기 (2027-01-02-period-units.txt)
 - [x] 내 정보의 자기소개·서명 칸을 넓게 펼치고, 자기소개는 웹편집기로도 쓰기 (2027-01-02-bio-in-the-editor.txt)
+- [x] 팝업의 "N일 동안 보지 않기"를 누르면 바로 닫기 (2027-01-02-popup-hide-closes.txt)
 - [x] 게시 중인 팝업은 삭제를 막고, 삭제하면 통계도 함께 지우고, 끌 때 한 번 묻기 (2027-01-02-popup-delete.txt)

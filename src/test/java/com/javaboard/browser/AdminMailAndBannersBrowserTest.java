@@ -746,8 +746,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(layer.locator("img[src^='/popup-images/']")).hasCount(1);
         assertThat(layer.locator(".popup-close")).isFocused();
         screenshot("site-popup-layer");
-        layer.locator(".popup-hide").check();
-        layer.locator(".popup-close").click();
+        layer.locator(".popup-hide").click(); // Closes it by itself.
         assertThat(layer).isHidden();
         jdbcTemplate.update("UPDATE popups SET sort_order = 1, updated_at = updated_at + INTERVAL '1' MINUTE");
         page.reload(); // An edited popup stays hidden for whoever chose "다시 보지 않기".
