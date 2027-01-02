@@ -63,12 +63,10 @@ public enum AuditAction implements AuditActionType {
     /** Detail {@code role=<ADMIN|SUPER_ADMIN>, active=<true|false>}. */
     ADMIN_USER_STANDING("PUT", "/api/admin/users/{id}/standing", "ADMIN_USER"),
 
-    /** A 모음 made, given to a manager (detail {@code manager=<user id>|none}), deleted. */
-    SITE_COLLECTION_CREATE("POST", "/api/admin/site-collections", "SITE_COLLECTION"),
-    SITE_COLLECTION_ASSIGN("PUT", "/api/admin/site-collections/{id}/manager", "SITE_COLLECTION"),
-    SITE_COLLECTION_DELETE("DELETE", "/api/admin/site-collections/{id}", "SITE_COLLECTION"),
-    /** A 모음 changed by a super administrator; the detail says what, not the text. */
-    SITE_COLLECTION_UPDATE("POST", "/admin/site-collections/{id}", "SITE_COLLECTION"),
+    /** A member made one of the 모음 관리자, or no longer one. */
+    SITE_COLLECTION_ASSIGN("POST", "/api/admin/site-collections/managers", "MEMBER"),
+    /** The 모음 changed by a super administrator; the detail says what, not the text. */
+    SITE_COLLECTION_UPDATE("POST", "/admin/site-collections/desk", "SITE_COLLECTION"),
 
     ACL_UPDATE("PUT", "/api/admin/acl/{resourceType}/{resourceKey}", "ACL"),
     ADMIN_PERMISSION_UPDATE("PUT", "/api/admin/users/{id}/menu-permissions", "ADMIN_USER"),
@@ -169,11 +167,11 @@ public enum AuditAction implements AuditActionType {
     MEMBER_BIO_UPDATE(AuditLogKind.MEMBER, "POST", "/my/bio", "MEMBER"),
     /** The member uploaded a nickname icon, or took it away (detail {@code removed}). */
     MEMBER_ICON_UPDATE(AuditLogKind.MEMBER, "POST", "/my/icon", "MEMBER"),
+    /** A member took their post down from the 모음, or allowed it again; detail {@code post=<id>, down|allowed}. */
+    SITE_COLLECTION_TAKEDOWN(AuditLogKind.MEMBER, "POST", "/my/moum/takedown", "MEMBER"),
+    /** The 모음 changed by one of the 모음 관리자; the detail says what, not the text. */
+    SITE_COLLECTION_MANAGE(AuditLogKind.MEMBER, "POST", "/my/moum", "MEMBER"),
     /** The member changed their 내 글 모음 (detail: what, e.g. {@code opened}, {@code style=LIST}, {@code post+<id>}). */
-    /** A member took their post down from the site collections, or allowed it again; detail {@code post=<id>, down|allowed}. */
-    SITE_COLLECTION_TAKEDOWN(AuditLogKind.MEMBER, "POST", "/my/site-collections/takedown", "MEMBER"),
-    /** A 모음 changed by the member who manages it; the detail says which and what, not the text. */
-    SITE_COLLECTION_MANAGE(AuditLogKind.MEMBER, "POST", "/my/site-collections/{id}", "MEMBER"),
     MEMBER_COLLECTION_UPDATE(AuditLogKind.MEMBER, "POST", "/my/collection", "MEMBER"),
     /** The member ended every sign-in but the one in use (other browsers, the app, AI apps). */
     MEMBER_SIGN_OUT_OTHERS(AuditLogKind.MEMBER, "POST", "/api/v1/me/sign-ins/end-others", "MEMBER"),

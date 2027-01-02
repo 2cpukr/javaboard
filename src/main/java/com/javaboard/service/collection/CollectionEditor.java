@@ -10,6 +10,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.theme.CollectionPalette;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.SiteTheme;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,14 +30,16 @@ public class CollectionEditor {
     private final MemberLookup members;
     private final SiteTheme siteTheme;
     private final AuditRecorder audit;
+    private final ApplicationEventPublisher events;
 
     public CollectionEditor(PostCollectionRepository collections, CollectionSwitch collectionSwitch, MemberLookup members,
-                            SiteTheme siteTheme, AuditRecorder audit) {
+                            SiteTheme siteTheme, AuditRecorder audit, ApplicationEventPublisher events) {
         this.collections = collections;
         this.collectionSwitch = collectionSwitch;
         this.members = members;
         this.siteTheme = siteTheme;
         this.audit = audit;
+        this.events = events;
     }
 
     /** Changes the member's collection, made now when they have none; {@code detail} says what for the audit log. */
@@ -47,6 +50,7 @@ public class CollectionEditor {
         var member = members.requireActive(memberId);
         var collection = own(memberId);
         change.accept(collection);
+        events.publishEvent(new OpenCollections.Changed());
         audit.recordMemberAction(AuditAction.MEMBER_COLLECTION_UPDATE, member, detail);
         return collection;
     }

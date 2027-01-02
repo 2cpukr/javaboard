@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* "꾸미기" of a member's collection and of the site's for its manager (CollectionLookBox): the choices of collection/dressing.html in a
+<!--/* "꾸미기" of a member's collection and of the site's for its managers (CollectionLookBox): the choices of collection/dressing.html in a
        smaller shape on the left, how the collection looks with them on the right. A pick is saved at once and only the parts
        marked data-part are taken anew (site-ui/swap-parts.js), so the footer being written stays. */-->
 <th:block th:fragment="assets">
@@ -70,9 +70,9 @@
                         <div><p class="pc-name" th:text="${look.title()}">서버하는곰의 글 모음</p><p class="pc-count" th:text="|글 ${previewCount}개|">글 7개</p></div></div>
                 </th:block>
                 <th:block th:unless="${withLogo}">
-                    <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt="">
-                    <div class="sc-head"><p class="pc-name" th:text="${look.title()}">회원들이 남긴 좋은 글</p>
-                        <p th:unless="${#strings.isEmpty(site.intro)}" th:text="${site.intro}">서버를 만들고 굴리며 적어 둔 기록</p></div>
+                    <th:block th:replace="~{collection/parts :: banner}"></th:block>
+                    <div class="pc-head"><div><p class="pc-name" th:text="${look.title()}">회원들이 남긴 좋은 글</p>
+                        <p th:unless="${#strings.isEmpty(site.intro)}" class="pc-count" th:text="${site.intro}">서버를 만들고 굴리며 적어 둔 기록</p></div></div>
                 </th:block>
                 <p th:if="${previewTiles.isEmpty()}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
                 <th:block th:replace="~{collection/parts :: lists(${look}, ${previewTiles}, ${previewBylines})}"></th:block>

@@ -8,7 +8,7 @@ import com.javaboard.dto.collection.CollectionLook;
 import com.javaboard.dto.collection.CollectionPicture;
 import com.javaboard.repository.collection.PostCollectionImageRepository;
 import com.javaboard.repository.collection.PostCollectionRepository;
-import com.javaboard.repository.collection.SiteCollectionRepository;
+import com.javaboard.repository.collection.SiteCollectionManagerRepository;
 import com.javaboard.service.collection.theme.CollectionPalette;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
@@ -29,13 +29,13 @@ public class CollectionDirectory {
     private final MemberRecords members;
     private final MemberDisplayNames names;
     private final SiteTheme siteTheme;
-    private final SiteCollectionRepository siteCollections;
+    private final SiteCollectionManagerRepository siteManagers;
     private final SiteCollectionSwitch siteSwitch;
 
     public CollectionDirectory(PostCollectionRepository collections, PostCollectionImageRepository images,
                                CollectionSwitch collectionSwitch, MemberRecords members, MemberDisplayNames names,
-                               SiteTheme siteTheme, SiteCollectionRepository siteCollections, SiteCollectionSwitch siteSwitch) {
-        this.siteCollections = siteCollections;
+                               SiteTheme siteTheme, SiteCollectionManagerRepository siteManagers, SiteCollectionSwitch siteSwitch) {
+        this.siteManagers = siteManagers;
         this.siteSwitch = siteSwitch;
         this.collections = collections;
         this.images = images;
@@ -79,29 +79,29 @@ public class CollectionDirectory {
                 || collection.isOpen() && members.activeSessionAccount(collection.getMemberId()).isPresent());
     }
 
-    /** Whether the viewer changes it: its member, or for the site's its manager and an administrator of every one ({@code anySite}). */
+    /** Whether the viewer changes it: its member, or for the site's its managers and an administrator of it ({@code anySite}). */
     boolean changes(PostCollection collection, Long viewerId, boolean anySite) {
-        return collection.isOfSite() ? anySite || viewerId != null && siteCollections.isManagedBy(collection.getId(), viewerId)
+        return collection.isOfSite() ? anySite || viewerId != null && siteManagers.existsByUserId(viewerId)
                 : collection.isOf(viewerId);
     }
 
     @Transactional(readOnly = true)
     public CollectionLook look(PostCollection collection, Long viewerId) {
         var author = MemberDisplayNames.Author.of(names.authors(List.of(collection.getMemberId())), collection.getMemberId());
-        return look(collection, "/moum/", author.name() + "의 글 모음", collection.isOf(viewerId), author.key());
+        return look(collection, "/moum/" + collection.getPublicKey(), author.name() + "의 글 모음", collection.isOf(viewerId), author.key());
     }
 
-    /** The look of a site collection; {@code changes}: the viewer may change it. */
+    /** The look of the site's 모음; {@code changes}: the viewer may change it. */
     @Transactional(readOnly = true)
     public CollectionLook siteLook(SiteCollection site, boolean changes) {
-        return look(site.getCollection(), "/site-collections/", site.getTitle(), changes, null);
+        return look(site.getCollection(), SiteCollection.PATH, site.getTitle(), changes, null);
     }
 
-    private CollectionLook look(PostCollection collection, String at, String title, boolean owner, String ownerKey) {
+    private CollectionLook look(PostCollection collection, String path, String title, boolean owner, String ownerKey) {
         var pictures = images.findByCollectionId(collection.getId());
         // Stored colours are checked again on the way out: they go into a stylesheet.
         var palette = CollectionPalette.of(collection.getThemeColors()).map(CollectionPalette::code).orElse(null);
-        return new CollectionLook(at + collection.getPublicKey(), title, collection.getStyle(),
+        return new CollectionLook(path, title, collection.getStyle(),
                 palette != null ? SiteTheme.DEFAULT : theme(collection), palette,
                 picture(pictures, PostCollectionImage.Kind.LOGO), picture(pictures, PostCollectionImage.Kind.BANNER),
                 owner, collection.isOpen(), ownerKey);

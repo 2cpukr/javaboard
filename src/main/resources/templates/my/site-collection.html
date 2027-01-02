@@ -6,30 +6,28 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
+        <script defer th:src="@{/site-ui/swap-parts.js}"></script>
+        <script defer th:if="${tab == 'POSTS'}" th:src="@{/site-ui/sort-rows.js}"></script>
         <th:block th:if="${tab == 'LOOK'}">
             <th:block th:insert="~{collection/look :: assets}"></th:block>
-            <script defer th:src="@{/site-ui/swap-parts.js}"></script>
             <script defer th:src="@{/site-ui/collection.js}"></script>
         </th:block>
     </th:block>
 </head>
 <body>
-<!--/* 모음 (MySiteCollectionController): the site collection the member manages, in four tabs. Every button is a form of its own and works without
-       scripts. 꾸미기 is that of 내 글 모음 (collection/look.html). */-->
+<!--/* 모음 (MySiteCollectionController): the site's 모음, which its managers change together, in four tabs. Every button is a form of its own and works
+       without scripts; with them only the parts marked data-part are taken anew (site-ui/swap-parts.js). 꾸미기 is that of 내 글 모음 (collection/look.html). */-->
 <main id="content" class="my-page"
       th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
     <p th:if="${problem}" role="alert" class="collection-problem pc-note pc-note-bad" th:text="${problem}">넣을 수 없습니다.</p>
 
-    <section id="open" class="pc-card">
-        <h1 class="box-title">모음</h1>
-        <div class="pc-row">
-            <div><h2 class="pc-name" th:text="${site.title}">회원들이 남긴 좋은 글</h2>
-                <p id="collection-state" class="pc-help"><th:block th:text="${!look.open() ? '지금 닫혀 있어 나와 관리자에게만 보입니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
-                        th:if="${siteOff}"> 모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</th:block></p></div>
-            <div class="pc-line sc-actions">
-                <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button>
+    <section id="open" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="desk-title">
+        <div class="pc-desk-head border-b border-slate-100">
+            <h1 id="desk-title" class="box-title">모음</h1>
+            <p id="collection-state" class="pc-state-line"><span class="pc-state" th:classappend="${look.open()} ? 'pc-state-open'" th:text="${look.open()} ? '열려 있음' : '닫혀 있음'">열려 있음</span></p>
+            <div class="pc-desk-buttons">
                 <a th:unless="${siteOff}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
                 <form th:action="@{${base + '/open'}}" method="post">
                     <input type="hidden" name="open" th:value="${!look.open()}">
@@ -38,9 +36,15 @@
                 </form>
             </div>
         </div>
+        <div class="pc-desk-body">
+            <p class="pc-where"><span id="collection-address" th:text="${#strings.substringAfter(collectionUrl, '://')}">example.com/moum/</span>
+                <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button></p>
+            <p id="collection-managers" class="pc-help">모음 관리자 <span class="text-slate-700" th:text="${#strings.listJoin(managers, ', ')}">모음지기, 글고르미</span></p>
+            <p th:if="${siteOff}" id="site-off" class="pc-help">모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</p>
+        </div>
     </section>
 
-    <nav class="sc-tabs" aria-label="모음 관리">
+    <nav id="collection-tabs" data-part class="sc-tabs" aria-label="모음 관리">
         <a th:href="@{${base}}" th:aria-current="${tab == 'POSTS'} ? 'page'">실린 글 <span th:text="${postCount}">6</span></a>
         <a th:href="@{${base + '/find'}}" th:aria-current="${tab == 'FIND'} ? 'page'">글 찾아 넣기</a>
         <a th:href="@{${base + '/look'}}" th:aria-current="${tab == 'LOOK'} ? 'page'">꾸미기</a>
@@ -49,35 +53,36 @@
                 th:if="${freshRequests > 0}" class="sr-only">건 새로 들어옴</span></a>
     </nav>
 
-    <section th:if="${tab == 'POSTS'}" class="pc-card" aria-labelledby="picked-title">
-        <h2 id="picked-title" class="box-title">실린 글 <span th:text="${postCount}">6</span></h2>
-        <p class="pc-help">위에서부터 이 순서로 보입니다. 바꾸면 바로 반영됩니다. 빼도 게시판의 글은 그대로 있습니다.</p>
+    <section th:if="${tab == 'POSTS'}" id="posts" data-part class="pc-card" aria-label="실린 글">
         <div th:if="${rows.isEmpty()}" class="pc-none"><p class="pc-title">아직 실린 글이 없습니다</p>
             <p class="pc-help"><a th:href="@{${base + '/find'}}" class="underline">글 찾아 넣기</a>에서 회원들의 글을 골라 넣으세요.</p></div>
-        <ol th:unless="${rows.isEmpty()}" id="picked-posts" class="pc-rows">
-            <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" class="picked-post">
+        <th:block th:unless="${rows.isEmpty()}">
+        <p class="pc-help hidden sm:block">위에서부터 이 순서로 보입니다.<span id="order-help" class="pc-scripted"> 왼쪽 점을 잡고 끌어 순서를 바꾸세요.<span class="sr-only"> 위아래 화살표 키로도 옮깁니다.</span></span></p>
+        <ol id="picked-posts" class="pc-picked" data-sort>
+            <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" th:data-id="${row.articleId()}" class="picked-post">
+                <button type="button" class="pc-grip pc-scripted" th:aria-label="|${row.title()} 순서 바꾸기|" aria-describedby="order-help"><svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg></button>
                 <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
                 <div>
                     <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
-                    <p class="pc-facts"><span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span th:text="${row.date()}">2026-12-20</span>
-                        <span th:if="${row.shown()}" class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span>
-                        <span th:unless="${row.shown()}" class="pc-scope pc-scope-few">지금은 안 보임</span>
-                        <span th:if="${rowStat.first and look.style().name() == 'MAGAZINE'}" class="pc-scope bg-indigo-50 text-indigo-700">크게 보임</span></p>
+                    <p class="pc-facts"><span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span class="hidden sm:inline" th:text="${row.date()}">2026-12-20</span>
+                        <th:block th:replace="~{my/site-collection :: few(${row})}"></th:block>
+                        <span th:if="${row.addedBy() != null}" class="added-by" th:text="|${row.addedBy()} 님이 넣음|">모음지기 님이 넣음</span></p>
                 </div>
-                <form class="pc-moves" th:action="@{${base + '/posts/' + row.articleId() + '/move'}}" method="post">
-                    <button type="submit" name="to" value="TOP" class="sc-top" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 맨 위로|">맨 위</button>
-                    <button type="submit" name="to" value="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
-                    <button type="submit" name="to" value="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
+                <form class="pc-order" th:action="@{${base + '/posts/' + row.articleId() + '/move'}}" method="post">
+                    <noscript><button type="submit" name="to" value="UP" class="pc-quiet" th:aria-label="|${row.title()} 위로|">▲</button>
+                        <button type="submit" name="to" value="DOWN" class="pc-quiet" th:aria-label="|${row.title()} 아래로|">▼</button></noscript>
+                    <button type="submit" name="to" value="TOP" class="pc-quiet pc-to-top" th:aria-label="|${row.title()} 맨 위로|">맨 위로</button>
                 </form>
-                <form th:action="@{${base + '/posts/' + row.articleId() + '/delete'}}" method="post">
-                    <button type="submit" class="pc-button" th:aria-label="|${row.title()} 모음에서 빼기|">빼기</button></form>
+                <form th:action="@{${base + '/posts/' + row.articleId() + '/delete'}}" method="post" data-in-parts>
+                    <button type="submit" class="pc-quiet" th:aria-label="|${row.title()} 모음에서 빼기|">빼기</button></form>
             </li>
         </ol>
+        </th:block>
     </section>
 
     <section th:if="${tab == 'FIND'}" class="pc-card" aria-labelledby="find-title" th:with="here=${listUrl + (nav.current > 1 ? '&page=' + nav.current : '')}">
         <h2 id="find-title" class="box-title">글 찾아 넣기</h2>
-        <p class="pc-help">모음을 허용한 게시판의 글만 나옵니다. 비밀글은 나오지 않습니다. 처음 실린 글은 글쓴이에게 알림이 갑니다.</p>
+        <p class="pc-help">모음을 허용하고 모든 회원이 읽는 게시판의 글만 나옵니다. 비밀글은 나오지 않습니다. 처음 실린 글은 글쓴이에게 알림이 갑니다.</p>
         <form id="find-form" th:action="@{${base + '/find'}}" method="get">
             <div class="pc-line">
                 <input type="search" name="q" maxlength="300" aria-label="제목, 닉네임 또는 글 주소" placeholder="제목, 닉네임 또는 글 주소" th:value="${search.q()}" th:class="${input}">
@@ -99,16 +104,16 @@
         <div th:if="${#lists.isEmpty(boards)}" class="pc-none"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>
             <p class="pc-help">관리자가 게시판을 정하면 그 게시판의 글을 찾을 수 있습니다.</p></div>
         <p th:if="${!#lists.isEmpty(boards) and found.isEmpty()}" class="pc-none pc-help">찾은 글이 없습니다.</p>
-        <ul id="found-posts" class="pc-rows">
+        <ul id="found-posts" data-part class="pc-rows">
             <li th:each="row : ${found.content}" class="found-post">
                 <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
                 <div>
                     <a class="pc-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
                     <p class="pc-facts"><span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span th:text="${row.date()}">2026-12-20</span>
                         <span th:text="|추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')}|">추천 0</span> <span th:text="|조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">조회 0</span>
-                        <span class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span></p>
+                        <th:block th:replace="~{my/site-collection :: few(${row})}"></th:block></p>
                 </div>
-                <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts?' + #strings.substringAfter(here, '?')}}" method="post">
+                <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts?' + #strings.substringAfter(here, '?')}}" method="post" data-in-parts>
                     <input type="hidden" name="code" th:value="${row.boardCode()}"><input type="hidden" name="articleId" th:value="${row.articleId()}">
                     <button type="submit" class="pc-button pc-button-main" th:aria-label="|${row.title()} 모음에 넣기|">넣기</button>
                 </form>
@@ -159,6 +164,9 @@
         </ul>
     </section>
     <th:block th:if="false">
+        <!--/* Who reads it, only when that is not everyone. */-->
+        <th:block th:fragment="few(row)"><span th:if="${!row.shown()}" class="pc-few">지금은 안 보임</span><span
+                th:if="${row.shown() and row.scope().kind().name() != 'EVERYONE'}" class="pc-few" th:text="${row.scope().label()}">회원만</span></th:block>
         <th:block th:fragment="picture(row)"><img th:if="${row.imageUrl() != null}" th:src="@{${row.imageUrl()}(size='small')}" alt="" loading="lazy"><span
                 th:unless="${row.imageUrl() != null}" class="pc-no-image" aria-hidden="true">글</span></th:block>
     </th:block>

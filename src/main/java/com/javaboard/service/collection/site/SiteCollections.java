@@ -1,51 +1,51 @@
 package com.javaboard.service.collection.site;
 
-import com.javaboard.domain.collection.CollectionKey;
 import com.javaboard.domain.collection.SiteCollection;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.collection.SiteCollectionManagerRepository;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.service.collection.SiteCollectionSwitch;
-import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
-
-/** Finds the site's collections (모음) for whoever looks at them; none while the site has them off. */
+/** The site's one 모음 for whoever looks at it; not there while the site has it off. */
 @Service
 public class SiteCollections {
 
     private final SiteCollectionRepository collections;
+    private final SiteCollectionManagerRepository managers;
     private final SiteCollectionSwitch siteSwitch;
     private final SiteCollectionStaff staff;
 
-    public SiteCollections(SiteCollectionRepository collections, SiteCollectionSwitch siteSwitch, SiteCollectionStaff staff) {
+    public SiteCollections(SiteCollectionRepository collections, SiteCollectionManagerRepository managers,
+                           SiteCollectionSwitch siteSwitch, SiteCollectionStaff staff) {
         this.collections = collections;
+        this.managers = managers;
         this.siteSwitch = siteSwitch;
         this.staff = staff;
     }
 
-    /** The open ones in their order (the tabs above them). */
+    /** Whoever asks, open or not. */
     @Transactional(readOnly = true)
-    public List<SiteCollection> open() {
-        return siteSwitch.enabled() ? collections.findInOrder().stream().filter(site -> site.getCollection().isOpen()).toList()
-                : List.of();
+    public SiteCollection get() {
+        return collections.find().orElseThrow(SiteCollections::missing);
     }
 
-    /** The one at this address: 404 while the site has none, and for a closed one except to who changes it. */
+    /** 404 while the site has it off, and while it is closed except to who changes it. */
     @Transactional(readOnly = true)
-    public SiteCollection shown(String key, Authentication authentication, Long viewerId) {
-        return Optional.ofNullable(key).filter(address -> siteSwitch.enabled()).filter(CollectionKey::wellFormed)
-                .flatMap(collections::findByKey)
-                .filter(site -> site.getCollection().isOpen() || changes(site, authentication, viewerId))
+    public SiteCollection shown(Authentication authentication, Long viewerId) {
+        if (!siteSwitch.enabled()) {
+            throw missing();
+        }
+        return collections.find().filter(site -> site.getCollection().isOpen() || changes(authentication, viewerId))
                 .orElseThrow(SiteCollections::missing);
     }
 
-    /** Whether the viewer looks after it: its manager, or an administrator who changes every one. */
-    public boolean changes(SiteCollection site, Authentication authentication, Long viewerId) {
-        return site.isManagedBy(viewerId) || staff.manages(authentication);
+    /** Whether the viewer looks after it: one of its managers, or an administrator who changes it. */
+    public boolean changes(Authentication authentication, Long viewerId) {
+        return viewerId != null && managers.existsByUserId(viewerId) || staff.manages(authentication);
     }
 
     public static BusinessException missing() {

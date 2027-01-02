@@ -28,10 +28,10 @@ public class CollectionOrder {
 
     /**
      * Puts the post in, above the others, and tells whether it was not there yet; refused once the collection is full.
-     * Runs in the change that holds the collection, after the caller has made sure that the post may be in it.
+     * {@code addedBy}: the 모음 관리자 who does, {@code null} otherwise. Runs in the change that holds the collection, after the caller has made sure that the post may be in it.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean putFirst(PostCollection collection, Long articleId, Long boardId) {
+    public boolean putFirst(PostCollection collection, Long articleId, Long boardId, Long addedBy) {
         if (items.existsByCollectionIdAndArticleId(collection.getId(), articleId)) {
             return false;
         }
@@ -39,7 +39,7 @@ public class CollectionOrder {
             throw new BusinessException(HttpStatus.CONFLICT, "모음에는 글을 " + CollectionItems.MAX + "개까지 넣을 수 있습니다.");
         }
         int place = items.findFirstPlace(collection.getId()).map(first -> first - 1).orElse(0);
-        items.save(new PostCollectionItem(collection.getId(), articleId, boardId, place));
+        items.save(new PostCollectionItem(collection.getId(), articleId, boardId, place, addedBy));
         return true;
     }
 

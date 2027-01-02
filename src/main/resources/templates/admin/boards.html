@@ -341,7 +341,7 @@
                 <h3 class="opt-title">회원 기능</h3>
                 <div class="opt-card">
                     <div th:replace="~{admin/setting-rows :: onOff('useScrap', '스크랩', false, '끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.', false)}"></div>
-                    <div th:replace="~{admin/setting-rows :: onOff('useCollection', '내 글 모음에 넣기', false, '끄면 모든 모음에서 이 게시판의 글이 안 보입니다. 회원은 자기 글을 &quot;내 글 모음&quot;에, 담당자는 &quot;모음&quot;에 넣을 수 있습니다. 다시 켜면 돌아옵니다. 읽을 수 있는 사람은 게시판 권한 그대로입니다.', false)}"></div>
+                    <div th:replace="~{admin/setting-rows :: onOff('useCollection', '내 글 모음에 넣기', false, '끄면 모든 모음에서 이 게시판의 글이 안 보입니다. 회원은 자기 글을 &quot;내 글 모음&quot;에, 모음 관리자는 &quot;모음&quot;에 넣을 수 있습니다. 다시 켜면 돌아옵니다. 읽기를 레벨이나 회원그룹으로 막은 게시판의 글은 넣을 수 없습니다. 회원만 읽는 게시판의 글은 비회원에게 제목만 보입니다.', false)}"></div>
                     <div th:replace="~{admin/setting-rows :: onOff('useReport', '신고', false, '글과 댓글을 신고할 수 있습니다. 내역은 &quot;신고 관리&quot;에 있습니다.', false)}"></div>
                 </div>
                 <h3 class="opt-title">그 밖에</h3>

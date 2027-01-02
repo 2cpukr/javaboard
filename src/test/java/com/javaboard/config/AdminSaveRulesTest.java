@@ -38,7 +38,6 @@ class AdminSaveRulesTest {
             Map.entry("banner-slots-ui/banner-slots.js", 1),
             Map.entry("banners-ui/banner-places.js", 1), // a place added to a group
             Map.entry("boards-ui/board-notices.js", 2), // notice or secret; 전체 공지 해제 and 수정 (adminDialogs.editor)
-            Map.entry("collection-ui/site-collections.js", 1), // who looks after it
             Map.entry("reports-ui/reports.js", 1),
             Map.entry("members-ui/block.js", 1),
             // They look for themselves (adminApi.requireSame, requireDrawn).

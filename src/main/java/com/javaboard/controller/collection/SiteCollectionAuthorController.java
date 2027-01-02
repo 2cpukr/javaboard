@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** An author's "글 내리기 요청" and "다시 허용" on their own post; both go back to the post. */
 @SitePage
-@RequestMapping("/my/site-collections")
+@RequestMapping("/my/moum")
 public class SiteCollectionAuthorController {
 
     private final BoardAccess access;

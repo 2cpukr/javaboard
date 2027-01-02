@@ -14,7 +14,7 @@
 .pc-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--jb-slate-300); background: var(--jb-page); color: var(--jb-slate-700);
     border-radius: var(--rounded-btn, 0.5rem); padding: 0.55rem 0.9rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .pc-button:hover { background: var(--jb-slate-50); }
-.pc-button:focus-visible, .pc-button:focus-within, .pc-moves button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.pc-button:focus-visible, .pc-button:focus-within { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .pc-button-main { background: var(--brand-600); border-color: var(--brand-600); color: var(--pc-on-primary, oklch(var(--pc, 100% 0 0))); font-weight: 600; }
 .pc-button-main:hover { background: var(--brand-600); filter: brightness(1.08); }
 
@@ -55,9 +55,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-list > li > div { flex: 1; min-width: 0; }
 .pc-list img { width: 7rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
 
-.pc-more, .pc-empty { margin-top: 1.5rem; background: var(--jb-page); border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-box, 1rem); padding: 1rem 1.25rem; font-size: var(--jb-text-size, 0.9rem); color: var(--jb-slate-700); }
-.pc-more { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.pc-empty { margin-top: 0; padding: 3rem 1.25rem; text-align: center; color: var(--jb-slate-500); }
+.pc-empty { background: var(--jb-page); border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-box, 1rem); padding: 3rem 1.25rem; font-size: var(--jb-text-size, 0.9rem); text-align: center; color: var(--jb-slate-500); }
 .pc-source { margin-top: 2rem; text-align: center; font-size: var(--jb-text-size, 0.8rem); color: var(--jb-slate-500); }
 .pc-source a { color: var(--brand-700); text-decoration: underline; }
 .pc-owner { background: var(--jb-slate-800); color: var(--jb-page); font-size: var(--jb-text-size, 0.875rem); }
@@ -95,9 +93,8 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-robots { font-size: var(--jb-text-size, 0.8rem); color: var(--jb-slate-600); }
 .pc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 
-/* 모음 (collection/site.html, site-all.html): in the site's own frame. */
+/* The tabs of the screens a collection is changed on. */
 .sc-tabs { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.1rem; scrollbar-width: none; }
-/* On 마이페이지 the page itself keeps its boxes apart. */
 /* On 마이페이지 they are words like the tabs above them (user decision 2027-01-01), close to the box they belong to. */
 .my-page > .sc-tabs { gap: 1.375rem; margin-bottom: -1rem; padding: 0 1.25rem; }
 .my-page > .sc-tabs a { display: flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--jb-slate-500); }
@@ -107,27 +104,10 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-tabs a:hover { background: var(--jb-slate-50); color: var(--jb-slate-900); }
 .sc-tabs a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
 .sc-tabs a[aria-current] { border-color: var(--brand-600); background: var(--brand-600); color: var(--pc-on-primary, oklch(var(--pc, 100% 0 0))); font-weight: 600; }
-.sc-closed { margin: 0 0 1.1rem; }
-.sc-banner { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--rounded-box, 1rem); margin-bottom: 1.1rem; }
-.sc-head { margin-bottom: 1.25rem; }
-.sc-manage { float: right; margin-left: 1rem; }
-.sc-head h1 { font-size: var(--jb-text-size, 0.9rem); font-weight: 700; line-height: 1.35; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
-.sc-head p { margin-top: 0.2rem; font-size: var(--jb-text-size, 0.95rem); color: var(--jb-slate-600); overflow-wrap: anywhere; }
-.sc-head .sc-picker { font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-500); }
 .sc-by { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; margin-top: 0.45rem; font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-600); }
-.sc-by b { font-weight: 600; color: var(--jb-slate-800); }
-.sc-by a { color: var(--brand-700); }
-.sc-by a:hover { text-decoration: underline; }
+.sc-by .pc-writer { font-weight: 600; color: var(--jb-slate-800); }
+/* 모음 (collection/site.html) */
 .sc-footer { margin-top: 1.5rem; border-top: 1px solid var(--jb-slate-300); padding-top: 1rem; font-size: var(--jb-text-size, 0.9rem); line-height: 1.7; color: var(--jb-slate-600); }
-.sc-all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
-.sc-all a { display: flex; flex-direction: column; height: 100%; background: var(--jb-page); border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-box, 1rem); overflow: hidden; }
-.sc-all a:hover .pc-title { text-decoration: underline; }
-.sc-pictures { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 4.6rem 4.6rem; gap: 3px; }
-.sc-pictures img { width: 100%; height: 100%; object-fit: cover; }
-.sc-pictures img:first-child, .sc-pictures-2 img { grid-row: 1 / 3; }
-.sc-pictures-1 { grid-template-columns: minmax(0, 1fr); }
-.sc-card { display: block; padding: 0.9rem 1.1rem 1.1rem; }
-.sc-card .pc-title { display: block; }
 /* On an author's own post. */
 .sc-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; border-top: 1px solid var(--jb-slate-200); background: var(--brand-50); color: var(--jb-slate-800); padding: 0.8rem 1.5rem; font-size: var(--jb-text-size, 0.9rem); line-height: 1.5; }
 
@@ -148,6 +128,9 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-subtitle { font-size: var(--jb-text-size, 0.95rem); margin-top: 1.4rem; }
 .pc-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
 .pc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+/* A box and its button, one height. */
+form.pc-line { align-items: stretch; }
+form.pc-line > label { align-self: center; }
 .pc-note { margin-top: 0.7rem; border-radius: 0.5rem; padding: 0.65rem 0.85rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.55; }
 .pc-note-good { background: var(--jb-success-50); color: var(--jb-success-800); }
 .pc-note-bad { background: var(--jb-error-50); color: var(--jb-error-800); }
@@ -188,11 +171,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-rows > li { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid var(--jb-slate-100); scroll-margin-top: 5rem; }
 .pc-rows > li > div { flex: 1; min-width: 0; }
 .pc-rows > li > img, .pc-rows > li > .pc-no-image { width: 4rem; height: 3rem; border-radius: 0.4rem; object-fit: cover; flex: none; }
-.pc-moves { display: flex; gap: 0.25rem; }
-.pc-moves button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--jb-slate-300); border-radius: 0.4rem; font-size: var(--jb-text-size, 0.75rem); color: var(--jb-slate-700); }
-.pc-moves .sc-top { width: auto; padding: 0 0.6rem; }
-.sc-actions { flex: none; margin-top: 0; }
-.pc-moves button:disabled { opacity: 0.3; }
 
 /* The box above the tabs of 내 글 모음 (my/collection-frame.html) */
 .pc-desk-head { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 1.25rem; }
@@ -281,7 +259,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-preview-window { height: 30rem; overflow: hidden; border: 1px solid var(--jb-slate-300); border-radius: 0.65rem; background: var(--jb-slate-100); color: var(--jb-slate-800); }
 /* The page as wide as a small window, drawn at this scale. */
 .pc-preview-page { --pc-scale: 0.44; width: calc(100% / var(--pc-scale)); padding: 0 1.5rem; transform: scale(var(--pc-scale)); transform-origin: 0 0; }
-.pc-preview-page > .sc-banner:first-child, .pc-preview-page > .sc-head:first-child { margin-top: 1.5rem; }
 
 @media (max-width: 640px) {
     .pc-desk-body > .press-note { top: -0.25rem; right: auto; left: 1rem; }
@@ -296,7 +273,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-preview { order: -1; position: static; margin-bottom: 0.75rem; }
     .pc-preview-window { height: 14rem; }
     .pc-picture .pc-has-banner { width: auto; flex: 0 1 11rem; }
-    .sc-all { grid-template-columns: minmax(0, 1fr); }
     .sc-say { padding: 0.8rem 1rem; }
     .sc-row { flex-wrap: wrap; }
     .sc-row > .sc-row-text { flex-basis: calc(100% - 5rem); }
@@ -312,7 +288,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-magazine > li:first-child > div { padding: 1.1rem; }
     .pc-list > li { padding: 0.9rem 1rem; }
     .pc-list img { width: 5.5rem; }
-    .pc-more { flex-direction: column; align-items: stretch; text-align: center; }
     .pc-owner > div { padding: 0.6rem 1rem; }
     .pc-footer { margin: 0 1rem; }
     .pc-card { padding: 1rem; }
@@ -320,12 +295,10 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-picks-small, .pc-compare-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pc-compare-two { grid-template-columns: minmax(0, 1fr); }
     .pc-row { flex-wrap: wrap; }
-    .sc-actions { flex: 1 1 100%; }
     .pc-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pc-two { grid-template-columns: minmax(0, 1fr); }
     .pc-rows > li { flex-wrap: wrap; }
     .pc-rows > li > div { flex-basis: calc(100% - 5rem); }
-    .pc-rows > li > .pc-moves { margin-left: auto; }
 }
 
 /* The footer's textarea once the web editor stands in its place: the admin area has no [hidden] rule of its own. */
@@ -350,5 +323,3 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-desk-buttons { grid-column: 3; }
     .pc-state-line { height: 1.25rem; }
 }
-.sc-all-box > .sc-all, .sc-all-box > .pc-empty { padding: 1rem var(--box-inset, 1.25rem) 1.25rem; }
-.sc-all-box > .pc-empty { border: 0; }

@@ -135,7 +135,7 @@ public class CollectionImages {
 
     /**
      * A picture to whoever may open its collection; one not in a saved footer only to its member, or for the site's to
-     * its manager and to an administrator of every one ({@code anySite}).
+     * its managers and to an administrator who changes it ({@code anySite}).
      */
     @Transactional(readOnly = true)
     public FileToSend send(Long imageId, Long viewerId, boolean anySite) {
@@ -144,12 +144,6 @@ public class CollectionImages {
                                 || image.isInUse() && directory.visible(collection, viewerId)).isPresent())
                 .flatMap(image -> store.picture(image.getStoredName(), image.getThumbnailName(), false, "collection-" + imageId))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다."));
-    }
-
-    /** Every picture of a collection that is going. */
-    @Transactional
-    public void deleteAll(PostCollection collection) {
-        delete(images.findByCollectionId(collection.getId()));
     }
 
     /** Deletes pictures and, once the transaction commits, their files. */

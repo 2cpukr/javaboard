@@ -79,13 +79,16 @@ public class CollectionPageController implements SitePublicPages {
                 ? CollectionPalette.of(palette).map(CollectionPalette::readable) : Optional.<CollectionPalette>empty();
         model.addAttribute("look", preview.map(colors -> look.withPalette(SiteTheme.DEFAULT, colors.code())).orElse(look));
         model.addAttribute("previewed", preview.isPresent());
-        model.addAttribute("listing", reader.listing(collection, authentication, viewerId));
+        model.addAttribute("tiles", reader.tiles(collection, authentication, viewerId));
         addFrame(model, look, authentication);
         visits.page(collection, request, authentication);
         return "collection/page";
     }
 
-    /** A post opened from the collection: only one the viewer sees there; opened like on its board (views, points). */
+    /**
+     * A post opened from the collection: only one the viewer sees there; opened like on its board (views, points). A
+     * visitor signs in first where its board is for members.
+     */
     @GetMapping("/moum/{key}/{articleId:\\d+}")
     public String post(@PathVariable String key, @PathVariable Long articleId,
                        @RequestParam(defaultValue = "1") int cpage,
@@ -98,7 +101,10 @@ public class CollectionPageController implements SitePublicPages {
         var collection = collections.shown(key, viewerId);
         var look = collections.look(collection, viewerId);
         var place = reader.place(collection, articleId, authentication, viewerId);
-        Board board = access.open(place.boardCode());
+        if (place.tile().signsIn()) {
+            return "redirect:" + place.tile().path();
+        }
+        Board board = access.open(place.tile().boardCode());
         try {
             postPage.add(model, collection, board, articleId, cpage, principal, authentication, request);
         } catch (ClosedPostException closed) {

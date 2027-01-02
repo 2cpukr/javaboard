@@ -1,19 +1,15 @@
 package com.javaboard.controller.collection;
 
 /**
- * Where a site collection's screen is.
+ * Where the screen of the site's 모음 is.
  *
- * @param path       its address, without the collection's id
+ * @param path       its address
  * @param view       its template
  * @param findsApart looking for posts is a tab of its own, not beside the posts already in it
  */
 public record SiteCollectionDeskPlace(String path, String view, boolean findsApart) {
 
-    String base(Long id) {
-        return path + "/" + id;
-    }
-
-    String find(Long id) {
-        return findsApart ? base(id) + "/find" : base(id);
+    String find() {
+        return findsApart ? path + "/find" : path;
     }
 }

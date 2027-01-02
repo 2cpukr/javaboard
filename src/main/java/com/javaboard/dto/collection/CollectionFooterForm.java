@@ -19,6 +19,9 @@ public class CollectionFooterForm {
 
     private String contentDoc;
 
+    /** The mark of the footer the form was opened with ({@link com.javaboard.dto.common.ShownValues}). */
+    private String shown;
+
     public CollectionFooterForm() {
     }
 
@@ -31,4 +34,6 @@ public class CollectionFooterForm {
     public void setContent(String content) { this.content = content == null ? "" : content.strip(); }
     public String getContentDoc() { return contentDoc; }
     public void setContentDoc(String contentDoc) { this.contentDoc = contentDoc; }
+    public String getShown() { return shown; }
+    public void setShown(String shown) { this.shown = shown; }
 }

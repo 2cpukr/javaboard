@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Finds posts to put in a site collection: on the open boards that allow it and that the manager may read, never secret
+ * Finds posts to put in the site's 모음: on the open boards that allow it and that the manager may read, never secret
  * ones, by the words of their title, their author's nickname or their address.
  */
 @Service
@@ -133,7 +133,7 @@ public class SiteCollectionFinder {
                     displayTime.formatDate(post.getCreatedAt()), post.getRecommendCount(), post.getViewCount(),
                     pictures.get(post.getId()), scopes.get(post.getId()), true,
                     down.contains(post.getId()) ? SiteCollectionRow.State.DOWN
-                            : in.contains(post.getId()) ? SiteCollectionRow.State.IN : SiteCollectionRow.State.FREE);
+                            : in.contains(post.getId()) ? SiteCollectionRow.State.IN : SiteCollectionRow.State.FREE, null);
         });
     }
 }

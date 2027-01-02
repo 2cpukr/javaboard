@@ -5,7 +5,8 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -21,12 +22,16 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What the tests of 모음 share: a super administrator who makes them and changes any in the admin area, managers who sign
- * in to the site and change their own there, and what both press.
+ * What the tests of the site's 모음 share: a super administrator who says who manages it and changes it in the admin area, its managers, who sign
+ * in to the site and change it there, and what both press.
  */
 abstract class SiteCollectionWebTest extends CollectionWebTest {
 
-    static final String API = "/api/admin/site-collections";
+    static final String MANAGERS = "/api/admin/site-collections/managers";
+    static final String ADMIN_LIST = "/admin/site-collections";
+    static final String ADMIN_DESK = ADMIN_LIST + "/desk";
+    static final String DESK = "/my/moum";
+    static final String SITE = "/moum/";
     static final String ADMIN_PASSWORD = "Site-collection1!";
 
     @Autowired
@@ -63,46 +68,60 @@ abstract class SiteCollectionWebTest extends CollectionWebTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    /** Makes a collection given to {@code manager} (a username, {@code null} for nobody) and gives its id. */
-    long make(HttpClient admin, String title, String manager) throws Exception {
-        var made = api(admin, "POST", API, "{\"title\":\"%s\",\"manager\":%s}".formatted(title,
-                manager == null ? "null" : "\"" + manager + "\""));
-        assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
-        return JsonPath.<Number>read(made.body(), "$.id").longValue();
+    /** The one 모음 is shared by every test class: each test starts with it empty, closed and looked after by nobody. */
+    @BeforeEach
+    @AfterAll
+    void emptyIt() {
+        jdbcTemplate.update("DELETE FROM site_collection_managers");
+        jdbcTemplate.update("DELETE FROM site_collection_takedowns");
+        jdbcTemplate.update("DELETE FROM post_collection_items WHERE collection_id IN (SELECT collection_id FROM site_collections)");
+        jdbcTemplate.update("UPDATE site_collections SET title = '회원들이 남긴 좋은 글', intro = ''");
+        jdbcTemplate.update("UPDATE post_collections SET is_open = FALSE, style = 'TILES', theme = NULL, theme_colors = NULL, footer_doc = NULL "
+                + "WHERE member_id IS NULL");
     }
 
-    /** The screen a collection is changed on, for its manager on the site or for a super administrator. */
-    String desk(HttpClient client, long id) {
-        return (administrators.contains(client) ? "/admin/site-collections/" : "/my/site-collections/") + id;
+    HttpResponse<String> addManager(HttpClient admin, String member) throws Exception {
+        return api(admin, "POST", MANAGERS, "{\"member\":\"" + member + "\"}");
     }
 
-    /** Presses a button of the collection's screen and gives the page it comes back to. */
-    String press(HttpClient client, long id, String action, Map<String, String> fields) throws Exception {
-        var sent = submitForm(client, desk(client, id), desk(client, id) + action, fields);
+    /** Makes the members 모음 관리자. */
+    void managers(HttpClient admin, String... usernames) throws Exception {
+        for (var username : usernames) {
+            var added = addManager(admin, username);
+            assertThat(added.statusCode()).as(added.body()).isEqualTo(204);
+        }
+    }
+
+    HttpResponse<String> removeManager(HttpClient admin, String username) throws Exception {
+        return api(admin, "DELETE", MANAGERS + "/" + userId(username), null);
+    }
+
+    /** The screen it is changed on, for its managers on the site or for an administrator. */
+    String desk(HttpClient client) {
+        return administrators.contains(client) ? ADMIN_DESK : DESK;
+    }
+
+    /** Presses a button of that screen and gives the page it comes back to. */
+    String press(HttpClient client, String action, Map<String, String> fields) throws Exception {
+        var sent = submitForm(client, desk(client), desk(client) + action, fields);
         return page(client, location(sent).replaceFirst("#.*", ""));
     }
 
-    String pick(HttpClient client, long id, Board board, long article) throws Exception {
-        return press(client, id, "/posts", Map.of("code", board.getCode(), "articleId", String.valueOf(article)));
+    String pick(HttpClient client, Board board, long article) throws Exception {
+        return press(client, "/posts", Map.of("code", board.getCode(), "articleId", String.valueOf(article)));
     }
 
-    void openSite(HttpClient client, long id, boolean open) throws Exception {
-        press(client, id, "/open", Map.of("open", String.valueOf(open)));
-    }
-
-    /** The public address of a site collection. */
-    String siteAddress(long id) {
-        return "/site-collections/" + jdbcTemplate.queryForObject("SELECT c.public_key FROM post_collections c JOIN site_collections s "
-                + "ON s.collection_id = c.id WHERE s.id = ?", String.class, id);
+    void openSite(HttpClient client, boolean open) throws Exception {
+        press(client, "/open", Map.of("open", String.valueOf(open)));
     }
 
     void takeDown(HttpClient author, Board board, long article) throws Exception {
-        submitForm(author, post(board, article), "/my/site-collections/takedown",
+        submitForm(author, post(board, article), "/my/moum/takedown",
                 Map.of("board", board.getCode(), "id", String.valueOf(article)));
     }
 
     void allowAgain(HttpClient author, Board board, long article) throws Exception {
-        submitForm(author, post(board, article), "/my/site-collections/allow",
+        submitForm(author, post(board, article), "/my/moum/allow",
                 Map.of("board", board.getCode(), "id", String.valueOf(article)));
     }
 }

@@ -87,7 +87,7 @@ class CollectionVisitsTest extends CollectionWebTest {
         visit(browser(), address, GOOGLE, null, etag);
         visit(browser(), address + "/" + rack, GOOGLE, null, null);
         visit(browser(), address + "/" + rack, YETI, null, null);
-        assertThat(visit(browser(), address + "/" + hidden, YETI, null, null).statusCode()).isEqualTo(404);
+        assertThat(visit(browser(), address + "/" + hidden, YETI, null, null).statusCode()).as("to the sign-in").isEqualTo(302);
         visits.flush();
 
         var page = page(writer, VISITS);

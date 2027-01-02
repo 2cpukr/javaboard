@@ -1267,3 +1267,4 @@
 - [x] 회원 전용 게시판과 비밀글의 링크도 요약하고, 글을 읽을 수 있는 사람에게만 보이기 (2027-01-02-links-for-who-may-read.txt)
 - [x] 미리 넣어 둔 질문의 차례에 따라 가끔 실패하던 A vs B 테스트 고치기 (2027-01-02-vote-test-stock-question.txt)
 - [x] 개발 매뉴얼(DEVELOPMENT.md)을 지금 코드와 맞추고, 새 화면·관리자 설정 예제와 확장 자리 표 더하기 (2027-01-02-development-manual.txt)
+- [x] 모음을 /moum/ 하나로, 모음 관리자 여러 명이 함께 관리 (2027-01-02-moum-one.txt)

@@ -1,9 +1,7 @@
 package com.javaboard.browser;
 
-import com.javaboard.domain.collection.PostCollection;
-import com.javaboard.domain.collection.SiteCollection;
-import com.javaboard.repository.collection.PostCollectionRepository;
-import com.javaboard.repository.collection.SiteCollectionRepository;
+import com.javaboard.domain.collection.SiteCollectionManager;
+import com.javaboard.repository.collection.SiteCollectionManagerRepository;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.member.MemberBioSwitch;
@@ -38,14 +36,11 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!pages";
     private static final List<String> PATHS = List.of("/my", "/my/boards", "/my/articles", "/my/comments", "/my/scraps", "/my/profile",
-            "/my/profile?edit=nickname", "/my/collection", "/my/collection/add", "/my/collection/look", "/my/site-collections", "/my/points", "/my/points/gift",
+            "/my/profile?edit=nickname", "/my/collection", "/my/collection/add", "/my/collection/look", "/my/moum", "/my/points", "/my/points/gift",
             "/my/blocks", "/my/reports", "/my/sign-ins", "/my/withdraw");
 
     @Autowired
-    private PostCollectionRepository looks;
-
-    @Autowired
-    private SiteCollectionRepository siteCollections;
+    private SiteCollectionManagerRepository siteManagers;
 
     @BeforeAll
     void seed() {
@@ -55,9 +50,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         siteSettings().put(CollectionSwitch.KEY, "true");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         siteSettings().put(MemberBioSwitch.KEY, "true");
-        var site = new SiteCollection(looks.save(PostCollection.ofSite("brm-site")), "한 줄 모음", 90);
-        site.assign(member.getId());
-        siteCollections.save(site);
+        siteManagers.save(new SiteCollectionManager(member.getId()));
         boards("brm", "마이페이지 그룹");
         jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE code = 'brm_open'");
         openPage(new Browser.NewContextOptions());

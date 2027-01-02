@@ -352,6 +352,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 | `board/skins/oneline.html` | `@writeWaits.post(permissions)`를 `@writeWaits.line(board.code, permissions)`로 바꿉니다. |
 | `my/home.html`, `my/info.html` | 줄 목록 `lines`를 `accountLines`(계정)와 `profileLines`(프로필)로 나눠 그립니다. |
 | `games/sutda.html` | 가기·죽기 폼에 숨은 칸 `round`를 더합니다. |
+| `index.html`의 `collection/site-parts :: tabs` 줄 | 지웁니다. 첫 화면 위쪽의 모음 줄이 없어져 남겨 두면 화면이 열리지 않습니다. |
 | 직접 만든 스킨의 `BoardSkin.guestName` | 인자를 `Article`에서 `ArticleHead`로 바꿉니다. |
 
 ## 7. Java 코드로 확장하기

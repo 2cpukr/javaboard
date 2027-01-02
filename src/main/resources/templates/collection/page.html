@@ -16,9 +16,9 @@
 </head>
 <body>
 <!--/* A member's 내 글 모음 in the style they chose (CollectionStyle): photo tiles, a magazine with the first post large, or a
-       list. A post without a picture shows the start of its text instead; one whose text this viewer would not see for
-       free shows its title alone. */-->
-<main id="content" class="pc" th:with="tiles=${listing.tiles()},blocked=${look.ownerKey() != null and blockedKeys != null and blockedKeys.contains(look.ownerKey())}">
+       list. A post without a picture shows the start of its text instead; one for members shows a visitor its
+       title alone and leads to the sign-in (CollectionReader). */-->
+<main id="content" class="pc" th:with="blocked=${look.ownerKey() != null and blockedKeys != null and blockedKeys.contains(look.ownerKey())}">
     <th:block th:replace="~{collection/parts :: banner}"></th:block>
     <header class="pc-head">
         <th:block th:replace="~{collection/parts :: logo}"></th:block>
@@ -33,9 +33,8 @@
     <p th:if="${#lists.isEmpty(tiles)}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
 
     <th:block th:replace="~{collection/parts :: lists(${look}, ${tiles}, null)}"></th:block>
-    <th:block th:replace="~{collection/parts :: more(${listing.hidden()})}"></th:block>
     </th:block>
-    <p th:replace="~{collection/parts :: source}"></p>
+    <p th:replace="~{collection/parts :: source('회원이 고른 글입니다.')}"></p>
 </main>
 </body>
 </html>
