@@ -1266,3 +1266,4 @@
 - [x] 첫 화면을 모음으로 바꾸는 설정 빼기, 첫 화면은 늘 최신 글 (2027-01-02-first-page-always-latest.txt)
 - [x] 회원 전용 게시판과 비밀글의 링크도 요약하고, 글을 읽을 수 있는 사람에게만 보이기 (2027-01-02-links-for-who-may-read.txt)
 - [x] 미리 넣어 둔 질문의 차례에 따라 가끔 실패하던 A vs B 테스트 고치기 (2027-01-02-vote-test-stock-question.txt)
+- [x] 개발 매뉴얼(DEVELOPMENT.md)을 지금 코드와 맞추고, 새 화면·관리자 설정 예제와 확장 자리 표 더하기 (2027-01-02-development-manual.txt)

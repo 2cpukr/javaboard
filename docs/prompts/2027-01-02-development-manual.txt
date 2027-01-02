@@ -1,0 +1,17 @@
+개발 매뉴얼도 업데이트 해줘. 그동안 작업을 많이 해서, 달라진거 많을 것 같아
+
+사용자 결정:
+- 없음(개발 매뉴얼 DEVELOPMENT.md를 지금 코드와 맞추는 일을 맡김)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 틀린 설명 고치기: 게시판을 맡은 사람의 남은 수는 게시판 이름 옆이 아니라 메뉴 맨 위 "할 일"(BoardTodoSource의 kind, handledAt), 휴대폰 이름 줄 화면에서 숨는 것은 #site-top, 막대 조각은 bar(메뉴가 있는지), 공유 방식은 사이트 저장소의 custom/static/site-ui/share에, custom/ 화면의 CSP는 사이트 저장소 테스트가 봄.
+- 4절: 예시 저장소에 javaboard-custom을 더하고, 복사한 뒤 바꿀 이름, 스크립트 다섯 개가 하는 일, 한 서버에 사이트를 여럿 둘 때 지킬 것을 적음. 5절에 자동으로 받을 때 업데이트 전 위치를 적는 법.
+- 3절 템플릿 표: 첫 화면 배치, 바로가기, 휴대폰 맨 위 줄, 오늘의 링크, 게임·모음·정책 화면.
+- 6절 표: 예전에 복사한 화면에서 바꿀 것 일곱 줄(layouts/default, index, board/write, board/view, oneline, my/home·info, sutda).
+- 7절: 한 줄로 늘어서 있던 것을 화면·회원·관리자·그 밖·규칙으로 묶음(있던 항목은 모두 둠). 새 화면(@SitePage)과 관리자 설정(SiteSettingDefinitions)의 예제 코드, 회원에 딸린 테이블(MemberDataCleaner), 안 적혀 있던 확장 자리 표를 더함.
+- README의 문서 안내 한 줄, CONTRIBUTING이 가리키던 절 번호(5 → 6).
+
+변경 파일: DEVELOPMENT.md, README.md, CONTRIBUTING.md, build.gradle(버전), docs/prompts.
+확인: 예제 코드는 javaboard-custom에 잠시 넣어 합친 빌드의 테스트로 돌려 봄(방문자가 화면을 열고 설정의 처음 값이 나옴, 템플릿 규칙 통과) 뒤 지움. 문서의 링크·제목 주소·클래스 이름은 스크립트로 코드와 맞춰 봄. 문서만 바꿔 javaboard의 테스트는 돌리지 않음.
+확인하지 못한 것: 2cpu-custom은 이 작업에서 열 수 없어, 그 저장소의 설명은 javaboard 문서에 적힌 것까지만 씀.
