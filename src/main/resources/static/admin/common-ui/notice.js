@@ -1,7 +1,8 @@
 "use strict";
 
 // Every admin page's short notes, in the same box as on the site (site-ui/toast.js, loaded before this).
-// adminNotice.show(message) displays one now, adminNotice.failed(error) why a request came to nothing;
+// adminNotice.show(message, near) displays one now (at near, the button pressed, when it is given),
+// adminNotice.failed(error) why a request came to nothing;
 // adminNotice.reloadWith(message, row) shows it after a reload, which keeps what
 // was typed in the page's other forms (site-ui/stored-forms.js; without a message the page only loads again), and
 // adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row, or of a card, there) the page

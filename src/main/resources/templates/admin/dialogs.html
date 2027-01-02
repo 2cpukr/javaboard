@@ -14,7 +14,7 @@
     <th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block>
 </div>
 
-<!--/* formActions that say what is not saved yet, and that it was saved while the dialog stays open. */-->
+<!--/* formActions that say what is not saved yet. */-->
 <div th:fragment="tellingActions(submitId, label)" class="admin-dialog-actions flex items-center justify-end gap-2">
     <span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span>
     <th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block>

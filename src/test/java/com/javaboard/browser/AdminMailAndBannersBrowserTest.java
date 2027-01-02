@@ -438,7 +438,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             place.last().click();
             places().locator(".site-slot[data-slot=HOME_TOP]").click();
             page.locator("#group-submit").click();
-            assertThat(group.locator("[data-unsaved]")).hasText("저장했습니다.");
+            expectSaved(group);
             assertThat(place).hasCount(1); // Still open, on the home page as it is now: one more place there.
             assertThat(place).hasText("✓ 이 그룹의 자리");
             gap(2, "WIDE").click();
@@ -456,7 +456,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(place).hasText(new String[]{"✓ 더한 자리 (저장 전)", "✓ 더한 자리 (저장 전)"});
             place.first().click();
             page.locator("#group-submit").click();
-            assertThat(group.locator("[data-unsaved]")).hasText("저장했습니다.");
+            expectSaved(group);
             assertThat(place).hasText("✓ 이 그룹의 자리");
             slot(group, "HOME_COLUMN:PC").uncheck();
             assertThat(place).hasText(new String[]{"뺀 자리 (저장 전)", "뺀 자리 (저장 전)"});
@@ -507,13 +507,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         });
         slot(group, "HOME_TOP:PC").uncheck();
         page.locator("#group-submit").click();
-        assertThat(group.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(group);
         org.assertj.core.api.Assertions.assertThat(page.evaluate("window.heldFast")).as("held while saving").isEqualTo(true);
         assertThat(page.locator("#group-submit")).isFocused();
         slot(group, "BOARD_TOP:PC").scrollIntoViewIfNeeded();
 
         // Closed, and 수정 pressed before the list is there again.
-        org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+        expectNotice("배너 그룹 '느린 그룹'을(를) 수정했습니다.");
+        leaveForTheList(() -> org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
                 () => {
                     document.querySelector('#group-dialog [data-close]').click();
                     return new Promise(done => document.querySelector('#group-dialog').addEventListener('close', () => {
@@ -523,8 +524,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
                         document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)?.closest('button')?.click();
                         done(document.querySelector('#group-dialog').open ? 'open' : 'closed');
                     }));
-                }""")).isEqualTo("closed");
-        expectNotice("배너 그룹 '느린 그룹'을(를) 수정했습니다.");
+                }""")).isEqualTo("closed"));
         edit.click();
         assertThat(slot(group, "BOARD_TOP:PC")).isChecked();
         assertThat(slot(group, "HOME_TOP:PC")).not().isChecked();
@@ -628,7 +628,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         tab.locator("#group-form input[name=code]").fill("browser_header");
         tab.locator("#group-form input[name=name]").fill("브라우저 머리글 그룹");
         tab.locator("#group-submit").click();
-        assertThat(tab.locator("#group-dialog [data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(tab.locator("#group-dialog"));
         tab.close();
         var before = dialog.locator("select[name=groupId]").inputValue();
         // A headless browser never hides a tab.
@@ -792,7 +792,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
     private void aSavedPopupIsWrittenOn() {
         var says = page.locator("#popup-actions [data-says]");
         var unsaved = page.locator("#popup-actions [data-unsaved]");
-        assertThat(says).hasText("저장했습니다. 지금부터 끌 때까지 계속 첫 화면에 뜹니다.");
+        assertThat(says).hasText("지금부터 끌 때까지 계속 첫 화면에 뜹니다.");
         assertThat(page).hasURL(Pattern.compile("/admin/popups/\\d+/edit$"));
         assertThat(page).hasTitle(Pattern.compile("^팝업 수정"));
         assertThat(page.locator("h1")).hasText("팝업 수정");
@@ -814,7 +814,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             }
         });
         page.locator("#popup-submit").click();
-        assertThat(says).containsText("저장했습니다.");
+        expectSaved(page.locator("#popup-actions"));
         page.locator("#rich-fields .ProseMirror").press("ControlOrMeta+z");
         assertThat(pictures).hasCount(1);
         assertThat(unsaved).hasText("아직 저장 안 됨");
@@ -823,7 +823,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(unsaved).hasText("아직 저장 안 됨");
         page.unroute(form);
         page.locator("#popup-submit").click();
-        assertThat(says).containsText("저장했습니다.");
+        expectSaved(page.locator("#popup-actions"));
         page.reload(); // The same popup, with its picture.
         assertThat(pictures).hasJSProperty("complete", true);
         assertThat(pictures).not().hasJSProperty("naturalWidth", 0);

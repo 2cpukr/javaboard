@@ -136,7 +136,7 @@
     //   where  the end of that sentence
     //   never  why it will not be seen there, said instead (null: it will)
     //   also   what else to know, below it, each on its line
-    //   saved  it was saved as it is here: "저장했습니다. 1월 1일(금)부터 ... 나옵니다."
+    //   saved  it was saved as it is here (a toast tells so): "1월 1일(금)부터 ... 나옵니다."
     function say(line, period, { where, never = null, also = [], saved = false }) {
         const [name, problem] = Object.entries(period.problems())[0] ?? [];
         const instead = problem ? `${labels[name]}: ${problem}` : period.never() ?? never;

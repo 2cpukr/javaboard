@@ -27,9 +27,9 @@
 // the dialog is left. They are read once more before saving: what was saved meanwhile is not saved over
 // (adminApi.requireSame), so the data-* must hold all that the dialog changes, and nothing that changes by itself. With
 // fresh the page is read for adding too; fill(fields, data, page) gets it.
-// With stays(saved, page), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads
-// the page with the notice, at the row saved. stays does what the page itself has to do about it (page: the one of now, null
-// when it could not be read); save resolves to its id.
+// With stays(saved, page), saving leaves the dialog open and a toast at its button tells doneMessage: from then on it changes
+// what was saved, and 닫기 (or Esc) reloads the page at the row saved. stays does what the page itself has to do about it
+// (page: the one of now, null when it could not be read); save resolves to its id.
 // Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
 // adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
@@ -44,7 +44,7 @@
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
 // data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields), unless
 // load(id) now answers something else; the dialog stays open, filled with what load(id) answers then, and doneMessage(name)
-// is shown once it is left, without reloading the page.
+// is told beside the button, and the page is not loaded again.
 // adminDialogs.goOn(dialog, { submit, failed, save, after, message }) saves a dialog filled by a script of its own that way:
 // it goes on with what was saved (save resolves to { id } of the row the list is to show).
 // Of rows pressed one after the other while the server has not answered, only the last one's dialog opens.
@@ -54,7 +54,7 @@
 (() => {
     /**
      * The forms being filled in, by the box with their buttons (a dialog while it is open): state() is what one holds
-     * now, kept what is stored of it, and done what the list is told once it was saved here and is left ({ message, row }).
+     * now, kept what is stored of it, and done what the list is to show once it was saved here and is left ({ row, reload }).
      */
     const watched = new Map();
 
@@ -98,7 +98,7 @@
     const unsaved = box => watched.has(box) && watched.get(box).state() !== watched.get(box).kept;
     const saved = box => Boolean(watched.get(box)?.done) && !unsaved(box);
 
-    /** "아직 저장 안 됨" beside the buttons of a form that is not as it is stored; that it was saved when no line there ([data-says]) does. */
+    /** "아직 저장 안 됨" beside the buttons of a form that is not as it is stored. That it was saved, a toast tells (stay). */
     function tell(box) {
         const note = box.querySelector("[data-unsaved]");
         const changed = unsaved(box);
@@ -251,7 +251,7 @@
             if (await mayGo(box, link)) {
                 watched.delete(box);
                 if (done) {
-                    window.adminNotice.goWith(link.href, done.message, done.row);
+                    window.adminNotice.goWith(link.href, "", done.row); // What was saved was told already.
                 } else {
                     window.location.assign(link.href);
                 }
@@ -259,29 +259,30 @@
         });
     }
 
-    /** The list still shows it as it was, unless what was saved is not in it (reload: false). */
-    function tellList({ message, row, reload }) {
+    /** The list still shows it as it was, unless what was saved is not in it (reload: false). With message it tells of it too. */
+    function tellList({ row, reload }, message = "") {
         if (reload) {
             window.adminNotice.reloadWith(message, row);
-        } else {
+        } else if (message) {
             window.adminNotice.show(message);
         }
     }
 
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
-     * what the list tells once the form is left. Resolves to that. What the form holds once after() is done counts as saved:
-     * while it waits for something, nobody may write in the form (hold). With held nobody could since save() began either:
+     * told in a toast at submit, the button that saves (by the list when the form was left meanwhile). Resolves to that. What
+     * the form holds once after() is done counts as saved: while it waits for something, nobody may write in the form (hold). With held nobody could since save() began either:
      * what the form's own scripts put in order meanwhile (a name typed but not added yet) was sent too.
      */
-    async function stay(box, { save, after, message, held = false, reload = true }) {
+    async function stay(box, { submit, save, after, message, held = false, reload = true }) {
         const form = watched.get(box);
         const sent = form.state();
         const stored = await save();
-        const done = { message: message(stored), row: stored?.id, reload };
+        const told = message(stored);
+        const done = { row: stored?.id, reload };
         if (watched.get(box) !== form) {
-            tellList(done); // Closed while it was on its way.
-            return done.message;
+            tellList(done, told); // Closed while it was on its way.
+            return told;
         }
         const untouched = held || form.state() === sent; // Not written in meanwhile.
         Object.assign(form, { kept: sent, done });
@@ -290,8 +291,10 @@
             form.kept = form.state(); // after() may have set fields.
         }
         tell(box);
-        window.adminNotice.show(done.message, box.querySelector("[type=submit]"));
-        return done.message;
+        if (watched.get(box) === form) {
+            window.adminNotice.show(told, submit);
+        }
+        return told;
     }
 
     let presses = 0;
@@ -334,7 +337,7 @@
         submit.disabled = true;
         const release = hold(dialog);
         try {
-            await stay(dialog, { held: true, ...steps });
+            await stay(dialog, { submit, held: true, ...steps });
         } catch (error) {
             failed(error);
         } finally {
@@ -484,6 +487,7 @@
                         async after(saved) {
                             errors.hidden = true;
                             isFor(String(saved.id));
+                            adding = false;
                             const page = await read();
                             stored = dataOn(page, targetId) ?? stored;
                             await stays(saved, page);

@@ -36,7 +36,7 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         assertThat(form.locator("#logo-preview").evaluate("picture => picture.clientHeight")).isEqualTo(40);
         screenshot("admin-site-logo");
         page.locator("#logo-submit").click();
-        assertThat(says).hasText("저장했습니다. 지금부터 끌 때까지 계속 이 로고가 나옵니다.");
+        assertThat(says).hasText("지금부터 끌 때까지 계속 이 로고가 나옵니다.");
         form.locator("[data-close]").click();
         var rows = page.locator("tr.logo-row");
         assertThat(rows).hasCount(1);
@@ -48,7 +48,8 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         assertThat(form.locator("#logo-preview")).isVisible();
         form.locator("input[name=startsDay]").fill("2099-01-01");
         page.locator("#logo-submit").click();
-        assertThat(says).containsText("저장했습니다. 2099년 1월 1일(목)부터");
+        expectSaved(form);
+        assertThat(says).containsText("2099년 1월 1일(목)부터");
         form.locator("[data-close]").click();
         assertThat(rows).hasCount(2);
         screenshot("admin-site-logos");

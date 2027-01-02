@@ -197,11 +197,16 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(unsaved).hasText("아직 저장 안 됨");
         assertThat(close).hasText("닫기");
         page.locator("#banner-submit").click();
-        assertThat(says).hasText("저장했습니다. 2099년 1월 1일(목)부터 2099년 1월 31일(토)까지 첫 화면 맨 위에 나옵니다.");
+        assertThat(says).hasText("2099년 1월 1일(목)부터 2099년 1월 31일(토)까지 첫 화면 맨 위에 나옵니다.");
         assertThat(unsaved).isEmpty();
         assertThat(close).hasText("닫기");
         assertThat(page.locator("#banner-title")).hasText("배너 수정");
         assertThat(page.locator("#banner-submit")).isFocused();
+        // Told at the button that was pressed, over the window and clear of its buttons.
+        expectNotice("배너 '한빛메모리 1월'을(를) 등록했습니다.");
+        var toast = page.locator("#banner-dialog .site-toast").boundingBox();
+        var pressed = page.locator("#banner-submit").boundingBox();
+        assertThat(Math.max(pressed.y - toast.y - toast.height, toast.y - pressed.y - pressed.height)).isBetween(0.0, 20.0);
         screenshot("admin-banner-saved");
 
         // The designer's next try has the same name; what the browser would not tell of is taken all the same.
@@ -213,7 +218,8 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         field(form, "endsDay").fill("2099-02-10");
         assertThat(says).hasText("저장하면 2099년 1월 1일(목)부터 2099년 2월 10일(화)까지 첫 화면 맨 위에 나옵니다.");
         page.locator("#banner-submit").click();
-        assertThat(says).containsText("저장했습니다.");
+        expectNotice("배너 '한빛메모리 1월'을(를) 수정했습니다.");
+        expectSaved(form);
         // Closing the browser's box without a file changes nothing.
         page.waitForFileChooser(() -> field(form, "imageUpload").click());
         field(form, "imageUpload").evaluate("input => input.dispatchEvent(new Event('cancel', { bubbles: true }))");
@@ -227,7 +233,6 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         page.keyboard().press("Escape");
         assertThat(page.locator(".ask-box")).containsText("저장하지 않고 닫을까요?");
         agree();
-        expectNotice("배너 '한빛메모리 1월'을(를) 등록했습니다.");
         assertThat(page.locator("tr.banner-row")).hasCount(1);
         assertThat(page.locator("tr.is-arrived")).containsText(Pattern.compile("한빛메모리 1월[\\s\\S]*~ 2099-02-10까지"));
 
