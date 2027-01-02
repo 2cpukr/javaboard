@@ -12,7 +12,7 @@ public interface SiteSettingDefinitions {
 
     /**
      * The settings screen group these settings start in (made when missing); administrators may rename and regroup
-     * them afterwards.
+     * them afterwards. What is only changed on the feature's own screen starts in {@link SettingGroups#ELSEWHERE} instead.
      */
     default String settingGroup() {
         return "기타";
@@ -34,7 +34,7 @@ public interface SiteSettingDefinitions {
 
     /**
      * Whether only super administrators see and change {@code key}, one of {@link #siteSettings()}: by default every
-     * setting that starts in a group of {@link SettingGroups#SUPER_ADMIN_ONLY}, wherever administrators move it later.
+     * setting whose {@link #settingGroup(String)} is in {@link SettingGroups#SUPER_ADMIN_ONLY}, wherever administrators move it later.
      * An owner of another group names its own.
      */
     default boolean superAdminOnly(String key) {

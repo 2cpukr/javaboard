@@ -44,7 +44,7 @@ public class DatabaseTimeoutSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.DATABASE;
+        return SettingGroups.SERVER;
     }
 
     @Override

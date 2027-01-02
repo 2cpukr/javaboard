@@ -49,10 +49,13 @@ public class SiteSettingRegistry {
 
     /**
      * The order keys start in within their group: key order, or the order an owner
-     * lists ({@link SiteSettingDefinitions#startingOrder}), keys it leaves out after it.
+     * lists ({@link SiteSettingDefinitions#startingOrder}), keys it leaves out after it. In {@link SettingGroups#ELSEWHERE}
+     * those of one feature stay together.
      */
     public Comparator<String> startingOrder() {
-        return Comparator.<String>comparingInt(key -> listedPlaces.getOrDefault(key, Integer.MAX_VALUE)).thenComparing(Comparator.naturalOrder());
+        return Comparator.<String>comparingInt(key -> SettingGroups.rank(groups.getOrDefault(key, "")))
+                .thenComparingInt(key -> listedPlaces.getOrDefault(key, Integer.MAX_VALUE))
+                .thenComparing(Comparator.naturalOrder());
     }
 
     /** The admin screen where a system setting is changed, when it has one ({@link SiteSettingDefinitions#settingsPage}). */
@@ -77,7 +80,7 @@ public class SiteSettingRegistry {
 
     /** The group a system setting starts in. */
     public Optional<String> startingGroup(String key) {
-        return Optional.ofNullable(groups.get(key));
+        return Optional.ofNullable(groups.get(key)).map(SettingGroups::shown);
     }
 
     public Optional<SiteSettingDefinition> find(String key) {

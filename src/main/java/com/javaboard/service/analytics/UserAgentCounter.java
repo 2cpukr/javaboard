@@ -86,7 +86,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LOG;
+        return SettingGroups.KEEPING;
     }
 
     @Override
