@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.member;
 
+import com.javaboard.dto.member.MemberGroupView;
 import com.javaboard.service.member.MemberSearch;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -40,18 +41,23 @@ public class MemberPageController {
     }
 
     /**
-     * Lists members newest first, only those at {@code level}, in {@code status} (ACTIVE or BLOCKED) and holding
+     * Lists members newest first, only those at {@code level}, in the member group {@code group} (its id; an unknown
+     * one is ignored), in {@code status} (ACTIVE or BLOCKED) and holding
      * {@code q} in the username, nickname or email when given; rows per page come from the {@code admin.page_size}
      * setting. {@code page} is 1-based.
      */
     @GetMapping(value = "/admin/members", produces = MediaType.TEXT_HTML_VALUE)
     public String members(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) Integer level,
+                          @RequestParam(required = false) Long group,
                           @RequestParam(required = false) String status, @RequestParam(required = false) String q,
                           @RequestParam(required = false) Long older, @RequestParam(required = false) Long newer,
                           Model model) {
-        var search = MemberSearch.of(level, status, q);
+        var allGroups = service.findAllGroups();
+        var search = MemberSearch.of(level, allGroups.stream().map(MemberGroupView::id).filter(id -> id.equals(group))
+                .findFirst().orElse(null), status, q);
         AdminListPage.show(model, "members", service.findPage(page, search, older, newer));
         model.addAttribute("groups", service.findGroups());
+        model.addAttribute("allGroups", allGroups);
         model.addAttribute("levels", levels.all());
         model.addAttribute("level", level);
         model.addAttribute("lastChange", levelUndo.latest(Kind.BULK));
@@ -61,6 +67,7 @@ public class MemberPageController {
                 .queryParamIfPresent("q", Optional.ofNullable(search.text()))
                 .queryParamIfPresent("status", Optional.ofNullable(search.status()))
                 .queryParamIfPresent("level", Optional.ofNullable(level))
+                .queryParamIfPresent("group", Optional.ofNullable(search.groupId()))
                 .build().toUriString());
         return "admin/members";
     }

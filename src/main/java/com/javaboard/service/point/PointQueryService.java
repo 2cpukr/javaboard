@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -44,6 +45,9 @@ public class PointQueryService {
     static final int MEMBER_PAGE_SIZE = 20;
     static final int SOON_DAYS = 30;
     private static final int MAX_KEPT_TOTALS = 1_000;
+    /** The open ends of a period: before and after every entry. */
+    private static final Instant BEGINNING = Instant.parse("2000-01-01T00:00:00Z");
+    private static final Instant END = Instant.parse("9999-01-01T00:00:00Z");
 
     private final PointHistoryRepository histories;
     private final UserRepository users;
@@ -52,13 +56,10 @@ public class PointQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
-    private final RecentCache<EveryoneKey, Sums> everyone;
+    private final RecentCache<EveryoneKey, Long> everyone;
 
-    /** The admin list of everyone's entries, on one board or all (null). */
-    private record EveryoneKey(Long boardId) {
-    }
-
-    private record Sums(PointTotals totals, long entries) {
+    /** The admin list of everyone's entries, on one board or all (null), in a period (open ends null). */
+    private record EveryoneKey(Long boardId, LocalDate from, LocalDate to) {
     }
 
     public PointQueryService(PointHistoryRepository histories, UserRepository users, MemberLookup members,
@@ -81,32 +82,34 @@ public class PointQueryService {
 
     /**
      * The filter for a typed {@code nickname} (exact) or, without one, the member {@code memberId} (404 for no such
-     * member; both empty = everyone) and {@code boardId} (null = all boards).
+     * member; both empty = everyone), {@code boardId} (null = all boards) and the days {@code from} to {@code to} (either may be
+     * {@code null}).
      */
     @Transactional(readOnly = true)
-    public PointFilter filter(String nickname, Long memberId, Long boardId) {
+    public PointFilter filter(String nickname, Long memberId, Long boardId, LocalDate from, LocalDate to) {
         var name = nickname == null ? "" : nickname.strip();
         if (name.isEmpty() && memberId != null) {
             var member = users.findById(memberId)
                     .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-            return new PointFilter(name, names.masked(member), memberId, member.getPoints(), boardId);
+            return new PointFilter(name, names.masked(member), memberId, member.getPoints(), boardId, from, to);
         }
         var user = name.isEmpty() ? null : members.byNickname(name).orElse(null);
-        return new PointFilter(name, null, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
+        return new PointFilter(name, null, user == null ? null : user.getId(), user == null ? null : user.getPoints(),
+                boardId, from, to);
     }
 
     /**
-     * One page (1-based) for administrators, newest first. The rows are always current; everyone's number of entries
-     * (page numbers) comes with their {@link #totals}.
+     * One page (1-based) for administrators, newest first, always current. {@code entries} is how many there are in all
+     * (page numbers), from {@link #totals} or {@link #entries}.
      */
     @Transactional(readOnly = true)
-    public Page<PointHistoryView> adminPage(PointFilter filter, int page) {
+    public Page<PointHistoryView> adminPage(PointFilter filter, long entries, int page) {
         var request = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         if (filter.unknown()) {
             return Page.empty(request);
         }
-        var rows = filter.userId() != null ? histories.search(filter.userId(), filter.boardId(), request)
-                : new PageImpl<>(histories.findNewest(filter.boardId(), request), request, everyone(filter.boardId()).entries());
+        var rows = new PageImpl<>(histories.findNewest(filter.userId(), filter.boardId(), since(filter), until(filter), request),
+                request, entries);
         var boardNames = boards.labels();
         var people = names.of(rows.getContent().stream().map(row -> row.getUser().getId()).distinct().toList());
         return rows.map(row -> view(row, names.shownNameOf(people, row.getUser().getId()),
@@ -122,32 +125,39 @@ public class PointQueryService {
                 names.known(row.getUser().getId()), null));
     }
 
-    /**
-     * Points given and taken by the filter. Everyone's (all entries, or a board's) are added up over the whole history,
-     * so they are kept for {@code javaboard.admin.audit-total-cache-ttl} (30 s) and may lag that long; a member's are
-     * always current.
-     */
+    /** How many entries one member has under the filter and the points given and taken in them, always current; {@code null} for everyone. */
     @Transactional(readOnly = true)
     public PointTotals totals(PointFilter filter) {
-        if (filter.unknown()) {
-            return new PointTotals(0, 0);
+        if (filter.userId() == null) {
+            return null;
         }
-        return filter.userId() != null ? sums(filter.userId(), filter.boardId()).totals() : everyone(filter.boardId()).totals();
+        var row = histories.totals(filter.userId(), filter.boardId(), since(filter), until(filter)).getFirst();
+        return new PointTotals(((Number) row[0]).longValue(), ((Number) row[1]).longValue(), ((Number) row[2]).longValue());
     }
 
-    private Sums everyone(Long boardId) {
-        var key = new EveryoneKey(boardId);
+    /**
+     * How many entries everyone has under the filter. Counted over the whole history, so kept for
+     * {@code javaboard.admin.audit-total-cache-ttl} (30 s); it may lag that long.
+     */
+    @Transactional(readOnly = true)
+    public long entries(PointFilter filter) {
+        if (filter.unknown()) {
+            return 0;
+        }
+        var key = new EveryoneKey(filter.boardId(), filter.from(), filter.to());
         return everyone.get(key).orElseGet(() -> {
-            var sums = sums(null, boardId);
-            everyone.put(key, sums);
-            return sums;
+            long counted = histories.countEntries(null, filter.boardId(), since(filter), until(filter));
+            everyone.put(key, counted);
+            return counted;
         });
     }
 
-    private Sums sums(Long userId, Long boardId) {
-        var row = histories.totals(userId, boardId).getFirst();
-        return new Sums(new PointTotals(((Number) row[0]).longValue(), ((Number) row[1]).longValue()),
-                ((Number) row[2]).longValue());
+    private Instant since(PointFilter filter) {
+        return filter.from() == null ? BEGINNING : displayTime.startOf(filter.from());
+    }
+
+    private Instant until(PointFilter filter) {
+        return filter.to() == null ? END : displayTime.startOf(filter.to().plusDays(1));
     }
 
     /** The member's points, or empty once they are gone. */
@@ -171,9 +181,9 @@ public class PointQueryService {
     @Transactional(readOnly = true)
     public MemberPoints memberPage(Long userId, int page) {
         var user = users.findById(userId).orElseThrow();
-        var rows = histories.search(userId, null, PageRequest.of(PageNavigation.index(page), MEMBER_PAGE_SIZE));
+        var rows = histories.findOf(userId, PageRequest.of(PageNavigation.index(page), MEMBER_PAGE_SIZE));
         if (rows.getTotalPages() > 0 && rows.getNumber() >= rows.getTotalPages()) {
-            rows = histories.search(userId, null, PageRequest.of(rows.getTotalPages() - 1, MEMBER_PAGE_SIZE));
+            rows = histories.findOf(userId, PageRequest.of(rows.getTotalPages() - 1, MEMBER_PAGE_SIZE));
         }
         long soon = histories.expiringBefore(userId, Instant.now().plus(Duration.ofDays(SOON_DAYS)));
         return new MemberPoints(user.getPoints(), soon, SOON_DAYS, rows.map(row -> view(row, null, false, false, row.getDescription(), id -> null)));

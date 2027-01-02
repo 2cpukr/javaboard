@@ -44,6 +44,11 @@
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:selected="${level == item.level()}"
                                 th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
+                    <select th:unless="${#lists.isEmpty(allGroups)}" name="group" aria-label="회원그룹">
+                        <option value="">모든 그룹</option>
+                        <option th:each="item : ${allGroups}" th:value="${item.id()}" th:selected="${search.groupId() == item.id()}"
+                                th:text="${item.active() ? item.name() : item.name() + ' (꺼짐)'}">기업회원</option>
+                    </select>
                     <input type="search" name="q" th:value="${search.text()}" maxlength="120" class="w-56"
                            placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 찾기">
                     <button type="submit">찾기</button>
