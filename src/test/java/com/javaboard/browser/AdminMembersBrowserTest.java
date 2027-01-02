@@ -9,6 +9,8 @@ import com.microsoft.playwright.Locator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,9 +45,9 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         create.locator("input[name=code]").fill("x");
         create.locator("input[name=name]").fill("잘못된코드");
         page.locator("#group-submit").click();
-        // The server's field errors are listed in the dialog, which stays open.
-        assertThat(page.locator("#group-errors")).isVisible();
-        assertThat(page.locator("#group-errors")).containsText("코드:");
+        // What the server refused is told at its box, and the dialog stays open.
+        assertThat(page.locator(".field-tip")).isVisible();
+        assertThat(create.locator("input[name=code]")).hasClass(Pattern.compile("admin-invalid"));
 
         create.locator("input[name=code]").fill("BROWSER_VIP");
         create.locator("input[name=name]").fill("브라우저VIP");
@@ -187,7 +189,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         grant.locator("input[name=points]").fill("0");
         grant.locator("input[name=reason]").fill("축하");
         page.locator("#grant-submit").click();
-        assertThat(page.locator("#grant-errors")).containsText("포인트는 1~1,000,000 사이의 숫자로 적어 주세요.");
+        assertThat(page.locator(".field-tip")).containsText("포인트는 1~1,000,000 사이의 숫자로 적어 주세요.");
         grant.locator("input[name=points]").fill("100");
         assertThat(page.locator("#grant-balance")).containsText("지금 보유 0점 → 저장하면 100점");
         screenshot("admin-point-grant");
@@ -236,7 +238,8 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         create.locator("input[name=password]").fill("password1");
         create.locator("input[name=groupCodes][value=BROWSER_BASE]").check();
         page.locator("#create-submit").click();
-        assertThat(page.locator("#create-errors")).containsText("비밀번호:");
+        assertThat(page.locator(".field-tip")).isVisible();
+        assertThat(page.locator("#create-errors")).isHidden();
 
         create.locator("input[name=password]").fill(PASSWORD);
         page.locator("#create-submit").click();
@@ -286,7 +289,8 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(info.locator("input[name=email]")).hasValue("browser-member@example.com");
         info.locator("input[name=email]").fill("bad");
         page.locator("#info-submit").click();
-        assertThat(page.locator("#info-errors")).containsText("이메일:");
+        assertThat(page.locator(".field-tip")).isVisible();
+        assertThat(page.locator("#info-errors")).isHidden();
         info.locator("input[name=nickname]").fill("브라우저회원3");
         info.locator("input[name=email]").fill("browser-member2@example.com");
         assertThat(info.locator("select[name=level]")).hasValue("2");
@@ -328,7 +332,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(bulk.locator("select[name=from]")).hasValue("");
         assertThat(bulk.locator("select[name=to]")).hasValue("");
         page.locator("#bulk-level-submit").click();
-        assertThat(page.locator("#bulk-level-errors")).hasText("두 레벨을 모두 고르세요.");
+        assertThat(page.locator(".field-tip")).hasText("레벨을 고르세요.");
         screenshot("admin-bulk-level-empty");
         bulk.locator("select[name=from]").selectOption("4");
         bulk.locator("select[name=to]").selectOption("2");
@@ -371,10 +375,10 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(block.locator("#block-who")).containsText("browser-member · browser-member2@example.com");
         assertThat(block.locator("input[name=period]:checked")).hasCount(0);
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("차단하는 이유를 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("차단하는 이유를 입력하세요.");
         block.locator("input[name=reason]").fill("광고 글 반복");
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("차단 기간을 고르세요.");
+        assertThat(page.locator(".field-tip")).containsText("차단 기간을 고르세요.");
         block.locator("input[name=period][value=none]").check();
         assertThat(page.locator("#block-ends")).hasText("차단을 풀 때까지 계속됩니다.");
         block.locator("input[name=period][value=day]").check();
@@ -415,7 +419,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#purge-confirm")).isDisabled();
         page.locator("#purge-typed").fill("br************");
         page.locator("#purge-confirm").click();
-        assertThat(page.locator("#purge-errors")).containsText("이 회원의 아이디가 아닙니다.");
+        assertThat(page.locator(".field-tip")).containsText("이 회원의 아이디가 아닙니다.");
         page.locator("#purge-typed").fill("browser-member");
         screenshot("admin-withdrawn-purge");
         page.locator("#purge-confirm").click();

@@ -39,12 +39,12 @@
                 <form th:action="@{/my/collection/address}" method="post" class="pc-line">
                     <label for="address-input" class="text-sm text-slate-600" th:text="${#strings.substringAfter(address.base(), '://')}">example.com/moum/</label>
                     <input id="address-input" name="address" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"
-                           aria-describedby="address-rule" placeholder="my-server" th:value="${addressTyped ?: address.chosen()}"
+                           th:attr="aria-invalid=${addressProblem != null} ? 'true', aria-describedby=${addressProblem != null} ? 'address-error address-rule' : 'address-rule'" placeholder="my-server" th:value="${addressTyped ?: address.chosen()}"
                            class="pc-input">
                     <button type="submit" class="pc-button pc-button-main">저장</button>
                     <a class="pc-button" id="address-close" th:href="@{/my/collection}">취소</a>
                 </form>
-                <p th:if="${addressProblem}" role="alert" class="address-problem pc-note pc-note-bad" th:text="${addressProblem}">이미 쓰는 주소입니다. 다른 주소를 써 주세요.</p>
+                <p th:if="${addressProblem}" id="address-error" role="alert" class="address-problem pc-note pc-note-bad" th:text="${addressProblem}">이미 쓰는 주소입니다. 다른 주소를 써 주세요.</p>
                 <p id="address-rule" class="pc-help">영어 소문자, 숫자, 하이픈(-)으로 3~20자이고 로그인 아이디는 쓸 수 없습니다. <th:block th:switch="${change}"><th:block
                         th:case="FREE">글을 넣기 전에는 몇 번이든 바꿀 수 있고, 글을 넣은 뒤에는 한 번만 바꿀 수 있습니다.</th:block><th:block
                         th:case="FIRST">처음 정하는 주소입니다. 정한 뒤에는 한 번만 더 바꿀 수 있습니다.</th:block><th:block

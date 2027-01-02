@@ -5,7 +5,7 @@
 // header, sets JSON headers (options.json is sent as the JSON body), returns the parsed JSON answer (or null; with
 // options.html the answer's HTML as text) and
 // throws an Error with status, message (the problem detail) and fields (validation errors) when the answer is not OK.
-// adminApi.showErrors(box, error, labels) shows such an error in a form's error box.
+// adminApi.showErrors(box, error, labels, scope) shows such an error: at the boxes it is about, else in a form's error box.
 // adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form, or the form of a dialog opened with
 // adminDialogs.open: on submit its button is off and the
 // error box empty while send() runs, then the page reloads with the notice done (text, or done(result) for send's
@@ -63,43 +63,52 @@
         };
     }
 
-    // The error's message (or the fallback when the server could not be reached), then one line per invalid field,
-    // named with labels ({ field: "label" }); "groupCodes[0]" is shown as "groupCodes".
-    function showErrors(box, error, labels = {}, fallback = connectionError) {
+    // What is wrong with a box is shown at that box of the scope (the dialog or form the error box is in, or the given one),
+    // and then nothing here (field-errors.js, user decision 2027-01-02). The rest is told in the error box: the message, or that
+    // the server could not be reached, then one line per field that has no box, named with labels ({ field: "label" }).
+    function showErrors(box, error, labels = {}, scope = box.closest("dialog") ?? box.closest("form")) {
         box.replaceChildren();
-        const message = document.createElement("p");
-        const [said, ...more] = (error.status ? error.message : fallback).split("\n"); // What follows is a detail, shown small.
-        message.textContent = said;
-        box.append(message);
-        if (more.length) {
-            const detail = document.createElement("p");
-            detail.className = "mt-1 break-all text-xs text-slate-500";
-            detail.textContent = more.join(" ");
-            box.append(detail);
+        const fields = error.fields && typeof error.fields === "object" ? error.fields : {};
+        const names = Object.keys(fields);
+        const left = scope && names.length ? window.adminFieldErrors.show(scope, fields) : names;
+        if (names.length && !left.length) {
+            box.hidden = true;
+            return;
+        }
+        const atBoxes = names.filter(name => !left.includes(name)).flatMap(name => fields[name]);
+        if (!atBoxes.includes(error.message)) {
+            const message = document.createElement("p");
+            const [said, ...more] = (error.status ? error.message : connectionError).split("\n"); // What follows is a detail, shown small.
+            message.textContent = said;
+            box.append(message);
+            if (more.length) {
+                const detail = document.createElement("p");
+                detail.className = "mt-1 break-all text-xs text-slate-500";
+                detail.textContent = more.join(" ");
+                box.append(detail);
+            }
         }
         if (error.signedOut) {
             appendSignInAgain(box);
         }
-        if (error.fields && typeof error.fields === "object") {
-            const list = document.createElement("ul");
-            list.className = "mt-1 list-disc space-y-0.5 pl-5";
-            for (const [field, messages] of Object.entries(error.fields)) {
-                const name = field.replace(/\[\d+]$/, "");
-                for (const text of Array.isArray(messages) ? messages : [messages]) {
-                    if (text === error.message) {
-                        continue; // Said above already: the refusal is about this one field.
-                    }
-                    const item = document.createElement("li");
-                    item.textContent = `${Object.hasOwn(labels, name) ? labels[name] : field}: ${text}`;
-                    list.append(item);
+        const list = document.createElement("ul");
+        list.className = "mt-1 list-disc space-y-0.5 pl-5";
+        for (const field of left) {
+            const name = field.replace(/\[\d+]$/, "");
+            for (const text of [fields[field]].flat()) {
+                if (text === error.message) {
+                    continue; // Said above already: the refusal is about this one field.
                 }
-            }
-            if (list.childElementCount) {
-                box.append(list);
+                const item = document.createElement("li");
+                item.textContent = `${Object.hasOwn(labels, name) ? labels[name] : field}: ${text}`;
+                list.append(item);
             }
         }
+        if (list.childElementCount) {
+            box.append(list);
+        }
         box.hidden = false;
-        if (box.closest("dialog")) {
+        if (box.closest("dialog") && !atBoxes.length) {
             box.scrollIntoView({ block: "nearest" }); // The buttons stay in sight, so the form may be scrolled far below.
         }
     }
@@ -248,8 +257,8 @@
                 const result = await send();
                 window.adminDialogs.finish(form.closest("dialog"), typeof done === "function" ? done(result) : done);
             } catch (error) {
-                showErrors(errors, error, labels);
                 button.disabled = false;
+                showErrors(errors, error, labels, form);
             }
         });
     }

@@ -426,8 +426,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
         page.locator("#banner-submit").click();
         page.locator("#banner-dialog .site-toast").waitFor(); // Saved, and still open.
-        page.locator("#banner-dialog .admin-dialog-actions").screenshot(new Locator.ScreenshotOptions()
-                .setPath(IMAGES.resolve("banner-saved.png")));
+        var told = page.locator("#banner-dialog .site-toast").boundingBox(); // Above the buttons, over the form.
+        var buttons = page.locator("#banner-dialog .admin-dialog-actions").boundingBox();
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-saved.png"))
+                .setClip(buttons.x, told.y - 16, buttons.width, buttons.y + buttons.height - told.y + 16));
         closeDialog();
         page.locator(".is-arrived").waitFor(); // The list was loaded again.
         go("/admin/boards");

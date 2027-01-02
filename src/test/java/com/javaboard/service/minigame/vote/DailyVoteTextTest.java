@@ -32,6 +32,12 @@ class DailyVoteTextTest {
     }
 
     @Test
+    void bothBoxesAreToldAtOnce() {
+        assertThatThrownBy(() -> DailyVoteText.Choices.of("", "www.a")).isInstanceOfSatisfying(BusinessException.class,
+                refused -> assertThat(refused.getErrors()).containsOnlyKeys("choiceA", "choiceB"));
+    }
+
+    @Test
     void theStockHasAHundredDifferentQuestions() {
         var stock = new DailyVoteStock(new ClassPathResource("minigame/daily-vote-questions.txt"));
         assertThat(stock.questions()).hasSizeGreaterThanOrEqualTo(100).doesNotHaveDuplicates();

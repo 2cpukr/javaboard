@@ -73,7 +73,7 @@
                             <p class="opt-more">그림 위에 겹쳐 보입니다.</p>
                             <!--/* The hidden attribute sits on wrappers without a display class, which would override it. */-->
                             <div id="text-fields" class="basis-full">
-                                <textarea name="plainText" rows="6" maxlength="10000" aria-label="글" th:text="${popup.text}" class="admin-input"></textarea>
+                                <textarea name="plainText" data-sends="content" rows="6" maxlength="10000" aria-label="글" th:text="${popup.text}" class="admin-input"></textarea>
                             </div>
                             <div id="rich-fields" class="min-w-0 basis-full">
                                 <div th:replace="~{fragments/editor :: box(${popup.editor})}"></div>

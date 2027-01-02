@@ -85,7 +85,7 @@ public class ArticleCopyController {
         var source = managed(code, authentication);
         targets(source, authentication);
         if (result.hasErrors()) {
-            return ResponseEntity.badRequest().body(new SentAnswer(null, result.getAllErrors().getFirst().getDefaultMessage()));
+            return ResponseEntity.badRequest().body(SentAnswer.refused(result));
         }
         return SentAnswer.of(() -> copied(source, id, form, principal, authentication), request);
     }

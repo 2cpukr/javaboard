@@ -271,8 +271,9 @@
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
      * told in a toast at submit, the button that saves (by the list when the form was left meanwhile). Resolves to that. What
-     * the form holds once after() is done counts as saved: while it waits for something, nobody may write in the form (hold). With held nobody could since save() began either:
-     * what the form's own scripts put in order meanwhile (a name typed but not added yet) was sent too.
+     * the form holds once after() is done counts as saved: while it waits for something, nobody may write in the form (hold).
+     * With held nobody could since save() began either: what the form's own scripts put in order meanwhile (a name typed but
+     * not added yet) was sent too.
      */
     async function stay(box, { submit, save, after, message, held = false, reload = true }) {
         const form = watched.get(box);
@@ -339,6 +340,7 @@
         try {
             await stay(dialog, { submit, held: true, ...steps });
         } catch (error) {
+            release(); // The cursor goes to the box that was refused.
             failed(error);
         } finally {
             submit.disabled = false;

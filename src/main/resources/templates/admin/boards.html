@@ -231,7 +231,7 @@
                 <div class="opt-card">
                     <div class="opt-part">
                         <div th:replace="~{admin/setting-rows :: onOff('popularEnabled', '인기글 뽑기', false, '기준에 닿으면 바로 인기글이 됩니다. 추천과 조회 가운데 하나만 닿아도 됩니다. 비밀글과 공지, 본인 글만 보이는 게시판의 글은 뽑지 않습니다.', true)}"></div>
-                        <div class="opt-under">
+                        <div class="opt-under" data-sends="popularMinimums">
                             <div th:replace="~{admin/setting-rows :: number('popularMinRecommends', '추천', '개 이상', 0, 1000000000, 0, '0이면 추천 수를 보지 않습니다.')}"></div>
                             <div th:replace="~{admin/setting-rows :: number('popularMinViews', '조회', '번 이상', 0, 1000000000, 0, '0이면 조회 수를 보지 않습니다.')}"></div>
                         </div>

@@ -178,7 +178,7 @@ function startCommentMedia(box) {
     const addVideo = () => {
         const label = videoName(url.value);
         if (!label) {
-            window.javaboardToast?.("유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 동영상 주소를 넣어 주세요.", url);
+            window.javaboardFormErrors.show(url, "유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 동영상 주소를 넣어 주세요.");
             url.focus();
             return;
         }
@@ -186,6 +186,7 @@ function startCommentMedia(box) {
         show(`▶ ${label}`, false);
     };
     box.querySelector(".comment-media-add")?.addEventListener("click", addVideo);
+    url?.addEventListener("input", () => window.javaboardFormErrors.clear(url));
     url?.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
             event.preventDefault();

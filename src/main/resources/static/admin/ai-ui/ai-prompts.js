@@ -31,7 +31,7 @@ window.aiPrompts = {
                 send: () => request(`prompts/${form.dataset.ai}`, { method: "PUT", json: Object.fromEntries(boxes.map(box => [box.name, box.value])) }),
                 done: `${form.dataset.name} 프롬프트를 저장했습니다.`
             });
-            form.addEventListener("setting-wanted", () => choose(form.dataset.ai));
+            form.addEventListener("field-wanted", () => choose(form.dataset.ai));
             form.querySelector("[data-first-prompt]").addEventListener("click", () => {
                 boxes.forEach(box => { box.value = box.dataset.first; });
                 form.dispatchEvent(new Event("input", { bubbles: true })); // As if typed: it is not saved yet.

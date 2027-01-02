@@ -58,7 +58,7 @@ body { font-size: var(--jb-text-size); }
 
     /* The line being written comes up above the bar with "저장" (.opt-bar, .admin-page-actions) at the foot of the window.
        Only while such a box is written in: always there, going to "저장" itself would move the page. */
-    html:has(textarea.admin-input:focus):has(:is(.opt-bar, .admin-page-actions)) { scroll-padding-bottom: 5.5rem; }
+    html:has(:is(textarea.admin-input, .admin-invalid):focus):has(:is(.opt-bar, .admin-page-actions)) { scroll-padding-bottom: 5.5rem; }
 
     /* A box that has to be filled in or changed before the form can be saved (common-ui/form-check.js). */
     .admin-invalid {

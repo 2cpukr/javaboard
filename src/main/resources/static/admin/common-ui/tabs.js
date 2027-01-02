@@ -38,6 +38,15 @@ window.adminTabs = {
             }
             const wanted = address && window.location.hash.startsWith("#tab-") ? window.location.hash.slice(5) : null;
             show(wanted === "none" ? "" : wanted);
+            // A box that was refused stands in another tab (field-errors.js).
+            for (const section of shown) {
+                section.addEventListener("field-wanted", () => {
+                    show(idOf(section));
+                    if (address) {
+                        keep(current);
+                    }
+                });
+            }
             nav.hidden = false;
         }
         return { show, keep, current: () => current, tab: id => tabs.find(tab => tab.dataset.tab === id) };

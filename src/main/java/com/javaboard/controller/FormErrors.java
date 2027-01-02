@@ -19,15 +19,22 @@ public final class FormErrors {
         return error.getStatus() == HttpStatus.CONFLICT || error.getStatus() == HttpStatus.TOO_MANY_REQUESTS;
     }
 
-    /** Next to its field when the form has it ({@code extras[price]} and {@code poll.endsAt} count as the form's
+    /** Each reason next to its field when the form has it ({@code extras[price]} and {@code poll.endsAt} count as the form's
      * {@code extras} and {@code poll}), else above. */
     public static void reject(BindingResult result, BusinessException error) {
-        var property = error.getField() == null ? null : error.getField().replaceFirst("[\\[.].*$", "");
-        if (property != null && result.getTarget() != null
-                && BeanUtils.getPropertyDescriptor(result.getTarget().getClass(), property) != null) {
-            result.rejectValue(error.getField(), "business", error.getMessage());
-        } else {
+        if (error.getErrors().isEmpty()) {
             result.reject("business", error.getMessage());
         }
+        error.getErrors().forEach((field, reasons) -> {
+            if (has(result.getTarget(), field.replaceFirst("[\\[.].*$", ""))) {
+                result.rejectValue(field, "business", reasons.getFirst());
+            } else {
+                result.reject("business", reasons.getFirst());
+            }
+        });
+    }
+
+    private static boolean has(Object form, String property) {
+        return form != null && BeanUtils.getPropertyDescriptor(form.getClass(), property) != null;
     }
 }

@@ -1,8 +1,12 @@
 package com.javaboard.service.minigame.vote;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.InvalidFieldsException;
 import org.springframework.http.HttpStatus;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /** The rules of a side's text: short, one line, no link. Banned words are checked on the form. */
@@ -34,15 +38,28 @@ public final class DailyVoteText {
         return text;
     }
 
-    /** The two choices as they are kept; 400 when they cannot be. */
+    /** The two choices as they are kept; 400 with every box that is wrong when they cannot be. */
     record Choices(String a, String b) {
 
         static Choices of(String typedA, String typedB) {
-            var choices = new Choices(clean(typedA, "choiceA"), clean(typedB, "choiceB"));
+            var wrong = new LinkedHashMap<String, List<String>>();
+            var choices = new Choices(cleanOr(typedA, "choiceA", wrong), cleanOr(typedB, "choiceB", wrong));
+            if (!wrong.isEmpty()) {
+                throw new InvalidFieldsException(wrong);
+            }
             if (choices.a.equalsIgnoreCase(choices.b)) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "choiceB", "서로 다른 둘을 적어 주세요.");
             }
             return choices;
+        }
+
+        private static String cleanOr(String typed, String field, Map<String, List<String>> wrong) {
+            try {
+                return clean(typed, field);
+            } catch (BusinessException e) {
+                wrong.putAll(e.getErrors());
+                return "";
+            }
         }
     }
 }

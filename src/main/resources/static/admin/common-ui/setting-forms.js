@@ -7,9 +7,8 @@
 // adminSettingForms.add(form, { send, done }): send(values) saves the form, values being what its fields hold by name ("true" or
 // "false" of a switch), done tells so. What is saved elsewhere meanwhile is not
 // saved over (adminApi.requireDrawn). Forms saved one after the other: one refused keeps what is typed in it, and the ones
-// before it are saved. On a screen with tabs the tab of the one refused is opened
-// and its name told before the reason: the bar stays in sight of every tab.
-// A form that is one of several in its tab is told by the event "setting-wanted" that one of its boxes is to be seen.
+// before it are saved. What is wrong with a box is told at the box (field-errors.js), in whatever tab it stands; of what is about
+// no box, the tab is opened and its name told before the reason: the bar stays in sight of every tab.
 window.adminSettingForms = (() => {
     const screen = document.querySelector(".opt-page");
     const nav = screen.querySelector(".opt-tabs");
@@ -68,20 +67,6 @@ window.adminSettingForms = (() => {
         return tab ? tab.dataset.name ?? tab.textContent.trim() : "";
     }
 
-    /** Brings a field into sight, though its tab is another one. */
-    function go(field) {
-        open(field);
-        field.form.dispatchEvent(new Event("setting-wanted"));
-        tell();
-        const limits = field.closest("[data-limits]");
-        if (limits) {
-            window.adminRequestLimits.focus(limits);
-        } else {
-            field.focus({ preventScroll: true });
-        }
-        (field.closest(".opt-row") ?? field).scrollIntoView({ block: "center" });
-    }
-
     /** What the boxes hold is what is stored now. */
     function store(form) {
         for (const field of form.elements) {
@@ -109,11 +94,8 @@ window.adminSettingForms = (() => {
     /** Resolves to what to tell once all is saved, or to "" when something was not. */
     async function save() {
         const changed = changedForms();
-        const wrong = changed.flatMap(({ form }) => [...form.elements]).find(field => !field.checkValidity());
-        if (wrong) {
-            go(wrong);
-            wrong.reportValidity();
-            return "";
+        if (changed.filter(({ form }) => !form.checkValidity()).length) {
+            return ""; // field-errors.js shows the boxes.
         }
         submit.disabled = true;
         errors.replaceChildren();
@@ -131,19 +113,13 @@ window.adminSettingForms = (() => {
         } catch (error) {
             const fields = [...current.form.elements].filter(field => field.name);
             const labels = Object.fromEntries(fields.map(field => [field.name, nameOf(field)]));
-            window.adminApi.showErrors(errors, error, labels);
-            const refused = Object.keys(error.fields ?? {}).map(name => name.replace(/\[\d+]$/, ""));
-            const first = fields.find(field => refused.includes(field.name));
-            // A server that was not reached refused no form. A reason that names no field is about what was changed.
-            const tab = error.status ? open(first ?? changedFields(current.form)[0]) : "";
+            window.adminApi.showErrors(errors, error, labels, current.form);
+            // A server that was not reached refused no form. A reason that names no box is about what was changed.
+            const tab = error.status && !errors.hidden ? open(changedFields(current.form)[0]) : "";
             if (tab) {
-                errors.querySelector("p").prepend(`${tab}: `);
+                errors.firstElementChild.prepend(`${tab}: `);
             }
-            if (first) {
-                go(first);
-            } else {
-                tell();
-            }
+            tell();
             return "";
         } finally {
             submit.disabled = false;

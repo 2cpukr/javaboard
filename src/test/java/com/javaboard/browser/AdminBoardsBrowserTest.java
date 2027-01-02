@@ -249,8 +249,10 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(skinOptions.locator("input[name=feePercent]")).hasValue("20");
         assertThat(skinOptions.locator("input[name=maxReward]")).hasValue("5000");
         skinOptions.locator("input[name=feePercent]").fill("101");
+        skinOptions.locator("input[name=maxReward]").fill("-1");
         page.locator("#skin-options-submit").click();
-        assertThat(skinOptions.locator("#skin-options-errors")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
+        assertThat(skinOptions.locator("input.admin-invalid")).hasCount(2);
+        assertThat(page.locator(".field-tip")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
         skinOptions.locator("[data-close]").click();
         agree();
         // The write template and post notice: switching the notice on needs its text, then both are saved and read back.
@@ -259,7 +261,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(writeTexts.locator("#write-texts-title")).hasText("브라우저 자유 양식·안내문");
         writeTexts.locator("input[name=noticePosition][value=BOTTOM]").check();
         page.locator("#write-texts-submit").click();
-        assertThat(writeTexts.locator("#write-texts-errors")).containsText("안내문을 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("안내문을 입력하세요.");
         writeTexts.locator("input[name=templateEnabled]").check();
         writeTexts.locator("textarea[name=template]").fill("■ 상품명:\n■ 가격:");
         writeTexts.locator("textarea[name=notice]").fill("거래 전 확인하세요.");
@@ -770,7 +772,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var copy = page.locator("#copy-dialog");
         board.locator("#open-copy").click();
         copy.locator("#copy-apply").click();
-        assertThat(copy.locator("#copy-errors")).containsText("가져올 게시판을 고르세요.");
+        assertThat(page.locator(".field-tip")).containsText("가져올 게시판을 고르세요.");
         copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
         copy.locator("#copy-apply").click();
         assertThat(copy).isHidden();
@@ -869,7 +871,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("#board-setting-tabs [data-tab=list]").click();
         board.locator("input[name=popularEnabled]").check();
         page.locator("#board-submit").click();
-        assertThat(page.locator("#board-errors")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");
         board.locator("input[name=popularMinViews]").fill("100");
         saveAndClose("#board-submit", "게시판 '인기 브라우저'을(를) 수정했습니다.");
         assertThat(page.locator("tr.board-row:has-text('popular_browser') .popular-setting")).hasText("인기글 · 조회 100");
@@ -901,7 +903,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#reasons")).hasValue(java.util.regex.Pattern.compile("스팸·광고"));
             page.locator("#reasons").fill("가".repeat(51));
             page.locator("#settings-submit").click();
-            assertThat(page.locator("#settings-errors")).containsText("50자 이하");
+            assertThat(page.locator(".field-tip")).containsText("50자 이하");
 
             page.locator("#reasons").fill(" 광고 \n광고\n기타\n허위 사실");
             page.locator("#settings-submit").click();
@@ -955,7 +957,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         size.fill("50");
         assertThat(warning).containsText("20MB까지만 올라갑니다.");
         page.locator("#board-submit").click();
-        assertThat(page.locator("#board-errors")).containsText("1~20MB여야 합니다. 더 크게 하려면");
+        assertThat(page.locator(".field-tip")).containsText("1~20MB여야 합니다. 더 크게 하려면");
         screenshot("admin-board-over-file-limit");
         page.setViewportSize(390, 844);
         screenshot("admin-board-over-file-limit-phone");
