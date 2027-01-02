@@ -57,7 +57,7 @@
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="item : ${waiting}" class="campaign-row" th:attr="data-id=${item.id()}">
                         <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{admin/marketing :: kind(${item})}"></span></td>
-                        <td class="px-4 py-3"><a th:href="@{/admin/marketing/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
+                        <td class="px-4 py-3"><a th:href="@{/admin/marketing/{id}(id=${item.id()})}" target="_blank" rel="noopener" class="font-medium text-indigo-700 hover:underline"
                                th:text="${item.title()}">(광고) 연말 이벤트</a></td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
                             <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>

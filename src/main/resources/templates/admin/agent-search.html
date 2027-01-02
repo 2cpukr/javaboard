@@ -53,7 +53,7 @@
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="agent : ${list.agents()}" class="agent-row">
                         <td class="max-w-xl px-4 py-2">
-                            <a th:href="@{'/admin/agent-search/' + ${agent.id()}}" class="agent-name break-all font-mono text-xs text-indigo-700 hover:underline" th:text="${agent.userAgent().isEmpty()} ? '(없음)' : ${agent.userAgent()}">Mozilla/5.0</a>
+                            <a th:href="@{'/admin/agent-search/' + ${agent.id()}}" target="_blank" rel="noopener" class="agent-name break-all font-mono text-xs text-indigo-700 hover:underline" th:text="${agent.userAgent().isEmpty()} ? '(없음)' : ${agent.userAgent()}">Mozilla/5.0</a>
                             <span th:if="${agent.robot()}" class="robot-badge ml-1 inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">봇</span>
                             <span th:if="${agent.old() and !agent.robot()}" class="old-badge ml-1 inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">오래된 브라우저</span>
                         </td>

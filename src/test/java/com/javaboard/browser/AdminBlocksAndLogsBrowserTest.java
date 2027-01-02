@@ -285,7 +285,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/agent-search");
         assertThat(page.locator(".agent-row").first()).isInViewport();
         page.locator("button[name=old]").click();
-        page.locator(".agent-name").getByText(agent).click();
+        followNewTab(page.locator(".agent-name").getByText(agent));
         page.waitForURL("**/admin/agent-search/*");
         assertThat(page.locator("#agent-ips")).containsText("2개, 대역 2곳");
         var toggles = page.locator(".range-toggle");

@@ -119,7 +119,7 @@
                     <tbody id="banner-totals" class="divide-y divide-slate-100">
                     <tr th:each="row : ${stats.banners}" class="stats-row">
                         <td class="px-4 py-3">
-                            <a th:href="${daysChosen} ? @{/admin/banner-stats(banner=${row.bannerId},from=${stats.from},to=${stats.to})} : @{/admin/banner-stats(banner=${row.bannerId})}"
+                            <a th:href="${daysChosen} ? @{/admin/banner-stats(banner=${row.bannerId},from=${stats.from},to=${stats.to})} : @{/admin/banner-stats(banner=${row.bannerId})}" target="_blank" rel="noopener"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">겨울 이벤트</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
                         </td>
