@@ -68,6 +68,11 @@ public class SiteLogo {
         this.active = active;
     }
 
+    /** The same with one picture for every screen (site repositories call this). */
+    public void show(String name, String imageFile, Instant startsAt, Instant endsAt, boolean active) {
+        show(name, imageFile, null, startsAt, endsAt, active);
+    }
+
     /** Switches it on or off; false when it was so already. */
     public boolean turn(boolean on) {
         boolean changed = isActive() != on;
