@@ -2,6 +2,7 @@ package com.javaboard.service.board.home;
 
 import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
@@ -48,11 +49,13 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     private final ColumnBanners banners;
     private final HomeLinks links;
+    private final BoardDirectory boards;
     private final CachedSetting<List<HomeRow>> rows;
 
-    public HomeLayout(SettingCache settings, ColumnBanners banners, HomeLinks links) {
+    public HomeLayout(SettingCache settings, ColumnBanners banners, HomeLinks links, BoardDirectory boards) {
         this.banners = banners;
         this.links = links;
+        this.boards = boards;
         this.rows = settings.of(ROWS, value -> Optional.of(HomeRow.all(value)), List.of());
     }
 
@@ -67,20 +70,19 @@ public class HomeLayout implements SiteSettingDefinitions {
                 + "긴 상자는 recent2·popular2, 반 칸은 recent·popular(글쓴이 없이), 오늘의 링크 links(PC만), 게시판 영문 주소, "
                 + "banner:배너그룹코드(뒤에 :pc나 :phone이면 그 화면만). "
                 + "한 칸 띄고 글 수(1~30, 안 쓰면 10, 게시판은 스킨대로). 비우면 기본 첫 화면",
-                this::checked, REFUSED));
+                HomeLayout::checked, REFUSED));
     }
 
-    /** The setting as stored; empty when a line is not understood or names a banner group that would not show there. */
-    private Optional<String> checked(String value) {
-        return HomeRow.checked(value).filter(text -> HomeRow.all(text).stream().flatMap(HomeRow::boxes).allMatch(this::known));
+    /** The setting as stored; empty when a line is not understood. What the lines name is looked at by {@link PlacedNames}. */
+    private static Optional<String> checked(String value) {
+        return HomeRow.checked(value).filter(text -> HomeRow.all(text).stream().flatMap(HomeRow::boxes)
+                .noneMatch(line -> links(line) && line.posts() != 0));
     }
 
-    /** Whether the line can show: not one of a banner group that is gone or shows in another place, nor links with a number. */
+    /** Whether what the line names is there: a board, open or not, or a banner group that shows in the home columns. */
     boolean known(HomeLine line) {
-        if (links(line)) {
-            return line.posts() == 0;
-        }
-        return !line.banner() || banners.isColumnGroup(line.code());
+        return line.banner() ? banners.isColumnGroup(line.code())
+                : WORDS.contains(line.code()) || boards.byCode(line.code()).isPresent();
     }
 
     /**

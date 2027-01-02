@@ -10,7 +10,6 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.ListChoice;
-import com.javaboard.dto.board.PostNotice;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
@@ -22,6 +21,7 @@ import com.javaboard.service.board.PostLinks;
 import com.javaboard.service.board.WritePlaces;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.boardtext.PostNotices;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.board.text.WriteTemplates;
 import com.javaboard.service.post.PostLister;
@@ -74,12 +74,15 @@ public class AppBoardController {
     private final WritePlaces writePlaces;
     private final ListChoices choices;
     private final PostLinks links;
+    private final PostNotices notices;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
                               AppBoardViews views, SearchQueries searchQueries, CheckedForms forms,
                               MemberDisplayNames names, RequestKeys once, BoardCategories categories,
-                              WritePlaces writePlaces, ListChoices choices, PostLinks links) {
+                              WritePlaces writePlaces, ListChoices choices, PostLinks links,
+                              PostNotices notices) {
         this.links = links;
+        this.notices = notices;
         this.choices = choices;
         this.writePlaces = writePlaces;
         this.categories = categories;
@@ -110,7 +113,7 @@ public class AppBoardController {
         return new AppBoardView(BoardSummary.of(board), permissions, skin.usesPostForm(),
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
                 categories.of(board), lister.offersPhotos(board), WriteTemplates.startingContent(board),
-                board.getEditor().isRich(), permissions.read() || permissions.write() ? PostNotice.of(board) : null,
+                board.getEditor().isRich(), permissions.read() || permissions.write() ? notices.of(board) : null,
                 skin.states().stream().findFirst().orElse(null), skin.sellerGroup(board) != null, choices.of(board, userId(principal)),
                 board.getAttachments().enabled() ? board.getAttachments().maxCount() : 0,
                 writePlaces.afterSignIn(board, permissions, userId(principal)) != null, links.withoutSummary(board).orElse(null));

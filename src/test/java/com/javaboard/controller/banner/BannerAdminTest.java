@@ -221,7 +221,7 @@ class BannerAdminTest extends BannerTestSupport {
             for (var line : List.of("banner:nowhere", "recent | banner:home_late")) {
                 assertThat(call("PUT", "/api/admin/settings", """
                         {"settingKey":"home.rows","settingValue":"%s"}""".formatted(line)).body())
-                        .contains("배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹.");
+                        .contains("인 배너 그룹 중에 없는 코드입니다.");
             }
 
             // Moved, changed without a place, and gone from the page once it shows in another slot or is deleted.

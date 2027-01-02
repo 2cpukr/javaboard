@@ -44,7 +44,7 @@ class AppBoardExtrasTest extends BoardWebTest {
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "", true, ImagePosition.TOP, 800, false),
                 new BoardEditor(ContentFormat.RICH), new NewMark(24), "gallery"));
-        board.useWriteTexts("[기종]\n[사진 설명]", true, "안내: https://example.com/guide 를 보세요.", PostNoticePosition.TOP);
+        board.useWriteTexts("[기종]\n[사진 설명]", null, true, "안내: https://example.com/guide 를 보세요.", null, PostNoticePosition.TOP);
         gallery = boardRepository.save(board);
         grantDefaults("BOARD", gallery.getId());
     }
@@ -141,6 +141,7 @@ class AppBoardExtrasTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(view, "$.postNotice.top")).isTrue();
         assertThat((Boolean) JsonPath.read(view, "$.postNotice.bottom")).isFalse();
         assertThat((String) JsonPath.read(view, "$.postNotice.parts[1].href")).isEqualTo("https://example.com/guide");
+        assertThat((Object) JsonPath.read(view, "$.postNotice.html")).as("written as plain text").isNull();
         // The form a post is written in shows the same, so it comes with the board.
         assertThat((Object) JsonPath.read(get("", writer).body(), "$.postNotice")).isEqualTo(JsonPath.read(view, "$.postNotice"));
     }
@@ -150,7 +151,9 @@ class AppBoardExtrasTest extends BoardWebTest {
     void theBoardsNoticeGoesToThoseWhoReadOrWriteThere() throws Exception {
         var group = groupRepository.save(new BoardGroup("appx_members", "앱 회원 그룹", 0, true));
         var board = board(group, "appx_members", "앱 회원 게시판", true);
-        board.useWriteTexts(null, false, "회원끼리 보는 안내", PostNoticePosition.BOTTOM);
+        board.useWriteTexts(null, null, false, "회원끼리 보는 안내",
+                "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"회원끼리 보는 안내\",\"marks\":[{\"type\":\"bold\"}]}]}]}",
+                PostNoticePosition.BOTTOM);
         boardRepository.save(board);
         for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
             allow("BOARD", board.getId(), permission, AclSubjectType.LEVEL, "2");
@@ -161,6 +164,7 @@ class AppBoardExtrasTest extends BoardWebTest {
         assertThat(visitor.body()).contains("\"postNotice\":null").doesNotContain("회원끼리");
         var member = appCall("GET", "/api/v1/boards/appx_members", token("appx-reader"), null).body();
         assertThat((String) JsonPath.read(member, "$.postNotice.parts[0].text")).isEqualTo("회원끼리 보는 안내");
+        assertThat((String) JsonPath.read(member, "$.postNotice.html")).contains("<strong>회원끼리 보는 안내</strong>");
     }
 
     @Test

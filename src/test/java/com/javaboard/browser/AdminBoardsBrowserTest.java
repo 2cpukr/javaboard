@@ -270,7 +270,24 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
         assertThat(writeTexts.locator("textarea[name=template]")).hasValue("■ 상품명:\n■ 가격:");
         assertThat(writeTexts.locator("input[name=noticePosition][value=BOTTOM]")).isChecked();
+        // In the web editor: the words typed so far come along, and a board of plain text says what becomes of the look.
+        writeTexts.locator("input[name=templateFormat][value=RICH]").check();
+        assertThat(page.locator(".ask-box")).containsText("이 게시판의 본문은 텍스트만 받습니다.");
+        page.locator(".ask-box-yes").click();
+        var written = writeTexts.locator("[data-written=template] .rich-input");
+        assertThat(written).containsText("■ 상품명:");
+        written.press("ControlOrMeta+a");
+        writeTexts.locator("[data-written=template] [data-tool=bold]").click();
+        screenshot("admin-board-write-texts-editor");
+        saveAndLeave("#write-texts-submit", "'브라우저 자유' 양식·안내문을 저장했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
+        assertThat(writeTexts.locator("input[name=templateFormat][value=RICH]")).isChecked();
+        assertThat(writeTexts.locator("input[name=noticeFormat][value=TEXT]")).isChecked();
+        assertThat(written.locator("strong").first()).containsText("■ 상품명:");
+        writeTexts.locator("input[name=templateFormat][value=TEXT]").check();
+        assertThat(writeTexts.locator("textarea[name=template]")).hasValue(Pattern.compile("■ 상품명:\\n+■ 가격:"));
         writeTexts.locator("[data-close]").click();
+        agree();
 
         // The order is set on the group screen with ▲▼ (saved at once): the group's boards are listed in its card.
         page.locator("#open-create").click();

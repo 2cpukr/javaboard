@@ -10,7 +10,7 @@
 // (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
 import { Editor, Extension, getHTMLFromFragment, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { NodeSelection, Selection } from '@tiptap/pm/state';
+import { EditorState, NodeSelection, Selection } from '@tiptap/pm/state';
 import { TableMap } from '@tiptap/pm/tables';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
@@ -211,8 +211,10 @@ function start(box, host = null) {
     const colors = (box.dataset.colors || '').split(',').filter(Boolean).map((pair) => pair.split(':'));
     const colorKeys = colors.map(([key]) => key);
     const has = (feature) => allowed.has(feature);
-    const docInput = form.querySelector('input[name=contentDoc]');
-    const textInput = form.querySelector('textarea[name=content]');
+    // Where a form has more than one editor, each has its fields beside it.
+    const fields = box.closest('[data-editor-fields]') || form;
+    const docInput = fields.querySelector('input[name=contentDoc]');
+    const textInput = fields.querySelector('textarea[name=content]');
     const notice = box.querySelector('.rich-notice');
     const surface = box.querySelector('.rich-surface');
     const toolbar = box.querySelector('.rich-toolbar');
@@ -1026,6 +1028,24 @@ function start(box, host = null) {
 
     // The document as it is now, for a page that draws it before it is saved (admin/popups-ui/popup-preview.js).
     textInput.javaboardDoc = () => JSON.stringify(documentNow().toJSON());
+
+    // Another document in its place, for a dialog that is opened for one thing after another (admin/boards-ui/
+    // board-write-texts.js). Undo does not reach back to the one before. Text stands for a paragraph a line.
+    textInput.javaboardOpen = (json, text = '') => {
+        const lines = () => ({ type: 'doc', content: text.split('\n').map((line) => (line ? { type: 'paragraph', content: [{ type: 'text', text: line }] } : { type: 'paragraph' })) });
+        const { schema, plugins } = editor.state;
+        let doc;
+        try {
+            doc = schema.nodeFromJSON(json ? JSON.parse(json) : lines());
+        } catch (e) {
+            doc = schema.nodeFromJSON(lines()); // It has a tool that is not allowed any more.
+        }
+        editor.view.updateState(EditorState.create({ doc, plugins }));
+        tell('');
+        refresh();
+        syncText();
+        docInput.value = JSON.stringify(documentNow().toJSON());
+    };
 
     let waiting = false;
     /** Sends the form once the pictures are in, unless one was not taken: the writer decides about that first. */
