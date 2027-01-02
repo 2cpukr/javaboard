@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * "더보기" with all the others behind it. The page the app opens is used, so the browser and the app are one test; what the
  * administrators choose with is {@link EditorPhonePickerBrowserTest}.
  */
+@BrowserTest
 class EditorPhoneToolsBrowserTest extends EditorBrowserTestSupport {
 
     private static final List<String> ROW = List.of("이미지 넣기", "굵게", "링크", "유튜브 동영상 넣기", "글머리 목록", "실행 취소", "더보기");
