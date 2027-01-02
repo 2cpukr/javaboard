@@ -13,10 +13,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The logo the site's header shows now: {@code ${@siteLogos.url()}} in {@code fragments/header} is the picture of the
- * logo whose period it is (로고 관리), or {@code null} for the site's own logo. Of two at once the one that started later
+ * logo whose period it is (로고 관리), or {@code null} for the site's own logo; {@code ${@siteLogos.phoneUrl()}} is the
+ * one a phone shows instead, when that logo has one. Of two at once the one that started later
  * shows, so a holiday inside a season's logo needs no order. The logos switched on are kept in memory for
  * {@code javaboard.site.logo.cache-ttl} and read again as soon as an administrator changes them. One whose picture is
  * not there (the database was moved without {@code data/}) counts as none.
@@ -51,7 +53,17 @@ public class SiteLogos {
     /** Where the header takes the logo of now from; {@code null} for the site's own. */
     @Transactional(readOnly = true)
     public String url() {
-        return ShownForPeriod.shown(kept.get(this::read), Instant.now()).map(logo -> pictures.urlOf(logo.getImageFile())).orElse(null);
+        return current().map(logo -> pictures.urlOf(logo.getImageFile())).orElse(null);
+    }
+
+    /** Where a phone takes that logo from; {@code null} when it shows the same picture as {@link #url()}. */
+    @Transactional(readOnly = true)
+    public String phoneUrl() {
+        return current().map(SiteLogo::getPhoneImageFile).filter(pictures::exists).map(pictures::urlOf).orElse(null);
+    }
+
+    private Optional<SiteLogo> current() {
+        return ShownForPeriod.shown(kept.get(this::read), Instant.now());
     }
 
     @TransactionalEventListener

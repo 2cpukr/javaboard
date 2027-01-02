@@ -164,7 +164,7 @@ javaboard:
 
 사이트 이름은 관리자 > 사이트 설정의 "사이트 제목"(`site.title`)입니다. 탭 제목, 기본 머리글의 로고 글자와 이름, 바닥글 저작권 줄에 쓰입니다. 내 템플릿에서는 `${@generalSiteSettings.title()}`로 읽습니다(탭 제목은 `<title th:text="'화면 이름 | ' + ${@generalSiteSettings.title()}">`).
 
-로고는 관리자 > 로고 관리에서 기간을 정해 바꿀 수 있습니다(기간이 끝나면 사이트의 로고로 돌아옴). 기본 머리글에는 이미 들어 있고, 내 `fragments/header.html`에서는 `<a th:with="logo=${@siteLogos.url() ?: '/site-ui/logo.svg'}" ...><img th:src="@{${logo}}" ...></a>`처럼 `@siteLogos.url()`을 먼저 씁니다. 그 화면의 "기본 로고" 줄과 미리보기 높이는 내 `application.yml`에 적습니다.
+로고는 관리자 > 로고 관리에서 기간을 정해 바꿀 수 있습니다(기간이 끝나면 사이트의 로고로 돌아옴). 기본 머리글에는 이미 들어 있고, 내 `fragments/header.html`에서는 `<a th:with="logo=${@siteLogos.url() ?: '/site-ui/logo.svg'}" ...><img th:src="@{${logo}}" ...></a>`처럼 `@siteLogos.url()`을 먼저 씁니다. 관리자가 휴대폰 로고를 따로 올렸으면 `@siteLogos.phoneUrl()`이 그 주소이고(없으면 `null`), `<img>`를 `<picture th:with="phone=${@siteLogos.phoneUrl()}">`로 감싸 그 안에 `<source th:if="${phone}" media="(max-width: 639px)" th:srcset="@{${phone}}">`를 먼저 두면 휴대폰에서 그 그림이 보입니다. 그 화면의 "기본 로고" 줄과 미리보기 높이는 내 `application.yml`에 적습니다.
 
 ```yaml
 javaboard:
@@ -355,6 +355,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 | `my/home.html`, `my/info.html` | 줄 목록 `lines`를 `accountLines`(계정)와 `profileLines`(프로필)로 나눠 그립니다. |
 | `games/sutda.html` | 가기·죽기 폼에 숨은 칸 `round`를 더합니다. |
 | `index.html`의 `collection/site-parts :: tabs` 줄 | 지웁니다. 첫 화면 위쪽의 모음 줄이 없어져 남겨 두면 화면이 열리지 않습니다. |
+| `fragments/header.html` | 휴대폰 로고를 따로 쓰려면 로고 `<img>`를 `<picture>`로 감싸고 `@siteLogos.phoneUrl()`의 `<source>`를 더합니다(3절의 "로고"). 안 고치면 휴대폰에서도 PC 로고가 나옵니다. |
 | 직접 만든 스킨의 `BoardSkin.guestName` | 인자를 `Article`에서 `ArticleHead`로 바꿉니다. |
 
 ## 7. Java 코드로 확장하기

@@ -112,10 +112,17 @@ public class SiteLogoAdminService {
 
     private void apply(SiteLogo logo, SiteLogoRequest request) {
         var period = new ShowingPeriod(displayTime.toInstant(request.startsAt()), displayTime.toInstant(request.endsAt()));
-        if (!pictures.exists(request.imageFile())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "imageFile", "그림을 다시 올려 주세요.");
+        requirePicture("imageFile", request.imageFile());
+        if (request.phoneImageFile() != null) {
+            requirePicture("phoneImageFile", request.phoneImageFile());
         }
-        logo.show(request.name(), request.imageFile(), period.startsAt(), period.endsAt(), request.active());
+        logo.show(request.name(), request.imageFile(), request.phoneImageFile(), period.startsAt(), period.endsAt(), request.active());
+    }
+
+    private void requirePicture(String field, String imageFile) {
+        if (!pictures.exists(imageFile)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, field, "그림을 다시 올려 주세요.");
+        }
     }
 
     private void changed(AuditAction action, Long id, String detail) {
@@ -129,7 +136,9 @@ public class SiteLogoAdminService {
 
     private SiteLogoAdminView toView(SiteLogo logo, Instant now, SiteLogo shown) {
         var status = logo.statusAt(now);
+        String phone = logo.getPhoneImageFile();
         return new SiteLogoAdminView(logo.getId(), logo.getName(), logo.getImageFile(), pictures.urlOf(logo.getImageFile()),
+                phone, phone == null ? null : pictures.urlOf(phone),
                 displayTime.periodStart(logo.getStartsAt()), displayTime.periodEnd(logo.getEndsAt()),
                 displayTime.toInput(logo.getStartsAt()), displayTime.toInput(logo.getEndsAt()), logo.isActive(), status.name(),
                 status == ShowingStatus.LIVE && logo != shown ? COVERED : null);

@@ -65,7 +65,7 @@
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`, 댓글 단 회원도 보는 비밀글(V178) `boards.secret_posts_shared`, `articles.secret_shared`, 비밀 댓글을 더 볼 수 있는 사람(V177) `boards.secret_comments_shared`, `article_comments.secret_writer_id`·`secret_to_id`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업(V41, 여는 방식은 V220부터 LAYER·TOP_BAR): `popups`, `popup_images`, `popup_daily_stats`(V136 PostgreSQL 파티션, 팝업을 지우면 함께 지움 V227)
-- 기간마다 바뀌는 로고(V195): `site_logos`
+- 기간마다 바뀌는 로고(V195): `site_logos`, 휴대폰에 따로 보일 그림(V228) `site_logos.phone_image_file`
 - 명절 장식(V230): `site_decorations`
 - 목록의 체크 버튼(V196): `board_list_choices`
 - 지운 중고장터 글의 수(V200): `market_deleted_sales`
