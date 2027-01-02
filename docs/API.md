@@ -661,6 +661,7 @@
 | `PUT /api/admin/members/{id}/email-verified` | 이메일 인증 상태 변경 |
 | `PATCH /api/admin/members/{id}/groups` | 회원그룹 변경 |
 | `POST /api/admin/members/{id}/info` | 회원 정보 조회 |
+| `POST /api/admin/members/{id}/info/edit` | 정보 수정 창에 보일 회원 정보 조회 |
 | `PATCH /api/admin/members/{id}/level` | 회원 레벨 변경 |
 | `GET /api/admin/members/{id}/profile` | 회원 프로필 보기 |
 | `PUT /api/admin/members/{id}/profile` | 회원 프로필 수정 |
