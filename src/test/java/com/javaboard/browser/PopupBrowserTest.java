@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Popup notices (site-ui/popup.js) as a visitor meets them: once closed a popup stays closed for the visit, none covers
- * a form, 닫기 stays on the screen, Esc keeps what is checked, and a link in the body is counted.
+ * a form, 닫기 stays on the screen, "보지 않기" closes it by itself, and a link in the body is counted.
  */
 @BrowserTest
 class PopupBrowserTest extends BrowserTestSupport {
@@ -45,8 +45,12 @@ class PopupBrowserTest extends BrowserTestSupport {
 
     /** A popup of every page; {@code values}: what else it is, as JSON members. */
     private void popup(String name, String values) throws Exception {
+        popup(name, 1, values);
+    }
+
+    private void popup(String name, int days, String values) throws Exception {
         var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
-                {"name":"%s","width":420,"height":360,"placement":"ALL","hideDays":1,"active":true,%s}""".formatted(name, values));
+                {"name":"%s","width":420,"height":360,"placement":"ALL","hideDays":%d,"active":true,%s}""".formatted(name, days, values));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
     }
 
@@ -127,16 +131,41 @@ class PopupBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void escKeepsTheCheckedBoxLikeTheCloseButton() throws Exception {
+    void choosingNotToSeeItClosesThePopupAtOnceForThoseDays() throws Exception {
+        popup("모든 화면 공지", 7, text("LAYER"));
+        popup("모든 화면 띠", text("TOP_BAR"));
+        open(390, 844);
+        page.navigate("/");
+        page.waitForResponse(response -> response.url().endsWith("/hidden"),
+                () -> layer().getByText("7일 동안 보지 않기").click());
+        assertThat(layer()).isHidden();
+        page.waitForResponse(response -> response.url().endsWith("/hidden"),
+                () -> page.locator(".site-popup-top").getByText("오늘 하루 보지 않기").click());
+        assertThat(page.locator(".site-popup-top")).hasCount(0);
+
+        // Also after the visit, until midnight of the last day.
+        page.evaluate("""
+                () => Object.keys(localStorage).filter(key => key.startsWith("javaboard.popup.closed."))
+                    .forEach(key => localStorage.removeItem(key))""");
+        page.navigate("/");
+        assertThat(layer()).isHidden();
+        assertThat(page.locator(".site-popup-top")).isHidden();
+        assertThat(((Number) page.evaluate("""
+                () => Math.max(...Object.keys(localStorage).filter(key => key.startsWith("javaboard.popup.hidden."))
+                    .map(key => (Number(localStorage.getItem(key)) - Date.now()) / 86_400_000))""")).doubleValue())
+                .isBetween(5.9, 7.1);
+    }
+
+    @Test
+    void escClosesWithoutHidingForTheDay() throws Exception {
         popup("모든 화면 공지", text("LAYER"));
         open(1280, 800);
         page.navigate("/");
-        layer().locator(".popup-hide").check();
-        page.waitForResponse(response -> response.url().endsWith("/hidden"), () -> page.keyboard().press("Escape"));
+        assertThat(layer().locator(".popup-close")).isFocused();
+        page.keyboard().press("Escape");
         assertThat(layer()).isHidden();
-        assertThat((Boolean) page.evaluate("""
-                () => Object.keys(localStorage).some(key => key.startsWith("javaboard.popup.hidden.")
-                    && Number(localStorage.getItem(key)) > Date.now())""")).isTrue();
+        assertThat((Boolean) page.evaluate(
+                "() => Object.keys(localStorage).some(key => key.startsWith('javaboard.popup.hidden.'))")).isFalse();
     }
 
     @Test

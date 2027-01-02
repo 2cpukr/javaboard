@@ -59,7 +59,6 @@ class PopupTest extends BoardWebTest {
     void removePopups() {
         counter.flush();
         jdbcTemplate.update("DELETE FROM popup_daily_stats");
-        jdbcTemplate.update("DELETE FROM deleted_popups");
         jdbcTemplate.update("DELETE FROM popup_images");
         jdbcTemplate.update("DELETE FROM popups");
     }
@@ -433,19 +432,52 @@ class PopupTest extends BoardWebTest {
         var statsPage = page(admin(), "/admin/popup-stats?popup=" + id);
         assertThat(statsPage).contains("id=\"item-name\"", "zqpopcount", "첫 화면 · ", "(팝업이 뜬 기간 전체)", "id=\"daily\"", "50.00%", "다시 보지 않기");
 
-        assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(204);
-        assertThat(lastAudit("POPUP_DELETE")).containsEntry("target_id", String.valueOf(id));
-        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_daily_stats WHERE popup_id = ?", Integer.class, id))
-                .as("the counts stay").isEqualTo(1);
-        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "팝업 이름을 누르면 그 팝업만 봅니다.")
-                .satisfies(inOrder("zqpopcountoff", ">zqpopcount<", " 삭제</span>"));
+        assertThat(page(admin(), "/admin/popup-stats")).contains(">zqpopcount<", "50.00%", "팝업 이름을 누르면 그 팝업만 봅니다.");
         assertThat(page(admin(), "/admin/popup-stats?q=COUNTOFF")).as("part of the name, ignoring case")
                 .contains(">zqpopcountoff<").doesNotContain(">zqpopcount<");
         assertThat(page(admin(), "/admin/popup-stats?q=nothing")).contains("찾은 팝업이 없습니다.");
-        assertThat(page(admin(), "/admin/popup-stats?from=2026-01-01&to=2026-01-31")).as("no counts in the period")
-                .doesNotContain(">zqpopcount<");
-        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("id=\"item-name\"", "zqpopcount", " 삭제</span>", "화면 안에 뜨는 창 · ", "50.00%");
+    }
+
+    /** Never while it is shown; its counts go with it, those still in memory too, and the log says who did it. */
+    @Test
+    void aPopupIsDeletedWithItsCountsOnceItIsNotShown() throws Exception {
+        long id = create(popup("zqpopgone", ""));
+        long kept = create(popup("zqpopkept", ""));
+        var visitor = browser();
+        post(visitor, "/popups/" + id + "/seen", "Mozilla/5.0"); // Gives the browser its mark for the day.
+        post(visitor, "/popups/" + id + "/seen", "Mozilla/5.0");
+        post(visitor, "/popups/" + kept + "/seen", "Mozilla/5.0");
+        counter.flush();
+
+        var refused = call("DELETE", POPUPS + "/" + id, "");
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("게시 중인 팝업은 삭제할 수 없습니다.");
+        assertThat(deleteButton(id)).contains("disabled", "먼저 스위치를 끄세요.");
+        assertThat(number(stats(id).get("impressions"))).isEqualTo(1);
+
+        post(visitor, "/popups/" + id + "/hidden", "Mozilla/5.0");
+        assertThat(turn(id, "false")).isEqualTo(204);
+        assertThat(deleteButton(id)).doesNotContain("disabled", "먼저 스위치를 끄세요.");
+        assertThat(sendJson("DELETE", POPUPS + "/" + id, MEMBER, PASSWORD, "").statusCode()).isNotEqualTo(204);
+        assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(204);
+        counter.flush();
+        assertThat(jdbcTemplate.queryForList("SELECT popup_id FROM popup_daily_stats", Long.class)).containsExactly(kept);
+        assertThat(lastAudit("POPUP_DELETE")).containsEntry("target_id", String.valueOf(id))
+                .containsEntry("user_id", userRepository.findByUsername(ADMIN).orElseThrow().getId());
+        assertThat(page(admin(), "/admin/popup-stats")).contains(">zqpopkept<").doesNotContain("zqpopgone");
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(404);
+
+        for (var period : List.of(",\"startsAt\":\"2999-01-01T00:00\"", ",\"endsAt\":\"2020-01-01T00:00\"")) {
+            long notShown = create(popup("zqpopnotshown", period));
+            assertThat(call("DELETE", POPUPS + "/" + notShown, "").statusCode()).as(period).isEqualTo(204);
+        }
+    }
+
+    /** The popup's 삭제 in the list, its opening tag. */
+    private String deleteButton(long id) throws Exception {
+        var row = page(admin(), "/admin/popups").split("class=\"popup-row\" data-id=\"" + id + "\"", 2)[1];
+        int at = row.indexOf("delete-popup");
+        return row.substring(at, row.indexOf('>', at));
     }
 
     @Test

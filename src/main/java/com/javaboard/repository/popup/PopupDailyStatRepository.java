@@ -18,6 +18,11 @@ public interface PopupDailyStatRepository extends JpaRepository<PopupDailyStat, 
             + "s.hides = s.hides + :hides where s.id.popupId = :popupId and s.id.statDate = :statDate")
     int addCounts(Long popupId, LocalDate statDate, long impressions, long clicks, long hides);
 
+    /** Every day's counts of the popup, which is deleted with them. */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from PopupDailyStat s where s.id.popupId = :popupId")
+    void deleteOf(Long popupId);
+
     /** Totals per popup in the period: {@code [popupId, impressions, clicks, hides]}. */
     @Query("select s.id.popupId, sum(s.impressions), sum(s.clicks), sum(s.hides) from PopupDailyStat s "
             + "where s.id.statDate between :from and :to group by s.id.popupId")
