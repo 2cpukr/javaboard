@@ -1271,3 +1271,4 @@
 - [x] 글의 추첨 당첨자를 표로 보이고, 당첨자·선착순 자리·사다리에 닉네임 아이콘 보이기 (2027-01-02-giveaway-winner-icons.txt)
 - [x] 코어 PR의 site 검사가 2cpu-custom과 함께 javaboard-custom도 합쳐 보기 (2027-01-02-site-check-javaboard-kr.txt)
 - [x] 긴 기간 설정 25칸을 일·개월·년으로 고르기 (2027-01-02-period-units.txt)
+- [x] 내 정보의 자기소개·서명 칸을 넓게 펼치고, 자기소개는 웹편집기로도 쓰기 (2027-01-02-bio-in-the-editor.txt)

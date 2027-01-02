@@ -296,7 +296,7 @@ class WordFilterWebTest extends BoardWebTest {
         polls.save(poll);
         var writerAccount = userRepository.findByUsername("wf-writer").orElseThrow();
         var bio = new MemberBio(writerAccount.getId());
-        bio.change("안녕하세요", true);
+        bio.change("안녕하세요", null, true);
         bio.changeSignature("참외장수 문의");
         bios.save(bio);
         confirmedMember("wf-greeter");

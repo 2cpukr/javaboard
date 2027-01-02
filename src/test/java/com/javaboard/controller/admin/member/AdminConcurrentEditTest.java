@@ -108,7 +108,7 @@ class AdminConcurrentEditTest extends WebIntegrationTest {
     void twoProfileDialogsRefuseChangingTheSameText() throws Exception {
         Long id = member("ce-profile");
         var bio = new MemberBio(id);
-        bio.change("처음 소개", true);
+        bio.change("처음 소개", null, true);
         bio.changeSignature("처음 서명");
         bios.save(bio);
 

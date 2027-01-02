@@ -8,6 +8,9 @@
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
         <script th:if="${ai != null or adsense}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
+        <!--/* The editor first: what it does as a form is sent comes before the others'. */-->
+        <script th:if="${bioForm != null}" defer th:src="@{/site-ui/editor.js}"></script>
+        <script th:if="${bioForm != null}" defer th:src="@{/site-ui/text-or-editor.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/my-info.js}"></script>
@@ -72,44 +75,61 @@
     </th:block>
 
     <!--/* The profile text others see (MemberBioService): in the "프로필 보기" popup of their name only, while 공개 is
-           checked and the text is not empty. Plain text; web addresses become links. */-->
+           checked and the text is not empty. Plain text, whose web addresses become links, or written in the web editor with a few
+           of its tools (user decision 2027-01-02). */-->
     <th:block th:if="${bioForm != null}"><th:block th:replace="~{fragments/my :: row('bio', '자기소개', ~{::bioNow}, ~{::bioBoxes}, false)}">
-        <th:block th:fragment="bioNow"><span th:text="${#strings.isEmpty(bioForm.content)} ? '없음' : ${#strings.abbreviate(bioForm.content, 60)}">안녕하세요</span><span
-                th:if="${!#strings.isEmpty(bioForm.content) and !bioForm.open}" class="my-fact-detail"> 비공개</span></th:block>
-        <form th:fragment="bioBoxes" th:action="@{/my/bio}" th:object="${bioForm}" method="post" novalidate class="my-row-form"
+        <th:block th:fragment="bioNow"><th:block th:replace="~{::textNow(${bioForm.content})}"></th:block><span
+                th:if="${!#strings.isEmpty(bioForm.content) and !bioForm.open}" class="my-fact-detail block"> 비공개</span></th:block>
+        <form th:fragment="bioBoxes" th:action="@{/my/bio}" th:object="${bioForm}" method="post" novalidate class="my-row-form my-text-form"
               th:with="most=${@memberBioLimit.maxLength()}">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{::textBox('content', 'bio-content', '자기소개', 3, ${most})}"></div>
-            <div class="my-row-under"><label class="my-row-tick"><input type="checkbox" id="bio-open" th:field="*{open}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                내 닉네임의 “프로필 보기”에서 공개</label></div>
-            <div th:replace="~{fragments/my :: rowButtons('bio')}"></div>
+            <div class="my-text-head"><label th:for="${bioForm.rich} ? null : 'bio-content'">자기소개</label>
+                <div class="my-ways" role="radiogroup" aria-label="자기소개 입력 방식">
+                    <label><input type="radio" name="bioFormat" value="TEXT" th:checked="${!bioForm.rich}"><span>텍스트</span></label>
+                    <label><input type="radio" name="bioFormat" value="RICH" th:checked="${bioForm.rich}"><span>웹편집기</span></label>
+                </div></div>
+            <div class="my-text-field" id="bio-text">
+                <fieldset data-plain th:hidden="${bioForm.rich}" th:disabled="${bioForm.rich}"><div th:replace="~{::textBox('content', 'bio-content', '자기소개', 6, ${most})}"></div></fieldset>
+                <!--/* data-stored: what 취소 puts back. */-->
+                <fieldset data-editor-fields th:hidden="${!bioForm.rich}" th:disabled="${!bioForm.rich}" th:data-stored="${bioEditor.doc()}"><div class="text-box">
+                    <div th:replace="~{fragments/editor :: box(${bioEditor})}"></div>
+                    <textarea name="content" id="bio-words" hidden aria-label="자기소개" th:text="${bioForm.content}"></textarea>
+                    <p th:replace="~{fragments/form :: charCount('bio-words', ${most})}"></p>
+                </div></fieldset>
+                <p th:if="${#fields.hasErrors('content')}" id="bio-content-error" class="text-sm text-rose-700" th:errors="*{content}">오류</p>
+            </div>
+            <div class="my-text-end"><label class="my-row-tick"><input type="checkbox" id="bio-open" th:field="*{open}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                “프로필 보기”에 공개</label><th:block th:replace="~{::textButtons('bio')}"></th:block></div>
         </form>
     </th:block></th:block>
 
     <!--/* The signature (MemberBioService): under each of the member's posts while not empty. Plain text; web addresses
            become links. */-->
     <th:block th:if="${signatureForm != null}"><th:block th:replace="~{fragments/my :: row('signature', '서명', ~{::signatureNow}, ~{::signatureBoxes}, false)}">
-        <th:block th:fragment="signatureNow" th:text="${#strings.isEmpty(signatureForm.signature)} ? '없음' : ${#strings.abbreviate(signatureForm.signature, 60)}">없음</th:block>
-        <form th:fragment="signatureBoxes" th:action="@{/my/signature}" th:object="${signatureForm}" method="post" novalidate class="my-row-form"
+        <th:block th:fragment="signatureNow"><th:block th:replace="~{::textNow(${signatureForm.signature})}"></th:block></th:block>
+        <form th:fragment="signatureBoxes" th:action="@{/my/signature}" th:object="${signatureForm}" method="post" novalidate class="my-row-form my-text-form"
               th:with="most=${@memberSignatureLimit.maxLength()}">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{::textBox('signature', 'signature-text', '서명', 2, ${most})}"></div>
-            <div th:replace="~{fragments/my :: rowButtons('signature')}"></div>
+            <div class="my-text-head"><label for="signature-text">서명</label></div>
+            <div class="my-text-field"><div th:replace="~{::textBox('signature', 'signature-text', '서명', 2, ${most})}"></div>
+                <p th:if="${#fields.hasErrors('signature')}" id="signature-text-error" class="text-sm text-rose-700" th:errors="*{signature}">오류</p></div>
+            <div class="my-text-end"><th:block th:replace="~{::textButtons('signature')}"></th:block></div>
         </form>
     </th:block></th:block>
-    <!--/* A text of a few lines and how long it is (site-ui/char-count.js). */-->
+    <!--/* The parts of both: the first words in the row; a text of a few lines, which grows with it, and how long it is inside its edge
+           (site-ui/char-count.js); the buttons at the end. */-->
     <th:block th:if="false">
-        <div th:fragment="textBox(name, id, label, rows, most)" class="form-field">
-            <label th:for="${id}" class="block text-sm font-medium text-slate-700" th:text="${label}">자기소개</label>
-            <div class="my-row-wide space-y-1.5">
-                <textarea th:field="*{__${name}__}" th:id="${id}" th:rows="${rows}"
-                          th:attr="aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${#fields.hasErrors(name)} ? ${id + '-error'} : null"
-                          class="block w-full rounded-lg border px-3 py-2 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-                          th:classappend="${#fields.hasErrors(name)} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
-                <p th:if="${#fields.hasErrors(name)}" th:id="${id + '-error'}" class="text-sm text-rose-700" th:errors="*{__${name}__}">오류</p>
-                <p th:replace="~{fragments/form :: charCount(${id}, ${most})}"></p>
-            </div>
+        <th:block th:fragment="textNow(text)"><th:block th:if="${#strings.isEmpty(text)}">없음</th:block><span
+                th:unless="${#strings.isEmpty(text)}" class="my-fact-text" th:text="${#strings.abbreviate(text, 120)}">안녕하세요</span></th:block>
+        <div th:fragment="textBox(name, id, label, rows, most)" class="field-box my-text-box rounded-lg border">
+            <textarea th:name="${name}" th:id="${id}" th:rows="${rows}" th:text="*{__${name}__}" th:aria-label="${label}"
+                      th:attr="aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${#fields.hasErrors(name)} ? ${id + '-error'} : null"
+                      class="block w-full text-base leading-relaxed text-slate-900 focus:outline-none"></textarea>
+            <p th:replace="~{fragments/form :: charCount(${id}, ${most})}"></p>
         </div>
+        <th:block th:fragment="textButtons(row)"><a th:href="@{/my/profile}" class="my-row-close">취소</a>
+            <button type="submit" th:id="|save-${row}|" class="my-button min-w-20 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500">저장</button>
+            <input type="hidden" name="edit" th:value="${row}"></th:block>
     </th:block>
 
     <!--/* What administrators and the site's own rules say of the member: nothing to change here. */-->

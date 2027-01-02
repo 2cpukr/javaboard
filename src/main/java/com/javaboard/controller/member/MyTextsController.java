@@ -71,6 +71,7 @@ public class MyTextsController {
         public void show(Long userId, Model model) {
             if (bios.enabled()) {
                 MyInfoPage.form(model, "bioForm", () -> bios.form(userId));
+                model.addAttribute("bioEditor", bios.editor((BioForm) model.getAttribute("bioForm")));
             }
             if (bios.signaturesEnabled()) {
                 MyInfoPage.form(model, "signatureForm", () -> bios.signatureForm(userId));

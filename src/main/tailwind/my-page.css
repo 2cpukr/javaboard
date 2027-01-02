@@ -117,6 +117,37 @@ form.my-sns-line { cursor: default; }
 .my-row-end > a { padding: 0 0.5rem; line-height: var(--my-box); color: var(--jb-slate-500); }
 .my-row-end > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
 .my-row-end > a:first-child { margin-left: -0.5rem; }
+/* 자기소개 and 서명 (user decision 2027-01-02): two lines of the text in the row; pressed, the box is as wide as the row, with how it is
+   written over it, its length inside its edge and the buttons at the end under it. */
+.my-fact:has(.my-fact-text) { align-items: start; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.my-fact-now:has(> .my-fact-text) { white-space: normal; }
+.my-fact-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; word-break: keep-all; }
+.my-info .my-text-form { --my-name: 0rem; --my-gap: 0rem; border-color: var(--jb-slate-200); background: none; padding-top: 0.625rem; }
+.my-text-form fieldset { min-width: 0; }
+.my-text-field { display: grid; min-width: 0; gap: 0.25rem; }
+.my-text-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.25rem; color: var(--jb-slate-900); }
+.my-ways { display: inline-flex; border-radius: var(--rounded-btn, 0.5rem); padding: 2px; background: var(--jb-slate-100); }
+.my-ways > label { cursor: pointer; }
+.my-ways input { position: absolute; opacity: 0; pointer-events: none; }
+.my-ways span { display: block; border-radius: calc(var(--rounded-btn, 0.5rem) - 2px); padding: 0 0.75rem; line-height: 1.75rem; color: var(--jb-slate-500); }
+.my-ways input:checked + span { background: var(--jb-page, #fff); box-shadow: 0 0 0 1px var(--jb-slate-200); color: var(--jb-slate-900); }
+.my-ways input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+.my-text-box { display: flex; flex-direction: column; }
+.my-text-box:where(:focus-within) { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
+.my-text-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
+.my-text-box > textarea { max-height: 60vh; border: 0; background: none; box-shadow: none; padding: 0.625rem 0.75rem 0.125rem; resize: none; field-sizing: content; }
+#bio-content { min-height: 9rem; }
+#signature-text { min-height: 3.5rem; }
+.my-text-box > .char-count { padding: 0 0.75rem 0.375rem; }
+.my-text-form .rich-input { min-height: 9rem; max-height: 60vh; overflow-y: auto; padding-bottom: 1.75rem; }
+.my-text-form .text-box { --inset: 0.75rem; }
+.my-text-end { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem 0.75rem; min-height: var(--my-box); }
+.my-text-end > .my-row-tick { margin-right: auto; }
+/* Filled, unlike the site's other buttons: the one thing to press of a large box (the chosen mock). */
+.my-text-end > button.bg-indigo-600 { background-color: var(--brand-800); box-shadow: none; color: #fff; }
+.my-text-end > button.bg-indigo-600:hover { background-color: var(--brand-700); color: #fff; }
+.my-text-end > a { padding: 0 0.25rem; line-height: var(--my-box); color: var(--jb-slate-500); }
+.my-text-end > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
 /* 내 게시판: each board on a line with its arrows and the cross; the arrow that leads nowhere stays, faint. */
 .my-order > li { display: flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); }

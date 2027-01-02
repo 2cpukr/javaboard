@@ -248,7 +248,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         return head;
     };
     // "프로필 보기": the member's profile text in a small dialog, read only now (GET /members/{key}/profile). Web
-    // addresses come as separate pieces and become links; text is only ever set as text. Nothing to show (private,
+    // addresses come as separate pieces and become links, and plain text is only ever set as text. Nothing to show (private,
     // empty or no longer there) leaves the dialog empty rather than showing an error.
     const showProfile = async (address, nickname) => {
         const dialog = document.createElement("dialog");
@@ -260,7 +260,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         title.id = "member-profile-title";
         title.className = "text-lg font-bold text-slate-900";
         title.textContent = `${nickname} 프로필`;
-        const text = document.createElement("p");
+        const text = document.createElement("div");
         text.className = "member-profile-text mt-3 min-h-[3rem] whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700";
         const actions = document.createElement("form");
         actions.method = "dialog";
@@ -283,6 +283,12 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         try {
             const response = await fetch(address, {headers: {Accept: "application/json"}});
             const profile = response.ok ? await response.json() : {parts: []};
+            if (profile.html) {
+                // Written in the web editor: made by the site of what it knows (service/editor/RichDocuments).
+                text.classList.replace("whitespace-pre-wrap", "rich-content");
+                text.innerHTML = profile.html;
+                return;
+            }
             for (const part of profile.parts || []) {
                 if (part.href && /^https?:\/\//i.test(part.href)) {
                     const link = document.createElement("a");

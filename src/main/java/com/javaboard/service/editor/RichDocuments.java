@@ -19,10 +19,13 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The web editor's documents (Tiptap JSON). {@link #check} takes what the browser sent and keeps only the parts the
@@ -63,16 +66,43 @@ public class RichDocuments {
 
     /** Keeps what is allowed of a document the browser sent; refused (409 on {@code content}) when unreadable or too big. */
     public Checked check(String json) {
+        return check(json, feature -> true);
+    }
+
+    /** {@link #check(String)} with only these ({@code tools}) of the features allowed now. */
+    public Checked check(String json, Predicate<String> tools) {
         if (json == null || json.isBlank()) {
             throw refused("본문을 입력하세요.");
         }
         if (json.length() > MAX_JSON) {
             throw refused("본문이 너무 깁니다. 내용을 줄이거나 나누어 올려 주세요.");
         }
-        var check = new DocumentCheck(features.allowed());
+        var check = new DocumentCheck(allowed(tools));
         var doc = normalize(read(json), check);
         stripAddresses(doc);
         return new Checked(JSON.writeValueAsString(doc), plainText(doc), Set.copyOf(check.images()));
+    }
+
+    private Set<String> allowed(Predicate<String> tools) {
+        return features.allowed().stream().filter(tools).collect(Collectors.toSet());
+    }
+
+    /** The addresses behind a stored document's links, which its text does not show. */
+    public static Set<String> addresses(String json) {
+        var found = new LinkedHashSet<String>();
+        addresses(read(json), found);
+        return found;
+    }
+
+    private static void addresses(JsonNode node, Set<String> found) {
+        if (node.get("marks") instanceof ArrayNode marks) {
+            marks.forEach(mark -> {
+                if (mark.get("attrs") instanceof ObjectNode attrs && string(attrs.get("href")) != null) {
+                    found.add(string(attrs.get("href")));
+                }
+            });
+        }
+        children(node).forEach(child -> addresses(child, found));
     }
 
     /** Its links and the addresses written in it, as the site stores them ({@link CoreAddress}); code stays as written. */
@@ -116,8 +146,13 @@ public class RichDocuments {
      * they were written, except the ones before and after everything (the editor always keeps one at the end).
      */
     public String render(String json, RenderContext context) {
+        return render(json, context, feature -> true);
+    }
+
+    /** {@link #render(String, RenderContext)} with only these ({@code tools}) of the features allowed now. */
+    public String render(String json, RenderContext context, Predicate<String> tools) {
         try {
-            var doc = normalize(read(json), new DocumentCheck(features.allowed()));
+            var doc = normalize(read(json), new DocumentCheck(allowed(tools)));
             var html = new Html();
             BlankLines.withoutOuter(children(doc)).forEach(node -> render(node, html, context));
             return html.toString();

@@ -12,15 +12,17 @@ import java.util.function.Predicate;
 
 /**
  * Members' profile texts and signatures, for the administrator's word search. A hit is named by the member's nickname
- * and links to the admin member list searched for it, where the edit dialog changes both texts.
+ * and links to the admin member list searched for it, where the edit dialog changes both texts. The addresses behind a profile's links are searched too.
  */
 @Component
 public class BioWordScan implements WordScanSource {
 
     private final MemberBioRepository bios;
+    private final BioDocuments documents;
 
-    public BioWordScan(MemberBioRepository bios) {
+    public BioWordScan(MemberBioRepository bios, BioDocuments documents) {
         this.bios = bios;
+        this.documents = documents;
     }
 
     @Override
@@ -41,7 +43,7 @@ public class BioWordScan implements WordScanSource {
     @Override
     public int scan(Predicate<WordScanItem> visitor) {
         return WordScanPages.scan((before, size) -> bios.findTextsBefore(before, Limit.of(size)), BioText::userId,
-                row -> new WordScanItem(row.text(), row.nickname(), "", NicknameWordScan.memberListLink(row.nickname()),
+                row -> new WordScanItem(documents.words(row.text(), row.bioDoc()), row.nickname(), "", NicknameWordScan.memberListLink(row.nickname()),
                         row.updatedAt()), visitor);
     }
 }

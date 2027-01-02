@@ -119,6 +119,16 @@ class AppBioTest extends BoardWebTest {
         List<String> hrefs = JsonPath.read(seen.body(), "$.parts[*].href");
         assertThat(hrefs).contains("https://example.com");
 
+        // Written in the web editor: the app is told, and keeps the formatting until it sends other words.
+        var words = "자바 개발자 https://example.com";
+        jdbcTemplate.update("UPDATE member_bios SET content_doc = ? WHERE user_id = ?", "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\","
+                + "\"content\":[{\"type\":\"text\",\"text\":\"" + words + "\",\"marks\":[{\"type\":\"bold\"}]}]}]}", userId("appbio-writer"));
+        assertThat((Boolean) JsonPath.read(appCall("GET", "/api/v1/me/bio", writer, null).body(), "$.rich")).isTrue();
+        assertThat((Boolean) JsonPath.read(appCall("PUT", "/api/v1/me/bio", writer, "{\"content\":\"" + words + "\",\"open\":true}").body(), "$.rich")).isTrue();
+        assertThat((String) JsonPath.read(send(request(profile)).body(), "$.html")).contains("<strong>");
+        assertThat((Boolean) JsonPath.read(appCall("PUT", "/api/v1/me/bio", writer, "{\"content\":\"새 글\",\"open\":true}").body(), "$.rich")).isFalse();
+        assertThat((String) JsonPath.read(send(request(profile)).body(), "$.html")).isNull();
+
         var created = appCall("POST", "/api/v1/boards/appbio_board/articles", writer, "{\"title\":\"소개 글\",\"content\":\"본문\"}");
         long id = ((Number) JsonPath.read(created.body(), "$.id")).longValue();
         var view = appCall("GET", "/api/v1/boards/appbio_board/articles/" + id, appToken("appbio-reader", PASSWORD), null);

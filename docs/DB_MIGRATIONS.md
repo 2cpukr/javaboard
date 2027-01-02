@@ -229,3 +229,4 @@
 - V223: `boards.write_template_doc`·`post_notice_doc`(nullable). 웹편집기로 쓴 글쓰기 양식·안내문의 문서, 텍스트로 썼으면 null
 - V224: 첫 화면을 모음으로 바꾸던 사이트 설정 `home.first_page`·`home.first_page_for`의 저장된 값을 지움(첫 화면은 늘 최신 글)
 - V225: 모음을 하나로(`/moum/`). `site_collection_managers` 추가(id, `user_id` UNIQUE `uk_site_collection_managers_user` FK `users`, `created_at`). `site_collections`의 `manager_id`·`sort_order`와 `site_collection_takedowns`의 `site_collection_id`를 없애고, `post_collection_items`에 `added_by`(넣은 모음 관리자, NULL = 관리자·없어진 회원·회원 모음) 추가. 전의 모음들은 고른 목록까지 지우고(글은 게시판에 그대로) 닫힌 모음 한 줄을 새로 넣음. 글쓴이의 내림 요청은 그대로
+- V226: `member_bios.content_doc`(nullable). 웹편집기로 쓴 자기소개의 문서, 텍스트로 썼으면 null

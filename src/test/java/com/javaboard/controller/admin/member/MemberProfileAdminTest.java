@@ -43,7 +43,7 @@ class MemberProfileAdminTest extends WebIntegrationTest {
         assertThat(created.statusCode()).isEqualTo(201);
         memberId = JsonPath.parse(created.body()).read("$.id", Long.class);
         var bio = new MemberBio(memberId);
-        bio.change("안녕하세요.\n상품권 최저가 판매", true);
+        bio.change("안녕하세요.\n상품권 최저가 판매", null, true);
         bio.changeSignature("좋은 하루 ▶ 상품권 문의");
         bios.save(bio);
         jdbc.update("UPDATE user_profiles SET bio_shown = TRUE, signature_shown = TRUE, icon_file = ? WHERE user_id = ?",

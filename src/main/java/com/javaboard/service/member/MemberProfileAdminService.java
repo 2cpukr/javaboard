@@ -51,9 +51,11 @@ public class MemberProfileAdminService {
     public AdminMemberProfileView edit(Long memberId, AdminMemberProfileRequest request) {
         currentAdmin.require();
         var userId = members.lockChangeable(memberId).getId();
-        requireFits(bioLimit, request.bio(), "bio");
-        requireFits(signatureLimit, request.signature(), "signature");
         var now = bios.adminTexts(userId);
+        if (!now.bio().equals(request.bio())) { // With the addresses behind its links it may be longer than a member may write.
+            requireFits(bioLimit, request.bio(), "bio");
+        }
+        requireFits(signatureLimit, request.signature(), "signature");
         var changed = new ArrayList<>(bios.editByAdmin(userId,
                 MemberEditMerge.field(request.bio(), request.bioBefore(), now.bio()),
                 MemberEditMerge.field(request.signature(), request.signatureBefore(), now.signature())));

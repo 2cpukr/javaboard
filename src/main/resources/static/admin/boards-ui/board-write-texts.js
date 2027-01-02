@@ -1,8 +1,7 @@
 "use strict";
 
 // A board's write template and post notice (the 양식 button on admin/boards.html): read into #write-texts-dialog,
-// saved together. Each is written as plain text or in the web editor (site-ui/editor.js), which starts from the words
-// typed so far; going back to plain text keeps its words, and the editor what was formatted until the words change.
+// saved together. Each is written as plain text or in the web editor (site-ui/text-or-editor.js).
 (() => {
     const request = window.adminApi.client("../api/admin/boards");
     const form = document.querySelector("#write-texts-form");
@@ -11,41 +10,15 @@
     /** One of the two: what the form holds of it. */
     function part(name) {
         const box = form.querySelector(`[data-written="${name}"]`);
-        const plain = form.elements[name];
-        const rich = box.querySelector("textarea[name=content]");
-        const doc = box.querySelector("input[name=contentDoc]");
-        const formats = form.elements[`${name}Format`];
-
-        function show() {
-            const inEditor = formats.value === "RICH";
-            box.querySelector("[data-plain]").hidden = inEditor;
-            box.querySelector("[data-editor-fields]").hidden = !inEditor;
-        }
-
+        const text = window.javaboardTextOrEditor(box, form.elements[`${name}Format`]);
         // The editor tells of its changes on its hidden text box, which does not bubble.
-        rich.addEventListener("input", () => {
-            doc.value = rich.javaboardDoc();
+        text.rich.addEventListener("input", () => {
+            box.querySelector("input[name=contentDoc]").value = text.rich.javaboardDoc();
             window.adminDialogs.tell(form.closest("dialog"));
         });
-        for (const radio of formats) {
-            radio.addEventListener("change", () => {
-                if (formats.value === "RICH" && plain.value.trim() !== rich.value) {
-                    rich.javaboardOpen(null, plain.value);
-                } else if (formats.value === "TEXT") {
-                    plain.value = rich.value;
-                }
-                show();
-            });
-        }
         return {
-            formats,
-            fill(text, written) {
-                plain.value = text ?? "";
-                rich.javaboardOpen(written, ""); // Plain text goes into it once it is chosen.
-                formats.value = written ? "RICH" : "TEXT";
-                show();
-            },
-            values: () => formats.value === "RICH" ? { [`${name}Doc`]: rich.javaboardDoc() } : { [name]: plain.value }
+            fill: text.fill,
+            values: () => text.inEditor() ? { [`${name}Doc`]: text.rich.javaboardDoc() } : { [name]: text.plain.value }
         };
     }
 
