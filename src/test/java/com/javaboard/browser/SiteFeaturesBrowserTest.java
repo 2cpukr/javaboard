@@ -17,6 +17,8 @@ import com.javaboard.service.minigame.sutda.SutdaSettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -37,8 +39,8 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * Site features in headless Chromium: a popup notice is counted once a day in each browser,
  * a banner is counted and an AdSense unit filled only once it takes up room on the screen, a member checks in on the attendance page, a member bets on the snail race and watches it run, or plays a round of 섯다, and an administrator whose session ended sees the refusal in the dialog
- * instead of a silent failure (today the CSRF check answers first: 403 "요청에 대한 접근이 거부되었습니다.", not a
- * sign-in prompt — left for a decision). Usernames start with "browser-site-".
+ * instead of a silent failure: 403 without the session's cookie, 401 with it, and signed in again in another tab it saves what was typed.
+ * Usernames start with "browser-site-".
  */
 @BrowserTest
 class SiteFeaturesBrowserTest extends BrowserTestSupport {
@@ -541,6 +543,68 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#group-errors")).containsText("요청에 대한 접근이 거부되었습니다.");
         assertThat(dialog).isVisible();
         screenshot("admin-session-ended");
+    }
+
+    /** The session ran out while the dialog stood open: refused with 401, nothing typed is lost, and signed in again in another tab it is saved. */
+    @Test
+    void anAdministratorWhoseSessionRanOutSignsInInANewTabAndSavesWhatWasTyped() {
+        open(false);
+        fillAGroupAndEndTheSession("SIGNED_AGAIN_1", "다시 저장");
+        saveRefusedForTheEndedSession();
+        screenshot("admin-session-ran-out");
+
+        var tab = context.newPage();
+        tab.navigate("/admin/login");
+        signInAgainAndSave(tab, "SIGNED_AGAIN_1", "다시 저장");
+    }
+
+    /** Without the CSRF cookie too (ExpiredAdminSessionHandler), the dialog itself leads to the sign-in page, on a phone as well. */
+    @Test
+    void theRefusedDialogOffersToSignInAgainInANewTab() {
+        open(true);
+        fillAGroupAndEndTheSession("SIGNED_AGAIN_2", "휴대폰에서 다시 저장");
+        context.clearCookies(new BrowserContext.ClearCookiesOptions().setName("XSRF-TOKEN"));
+        saveRefusedForTheEndedSession();
+        var errors = page.locator("#group-errors");
+        assertThat(errors).containsText("로그인이 끊겨 저장하지 못했습니다.");
+        var again = errors.locator("a:text-is('새 탭에서 다시 로그인하기')");
+        again.scrollIntoViewIfNeeded();
+        assertThat(again).isInViewport();
+        expectNoSidewaysScroll("admin-signed-out");
+        screenshot("admin-signed-out-phone");
+
+        signInAgainAndSave(page.waitForPopup(again::tap), "SIGNED_AGAIN_2", "휴대폰에서 다시 저장");
+    }
+
+    /** A new member group typed into its dialog; then the server no longer has the session, as after half an hour without a request. */
+    private void fillAGroupAndEndTheSession(String code, String name) {
+        signIn("/admin/login", ADMIN, "/admin/dashboard");
+        page.navigate("/admin/member-groups");
+        page.locator("#open-create").click();
+        page.locator("#group-dialog input[name=code]").fill(code);
+        page.locator("#group-dialog input[name=name]").fill(name);
+        assertThat(jdbcTemplate.update("DELETE FROM spring_session WHERE principal_name = ?", ADMIN)).isPositive();
+    }
+
+    private void saveRefusedForTheEndedSession() {
+        expectStatus(401);
+        var refused = page.waitForResponse("**/api/admin/**", () -> page.locator("#group-submit").click());
+        assertThat(refused.status()).isEqualTo(401);
+        assertThat(page.locator("#group-errors")).isVisible();
+        assertThat(page.locator("#group-dialog")).isVisible();
+    }
+
+    /** Signs in on the sign-in page open in {@code tab}, then saves the dialog that waited with what was typed. */
+    private void signInAgainAndSave(Page tab, String code, String name) {
+        tab.locator("#username").fill(ADMIN);
+        tab.locator("#password").fill(PASSWORD);
+        tab.locator("main button[type=submit]").first().click();
+        tab.waitForURL("**/admin/dashboard");
+        tab.close();
+        assertThat(page.locator("#group-dialog input[name=name]")).hasValue(name);
+        page.locator("#group-submit").click();
+        assertThat(page.locator("#group-dialog")).isHidden();
+        assertThat(page.locator("tr", new Page.LocatorOptions().setHasText(code))).containsText(name);
     }
 
     /** Seen and clicked twice in each of two browsers behind one address: each browser counts once. */
