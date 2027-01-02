@@ -23,7 +23,7 @@
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
 // named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns
 // open(button, change, pressed), which opens it as that edit button would, with what change(data) makes of its data (without
-// an id that is adding one like it), dimming pressed meanwhile. Called while the dialog is open it goes on with that row in
+// an id that is adding one like it), dimming pressed meanwhile; without a button change(null, page) gives what to add. Called while the dialog is open it goes on with that row in
 // it, whatever was not saved of the one before (adminDialogs.unsaved(dialog) tells): ask first.
 // For a change the page is read from the server again as the dialog opens, and the button's data-* are those of the answer:
 // the list on the screen may be older (another tab, the browser's Back). A list that turned out older is loaded again once
@@ -469,7 +469,7 @@
             }
         }
 
-        /** Opens the dialog for the row of the edit button, or for adding when there is none. */
+        /** Opens the dialog for the row of the edit button, or for adding when there is none (change(null, page): filled with that). */
         async function openFor(button, change = data => data, pressed = button) {
             if (!button && !fresh) {
                 show(null, document);
@@ -490,10 +490,10 @@
                 return;
             }
             stored = now;
-            show(now && change(now), page, Boolean(now) && JSON.stringify(now) !== JSON.stringify(button.dataset));
+            show(change(now || null, page), page, Boolean(now) && JSON.stringify(now) !== JSON.stringify(button.dataset));
         }
 
-        const create = document.querySelector(createButton);
+        const create = createButton && document.querySelector(createButton);
         create?.addEventListener("click", () => openFor(null, undefined, create));
         for (const button of document.querySelectorAll(editButtons)) {
             button.addEventListener("click", () => openFor(button));

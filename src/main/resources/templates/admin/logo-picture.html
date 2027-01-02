@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* One picture of a logo in its dialogs (admin/site-logos): picked, and shown as tall as the site's header draws it
+       (site-logos.js). Its boxes are <field>Upload and <field>File. Without a picture it says what shows instead (none), and
+       clear is the button that takes the picture away; both null where there must be one. */-->
+<figure th:fragment="box(id, label, field, required, height, none, clear)" th:attr="data-logo-picture=${field}">
+    <figcaption><label th:for="${id}"><th:block th:text="${label}">PC</th:block><th:block th:if="${required}"><span th:replace="~{fragments/form :: requiredMark}"></span></th:block></label>
+        <button th:if="${clear}" type="button" data-logo-clear hidden th:text="${clear}">그림 빼기</button>
+        <span class="opt-file"><input th:id="${id}" th:name="${field + 'Upload'}" type="file" accept="image/png,image/jpeg,image/gif,image/webp" th:required="${required}"
+            th:attr="data-sends=${field + 'File'},data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
+    <input type="hidden" th:name="${field + 'File'}">
+    <img hidden th:alt="${label + '에서 보이는 로고'}" th:attr="data-height=${height}">
+    <p th:if="${none}" data-logo-none th:text="${none}">비워 두면 PC 로고가 나옵니다.</p>
+    <span role="status"></span>
+</figure>
+</body>
+</html>

@@ -232,3 +232,4 @@
 - V226: `member_bios.content_doc`(nullable). 웹편집기로 쓴 자기소개의 문서, 텍스트로 썼으면 null
 - V227: 팝업을 지우면 통계도 함께 지움(V135에서 바뀜, 배너는 그대로). 이미 지운 팝업의 `popup_daily_stats`를 지우고 외래 키 `fk_popup_daily_stats_popup`(→ `popups`)을 다시 둠. `deleted_popups`를 없앰
 - V228: `site_logos.phone_image_file`(nullable). 휴대폰 화면에 따로 보일 로고 그림, 없으면 `image_file`이 휴대폰에서도 보임
+- V231: `site_logos.is_own`(기본 FALSE). TRUE인 한 줄은 기본 로고에 올린 그림(기간 없음), 없으면 사이트 코드의 원래 로고

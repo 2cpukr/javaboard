@@ -12,7 +12,8 @@
     </th:block>
 </head>
 <body>
-<!--/* Logos that take the place of the site's own for a period (SiteLogoAdminService); the last row is the site's own. */-->
+<!--/* Logos that take the place of the site's own for a period (SiteLogoAdminService); the last row is the site's own, whose
+       picture may be changed and copied but which never goes away. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
@@ -60,14 +61,21 @@
                         </td>
                     </tr>
                     <tr id="own-logo">
-                        <td class="py-3 pl-5 pr-2" th:with="own=${@siteLogos.ownUrl()}">
+                        <td class="py-3 pl-5 pr-2" th:with="own=${ownLogo.imageUrl ?: @siteLogos.ownUrl()}">
                             <img th:if="${own}" th:src="@{${own}}" alt="" class="h-10 w-auto max-w-[15rem] object-contain object-left">
                             <span th:unless="${own}" class="font-semibold text-slate-900" th:text="${@generalSiteSettings.title()}">Javaboard</span>
                         </td>
                         <td class="whitespace-nowrap px-2 py-3 font-medium text-slate-900">기본 로고</td>
                         <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">다른 로고가 없을 때</td>
                         <td class="px-2 py-3"></td>
-                        <td class="py-3 pl-2 pr-4"></td>
+                        <td class="py-3 pl-2 pr-4 whitespace-nowrap">
+                            <div class="flex gap-1">
+                                <button data-manage type="button" id="edit-own-logo" class="admin-row-button" data-id="own"
+                                        th:attr="data-image-file=${ownLogo.imageFile},data-image-url=${ownLogo.imageUrl},
+                                                 data-phone-image-file=${ownLogo.phoneImageFile},data-phone-image-url=${ownLogo.phoneImageUrl}">수정</button>
+                                <button th:if="${ownLogo.imageFile}" data-manage type="button" id="copy-own-logo" title="그림이 같은 새 로고를 만듭니다. 이름과 날짜는 새로 정합니다." class="admin-row-button">복사</button>
+                            </div>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -88,24 +96,8 @@
                     <div class="opt-name"><span>그림</span> <button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
                     <!--/* As tall as the site's header draws it, once a picture is picked (site-logos.js). */-->
                     <div class="logo-pictures" th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}">
-                        <figure>
-                            <figcaption><label for="logo-picture">PC<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                                <span class="opt-file"><input id="logo-picture" name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
-                                    data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
-                            <input type="hidden" name="imageFile">
-                            <img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}">
-                            <span id="logo-status" role="status"></span>
-                        </figure>
-                        <figure>
-                            <figcaption><label for="logo-phone-picture">휴대폰</label>
-                                <button type="button" id="logo-phone-same" hidden>PC와 같게</button>
-                                <span class="opt-file"><input id="logo-phone-picture" name="phoneImageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-                                    data-sends="phoneImageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
-                            <input type="hidden" name="phoneImageFile">
-                            <img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}">
-                            <p id="logo-phone-none">비워 두면 PC 로고가 나옵니다.</p>
-                            <span id="logo-phone-status" role="status"></span>
-                        </figure>
+                        <figure th:replace="~{admin/logo-picture :: box('logo-picture', 'PC', 'image', true, ${height}, null, null)}"></figure>
+                        <figure th:replace="~{admin/logo-picture :: box('logo-phone-picture', '휴대폰', 'phoneImage', false, ${phoneHeight}, '비워 두면 PC 로고가 나옵니다.', 'PC와 같게')}"></figure>
                     </div>
                     <p class="opt-more">PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</p>
                 </div>
@@ -117,6 +109,25 @@
                 </div>
             </div>
             <div th:replace="~{admin/dialogs :: sayingActions('logo-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <!--/* The picture of the site's own logo: no name, days or switch, as it shows whenever no other does. */-->
+    <dialog id="own-logo-dialog" aria-labelledby="own-logo-title" class="w-full max-w-xl admin-dialog">
+        <form id="own-logo-form" method="dialog" novalidate class="p-6">
+            <h2 id="own-logo-title" class="text-lg font-semibold text-slate-900">기본 로고 수정</h2>
+            <div th:replace="~{admin/dialogs :: errors('own-logo-errors')}"></div>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><span>그림</span> <button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
+                    <div class="logo-pictures" th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}">
+                        <figure th:replace="~{admin/logo-picture :: box('own-logo-picture', 'PC', 'image', false, ${height}, '비워 두면 사이트의 원래 로고가 나옵니다.', '그림 빼기')}"></figure>
+                        <figure th:replace="~{admin/logo-picture :: box('own-logo-phone-picture', '휴대폰', 'phoneImage', false, ${phoneHeight}, '비워 두면 PC 로고가 나옵니다.', '그림 빼기')}"></figure>
+                    </div>
+                    <p class="opt-more">다른 로고가 없을 때 나옵니다. PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</p>
+                </div>
+            </div>
+            <div th:replace="~{admin/dialogs :: tellingActions('own-logo-submit', '저장')}"></div>
         </form>
     </dialog>
 

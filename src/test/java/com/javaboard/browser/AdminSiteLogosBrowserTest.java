@@ -32,10 +32,10 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
 
         form.locator("input[name=name]").fill("설날");
         form.locator("input[name=imageUpload]").setInputFiles(new FilePayload("logo.png", "image/png", TestPictures.png(1800, 200)));
-        assertThat(form.locator("#logo-preview")).isVisible();
-        assertThat(form.locator("#logo-preview-phone")).isHidden();
-        assertThat(form.locator("#logo-phone-none")).isVisible();
-        assertThat(form.locator("#logo-preview").evaluate("picture => picture.clientHeight")).isEqualTo(40);
+        assertThat(form.locator("[data-logo-picture=image] img")).isVisible();
+        assertThat(form.locator("[data-logo-picture=phoneImage] img")).isHidden();
+        assertThat(form.locator("[data-logo-picture=phoneImage] [data-logo-none]")).isVisible();
+        assertThat(form.locator("[data-logo-picture=image] img").evaluate("picture => picture.clientHeight")).isEqualTo(40);
         screenshot("admin-site-logo");
         page.locator("#logo-submit").click();
         assertThat(says).hasText("지금부터 끌 때까지 계속 이 로고가 나옵니다.");
@@ -47,7 +47,7 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         // The same logo for other days.
         rows.first().locator(".copy-logo").click();
         assertThat(form.locator("input[name=name]")).hasValue("설날");
-        assertThat(form.locator("#logo-preview")).isVisible();
+        assertThat(form.locator("[data-logo-picture=image] img")).isVisible();
         form.locator("input[name=startsDay]").fill("2099-01-01");
         page.locator("#logo-submit").click();
         expectSaved(form);
@@ -58,12 +58,12 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
 
         // A phone's own picture: picked, taken away again, and kept.
         rows.first().locator(".edit-logo").click();
-        assertThat(form.locator("#logo-preview")).isVisible();
-        var phone = form.locator("#logo-preview-phone");
+        assertThat(form.locator("[data-logo-picture=image] img")).isVisible();
+        var phone = form.locator("[data-logo-picture=phoneImage] img");
         form.locator("input[name=phoneImageUpload]").setInputFiles(new FilePayload("phone.png", "image/png", TestPictures.png(120, 60)));
         assertThat(phone).isVisible();
-        assertThat(form.locator("#logo-phone-none")).isHidden();
-        form.locator("#logo-phone-same").click();
+        assertThat(form.locator("[data-logo-picture=phoneImage] [data-logo-none]")).isHidden();
+        form.locator("[data-logo-clear]").click();
         assertThat(phone).isHidden();
         assertThat(form.locator("[data-unsaved]")).hasText("");
         form.locator("input[name=phoneImageUpload]").setInputFiles(new FilePayload("phone.png", "image/png", TestPictures.png(120, 60)));
@@ -89,5 +89,64 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
             assertThat((Integer) logo.evaluate("picture => picture.clientWidth")).isGreaterThan(60);
             screenshot("site-logo-" + width);
         }
+    }
+
+    /** The site's own logo gets a picture, is copied as a logo with days, and is the site's old one again without it. */
+    @Test
+    void theSitesOwnLogoIsChangedCopiedAndPutBack() {
+        page.navigate("/admin/site-logos");
+        var own = page.locator("#own-logo");
+        assertThat(own.locator("button")).hasText(new String[]{"수정"});
+        own.locator("#edit-own-logo").click();
+        var form = page.locator("#own-logo-form");
+        var pc = form.locator("[data-logo-picture=image]");
+        assertThat(form).isVisible(); // It opens filled once the list was read again.
+        assertThat(pc.locator("[data-logo-none]")).hasText("비워 두면 사이트의 원래 로고가 나옵니다.");
+        form.locator("input[name=phoneImageUpload]").setInputFiles(new FilePayload("phone.png", "image/png", TestPictures.png(120, 60)));
+        assertThat(form.locator("[data-logo-picture=phoneImage] img")).isVisible();
+        page.locator("#own-logo-submit").click();
+        assertThat(page.locator(".field-tip")).containsText("PC 그림도 올려 주세요.");
+        form.locator("input[name=imageUpload]").setInputFiles(new FilePayload("logo.png", "image/png", TestPictures.png(600, 120)));
+        assertThat(pc.locator("img")).isVisible();
+        screenshot("admin-own-logo");
+        page.keyboard().press("Escape");
+        assertThat(page.locator(".ask-box")).containsText("저장하지 않고 닫을까요?");
+        page.locator(".ask-box-no").click();
+        page.locator("#own-logo-submit").click();
+        expectSaved(form);
+        form.locator("[data-close]").click();
+        assertThat(own.locator("button")).hasText(new String[]{"수정", "복사"});
+        assertThat(own.locator("img")).isVisible();
+        screenshot("admin-own-logo-list");
+
+        own.locator("#copy-own-logo").click();
+        var copy = page.locator("#logo-form");
+        assertThat(copy.locator("[data-logo-picture=image] img")).isVisible();
+        assertThat(copy.locator("[data-logo-picture=phoneImage] img")).isVisible();
+        assertThat(copy.locator("input[name=name]")).hasValue("");
+        copy.locator("input[name=name]").fill("새해");
+        copy.locator("input[name=startsDay]").fill("2099-01-01");
+        page.locator("#logo-submit").click();
+        expectSaved(copy);
+        copy.locator("[data-close]").click();
+        assertThat(page.locator("tr.logo-row")).hasCount(1);
+        assertThat(own.locator("button")).hasCount(2);
+
+        own.locator("#edit-own-logo").click();
+        pc.locator("[data-logo-clear]").click();
+        form.locator("[data-logo-picture=phoneImage] [data-logo-clear]").click();
+        // Another tab took the phone's picture away meanwhile: not saved over, until the dialog is opened again.
+        jdbcTemplate.update("UPDATE site_logos SET phone_image_file = NULL WHERE is_own = TRUE");
+        page.locator("#own-logo-submit").click();
+        assertThat(page.locator("#own-logo-errors")).containsText("그사이 다른 창에서 값이 바뀌어 저장하지 않았습니다.");
+        page.navigate("/admin/site-logos");
+        expectTheBrowserAsked();
+        own.locator("#edit-own-logo").click();
+        pc.locator("[data-logo-clear]").click();
+        page.locator("#own-logo-submit").click();
+        expectSaved(form);
+        form.locator("[data-close]").click();
+        assertThat(own.locator("button")).hasText(new String[]{"수정"});
+        assertThat(page.locator("tr.logo-row")).hasCount(1);
     }
 }

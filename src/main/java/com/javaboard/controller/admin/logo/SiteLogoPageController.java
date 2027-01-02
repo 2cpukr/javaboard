@@ -24,6 +24,7 @@ public class SiteLogoPageController {
     @GetMapping(value = "/admin/site-logos", produces = MediaType.TEXT_HTML_VALUE)
     public String list(Model model) {
         model.addAttribute("logos", logos.findAll());
+        model.addAttribute("ownLogo", logos.own());
         model.addAttribute("maxImageBytes", SiteLogoAdminService.MAX_BYTES);
         return "admin/site-logos";
     }

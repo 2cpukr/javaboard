@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * The logo the site's header shows now: {@code ${@siteLogos.url()}} in {@code fragments/header} is the picture of the
- * logo whose period it is (로고 관리), or {@code null} for the site's own logo; {@code ${@siteLogos.phoneUrl()}} is the
+ * logo whose period it is (로고 관리), else the one uploaded for the site's own, or {@code null} for the logo in its code; {@code ${@siteLogos.phoneUrl()}} is the
  * one a phone shows instead, when that logo has one. Of two at once the one that started later
  * shows, so a holiday inside a season's logo needs no order. The logos switched on are kept in memory for
  * {@code javaboard.site.logo.cache-ttl} and read again as soon as an administrator changes them. One whose picture is
@@ -39,7 +39,7 @@ public class SiteLogos {
     private final int phoneHeight;
 
     /**
-     * {@code ownUrl}: the picture of the site's own logo, for the logo screen (empty: it has none, only its name);
+     * {@code ownUrl}: the picture of the logo in the site's code, for the logo screen (empty: it has none, only its name);
      * {@code height}, {@code phoneHeight}: how tall its header draws a logo, for the preview there.
      */
     public SiteLogos(SiteLogoRepository logos, SiteIconStore pictures,
@@ -55,7 +55,7 @@ public class SiteLogos {
         this.phoneHeight = phoneHeight;
     }
 
-    /** Where the header takes the logo of now from; {@code null} for the site's own. */
+    /** Where the header takes the logo of now from; {@code null} for the one in the site's code. */
     @Transactional(readOnly = true)
     public String url() {
         return current().map(logo -> pictures.urlOf(logo.getImageFile())).orElse(null);
@@ -67,8 +67,11 @@ public class SiteLogos {
         return current().map(SiteLogo::getPhoneImageFile).filter(pictures::exists).map(pictures::urlOf).orElse(null);
     }
 
+    /** The logo of now; without one the picture of the site's own, if it has one. */
     private Optional<SiteLogo> current() {
-        return shown(kept.get(this::read), Instant.now());
+        var on = kept.get(this::read);
+        return shown(on.stream().filter(logo -> !logo.isOwn()).toList(), Instant.now())
+                .or(() -> on.stream().filter(SiteLogo::isOwn).findFirst());
     }
 
     /** The one of these the header shows at {@code now}. */
