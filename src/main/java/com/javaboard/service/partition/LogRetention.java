@@ -96,7 +96,7 @@ public class LogRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LOG;
+        return SettingGroups.KEEPING;
     }
 
     @Override

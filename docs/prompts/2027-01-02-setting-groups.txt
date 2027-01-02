@@ -1,0 +1,14 @@
+관리자 사이트관리의 항목과 그룹이 적절한지 파악해서 적절하게 조정해줘. 그룹이 더 필요하면 줄이고 이름이 이상하면 바꾸고
+(전후 표와 시안) 시안대로 모두
+
+사용자 결정:
+- 여기서는 바꿀 것이 없는 그룹 7개(AI, 출석체크, 미니 게임, 약관·마케팅, 봇 차단, MCP, 긴급 알림)는 맨 끝 "다른 화면의 설정" 하나로 모으고 화면마다 접어 둠.
+- 게시판·검색은 "글·댓글·검색", 로그 보관은 "보관 기간", DB는 "서버·DB"로. "알림"은 없애고 설정 둘은 이 두 그룹으로.
+- 접속이 몰릴 때의 값 3개, 동시에 돌릴 검색, 사진의 작은 사본, 전체 글 수와 안 읽은 수 다시 세기는 "서버·DB"에. /llms.txt는 "사이트 기본"에.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 그룹: SettingGroups에 ELSEWHERE(맨 끝)와 ON_OWN_SCREEN. 기능의 소유자는 전처럼 자기 이름을 대고, 어디에 보일지는 여기서 정함. 최고 관리자만 보는 설정은 소유자가 댄 이름으로 정하므로 그대로이고, 서버·DB와 보관 기간으로 옮긴 설정 중 전에 다른 관리자도 보던 것은 계속 보임.
+- 이미 쓰는 사이트: V222. 값은 그대로. 관리자가 다른 그룹으로 옮긴 설정과 이름을 바꾼 그룹은 건드리지 않음.
+- 화면: 다른 화면에서 바꾸는 설정은 <details>로 접고 링크는 그 옆에. 찾기와 #setting-<키> 링크는 펼침. 한 화면의 두 자리(약관·방침)는 한 줄로 합침.
+- 확인: 2cpu-custom을 합친 앱을 0.8.98로 만든 PostgreSQL DB에서 올려 그룹 29개가 22개로, 값 401개 그대로인 것을 봄. V222FewerSettingGroupsTest, SiteSettingLayoutTest, SiteSettingAdminControllerTest, SettingNamesTest, SecuritySettingPermissionSecurityTest, FlywayMigrationTest, AdminSettingsBrowserTest 통과.

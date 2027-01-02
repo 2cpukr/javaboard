@@ -46,8 +46,8 @@ public class SettingRows {
             var name = names.of(key);
             var parent = name.map(SettingNames.Name::under).filter(rows::containsKey);
             if (row.kind() == SiteSettingRow.Kind.ELSEWHERE) {
-                var page = row.setting().page();
-                elsewhere.computeIfAbsent(page, address -> new Card(screen(address), address, new ArrayList<>(), null)).rows().add(row);
+                elsewhere.computeIfAbsent(SettingScreenAccess.menuOf(row.setting().page()),
+                        menu -> new Card(screen(menu), row.setting().page(), new ArrayList<>(), null)).rows().add(row);
             } else if (parent.isPresent()) {
                 rows.get(parent.get()).under().add(row);
             } else {
@@ -57,7 +57,7 @@ public class SettingRows {
             }
         });
         var all = new ArrayList<>(cards.values());
-        all.addAll(elsewhere.values());
+        elsewhere.values().stream().map(SettingRows::toTheWholeScreen).forEach(all::add);
         return all;
     }
 
@@ -88,7 +88,13 @@ public class SettingRows {
         return setting.description() == null ? setting.settingKey() : setting.description().split("\\(|: |\\. ", 2)[0].strip();
     }
 
-    private String screen(String page) {
-        return menus.find(SettingScreenAccess.menuOf(page)).map(AdminMenuRegistry.Menu::label).orElse("다른 화면");
+    /** The link of settings in several places of their screen goes to the screen, not to the place of the first. */
+    private static Card toTheWholeScreen(Card card) {
+        boolean onePlace = card.rows().stream().map(row -> row.setting().page()).distinct().count() == 1;
+        return onePlace ? card : new Card(card.title(), card.page().split("#", 2)[0], card.rows(), null);
+    }
+
+    private String screen(String menu) {
+        return menus.find(menu).map(AdminMenuRegistry.Menu::label).orElse("다른 화면");
     }
 }

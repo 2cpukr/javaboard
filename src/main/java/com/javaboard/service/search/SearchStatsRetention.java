@@ -44,7 +44,7 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LOG;
+        return SettingGroups.KEEPING;
     }
 
     @Override
