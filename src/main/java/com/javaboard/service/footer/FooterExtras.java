@@ -55,7 +55,7 @@ public class FooterExtras implements FooterLinkSource, SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 new SiteSettingDefinition(LINKS, "STRING", DEFAULT_LINKS, "바닥글 링크(한 줄에 \"이름 | 링크\", 순서대로; "
-                        + "**이름**은 굵게, 빈 줄은 다음 줄로 넘김)",
+                        + "**이름**은 굵게, 빈 줄은 다음 줄로 넘김). 약관 등의 링크에 넣을 경로는 \"약관·방침\" 메뉴에서 찾을 수 있습니다.",
                         value -> linkLines(value).stream().allMatch(line -> line.isEmpty() || LINK.matcher(line).matches())
                                 ? Optional.of(String.join("\n", linkLines(value))) : Optional.empty(),
                         "줄마다 \"이름 | 링크\"(링크는 /로 시작하거나 http(s):// 주소)를 쓰세요."),
