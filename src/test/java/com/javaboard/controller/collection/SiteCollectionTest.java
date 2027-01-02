@@ -21,7 +21,7 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 사이트 모음: a super administrator makes one and gives it to a member, who (on the site, never in the admin area) picks others' posts, dresses and opens it; it is
+ * 모음: a super administrator makes one and gives it to a member, who (on the site, never in the admin area) picks others' posts, dresses and opens it; it is
  * shown as the site's first page; an author takes their post down and allows it again. Usernames start with "site-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -36,7 +36,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
     void seed() throws Exception {
         members(Map.of("site-picker", "고른지기", "site-writer", "실린쓴이", "site-other", "다른쓴이", "site-dresser", "꾸밈지기",
                 "site-finder", "찾기지기", "site-found", "찾기쓴이", "site-home", "첫화면지기", "site-down", "내린쓴이", "site-downer", "내림지기"));
-        var group = openGroup("sitec_group", "사이트 모음 그룹");
+        var group = openGroup("sitec_group", "모음 그룹");
         everyone = collected(group, "sitec_all", "사이트 구축기");
         membersOnly = collectedFrom("2", "sitec_members", "사이트 회원 갤러리");
         off = board(group, "sitec_off", "모음 안 되는 곳", true);
@@ -53,7 +53,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         long not = write(writer, off, "못 싣는 글", "본문");
 
         var found = api(admin, "GET", API + "/managers?q=" + encoded("고른지기"), null).body();
-        assertThat(found).contains("\"site-picker\"", "사이트 모음", "관리자 권한은 주지 않습니다", "\"allowed\":true");
+        assertThat(found).contains("\"site-picker\"", "마이페이지에 \\\"모음\\\"이 생깁니다", "관리자 권한은 주지 않습니다", "\"allowed\":true");
         long id = make(admin, "좋은 글", "site-picker");
         assertThat(page(admin, "/admin/site-collections")).contains("좋은 글", "고른지기", "닫힘", "0개");
         assertThat(lastAudit("SITE_COLLECTION_ASSIGN").get("detail").toString()).contains("manager=");
@@ -91,7 +91,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(page(browser(), address)).as("the author's own open collection").contains("글 모음 보기", address("site-writer"));
         assertThat(page(browser(), address("site-writer"))).as("a post may be in both").contains("실릴 첫 글");
 
-        assertThat(page(writer, "/notifications")).contains("내 글</span>", "사이트 모음 &quot;좋은 글&quot;에 실렸습니다", "실릴 첫 글");
+        assertThat(page(writer, "/notifications")).contains("내 글</span>", "모음 &quot;좋은 글&quot;에 실렸습니다", "실릴 첫 글");
         press(picker, id, "/posts/" + first + "/delete", Map.of());
         assertThat(page(browser(), address)).doesNotContain("실릴 첫 글");
         pick(picker, id, everyone, first);
@@ -116,18 +116,18 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         pick(manager, id, everyone, article);
         pick(admin, second, everyone, article);
         openSite(manager, id, true);
-        assertThat(page(author, post(everyone, article))).contains("사이트 모음 <b>내림 모음</b>에 실려 있습니다.", siteAddress(id), "글 내리기 요청");
+        assertThat(page(author, post(everyone, article))).contains("모음 <b>내림 모음</b>에 실려 있습니다.", siteAddress(id), "글 내리기 요청");
         assertThat(page(member("site-other"), post(everyone, article))).doesNotContain("글 내리기 요청");
 
         takeDown(author, everyone, article);
-        assertThat(page(author, post(everyone, article))).contains("요청한 대로 사이트 모음에서 바로 내렸고", "다시 허용", "내릴 글의 본문");
+        assertThat(page(author, post(everyone, article))).contains("요청한 대로 모음에서 바로 내렸고", "다시 허용", "내릴 글의 본문");
         assertThat(page(browser(), siteAddress(id))).doesNotContain("내릴 글");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collection_items WHERE article_id = ?", Integer.class, article))
                 .as("out of every collection").isZero();
         assertThat(lastAudit("SITE_COLLECTION_TAKEDOWN").get("detail").toString()).endsWith("post=" + article + ", down");
 
         var asMember = member("site-downer");
-        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
+        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
         assertThat(location(get(asMember, "/my/site-collections/requests"))).isEqualTo(desk(asMember, id) + "/requests");
         assertThat(get(author, "/my/site-collections/requests").statusCode()).as("not a manager").isEqualTo(404);
         assertThat(page(manager, desk(manager, id))).contains("fresh-requests");

@@ -2,7 +2,7 @@
 
 - V18 `notifications`/`notification_channel_settings`, `domain|repository|dto|service|controller/notification`. 쪽지 이벤트(`MessageSentEvent`)는 `NotificationEventListener`가, 게시판 이벤트(`CommentWrittenEvent`, `ArticleRepliedEvent`)는 게시판 모듈의 `PostNotifications`가 같은 트랜잭션에서 받아 만듭니다. 자기 행동은 알리지 않습니다. 쪽지 알림과 푸시는 "○○님이 쪽지를 보냈습니다."만 보이고 쪽지 제목·내용을 복사하지 않습니다(`MessageSentEvent`에 제목 없음; 푸시가 Google·잠금 화면으로 나가므로, 메인테이너 결정·설계 검토 04 S08).
 - 종류(`NotificationType`): MESSAGE(받는 사람), COMMENT(글쓴이), COMMENT_REPLY(답한 댓글의 쓴이; 글쓴이는 같은 사람이 아니면 COMMENT도 받음, 같으면 하나만), ARTICLE_REPLY(답한 글의 쓴이), MARKETING(마케팅 이벤트 발송, 아래 절), TRADE_CLOSED(중고장터의 거래가 끝난 글에 댓글을 단 회원, 판매자 이름으로, 요약은 완료·미판매), ANSWER_CHOSEN(Q&A에서 채택된 답변의 쓴이, 질문자 이름으로, 요약은 받은 포인트), INQUIRY(새 문의와 답변 뒤에 글쓴이가 다시 쓴 댓글: 1:1 문의와 상담 문의, 게시판 관리자에게, 묻는 사람 이름과 댓글 내용 없이), REPORT(새 게시글·댓글 신고, 게시판 관리자에게, 신고자 이름 없이, 링크는 게시판 신고 목록; 처리하지 않은 신고가 이미 있는 글·댓글은 또 알리지 않음), POLL_CLOSED(투표가 마감 일시에 끝나면 글쓴이에게 한 번, 투표한 회원에게는 안 감(사용자 결정); V93), SITE_MESSAGE(사이트가 보낸 쪽지)·MARKETING_CONSENT(마케팅 동의 2년 안내; V98, [마케팅 발송](04-marketing-mailings.md)), NOTICE(사이트 공지; V99, target_id=발송, 미확인 강조는 노란색), POINT_GIFT(다른 회원이 포인트를 선물함; V113, 보낸 회원 이름, target_id=받은 포인트 내역, "07-points" 포인트 선물하기), AI_WRITE(연결한 AI 앱이 내 이름으로 글이나 댓글을 올림; V160, 앱 이름과 제목·댓글, "12-mcp-connector" 쓰기), GIVEAWAY_CANCELED(신청한 추첨이 취소됨; V192, "05-giveaways"), POST_CLOSED·POST_REOPENED(AI가 내 글을 광고로 보고 비밀글로 바꿈, 관리자가 다시 공개함; V190, "05-ad-check"), COMMENT_CLOSED·COMMENT_REOPENED(같은 일이 내 댓글에; V204).
-  - 사이트 모음([사이트 모음](02-site-collection.md)): COLLECTION_PICKED(글이 처음 실린 글쓴이에게 한 번, 문장에 모음 제목 `{summary}`), COLLECTION_TAKEDOWN(글쓴이가 글을 내린 모음의 담당자).
+  - 모음([모음](02-site-collection.md)): COLLECTION_PICKED(글이 처음 실린 글쓴이에게 한 번, 문장에 모음 제목 `{summary}`), COLLECTION_TAKEDOWN(글쓴이가 글을 내린 모음의 담당자).
   - 사이트가 보낸 종류(`NotificationType.fromSite`)는 이름 자리에 사이트 이름.
   - 새 종류는 상수와 `ck_notifications_type`을 넓히는 마이그레이션.
 - 게시판 관리자 알림(`service/board/BoardManagers`가 `BoardManagersToldEvent`를 발행, `service/notification/PostNotifications`가 알림으로): 그 게시판의 권한 표(없으면 게시판 그룹의 표)에서 "관리"를 회원 이름이나 회원 그룹으로 받은 활동 회원, 이름으로 받은 사람 먼저 최대 50명(`service/acl/AclMembers`). 레벨로 준 관리자(모든 회원일 수 있음)와 최고 관리자(관리자 화면을 씀)는 찾지 않음. 쪽지 신고는 게시판이 없어 알림 없음.
@@ -11,7 +11,7 @@
 - 알림은 받지 않을 수 없고(늘 기록), 회원이 지우거나 보관 기간(`notification.retention_days`, 기본 90일, 1~3650, `NotificationRetention`이 6시간마다 — `javaboard.notification.cleanup-interval`; 읽지 않은 것도 지우고 그만큼 안 읽은 수를 줄임)이 지나기 전까지 남습니다. `target_id`, `link`, `summary`(`domain/common/Summary`)를 그때 값으로 두고 대상에 FK가 없어 대상이 지워져도 남습니다. 다만 댓글 알림(COMMENT·COMMENT_REPLY)은 댓글을 따라갑니다: 댓글을 지우면 알림도 지우고(`NotificationRemoval`, 안 읽은 수도 줄임), 비밀 댓글로 바꾸면 "비밀글입니다."로, 고치거나 비밀을 풀면 지금 내용으로 바꿉니다(`CommentTextChangedEvent`).
 - 새 알림 알려 주기(알림 화면 맨 아래, 사용자 결정 2026-12-27): 방법은 로그인 창(`LOGIN_ALERT`)과 앱 푸시(`APP_PUSH`), 알려 줄 종류는 두 방법에 함께 쓰는 한 벌입니다. 끈 종류도 알림 목록과 안 읽은 수에는 그대로 있습니다.
   - 종류(`NotificationGroup`, `NotificationType`마다 꼭 하나): 글과 댓글, 쪽지, 참여한 일, 사이트 소식, 게시판 관리(관리하는 게시판이 있는 회원에게만 보임), AI 앱(남이 내 계정을 쓰는지 알려 주므로 끌 수 없음, 회원이 AI 앱을 연결할 수 있는 사이트만 보임).
-  - 포인트와 사이트 모음은 알림 목록에만 남고 로그인 창과 앱 푸시로 알리지 않으며, 고르는 칸도 없습니다.
+  - 포인트와 모음은 알림 목록에만 남고 로그인 창과 앱 푸시로 알리지 않으며, 고르는 칸도 없습니다.
   - 처음에는 모두 켜짐. 끈 것만 `notification_group_offs`(V168)에 한 줄씩(`NotificationGroupService`). 로그인 창의 개수는 알려 줄 종류의 안 읽은 알림만 세고(로그인 뒤 첫 화면에서 한 번), 푸시는 끈 종류를 보낼 함에 넣지 않습니다. 일부 회원·사이트에만 있는 종류는 그 알림을 보내는 모듈이 `NotificationGroupOffer` 빈으로 보일지 답합니다(`BoardWorkOffer`, `mcp/AiAppsOffer`).
   - 웹 폼은 보인 종류(`groupsShown`)와 열 때 켜져 있던 것(`groupsBefore`)을 함께 보내 바꾼 것만 저장합니다. 휴대폰에서는 설명을 물음표 뒤에 둡니다(`pressNote`).
   - 새 알림 종류를 만들면 `NotificationGroup` 하나에도 넣습니다(`NotificationGroupTest`).

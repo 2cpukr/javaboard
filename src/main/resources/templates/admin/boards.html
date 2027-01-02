@@ -12,6 +12,9 @@
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-points.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-options.js}"></script>
+        <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
+        <!--/* The editor first: its submit handler fills the documents before board-write-texts.js sends them. */-->
+        <script defer th:src="@{/site-ui/editor.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-write-texts.js}"></script>
     </th:block>
 </head>
@@ -112,7 +115,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 포인트|">포인트</button>
                             <button data-manage type="button"
                                     class="edit-write-texts admin-row-button"
-                                    th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 양식·안내문|">양식</button>
+                                    th:attr="data-id=${board.id},data-name=${board.name},data-content-editor=${board.editor.format()}" th:aria-label="|${board.name} 양식·안내문|">양식</button>
                             </div>
                             <div class="mt-1 flex gap-1">
                             <button data-manage th:if="${skinsWithOptions.contains(board.skin)}" type="button"
@@ -338,7 +341,7 @@
                 <h3 class="opt-title">회원 기능</h3>
                 <div class="opt-card">
                     <div th:replace="~{admin/setting-rows :: onOff('useScrap', '스크랩', false, '끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.', false)}"></div>
-                    <div th:replace="~{admin/setting-rows :: onOff('useCollection', '내 글 모음에 넣기', false, '끄면 모든 모음에서 이 게시판의 글이 안 보입니다. 회원은 자기 글을 &quot;내 글 모음&quot;에, 담당자는 &quot;사이트 모음&quot;에 넣을 수 있습니다. 다시 켜면 돌아옵니다. 읽을 수 있는 사람은 게시판 권한 그대로입니다.', false)}"></div>
+                    <div th:replace="~{admin/setting-rows :: onOff('useCollection', '내 글 모음에 넣기', false, '끄면 모든 모음에서 이 게시판의 글이 안 보입니다. 회원은 자기 글을 &quot;내 글 모음&quot;에, 담당자는 &quot;모음&quot;에 넣을 수 있습니다. 다시 켜면 돌아옵니다. 읽을 수 있는 사람은 게시판 권한 그대로입니다.', false)}"></div>
                     <div th:replace="~{admin/setting-rows :: onOff('useReport', '신고', false, '글과 댓글을 신고할 수 있습니다. 내역은 &quot;신고 관리&quot;에 있습니다.', false)}"></div>
                 </div>
                 <h3 class="opt-title">그 밖에</h3>
@@ -513,7 +516,7 @@
                             <input id="write-template-enabled" type="checkbox" role="switch" name="templateEnabled" class="admin-switch opt-opens">
                             <p class="opt-more">켜면 새 글을 쓸 때 이 양식이 본문에 들어가 있습니다.</p>
                         </div>
-                        <div class="opt-under"><div class="opt-row opt-tall"><textarea id="write-template" name="template" rows="8" maxlength="5000" aria-label="글쓰기 양식" class="admin-input"></textarea></div></div>
+                        <div th:replace="~{:: written('template', '글쓰기 양식', 'write-template', 8, 5000)}"></div>
                     </div>
                 </div>
             </div>
@@ -527,7 +530,7 @@
                                 <label th:each="position : ${T(com.javaboard.domain.board.PostNoticePosition).values()}"><input type="radio" name="noticePosition" th:value="${position.name()}" th:checked="${position.name() == 'NONE'}" th:classappend="${position.name() == 'NONE'} ? 'opt-shuts'"><span th:text="${position.label()}">안 보임</span></label>
                             </div>
                         </div>
-                        <div class="opt-under"><div class="opt-row opt-tall"><textarea id="post-notice" name="notice" rows="5" maxlength="3000" aria-label="안내문" class="admin-input"></textarea></div></div>
+                        <div th:replace="~{:: written('notice', '안내문', 'post-notice', 5, 3000)}"></div>
                     </div>
                 </div>
             </div>
@@ -535,5 +538,23 @@
         </form>
     </dialog>
 </main>
+<!--/* One of them: written as plain text, or in the web editor (without pictures), which has its own fields here. The hidden
+       attribute sits on wrappers without a display class, which would override it. */-->
+<th:block th:if="false">
+    <div th:fragment="written(name, label, id, rows, max)" class="opt-under" th:data-written="${name}">
+        <div class="opt-row">
+            <div class="opt-name"><span th:id="|${id}-format-name|">입력 방식</span></div>
+            <div class="opt-choice" role="radiogroup" th:aria-labelledby="|${id}-format-name|">
+                <label><input type="radio" th:name="|${name}Format|" value="TEXT" checked><span>텍스트</span></label>
+                <label><input type="radio" th:name="|${name}Format|" value="RICH"><span>웹편집기</span></label>
+            </div>
+        </div>
+        <div data-plain><div class="opt-row opt-tall"><textarea th:id="${id}" th:name="${name}" th:rows="${rows}" th:maxlength="${max}" th:aria-label="${label}" class="admin-input"></textarea></div></div>
+        <div data-editor-fields hidden><div class="opt-row opt-tall"><div class="min-w-0 basis-full">
+            <div th:replace="~{fragments/editor :: box(${editor})}"></div>
+            <textarea name="content" hidden th:aria-label="${label}"></textarea>
+        </div></div></div>
+    </div>
+</th:block>
 </body>
 </html>

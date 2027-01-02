@@ -180,7 +180,7 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         var asking = collected(groupRepository.findById(open.getGroup().getId()).orElseThrow(), "sites_qna", "사이트 보안 질문");
         jdbcTemplate.update("UPDATE boards SET skin = 'qna' WHERE id = ?", asking.getId());
         var writer = member("sites-writer");
-        long question = write(writer, asking, "사이트 모음의 질문", "사이트 질문 본문");
+        long question = write(writer, asking, "모음의 질문", "사이트 질문 본문");
         var address = post(asking, question);
         submitForm(member("sites-reader"), address, address + "/comments", Map.of("content", "사이트 채택 답변"));
         var answer = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, question);

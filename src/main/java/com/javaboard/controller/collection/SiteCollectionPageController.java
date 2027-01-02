@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/** The site's collections (사이트 모음) as anyone opens them: one, and all of them. */
+/** The site's collections (모음) as anyone opens them: one, and all of them. */
 @SitePage
 @AnalyticsPage
 public class SiteCollectionPageController implements SitePublicPages {

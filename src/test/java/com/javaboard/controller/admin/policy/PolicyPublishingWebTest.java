@@ -138,6 +138,6 @@ class PolicyPublishingWebTest extends PolicyWebTestSupport {
         assertThat(page("/legal/collection")).contains("새 수집 동의").doesNotContain("policy-past");
 
         var list = send(request("/admin/policies", ADMIN, "test-password").setHeader("Accept", "text/html").GET()).body();
-        assertThat(list).contains("href=\"" + path + "\"", "policy-public");
+        assertThat(list).contains("href=\"" + path + "\"", "policy-public", "data-copy=\"/legal/collection\"");
     }
 }

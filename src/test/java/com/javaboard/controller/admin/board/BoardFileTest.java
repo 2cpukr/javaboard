@@ -36,7 +36,7 @@ class BoardFileTest extends BoardWebTest {
         save(source, "", settings("bfl_source", "파일 원본", "\"skin\":\"qna\",\"pageRows\":35,\"useRecommend\":true,\"secretMode\":\"OPTIONAL\","
                 + "\"categoryMode\":\"OPTIONAL\",\"categories\":[{\"name\":\"질문\"},{\"name\":\"잡담\"}]"));
         save(source, "/points", "{\"enabled\":true,\"write\":7,\"read\":0,\"comment\":0,\"articleDelete\":0,\"commentDelete\":0,\"recommended\":0}");
-        save(source, "/write-texts", "{\"template\":\"■ 증상:\",\"templateEnabled\":true,\"notice\":null,\"noticePosition\":\"NONE\"}");
+        save(source, "/write-texts", "{\"templateDoc\":\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"paragraph\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"■ 증상:\\\",\\\"marks\\\":[{\\\"type\\\":\\\"bold\\\"}]}]}]}\",\"templateEnabled\":true,\"notice\":null,\"noticePosition\":\"NONE\"}");
         save(source, "/skin-options", "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":45}}");
         save(target, "", settings("bfl_target", "파일 대상", "\"pageRows\":20,\"categoryMode\":\"OPTIONAL\",\"categories\":[{\"name\":\"잡담\"}]"));
     }
@@ -84,7 +84,7 @@ class BoardFileTest extends BoardWebTest {
         var compared = compare(file, chosen);
         assertThat(lines(compared, target)).extracting(line -> line.get("name") + " " + line.get("now") + " " + line.get("value"))
                 .contains("스킨 기본 Q&A", "한 쪽에 보이는 글 20 35", "추천 아니요 예", "비밀글 안 씀 작성자 선택", "카테고리 더하기 null 질문",
-                        "글쓰기 포인트 0 7", "글쓰기 양식  ■ 증상:");
+                        "글쓰기 포인트 0 7", "글쓰기 양식  ■ 증상:", "글쓰기 양식 입력 방식 텍스트 웹편집기");
         assertThat(boardRepository.findById(target.getId()).orElseThrow().getPageRows()).as("nothing is changed yet").isEqualTo(20);
 
         var body = "{\"file\":" + file + ",\"boards\":{" + chosen + "},\"seen\":\"%s\"}";

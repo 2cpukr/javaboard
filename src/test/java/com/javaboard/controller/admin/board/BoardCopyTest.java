@@ -42,7 +42,7 @@ class BoardCopyTest extends BoardWebTest {
         save(BOARDS + "/" + source.getId() + "/points", "{\"enabled\":true,\"write\":7,\"read\":-5,\"comment\":0,"
                 + "\"articleDelete\":0,\"commentDelete\":0,\"recommended\":0}");
         save(BOARDS + "/" + source.getId() + "/write-texts", "{\"template\":\"■ 상품명:\",\"templateEnabled\":true,"
-                + "\"notice\":\"거래 전 확인하세요.\",\"noticePosition\":\"TOP\"}");
+                + "\"noticeDoc\":\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"paragraph\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"거래 전 확인하세요.\\\",\\\"marks\\\":[{\\\"type\\\":\\\"bold\\\"}]}]}]}\",\"noticePosition\":\"TOP\"}");
         save(BOARDS + "/" + source.getId(), board("bcp_source", "qna", null));
         save(BOARDS + "/" + source.getId() + "/skin-options",
                 "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":45}}");
@@ -95,7 +95,7 @@ class BoardCopyTest extends BoardWebTest {
             assertThat(read(id, part)).as(part).isEqualTo(read(source.getId(), part));
         }
         assertThat(read(id, "points")).contains("\"write\":7", "\"read\":-5");
-        assertThat(read(id, "write-texts")).contains("■ 상품명:", "거래 전 확인하세요.");
+        assertThat(read(id, "write-texts")).contains("■ 상품명:", "거래 전 확인하세요.", "bold");
         assertThat(read(id, "skin-options")).contains("\"value\":45");
         for (var action : List.of("BOARD_CREATE", "BOARD_POINT_UPDATE", "BOARD_WRITE_TEXTS_UPDATE", "BOARD_SKIN_OPTIONS_UPDATE")) {
             assertThat(lastAudit(action)).as(action).containsEntry("target_id", String.valueOf(id));
