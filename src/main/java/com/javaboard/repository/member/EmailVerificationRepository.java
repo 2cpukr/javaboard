@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface EmailVerificationRepository extends JpaRepository<EmailVerification, Long> {
 
     @EntityGraph(attributePaths = "user")
-    Optional<EmailVerification> findByTokenHashAndPurpose(String tokenHash, String purpose);
+    Optional<EmailVerification> findByTokenHashAndPurposeIn(String tokenHash, Collection<String> purposes);
 
     boolean existsByUserAndPurposeAndCreatedAtAfter(User user, String purpose, Instant after);
 
@@ -25,6 +25,10 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
 
     boolean existsByUserAndEmailAndPurposeInAndVerifiedAtIsNullAndExpiresAtAfter(User user, String email,
                                                                                  Collection<String> purposes, Instant now);
+
+    /** The newest row of these purposes whose link still works. */
+    Optional<EmailVerification> findFirstByUserAndPurposeInAndVerifiedAtIsNullAndExpiresAtAfterOrderByIdDesc(
+            User user, Collection<String> purposes, Instant now);
 
     long countByUserAndPurposeAndCreatedAtAfter(User user, String purpose, Instant after);
 

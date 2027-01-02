@@ -1,5 +1,9 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.audit.AuditOrigin;
+import com.javaboard.domain.audit.SecurityAuditLog;
+import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.repository.maillog.MailRequestRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -42,6 +46,9 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private SecurityAuditLogRepository securityLogs;
 
     @Autowired
     private SiteSettingRepository settingRepository;
@@ -177,6 +184,19 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         expectNoSidewaysScroll("admin-find-" + screen.replaceAll("\\W+", "-"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"rate-limits", "attack-logs"})
+    void addressBlocksOpenInANewTabAndLeaveTheSearchHere(String screen) {
+        page.navigate("/admin/" + screen + "?from=2026-01-02&to=2026-01-03");
+        var blocks = page.waitForPopup(() -> page.locator(".admin-head-tools a[href='/admin/ip-blocks']").click());
+        blocks.waitForLoadState();
+        assertThat(blocks.locator("h1")).hasText("IP 차단");
+        blocks.close();
+        assertThat(page.locator("h1")).hasText(screen.equals("rate-limits") ? "스로틀링" : "공격 시도");
+        assertThat(page.locator("input[name=from]")).hasValue("2026-01-02");
+        screenshot("admin-" + screen + "-ip-blocks-link");
+    }
+
     @Test
     void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
         page.navigate("/admin/security-logs");
@@ -189,6 +209,27 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator("[data-personal=username]")).not().containsText("*");
         assertThat(row.locator(".reveal-personal")).hasCount(0);
         screenshot("admin-security-log-personal");
+    }
+
+    /** One press names the member in all their rows; an address that was not opened keeps its row's button. */
+    @Test
+    void personalInfoOfAMemberOpensAllTheirRows() {
+        var member = userRepository.save(new com.javaboard.domain.member.User("logrows-member", "x"));
+        for (var ip : new String[]{"203.0.113.41", "203.0.113.41", "198.51.100.42"}) {
+            securityLogs.save(new SecurityAuditLog(member, AuditAction.LOGIN_SUCCESS, "/login", true, new AuditOrigin(ip, null), null));
+        }
+        page.navigate("/admin/security-logs?member=" + member.getId());
+        var names = page.locator(".audit-row [data-personal=username]");
+        assertThat(names).hasText(new String[]{"lo************", "lo************", "lo************"});
+        page.locator(".audit-row:has([data-personal=ip]:text-is('203.0.113.*')) .reveal-personal").first().click();
+        var whole = new String[]{"logrows-member", "logrows-member", "logrows-member"};
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
+        assertThat(page.locator(".audit-row:has(.reveal-personal) [data-personal=ip]")).hasText("198.51.100.*");
+        screenshot("admin-security-log-same-member");
+        page.reload();
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
     }
 
     @Test
@@ -214,8 +255,18 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             page.locator("#block-confirm").click();
             expectNotice("203.0.113.*을 차단했습니다.");
             assertThat(row.locator(".address-blocked")).hasText("차단됨");
+            var check = row.locator(".address-check a");
+            assertThat(check).isHidden();
             row.locator(".reveal-personal").click();
             assertThat(page.locator(".address-ip:has-text('203.0.113.99')")).hasCount(1);
+            // Opened, the address can be looked up at AbuseIPDB, and still can once the page is loaded again.
+            row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.99"));
+            check = row.locator(".address-check a");
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
+            page.reload();
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
         } finally {
             jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
@@ -383,7 +434,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             screenshot("admin-mail-request-stats");
             expectNoSidewaysScroll("admin-mail-request-stats");
-            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
+            followNewTab(page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']"));
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 

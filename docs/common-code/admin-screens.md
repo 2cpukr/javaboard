@@ -10,6 +10,7 @@
   - 제목 줄 `admin-head`: 제목, 물음표(`admin/setting-rows :: ask`), 매뉴얼로 가는 "설정 방법 ↗"(`admin/setting-rows :: manual(쪽#제목)`, 늘 제목 옆), 오른쪽에 만드는 단추나 다른 화면 링크 `admin-head-tools`(링크 하나는 `admin-link`), 물음표를 누르면 나오는 설명 `admin-head-note`. 설명은 제목 아래에 늘 보이게 두지 않고, 설정 키 대신 `admin/setting-rows :: change(키, "보관 기간 바꾸기")` 링크. 한 단계 안쪽 화면은 제목 앞에 `admin-head-back`.
   - 목록 상자(`admin-card`) 안 맨 위부터 탭 `opt-tabs`(단추나 `aria-current`가 있는 링크, 수는 `<small>`), 찾기 줄 `admin-find`(`admin-filter` 폼, 단추는 "찾기" 하나, 라벨 대신 안내글과 "모든 ○○"), 표. 컴퓨터에서는 늘 한 줄이라 좁으면 고르는 칸, 글자 칸 차례로 줄어듦(글자 칸 너비는 `w-56` 같은 클래스로). 찾은 수는 그 줄 오른쪽 끝의 `admin-count`이고 "1 / 3 페이지"는 쓰지 않음(쪽 번호는 아래 `admin/pagination`). 눈으로 볼 때 화면 제목과 겹치는 상자 제목은 `sr-only`.
   - 표의 줄 끝 단추는 모두 `admin-row-button`(같은 회색 테두리). 회원 "차단"만 `admin-row-button-warns`(노란색).
+- 다른 메뉴로 가는 링크는 새 탭으로 엽니다(사용자 결정 2027-01-02: 작업 중에 화면이 사라지지 않게). `target="_blank" rel="noopener"`에 낭독기용 `<span class="sr-only">(새 탭)</span>`. 그대로 옮겨 가는 것: 왼쪽 메뉴, 대시보드, 뒤로 가기, 탭, 쪽 번호, 같은 메뉴 안의 화면(수정·새로 만들기). 템플릿에 적힌 주소는 `AdminLinkTemplateTest`가 확인하고, 서버가 정하는 주소(`${...}`)는 직접 챙깁니다. 브라우저 테스트는 `followNewTab(링크)`.
 - 관리자 화면 폭: `<main>` 바로 안의 `div`에 늘 `admin-page`(왼쪽 정렬 최대 1200px, 표는 `min-w-full`로 꽉 참). 입력만 있는 상자는 `admin-form`을 더함(상자는 같은 폭, 머리를 뺀 안쪽 내용만 최대 900px).
   - 최소 폭은 `admin/layout.html`의 `body.admin-body`(md 이상 1264px, 넘치면 가로 스크롤).
   - `mx-auto`·`max-w-*`를 따로 쓰지 않음(`src/main/tailwind/admin.css`, `AdminPageWidthTest`)
@@ -36,3 +37,4 @@
   - `notice.js`(사이트와 같은 토스트를 화면 아래 가운데에): `adminNotice.show`/`failed(오류)`(누른 것이 안 된 까닭)/`reloadWith(문구, 줄 번호)`(새로 열릴 때까지 화면을 막음, 다른 폼에 쓰던 것은 남김, 문구가 없으면 새로 열기만; `location.reload()` 대신 씀)/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
   - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤, 긴 메뉴의 그룹 접기(다음 화면에도 그대로)와 메뉴 찾기. 메뉴 내용을 새로 받은 화면은 `adminMenu.replace(노드들)`로 바꿈(펼친 그룹 유지)
 - 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.
+- 고른 값에 대해 알려 줄 것(막지 않는 주의): `window.adminFieldNote(칸).say(줄들, { show: true })`(`common-ui/field-note.js`). 칸 바로 밑에 작은 상자가 뜨고 칸에 주황 테두리가 남으며, 다른 곳을 누르면 닫히고 칸으로 돌아오면 다시 뜹니다. 상자만 필요하면 `adminFieldBox(칸, 글, { tone })`(`common-ui/field-box.js`, 모든 관리자 화면).

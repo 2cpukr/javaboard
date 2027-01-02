@@ -20,7 +20,7 @@
     <div class="admin-page">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="admin-title">미니 게임</h1>
-            <th:block th:each="game : ${games}"><a th:if="${game.page() != null}" th:href="@{${game.page()}}" th:attr="data-section=${game.key()}"
+            <th:block th:each="game : ${games}"><a th:if="${game.page() != null}" th:href="@{${game.page()}}" target="_blank" rel="noopener" th:attr="data-section=${game.key()}"
                  class="text-sm font-medium text-indigo-600 hover:underline" th:text="|${game.label()} 회원 화면 보기|">A vs B 회원 화면 보기</a></th:block>
         </header>
 
@@ -42,7 +42,7 @@
             </section>
 
             <section data-section="ladder" aria-label="사다리 추첨" class="opt-cards">
-                <p class="text-sm text-slate-700">글쓴이가 글을 쓸 때 넣는 사다리입니다. <a th:href="@{/admin/boards}" class="font-medium text-indigo-600 hover:underline">게시판 관리</a>에서
+                <p class="text-sm text-slate-700">글쓴이가 글을 쓸 때 넣는 사다리입니다. <a th:href="@{/admin/boards}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">게시판 관리<span class="sr-only">(새 탭)</span></a>에서
                     "추첨 넣기"를 켠 게시판에서 쓸 수 있고, 따로 설정은 없습니다.</p>
             </section>
 

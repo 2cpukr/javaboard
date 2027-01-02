@@ -36,7 +36,7 @@ class BoardAclType implements AclResourceType {
     @Override
     public List<AclResourceEntry> entries() {
         return directory.all().stream().map(board -> new AclResourceEntry(String.valueOf(board.id()),
-                board.name(), BoardAcl.group(board.groupId()))).toList();
+                board.name(), BoardAcl.group(board.groupId()), board.open())).toList();
     }
 
     @Override

@@ -21,6 +21,9 @@ window.memberAccount = (() => {
     const onlySignIn = (link, { hasPassword, links, disconnected }) => !hasPassword
         && !links.some(other => other.linked && other.provider !== link.provider && !disconnected?.[other.provider]);
 
+    /** With a link that still works they get in by themselves, and the rows of other SNSs stay quiet. */
+    const canSignIn = ({ links, disconnected }) => links.some(other => other.linked && !disconnected?.[other.provider]);
+
     function socialRow(memberId, link, disconnected) {
         const row = document.createElement("li");
         const text = document.createElement("span");
@@ -41,16 +44,81 @@ window.memberAccount = (() => {
             text.append(ended);
         }
         row.append(text);
+        const { socialMail } = loaded.account;
+        if (socialMail.provider === link.provider) {
+            text.append(sentMail(memberId, socialMail));
+        }
+        const mails = link.available && !socialMail.problem;
         if (link.linked) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "social-unlink admin-row-button";
-            button.dataset.provider = link.provider;
-            button.textContent = "해제";
-            button.addEventListener("click", () => unlink(memberId, link, button));
+            const button = rowButton("social-unlink", link, "해제");
+            button.addEventListener("click", () => (mails ? choose(memberId, link, button) : unlink(memberId, link, button)));
             row.append(button);
+        } else if (mails && !canSignIn(loaded.account)) {
+            row.append(mailButton(memberId, link));
         }
         return row;
+    }
+
+    function rowButton(name, link, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `${name} admin-row-button shrink-0 whitespace-nowrap`;
+        button.dataset.provider = link.provider;
+        button.textContent = label;
+        return button;
+    }
+
+    function mailButton(memberId, link) {
+        const button = rowButton("social-mail", link, "연결 메일 보내기");
+        button.addEventListener("click", () => mail(memberId, link, button));
+        return button;
+    }
+
+    /** Where the mail went whose link still works, and the button that takes it back. */
+    function sentMail(memberId, { email, until }) {
+        const sent = document.createElement("span");
+        sent.className = "social-mail-sent block text-xs text-indigo-700";
+        sent.textContent = `${email}에 연결 메일 보냄, ${until}까지 `;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "social-mail-cancel font-medium underline";
+        button.textContent = "취소";
+        button.setAttribute("aria-label", "연결 메일 취소");
+        button.addEventListener("click", () => change(button, memberId, "social-mail", { method: "DELETE" }));
+        sent.append(button);
+        return sent;
+    }
+
+    /** "해제" ends nothing yet: the two things it may mean take its place, until Escape or a press elsewhere. */
+    function choose(memberId, link, button) {
+        const remove = rowButton("social-delete", link, "연결 삭제");
+        remove.addEventListener("click", () => unlink(memberId, link, remove));
+        const both = document.createElement("span");
+        both.className = "social-choice flex shrink-0 gap-1.5";
+        both.append(mailButton(memberId, link), remove);
+        const back = () => {
+            document.removeEventListener("pointerdown", elsewhere);
+            if (both.isConnected) {
+                both.replaceWith(button);
+            }
+        };
+        // A question in front of the dialog (askBox) is not elsewhere.
+        const elsewhere = event => {
+            if (!both.contains(event.target) && !event.target.closest(".ask-box")) {
+                back();
+            }
+        };
+        document.addEventListener("pointerdown", elsewhere);
+        both.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                back();
+                button.focus();
+            }
+        });
+        button.replaceWith(both);
+        both.firstElementChild.focus();
     }
 
     // Without an email there is nothing to verify.
@@ -92,14 +160,34 @@ window.memberAccount = (() => {
     }
 
     async function unlink(memberId, link, button) {
-        if (!await window.askBox(button, ...question(link, loaded.account))) {
-            return;
+        if (await window.askBox(button, ...question(link, loaded.account))) {
+            await change(button, memberId, `social/${encodeURIComponent(link.provider)}`, { method: "DELETE" });
         }
+    }
+
+    /** Asks for the member's address and mails the link that connects this SNS. */
+    async function mail(memberId, link, button) {
+        const form = document.createElement("form");
+        const email = document.createElement("input");
+        Object.assign(email, { type: "email", name: "email", required: true, maxLength: 255, autocomplete: "off",
+            className: "ask-box-select", placeholder: "회원이 지금 쓰는 이메일" });
+        email.setAttribute("aria-label", "회원이 지금 쓰는 이메일");
+        form.append(email);
+        const asked = await window.askBox(button, `${link.label} 연결 메일을 어디로 보낼까요?`, {
+            note: "메일의 링크를 여는 사람이 이 계정의 주인이 됩니다. 정말 그 회원인지 먼저 확인하세요.",
+            fields: form, answers: [{ label: "취소", answer: false }, { label: "보내기", answer: true }] });
+        if (asked) {
+            await change(button, memberId, `social/${encodeURIComponent(link.provider)}/mail`,
+                { method: "POST", json: { email: email.value } });
+        }
+    }
+
+    /** Sends a change of the SNS rows and shows them as they are afterwards; the verified box stays as it was ticked. */
+    async function change(button, memberId, path, options) {
         button.disabled = true;
         try {
-            const { links, disconnected } = await request(
-                `${encodeURIComponent(memberId)}/social/${encodeURIComponent(link.provider)}`, { method: "DELETE" });
-            Object.assign(loaded.account, { links, disconnected }); // The verified box stays as it was ticked.
+            const { links, disconnected, socialMail } = await request(`${encodeURIComponent(memberId)}/${path}`, options);
+            Object.assign(loaded.account, { links, disconnected, socialMail });
             showLinks(memberId, loaded.account);
             errors.hidden = true;
         } catch (error) {

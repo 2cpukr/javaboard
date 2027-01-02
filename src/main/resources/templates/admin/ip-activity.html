@@ -16,10 +16,11 @@
             <a id="ip-back" th:href="@{${overview.back()}}" class="admin-head-back" th:text="${overview.menuLabel()}">스로틀링</a>
             <h1 class="admin-title"><span id="ip-shown" data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> 모아 보기</h1>
             <th:block th:if="${overview.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${overview.from().replace(':', '/')} + '/personal'})}"></button></th:block>
+            <div th:replace="~{admin/personal-info :: check(${overview.ip()})}"></div>
             <button th:replace="~{admin/setting-rows :: ask('모아 보기')}"></button>
             <div class="admin-head-tools gap-x-4">
-                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="admin-link">봇 차단 →</a>
-                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="admin-link">IP 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" target="_blank" rel="noopener" class="admin-link">봇 차단 →<span class="sr-only">(새 탭)</span></a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" target="_blank" rel="noopener" class="admin-link">IP 차단 →<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note">이 IP가 남긴 기록을 최근 30일에서 모았습니다. 볼 수 있는 메뉴의 기록만 보입니다.</p>
         </header>
@@ -99,7 +100,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(line.count(), 1, 'COMMA')}">5</td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${line.last()} ?: '-'">2026-12-26 15:06</td>
                         <td class="break-words px-4 py-3 text-slate-700" th:text="${line.summary()}">너무 많은 요청 5번, 거절한 요청 1,204</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right"><a th:if="${line.link()}" th:href="@{${line.link()}}" class="text-sm font-medium text-indigo-700 hover:underline" th:text="|${line.menuLabel()} →|">스로틀링 →</a></td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right"><a th:if="${line.link()}" th:href="@{${line.link()}}" target="_blank" rel="noopener" class="text-sm font-medium text-indigo-700 hover:underline" th:text="|${line.menuLabel()} →|">스로틀링 →</a></td>
                     </tr>
                     </tbody>
                 </table>

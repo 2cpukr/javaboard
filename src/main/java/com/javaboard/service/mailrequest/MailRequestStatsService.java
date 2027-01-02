@@ -60,7 +60,7 @@ public class MailRequestStatsService implements AdminAlertLinkSource {
         var usernames = members.usernames(topUsers.stream().map(row -> (Long) row[0]).toList());
         return new MailRequestStatsView(range.from(), range.to(), MailRequestFilter.param(chosen), MailRequestFilter.kinds(),
                 days(range, daily(filter)), tops(top(filter, "r.ipAddress"), row -> opened.ip((String) row[0])),
-                tops(topUsers, row -> MailRequestQueryService.masked(usernames, (Long) row[0])),
+                tops(topUsers, row -> MailRequestQueryService.shownName(opened, usernames, (Long) row[0])),
                 retention.months(MailRequestRetention.KEY));
     }
 
