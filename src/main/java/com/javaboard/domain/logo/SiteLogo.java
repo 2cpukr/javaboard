@@ -1,5 +1,6 @@
 package com.javaboard.domain.logo;
 
+import com.javaboard.domain.common.ShownForPeriod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -17,7 +18,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "site_logos")
-public class SiteLogo {
+public class SiteLogo implements ShownForPeriod {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

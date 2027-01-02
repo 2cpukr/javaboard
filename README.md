@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.9.32-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.9.33-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -176,7 +176,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 ### 사이트 운영
 
 - [사이트 설정](docs/features/10-site-settings-screen.md)(찾기, 파일로 내보내고 다른 서버에 올리기), [약관·방침](docs/features/02-sign-up-consent.md)(시행일 예약, 지난 판 보관), 첫 화면 배치, 메뉴바와 바닥글
-- 사이트 테마: 기본, daisyUI, Flowbite, TailAdmin, HyperUI, Meraki UI 모양([DEVELOPMENT.md](DEVELOPMENT.md) "3"). [기간마다 바뀌는 로고](docs/features/04-site-logos.md)
+- 사이트 테마: 기본, daisyUI, Flowbite, TailAdmin, HyperUI, Meraki UI 모양([DEVELOPMENT.md](DEVELOPMENT.md) "3"). [기간마다 바뀌는 로고](docs/features/04-site-logos.md), [명절 장식](docs/features/04-site-decorations.md)
 - [배너](docs/features/04-banners.md)(위치마다, 이미지 또는 [애드센스](docs/features/04-banner-adsense.md), 노출·클릭 통계), [팝업](docs/features/04-popup-notices.md), [마케팅·공지 발송](docs/features/04-marketing-mailings.md)(알림·쪽지)
 - 통계: [현재 접속자](docs/features/04-current-visitors.md), [방문자](docs/features/04-daily-visitors.md), [앱](docs/features/04-app-traffic.md), [검색어](docs/features/04-search-statistics.md), [User-Agent](docs/features/04-user-agent-statistics.md), [구글 애널리틱스](docs/features/04-google-analytics.md)
 - [메일 설정](docs/features/02-mail-settings.md)과 [메일 요청 기록](docs/features/01-mail-request-records.md), [오래 안 온 회원 정리](docs/features/02-idle-members.md), [이용 제한](docs/features/01-site-restrictions.md)(가입 중단, 읽기 전용)

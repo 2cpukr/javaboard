@@ -286,6 +286,9 @@ public enum AuditAction implements AuditActionType {
     SITE_LOGO_CREATE("POST", "/api/admin/site-logos", "SITE_LOGO"),
     SITE_LOGO_UPDATE("PUT", "/api/admin/site-logos/{id}", "SITE_LOGO"),
     SITE_LOGO_DELETE("DELETE", "/api/admin/site-logos/{id}", "SITE_LOGO"),
+    SITE_DECORATION_CREATE("POST", "/api/admin/site-decorations", "SITE_DECORATION"),
+    SITE_DECORATION_UPDATE("PUT", "/api/admin/site-decorations/{id}", "SITE_DECORATION"),
+    SITE_DECORATION_DELETE("DELETE", "/api/admin/site-decorations/{id}", "SITE_DECORATION"),
 
     /** Marketing mailings; detail {@code channel=..., audience=...}. */
     MARKETING_CREATE("POST", "/api/admin/marketing", "MARKETING"),

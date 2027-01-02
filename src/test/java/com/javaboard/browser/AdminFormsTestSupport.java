@@ -51,6 +51,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("banners", "banner-dialog", ".edit-banner[data-id='{banner}']", "[name=name]").storing("다른 탭 배너"),
             dialog("banner-groups", "group-dialog", ".edit-group[data-id='{bannerGroup}']", "[name=description]").storing("다른 탭 메모"),
             dialog("site-logos", "logo-dialog", ".edit-logo[data-id='{logo}']", "[name=name]").storing("다른 탭 로고"),
+            dialog("site-decorations", "decoration-dialog", ".edit-decoration[data-id='{decoration}']", "[name=name]").storing("다른 탭 장식"),
             dialog("policies", "publish-dialog", ".policy-publish", "[name=when][value=day]"),
             dialog("members", "create-dialog", "#open-create", "[name=nickname]"),
             dialog("members", "info-dialog", ".edit-info[data-id='{member}']", "[name=nickname]").storing("다른탭회원"),
@@ -177,6 +178,8 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
                 + "\"adsenseClient\":\"ca-pub-1234567890123456\",\"adsenseSlot\":\"1234567890\",\"sortOrder\":0,\"active\":false}");
         var picture = uploadFile("/api/admin/site-logos/images", SUPER_ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(90, 30));
         make("logo", "site-logos", "{\"name\":\"창 시험\",\"imageFile\":\""
+                + JsonPath.<String>read(picture.body(), "$.imageFile") + "\",\"active\":false}");
+        make("decoration", "site-decorations", "{\"name\":\"창 시험\",\"leftImage\":\""
                 + JsonPath.<String>read(picture.body(), "$.imageFile") + "\",\"active\":false}");
     }
 

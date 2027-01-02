@@ -610,6 +610,16 @@
 | `PUT /api/admin/site-logos/{id}/on` | 로고 켜고 끄기 |
 | `PUT /api/admin/site-logos/own` | 기본 로고 수정 |
 
+### 명절 장식 (`site-decorations`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/site-decorations` | 장식 등록 |
+| `POST /api/admin/site-decorations/images/{place}` | 장식 그림 올리기 |
+| `PUT /api/admin/site-decorations/{id}` | 장식 수정 |
+| `DELETE /api/admin/site-decorations/{id}` | 장식 삭제 |
+| `PUT /api/admin/site-decorations/{id}/on` | 장식 켜고 끄기 |
+
 ### 팝업 관리 (`popups`)
 
 | 주소 | 하는 일 |

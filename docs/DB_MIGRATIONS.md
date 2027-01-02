@@ -233,4 +233,5 @@
 - V227: 팝업을 지우면 통계도 함께 지움(V135에서 바뀜, 배너는 그대로). 이미 지운 팝업의 `popup_daily_stats`를 지우고 외래 키 `fk_popup_daily_stats_popup`(→ `popups`)을 다시 둠. `deleted_popups`를 없앰
 - V228: `site_logos.phone_image_file`(nullable). 휴대폰 화면에 따로 보일 로고 그림, 없으면 `image_file`이 휴대폰에서도 보임
 - V229: `banner_groups.starts_at`·`ends_at`(nullable, 비우면 끌 때까지 계속)와 `replaces_id`(nullable, 복사한 원래 그룹, FK `banner_groups` ON DELETE SET NULL). 새 그룹이 나오기 시작하면 팔린 배너를 옮길 때 씀
+- V230: 명절 장식. `site_decorations`(`name`, 배너 이미지 폴더의 파일 이름 `top_image`·`top_phone_image`·`left_image`·`right_image`(NULL이면 그 자리에 없음), 양옆 그림의 자리 `left_down`·`left_across`·`right_down`·`right_across`(px, NULL이면 저절로), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가
 - V231: `site_logos.is_own`(기본 FALSE). TRUE인 한 줄은 기본 로고에 올린 그림(기간 없음), 없으면 사이트 코드의 원래 로고
