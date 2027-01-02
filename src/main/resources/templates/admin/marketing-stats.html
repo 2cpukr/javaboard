@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing-stats')}">
+<head>
+    <title th:text="'발송 결과·통계 | ' + ${@generalSiteSettings.title()}">발송 결과·통계 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:if="${@adminMenuAccess.canManage('marketing')}" th:src="@{/admin/marketing-ui/marketing.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* What became of the mailings (MarketingStatsService): those that ended in a period (list), or the members they could not
+       reach (failures), under the totals of the same search. Only failures are kept per member; of the rest there is a number.
+       Taking back and deleting are the permission of the menu marketing (manages). */-->
+<main id="content" th:with="manages=${@adminMenuAccess.canManage('marketing')}" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:attr="data-api=@{/api/admin/marketing}">
+    <div class="admin-page space-y-6">
+        <header class="admin-head">
+            <h1 class="admin-title">발송 결과·통계</h1>
+        </header>
+
+        <section id="marketing-totals" aria-label="합계"
+                 class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div><dt class="text-xs font-medium text-slate-500">보낸 발송</dt>
+                    <dd class="total-campaigns mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(totals.campaigns(), 1, 'COMMA')}">0</dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">받은 회원(더한 수)</dt>
+                    <dd class="total-sent mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(totals.sent(), 1, 'COMMA')}">0</dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">못 받은 회원</dt>
+                    <dd class="total-failed mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(totals.failed(), 1, 'COMMA')}">0</dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">성공률</dt>
+                    <dd class="total-rate mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.successRate()}">-</dd></div>
+            </dl>
+        </section>
+
+        <section class="admin-card" aria-label="발송 결과">
+            <nav class="opt-tabs" aria-label="보기">
+                <a th:href="@{/admin/marketing-stats(from=${search.from()},to=${search.to()},kind=${search.kind()},q=${search.title()})}" th:aria-current="${list != null} ? 'page'">발송별</a>
+                <a th:href="@{/admin/marketing-stats/failures(from=${search.from()},to=${search.to()},kind=${search.kind()},q=${search.title()})}" th:aria-current="${failures != null} ? 'page'"
+                   th:text="|못 받은 회원 ${#numbers.formatInteger(totals.failed(), 1, 'COMMA')}|">못 받은 회원 0</a>
+            </nav>
+            <div class="admin-find">
+                <form method="get" th:action="@{${path}}" id="marketing-stats-search" role="search" class="admin-filter" title="한 번에 최대 366일">
+                    <span th:replace="~{admin/stats :: period(${search.from()}, ${search.to()})}"></span>
+                    <select name="kind" aria-label="종류">
+                        <option value="">공지와 마케팅</option>
+                        <option value="NOTICE" th:selected="${search.kind() == 'NOTICE'}">공지</option>
+                        <option value="MARKETING" th:selected="${search.kind() == 'MARKETING'}">마케팅</option>
+                    </select>
+                    <input name="q" type="search" maxlength="100" class="w-48" th:value="${search.title()}" placeholder="제목" aria-label="제목">
+                    <button type="submit">찾기</button>
+                </form>
+                <p class="admin-count" th:with="total=${list != null ? list.total() : failures.total()}"
+                   th:text="|총 ${#numbers.formatInteger(total, 1, 'COMMA')}${list != null ? '건' : '명'}|">총 0건</p>
+            </div>
+            <div th:if="${list != null}" class="overflow-x-auto" tabindex="0" role="region" aria-label="발송별 결과 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">종류</th>
+                        <th scope="col" class="px-4 py-3">제목</th>
+                        <th scope="col" class="px-4 py-3">방법·대상</th>
+                        <th scope="col" class="px-4 py-3">보낸 시각·유효기간</th>
+                        <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="px-4 py-3 text-right">성공</th>
+                        <th scope="col" class="px-4 py-3 text-right">실패</th>
+                        <th scope="col" class="px-4 py-3 text-right">성공률</th>
+                        <th th:if="${manages}" scope="col" class="px-4 py-3">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody id="campaigns" class="divide-y divide-slate-100">
+                    <tr th:each="item : ${list.items()}" th:with="canceled=${item.status() == 'CANCELED'}" class="campaign-row" th:attr="data-id=${item.id()}">
+                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{admin/marketing :: kind(${item})}"></span></td>
+                        <td class="px-4 py-3"><a th:href="@{/admin/marketing-stats/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
+                               th:text="${item.title()}">(광고) 연말 이벤트</a></td>
+                        <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
+                            <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600"><span th:text="${item.sendAt()}">2026-12-24 10:00</span>
+                            <span th:if="${item.expiresOn()}" class="campaign-expires block text-slate-500" th:text="|~ ${item.expiresOn()}까지|">~ 2027-01-30까지</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span th:replace="~{admin/marketing :: status(${item})}"></span>
+                            <span class="campaign-recall block text-xs text-slate-500" th:if="${item.recall()}" th:text="${item.recall()}">회수 중</span>
+                        </td>
+                        <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700"
+                            th:text="${canceled ? '-' : #numbers.formatInteger(item.sent(), 1, 'COMMA')}">0</td>
+                        <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700">
+                            <a th:if="${item.failed() > 0}" th:href="@{/admin/marketing-stats/{id}(id=${item.id()})} + '#failures'" class="font-medium text-indigo-700 underline"
+                               th:text="${#numbers.formatInteger(item.failed(), 1, 'COMMA')}">1</a><th:block th:if="${item.failed() == 0}" th:text="${canceled ? '-' : '0'}">0</th:block></td>
+                        <td class="campaign-rate px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.successRate()}">-</td>
+                        <td th:if="${manages}" class="px-4 py-3 whitespace-nowrap">
+                            <button th:if="${item.recallable()}" data-manage type="button" class="recall-campaign admin-row-button"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">회수</button>
+                            <button th:if="${item.deletable()}" data-manage type="button" class="delete-campaign admin-row-button"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${list.items().isEmpty()}">
+                        <td th:colspan="${manages} ? 9 : 8" class="px-4 py-8 text-center text-slate-500">이 조건에 맞는 발송이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <th:block th:if="${failures != null}"><div th:replace="~{admin/marketing-stats :: notReached(${failures}, true)}"></div></th:block>
+            <th:block th:with="nav=${list != null ? list.navigation() : failures.navigation()}"><div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div></th:block>
+        </section>
+    </div>
+    <dialog id="recall-dialog" aria-labelledby="recall-title"
+            class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="recall-title" class="text-lg font-semibold text-slate-900">발송 회수</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="recall-name" class="font-semibold text-slate-900"></strong> 발송이 보낸 알림·쪽지를 받은 회원에게서 모두 지울까요? 큐가 나눠서 지우므로 몇 분 걸릴 수 있고, 되돌릴 수 없습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('recall-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('recall-confirm', '회수')}"></div>
+        </div>
+    </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title"
+            class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">발송 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 발송과 실패 기록을 삭제할까요? 받은 회원의 웹에서 보기·수신거부 링크도 더 이상 열리지 않습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+
+<!--/* The members not reached; withMailing adds the mailing's title (the page of one mailing leaves it out). */-->
+<div th:fragment="notReached(failures, withMailing)" class="overflow-x-auto" tabindex="0" role="region" aria-label="못 받은 회원 표">
+    <table class="admin-table">
+        <thead class="admin-table-head">
+        <tr>
+            <th th:if="${withMailing}" scope="col" class="px-4 py-3">발송</th>
+            <th scope="col" class="px-4 py-3">회원</th>
+            <th scope="col" class="px-4 py-3">이유</th>
+            <th scope="col" class="px-4 py-3">시각</th>
+        </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+        <tr th:each="failure : ${failures.items()}" class="failure-row">
+            <td th:if="${withMailing}" class="px-4 py-3">
+                <a th:href="@{/admin/marketing-stats/{id}(id=${failure.campaignId()})}" class="font-medium text-indigo-700 hover:underline"
+                   th:text="${failure.title()}">연말 이벤트</a>
+                <span class="block text-xs text-slate-500" th:text="${failure.channel()}">쪽지</span>
+            </td>
+            <td class="px-4 py-3 text-slate-700" th:text="${failure.member()}">회원</td>
+            <td class="failure-reason px-4 py-3 text-slate-700" th:text="${failure.reason()}">차단</td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600" th:text="${failure.at()}">2026-12-24 10:00:00</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(failures.items())}">
+            <td th:colspan="${withMailing} ? 4 : 3" class="px-4 py-8 text-center text-slate-500">못 받은 회원이 없습니다.</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

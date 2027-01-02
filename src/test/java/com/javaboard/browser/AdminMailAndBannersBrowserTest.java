@@ -937,9 +937,20 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
-    void theMarketingConsentReminderIsPreviewedBeforeItIsSaved() {
+    void theMailingSettingsAreSavedInADialogWhileAMailingIsWritten() {
+        siteSettings().set("policy.marketing.enabled", "true");
+        siteSettings().keep("marketing.footer", "marketing.consent_notice_subject", "marketing.consent_notice_body");
         page.navigate("/admin/marketing");
-        var form = page.locator("#notice-form");
+        page.locator("#marketing-form input[name=title]").fill("쓰던 제목");
+        page.locator("#marketing-form input[name=kind][value=MARKETING]").check();
+        page.locator("#open-settings").click();
+        var form = page.locator("#settings-form");
+        form.locator("button[aria-label='마케팅 동의 2년 안내 설명']").click();
+        assertThat(form.locator(".admin-head-note")).containsText("매월 15일");
+        assertThat(form.locator(".admin-head-note")).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(form.locator(".admin-head-note")).isHidden();
+        assertThat(page.locator("#settings-dialog")).isVisible();
         form.locator("input[name=subject]").fill("미리 보는 제목");
         page.locator("#notice-preview").click();
         var preview = page.locator("#notice-preview-dialog");
@@ -954,15 +965,27 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#notice-preview").click();
         assertThat(page.locator(".field-tip")).containsText("{동의날짜}");
         assertThat(preview).isHidden();
-        page.locator("#settings-bar [type=reset]").click();
-        assertThat(form.locator("input[name=subject]")).not().hasValue("미리 보는 제목");
+        form.locator("textarea[name=footer]").fill("브라우저 공통 문구");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".field-tip")).containsText("{동의날짜}");
+        assertThat(page.locator("#settings-errors")).isHidden();
+        assertThat(page.locator(".marketing-footer")).not().hasText("브라우저 공통 문구");
+        form.locator("textarea[name=body]").fill("{동의날짜}에 동의하셨습니다. {그만받는곳}에서 바꿀 수 있습니다.");
+        page.locator("#settings-submit").click();
+        // It stays open, and the form behind it shows the new footer and keeps what was being written.
+        assertThat(page.locator(".marketing-footer")).hasText("브라우저 공통 문구");
+        assertThat(page.locator("#settings-errors")).isHidden();
+        assertThat(page.locator("#settings-dialog")).isVisible();
+        screenshot("admin-marketing-settings");
+        page.locator("#settings-dialog [data-close]").click();
+        assertThat(page.locator("#settings-dialog")).isHidden();
+        assertThat(page.locator("#marketing-form input[name=title]")).hasValue("쓰던 제목");
     }
 
     @Test
     void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
         siteSettings().set("policy.marketing.enabled", "true");
-        siteSettings().keep("marketing.consent_notice_subject", "marketing.consent_notice_body");
-        page.navigate("/admin/marketing/new");
+        page.navigate("/admin/marketing");
         var form = page.locator("#marketing-form");
         form.locator("input[name=kind][value=MARKETING]").check();
         assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
@@ -986,35 +1009,36 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("'브라우저 소식' 발송을 예약했습니다.");
         var row = page.locator("tr.campaign-row:has-text('브라우저 소식')");
         assertThat(row.locator(".campaign-status")).hasText("예약");
-
-        page.locator("#footer-form textarea[name=footer]").fill("브라우저 공통 문구");
-        page.locator("#settings-submit").click();
-        expectNotice("공통 아래 문구를 저장했습니다.");
-        assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
+        assertThat(page.locator("#marketing-form input[name=title]")).hasValue("");
         screenshot("admin-marketing");
 
-        var notice = page.locator("#notice-form");
-        notice.locator("textarea[name=body]").fill("날짜 없는 안내");
-        page.locator("#settings-submit").click();
-        assertThat(page.locator(".field-tip")).isVisible();
-        notice.locator("textarea[name=body]").fill("{동의날짜}에 동의하셨습니다. {그만받는곳}에서 바꿀 수 있습니다.");
-        page.locator("#settings-submit").click();
-        expectNotice("마케팅 동의 2년 안내를 저장했습니다.");
-        notice.scrollIntoViewIfNeeded();
-        screenshot("admin-marketing-consent-notice");
-
+        // Canceling loads the page again; what was being written for the next one is still there.
+        page.locator("#marketing-form input[name=title]").fill("다음 소식");
+        page.locator("#marketing-form .ProseMirror").click();
+        page.keyboard().type("다음 소식 본문");
         row.locator(".cancel-campaign").click();
         page.locator("#cancel-confirm").click();
         expectNotice("'브라우저 소식' 발송을 취소했습니다.");
+        assertThat(row).hasCount(0);
+        assertThat(page.locator("#marketing-form input[name=title]")).hasValue("다음 소식");
+        assertThat(page.locator("#marketing-form .ProseMirror")).containsText("다음 소식 본문");
+
+        page.navigate("/admin/marketing-stats");
         assertThat(row.locator(".campaign-status")).hasText("취소");
-        page.locator("#footer-form textarea[name=footer]").fill(com.javaboard.service.marketing.MarketingFooter.DEFAULT);
-        page.locator("#settings-submit").click();
-        expectNotice("공통 아래 문구를 저장했습니다.");
+        assertThat(row.locator(".campaign-rate")).hasText("-");
+        screenshot("admin-marketing-stats");
+        page.locator(".opt-tabs a:has-text('못 받은 회원')").click();
+        assertThat(page.locator(".opt-tabs [aria-current=page]")).containsText("못 받은 회원");
+        page.locator(".opt-tabs a:has-text('발송별')").click();
+        row.locator(".delete-campaign").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("'브라우저 소식' 발송을 삭제했습니다.");
+        assertThat(row).hasCount(0);
     }
 
     @Test
     void aNoticeShowsOnlyItsWaysAndALastDay() {
-        page.navigate("/admin/marketing/new");
+        page.navigate("/admin/marketing");
         var form = page.locator("#marketing-form");
         form.locator("input[name=kind][value=MARKETING]").check();
         assertThat(page.locator("#expires-field")).isHidden();
@@ -1041,14 +1065,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-notice-list");
         row.locator(".cancel-campaign").click();
         page.locator("#cancel-confirm").click();
-        assertThat(row.locator(".campaign-status")).hasText("취소");
+        assertThat(row).hasCount(0);
     }
 
     /** A day without its time was taken for "right away" and went to every member. */
     @Test
     void aMailingSaysWhenAndToHowManyItGoesAndAsksBeforeGoingAtOnce() {
         users.save(new User("browser-mailed", "-"));
-        page.navigate("/admin/marketing/new");
+        page.navigate("/admin/marketing");
         var form = page.locator("#marketing-form");
         var says = page.locator("#marketing-says");
         assertThat(form.locator("input[name=kind][value=NOTICE]")).isChecked();

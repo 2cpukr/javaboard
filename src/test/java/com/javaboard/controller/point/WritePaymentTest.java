@@ -21,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,16 @@ class WritePaymentTest extends BoardWebTest {
                     return Optional.ofNullable(COUPONS.get(memberId)).map(left -> new WriteCost("쿠폰 ", "한 장(" + price + "점)",
                             "을 씁니다.", "쿠폰함", "/my/coupons"));
                 }
+
+                @Override
+                public boolean covers(Board board, Long memberId, int price) {
+                    return COUPONS.getOrDefault(memberId, 0) > 0;
+                }
+
+                @Override
+                public Optional<Means> means(Board board, Long memberId, int price) {
+                    return Optional.ofNullable(COUPONS.get(memberId)).map(left -> new Means("쿠폰 한 장이나", "쿠폰 " + left + "장"));
+                }
             };
         }
 
@@ -81,7 +93,7 @@ class WritePaymentTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("wpay-holder", "쿠폰회원", "wpay-other", "포인트회원"));
+        members(Map.of("wpay-holder", "쿠폰회원", "wpay-other", "포인트회원", "wpay-short", "모자란회원", "wpay-both", "둘다없는회원"));
         holder = Long.parseLong(userId("wpay-holder"));
         COUPONS.put(holder, 5);
         var group = userGroups.save(new UserGroup("WPAY_SELLERS", "쿠폰 판매자", null));
@@ -126,6 +138,12 @@ class WritePaymentTest extends BoardWebTest {
         assertThat(balance("wpay-holder")).isEqualTo(points);
         assertThat(page(with, "/boards/wpay_market/" + post + "/edit")).as("an edit takes nothing").doesNotContain("post-cost");
 
+        var cost = "/api/v1/boards/wpay_market/post-cost";
+        assertThat(appCall("GET", cost, appToken("wpay-holder", PASSWORD), null).body()).as("the app's form says it too")
+                .isEqualTo("{\"note\":\"쿠폰 한 장(100점)을 씁니다.\"}");
+        assertThat(appCall("GET", cost, appToken("wpay-other", PASSWORD), null).statusCode()).as("points as ever").isEqualTo(204);
+        assertThat(appCall("GET", cost, null, null).statusCode()).as("signed out").isEqualTo(401);
+
         var without = member("wpay-other");
         assertThat(page(without, form)).doesNotContain("post-cost");
         points = balance("wpay-other");
@@ -137,6 +155,75 @@ class WritePaymentTest extends BoardWebTest {
         write(with, market, "그냥 쓴 글", "내용");
         assertThat(COUPONS.get(holder)).isEqualTo(3);
         points(true);
+    }
+
+    /** Too few points for the post: told at the button (web and app) what it takes and what they have, and no form opens. */
+    @Test
+    void whoCannotPayIsToldBeforeWriting() throws Exception {
+        var client = member("wpay-short");
+        var form = "/boards/wpay_market/write";
+        setPoints("wpay-short", 100);
+        assertThat(ask(client, form).statusCode()).as("just enough").isEqualTo(204);
+        long post = write(client, market, "포인트를 다 쓴 글", "내용");
+        setPoints("wpay-short", 30);
+
+        assertThat(ask(client, form).body())
+                .isEqualTo("{\"reason\":\"글 하나에 포인트 100점이 듭니다.\",\"then\":\"지금 30점이 있습니다.\"}");
+        assertThat(ask(client, "/boards/wpay_market/" + post + "/reply").body()).contains("포인트 100점이");
+        var page = get(client, form);
+        assertThat(page.statusCode()).isEqualTo(403);
+        assertThat(page.body()).contains("글 하나에 포인트 100점이 듭니다. 지금 30점이 있습니다.").doesNotContain("post-send");
+        var relist = "/boards/wpay_market/" + post + "/relist";
+        assertThat(ask(client, relist).body()).as("its own price").contains("끌어 올리는 데 포인트 50점이 듭니다.");
+
+        var app = appToken("wpay-short", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/boards/wpay_market/post-wait", app, null).body())
+                .contains("글 하나에 포인트 100점이 듭니다.", "지금 30점이 있습니다.").containsPattern("\"millis\":\\d{7,}");
+
+        setPoints("wpay-short", 50);
+        assertThat(ask(client, relist).statusCode()).as("half is enough to put it up again").isEqualTo(204);
+
+        points(false);
+        assertThat(ask(client, form).statusCode()).as("writing is free").isEqualTo(204);
+        points(true);
+    }
+
+    @Test
+    void whoIsShortOfBothIsToldOfBoth() throws Exception {
+        var client = member("wpay-both");
+        long id = Long.parseLong(userId("wpay-both"));
+        setPoints("wpay-both", 30);
+        COUPONS.put(id, 1);
+        assertThat(ask(client, "/boards/wpay_market/write").statusCode()).as("a coupon pays").isEqualTo(204);
+        COUPONS.put(id, 0);
+        assertThat(ask(client, "/boards/wpay_market/write").body())
+                .contains("글 하나에 쿠폰 한 장이나 포인트 100점이 듭니다.", "지금 쿠폰 0장, 포인트 30점이 있습니다.");
+    }
+
+    /** The box of a 한줄 board is closed the same way, and nobody is asked for points where writing gives them. */
+    @Test
+    void theOneLineBoxIsClosedToo() throws Exception {
+        var lines = board(openGroup("wpay_lines", "한줄 그룹"), "wpay_line", "유료한줄", true);
+        jdbcTemplate.update("UPDATE boards SET skin = 'oneline' WHERE id = ?", lines.getId());
+        grantDefaults("BOARD", lines.getId());
+        var rules = new BoardPointSettings(lines.getId());
+        rules.change(true, -1500, 0, 0, 0, 0, 0);
+        boardPointSettings.save(rules);
+        var client = member("wpay-short"); // signing in may give points
+        setPoints("wpay-short", 30);
+        assertThat(page(client, "/boards/wpay_line")).satisfies(inOrder("write-wait",
+                "글 하나에 포인트 1,500점이 듭니다.", "지금 30점이", "있습니다.", "id=\"line-form\""));
+        setPoints("wpay-short", 1500);
+        assertThat(page(client, "/boards/wpay_line")).contains("line-form").doesNotContain("write-wait");
+    }
+
+    /** As the page's script asks when the button is pressed. */
+    private HttpResponse<String> ask(HttpClient client, String path) throws Exception {
+        return client.send(request(path + "?refusal").build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private void setPoints(String username, long points) {
+        jdbcTemplate.update("UPDATE users SET points = ? WHERE username = ?", points, username);
     }
 
     @Test

@@ -25,13 +25,12 @@ class AdminDialogRulesTest {
 
     /** The script and how many dialogs it opens itself. */
     private static final Map<String, Long> THEMSELVES = Map.of(
-            "common-ui/dialogs.js", 2L, // adminDialogs: the form dialogs, and the ones that only ask
+            "common-ui/dialogs.js", 3L, // adminDialogs: the form dialogs, the small boxes that only ask, and those with something to type
             "common-ui/acl.js", 1L, // open while the permissions are read, watched (adminDialogs.watch) from then on
             "boards-ui/boards.js", 1L, // what to copy, taken into the board's own dialog
-            "member-levels-ui/level-undo.js", 1L, // only asks
-            "mcp-ui/written.js", 2L, // both only ask
+            "mcp-ui/written.js", 1L, // only asks, for the number to delete
             "settings-ui/site-pictures.js", 1L, // a picture is saved as soon as it is chosen
-            "mail-ui/mail.js", 1L, "marketing-ui/marketing.js", 1L, "policies-ui/policies.js", 1L, // show a text
+            "mail-ui/mail.js", 1L, "marketing-ui/marketing-settings.js", 1L, "policies-ui/policies.js", 1L, // show a text
             "popups-ui/popup-preview.js", 1L); // shows the page's own preview larger
 
     @Test

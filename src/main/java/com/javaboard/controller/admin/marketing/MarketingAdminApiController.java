@@ -8,7 +8,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.marketing.MailingReach;
 import com.javaboard.service.marketing.MarketingAdminService;
 import com.javaboard.service.marketing.MarketingConsentNotice;
-import com.javaboard.service.marketing.MarketingConsentNoticeAdmin;
+import com.javaboard.service.marketing.MarketingSettings;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -35,14 +35,14 @@ import java.util.Map;
 public class MarketingAdminApiController {
 
     private final MarketingAdminService marketing;
-    private final MarketingConsentNoticeAdmin consentNotice;
+    private final MarketingSettings settings;
     private final MailingReach reach;
 
-    public MarketingAdminApiController(MarketingAdminService marketing, MarketingConsentNoticeAdmin consentNotice,
+    public MarketingAdminApiController(MarketingAdminService marketing, MarketingSettings settings,
                                        MailingReach reach) {
         this.reach = reach;
         this.marketing = marketing;
-        this.consentNotice = consentNotice;
+        this.settings = settings;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -95,31 +95,27 @@ public class MarketingAdminApiController {
         return ResponseEntity.noContent().build();
     }
 
-    /** The common footer under every mailing. */
-    public record FooterRequest(String footer) {
+    @GetMapping(value = "/settings", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "발송 설정", description = "공통 아래 문구와 마케팅 동의 2년 안내의 제목·본문입니다.")
+    public MarketingSettings.Values settings() {
+        return settings.values();
     }
 
-    @PutMapping(value = "/footer", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "공통 아래 문구 저장", description = "SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다.")
-    public ResponseEntity<Void> footer(@RequestBody FooterRequest request) {
-        marketing.saveFooter(request.footer());
+    @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "발송 설정 저장", description = "하나라도 잘못되면 아무것도 저장하지 않습니다. 바뀐 것만 SITE_SETTING_UPDATE로(키 이름만) "
+            + "감사 기록됩니다.")
+    public ResponseEntity<Void> settings(@RequestBody MarketingSettings.Values request) {
+        settings.save(request);
         return ResponseEntity.noContent().build();
     }
 
-    /** The two-yearly reminder of the marketing consent. */
+    /** The words of the reminder as they are written now. */
     public record ConsentNoticeRequest(String subject, String body) {
-    }
-
-    @PutMapping(value = "/consent-notice", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "마케팅 동의 2년 안내 문구 저장", description = "SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다.")
-    public ResponseEntity<Void> consentNotice(@RequestBody ConsentNoticeRequest request) {
-        consentNotice.save(request.subject(), request.body());
-        return ResponseEntity.noContent().build();
     }
 
     @PostMapping(value = "/consent-notice/preview", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "마케팅 동의 2년 안내 미리보기", description = "보낸 제목과 본문에 예시 값을 넣어 돌려줍니다. 저장하거나 보내지 않습니다.")
     public MarketingConsentNotice.Text previewConsentNotice(@RequestBody ConsentNoticeRequest request) {
-        return consentNotice.preview(request.subject(), request.body());
+        return settings.preview(request.subject(), request.body());
     }
 }

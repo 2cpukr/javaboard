@@ -124,7 +124,8 @@
 | `GET /api/v1/boards/{code}/images/{imageId}` | 본문 이미지 받기 | 누구나 |
 | `POST /api/v1/boards/{code}/lines` | 한줄 게시판: 한 줄 쓰기 | 로그인 |
 | `PUT /api/v1/boards/{code}/lines/{id}` | 한줄 게시판: 내 줄 고치기 | 로그인 |
-| `GET /api/v1/boards/{code}/post-wait` | 아직 글을 쓸 수 없는지 | 로그인 |
+| `GET /api/v1/boards/{code}/post-cost` | 글을 쓰면 무엇이 나가는지(포인트 말고 다른 것으로도 낼 수 있을 때) | 로그인 |
+| `GET /api/v1/boards/{code}/post-wait` | 아직 글을 쓸 수 없는지(작성 제한, 모자란 포인트) | 로그인 |
 | `GET /api/v1/boards/{code}/{id}/comment-images/{imageId}` | 댓글 사진 받기 | 누구나 |
 | `GET /api/v1/boards/{code}/{id}/files/{fileId}` | 첨부 파일 받기 | 누구나 |
 | `GET /api/v1/boards/{code}/{id}/files/{fileId}/image` | 첨부 사진 보기 | 누구나 |
@@ -319,10 +320,10 @@
 | 주소 | 하는 일 |
 |---|---|
 | `POST /api/admin/marketing` | 발송 예약 |
-| `PUT /api/admin/marketing/consent-notice` | 마케팅 동의 2년 안내 문구 저장 |
 | `POST /api/admin/marketing/consent-notice/preview` | 마케팅 동의 2년 안내 미리보기 |
-| `PUT /api/admin/marketing/footer` | 공통 아래 문구 저장 |
 | `GET /api/admin/marketing/recipients` | 받을 회원 수 |
+| `GET /api/admin/marketing/settings` | 발송 설정 |
+| `PUT /api/admin/marketing/settings` | 발송 설정 저장 |
 | `DELETE /api/admin/marketing/{id}` | 발송 삭제 |
 | `POST /api/admin/marketing/{id}/cancel` | 발송 취소 |
 | `POST /api/admin/marketing/{id}/recall` | 발송 회수 |

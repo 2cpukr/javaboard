@@ -15,6 +15,9 @@
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. The dialog says whom it
 // is about in name, or in what opening(button) fills. With typed (an input, for steps that cannot be undone),
 // confirm stays off until something is typed there, and action(id, text) gets it for the server to compare.
+// Without typed it is not in the middle of the window but a small box by the pressed button, like askBox (site-ui/ask-box.js),
+// unless middle says so: for one that holds what is read or copied for a while, not only a question.
+// adminDialogs.ask(dialog, button, confirm) opens such a dialog (admin/dialogs :: confirmActions) that way.
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
@@ -346,7 +349,29 @@
         }
     }
 
-    function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null }) {
+    const asBox = new WeakSet();
+
+    function ask(dialog, button, confirm) {
+        if (!asBox.has(dialog)) {
+            asBox.add(dialog);
+            dialog.className = "ask-box has-note admin-ask";
+            const cancel = confirm.parentElement.querySelector("[data-close]");
+            confirm.parentElement.className = "ask-box-buttons";
+            cancel.className = "ask-box-button ask-box-no";
+            confirm.className = "ask-box-button ask-box-yes";
+            dialog.addEventListener("click", event => {
+                if (window.askBox.pressedOutside(dialog, event)) {
+                    dialog.close();
+                }
+            });
+        }
+        dialog.showModal();
+        dialog.addEventListener("close", window.askBox.beside(dialog, button, true), { once: true });
+        confirm.focus({ preventScroll: true });
+    }
+
+    function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null,
+                           middle = Boolean(typed) }) {
         let targetId = null;
         let targetName = null;
         const filled = () => typed.value.trim() !== "";
@@ -371,7 +396,11 @@
                     typed.value = "";
                     confirm.disabled = true;
                 }
-                dialog.showModal();
+                if (middle) {
+                    dialog.showModal();
+                } else {
+                    ask(dialog, button, confirm);
+                }
             });
         }
         confirm.addEventListener("click", async () => {
@@ -573,6 +602,6 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, reloads, finish, readFor, close, page,
+    window.adminDialogs = { ask, confirmEach, confirmDelete, editor, loaded, open, watch, outdated, reloads, finish, readFor, close, page,
         leaving, stay, goOn, saved, unsaved, tell, fromAddress };
 })();
