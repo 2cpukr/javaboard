@@ -100,7 +100,7 @@ class BannerAdminTest extends BannerTestSupport {
 
         long banner = createBanner(adSenseBanner(id, "광고"));
         assertProblem(call("DELETE", GROUPS + "/" + id, ""), 409, GROUPS + "/" + id,
-                "배너가 있는 그룹은 삭제할 수 없습니다. 배너를 다른 그룹으로 옮기거나 먼저 삭제하세요.");
+                "배너가 있는 그룹은 삭제할 수 없습니다. 배너 수정에서 이 그룹의 체크를 풀거나, 그룹을 꺼 두세요.");
         assertThat(call("DELETE", BANNERS + "/" + banner, "").statusCode()).isEqualTo(204);
         assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("BANNER_GROUP_DELETE")).containsEntry("target_id", String.valueOf(id));
@@ -213,13 +213,12 @@ class BannerAdminTest extends BannerTestSupport {
         return send(request("/").header("Accept", "text/html")).body();
     }
 
-    /** 복사: a group of its own, switched off in the same places, with copies of the banners that are not over. */
+    /** 복사: a group of its own, switched off in the same places, with the same banners: none is made, and what is changed is so in both. */
     @Test
-    void aGroupIsCopiedWithItsBanners() throws Exception {
+    void aGroupIsCopiedWithTheSameBanners() throws Exception {
         long id = createGroup("copied", "HOME_TOP,BOARD_TOP");
         var picture = uploadPng();
-        createBanner(imageBanner(id, "그림", picture, "https://example.com/a", ",\"share\":30"));
-        createBanner(adSenseBanner(id, "애드센스"));
+        long banner = createBanner(imageBanner(id, "그림", picture, "https://example.com/a", ",\"share\":30"));
         createBanner(imageBanner(id, "끝난 배너", uploadPng(), null, ",\"endsAt\":\"2026-01-01T00:00\""));
         String copy = """
                 {"name":"새 그룹","slots":["HOME_TOP","BOARD_TOP:PC"],"active":%s,"copyOf":%d}""";
@@ -228,20 +227,42 @@ class BannerAdminTest extends BannerTestSupport {
         var made = call("POST", GROUPS, copy.formatted(false, id));
         assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
         var json = JsonPath.parse(made.body());
+        long copyId = json.read("$.id", Long.class);
         assertThat(json.read("$.bannerCount", Long.class)).isEqualTo(2);
         assertThat(json.read("$.status", String.class)).isEqualTo("OFF");
-        var banners = jdbcTemplate.queryForList("SELECT name, image_file, link_url, show_share, is_active FROM banners WHERE banner_group_id = ? ORDER BY id",
-                json.read("$.id", Long.class));
-        assertThat(banners).extracting(row -> row.get("name")).containsExactly("그림", "애드센스");
-        assertThat(banners.getFirst()).containsEntry("link_url", "https://example.com/a").containsEntry("show_share", 30).containsEntry("is_active", true);
-        assertThat((String) banners.getFirst().get("image_file")).as("a file of its own").isNotBlank().isNotEqualTo(picture);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banners", Long.class)).as("no new ones").isEqualTo(2);
+        assertThat(send(request("/admin/banners", admin(), PASSWORD).header("Accept", "text/html")).body())
+                .satisfies(page -> assertThat(page.split("class=\"banner-row\"", -1)).as("a row for each banner").hasSize(3))
+                .satisfies(inOrder(">그림<", ">그룹 copied<", ">첫 화면 맨 위<", ">새 그룹<", ">꺼짐<", ">100%<", ">게시 중<"))
+                .contains("data-groups=\"&#39;그룹 copied&#39;, &#39;새 그룹&#39;\"");
 
-        // Made ready, it takes the other's place.
-        assertThat(call("PUT", GROUPS + "/" + json.read("$.id", Long.class) + "/on", "{\"on\":true}").statusCode()).isEqualTo(409);
+        // Made ready, it takes the other's place, with what was changed of the banner meanwhile.
+        String both = imageBanner(id, "그림", picture, null, "").replace("[" + id + "]", "[" + id + "," + copyId + "]");
+        assertThat(call("PUT", BANNERS + "/" + banner, both.replace("그림 안내", "바꾼 안내")).statusCode()).isEqualTo(200);
+        assertThat(call("PUT", GROUPS + "/" + copyId + "/on", "{\"on\":true}").statusCode()).isEqualTo(409);
         assertThat(call("PUT", GROUPS + "/" + id + "/on", "{\"on\":false}").statusCode()).isEqualTo(204);
-        assertThat(homePage()).doesNotContain("그림 안내");
-        assertThat(call("PUT", GROUPS + "/" + json.read("$.id", Long.class) + "/on", "{\"on\":true}").statusCode()).isEqualTo(204);
-        assertThat(homePage()).contains("그림 안내");
+        assertThat(homePage()).doesNotContain("바꾼 안내");
+        assertThat(call("PUT", GROUPS + "/" + copyId + "/on", "{\"on\":true}").statusCode()).isEqualTo(204);
+        assertThat(homePage()).contains("바꾼 안내");
+
+        assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).as("has banners").isEqualTo(409);
+        assertThat(call("PUT", BANNERS + "/" + banner, imageBanner(id, "그림", picture, null, "")).statusCode()).isEqualTo(200);
+        assertThat(homePage()).as("taken out of the one that shows").doesNotContain("바꾼 안내");
+    }
+
+    @Test
+    void aBannerIsInAtLeastOneGroupThereIs() throws Exception {
+        long id = createGroup("at_least", "HOME_TOP");
+        String banner = adSenseBanner(id, "광고");
+        var none = call("POST", BANNERS, banner.replace("[" + id + "]", "[]"));
+        assertThat(none.statusCode()).isEqualTo(400);
+        assertThat(none.body()).contains("groupIds", "배너 그룹을 하나 이상 고르세요.");
+        assertThat(call("POST", BANNERS, banner.replace("[" + id + "]", "null")).statusCode()).isEqualTo(400);
+        assertThat(call("POST", BANNERS, banner.replace("[" + id + "]", "[" + id + ",999999]")).statusCode()).isEqualTo(404);
+        long made = createBanner(banner.replace("[" + id + "]", "[" + id + "," + id + "]"));
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_group_banners WHERE banner_id = ?", Long.class, made)).isEqualTo(1);
+        assertThat(call("DELETE", BANNERS + "/" + made, "").statusCode()).isEqualTo(204);
+        assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(204);
     }
 
     /** Groups in one place since before it was one group's alone are saved as they are, but not put together again. */

@@ -263,7 +263,7 @@ class PhoneTopBrowserTest extends BrowserTestSupport {
         assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         var image = JsonPath.<String>read(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "top.png", "image/png", wideImage()).body(), "$.imageFile");
         var banner = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                {"groupId":%d,"name":"꼭대기","type":"IMAGE","device":"ALL","imageFile":"%s","imageAlt":"꼭대기 배너","linkUrl":"https://example.com/",
+                {"groupIds":[%d],"name":"꼭대기","type":"IMAGE","device":"ALL","imageFile":"%s","imageAlt":"꼭대기 배너","linkUrl":"https://example.com/",
                  "sortOrder":0,"active":true}""".formatted(JsonPath.<Integer>read(group.body(), "$.id"), image));
         assertThat(banner.statusCode()).as(banner.body()).isEqualTo(201);
         try {
@@ -307,7 +307,7 @@ class PhoneTopBrowserTest extends BrowserTestSupport {
         } finally {
             // Through the site, so that it is not shown from memory any more.
             sendJson("DELETE", "/api/admin/banners/" + JsonPath.<Integer>read(banner.body(), "$.id"), ADMIN, PASSWORD, "");
-            for (var table : List.of("banner_daily_stats", "banners", "banner_group_slots", "banner_groups")) {
+            for (var table : List.of("banner_daily_stats", "banner_group_banners", "banners", "banner_group_slots", "banner_groups")) {
                 jdbcTemplate.update("DELETE FROM " + table);
             }
         }

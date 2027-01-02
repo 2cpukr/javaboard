@@ -5,6 +5,7 @@ import com.javaboard.service.visitor.PreviewRequest;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerHover;
+import com.javaboard.domain.banner.BannerInGroup;
 import com.javaboard.domain.banner.BannerPlace;
 import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.domain.banner.BannerSlot;
@@ -152,8 +153,9 @@ public class SiteBanners implements ColumnBanners {
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return in(slot, mobile && slot.onPhones() ? BannerScreen.PHONE : BannerScreen.PC)
-                .filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isOnSiteAt(now)
-                        && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
+                .filter(one -> (group == null || one.group().getCode().equals(group)) && one.isOnSiteAt(now))
+                .map(BannerInGroup::banner).distinct()
+                .filter(banner -> banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .toList();
     }
 
@@ -184,8 +186,8 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> showInApp(BannerSlot place) {
         var now = Instant.now();
-        return one(place, in(place, BannerScreen.APP).filter(banner -> banner.isOnSiteAt(now)
-                        && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
+        return one(place, in(place, BannerScreen.APP).filter(one -> one.isOnSiteAt(now)).map(BannerInGroup::banner).distinct()
+                .filter(banner -> banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
                 .toList());
     }
 
@@ -203,7 +205,7 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public boolean adSenseShowing() {
         var now = Instant.now();
-        return live().stream().anyMatch(banner -> banner.getType() == BannerType.ADSENSE && banner.isOnSiteAt(now));
+        return live().stream().anyMatch(one -> one.banner().getType() == BannerType.ADSENSE && one.isOnSiteAt(now));
     }
 
     /**
@@ -222,27 +224,28 @@ public class SiteBanners implements ColumnBanners {
 
     /**
      * Where what is told about a banner counts: the place it names, if the banner shows there now; without a name, the
-     * only place its group has.
+     * only place its groups have.
      */
     private Optional<BannerPlace> shownIn(BannerPlace told) {
-        return kept(told.bannerId()).filter(banner -> banner.isOnSiteAt(Instant.now())).flatMap(banner -> {
-            var slots = banner.getGroup().getSlots();
-            var slot = told.slot() == null && slots.size() == 1 ? slots.getFirst() : told.slot();
-            return slots.contains(slot) && !switches.off().contains(slot)
-                    ? Optional.of(new BannerPlace(told.bannerId(), slot)) : Optional.empty();
-        });
+        var now = Instant.now();
+        var slots = kept.get(this::read).banners().stream().filter(one -> one.banner().getId().equals(told.bannerId()) && one.isOnSiteAt(now))
+                .flatMap(one -> one.group().getSlots().stream()).distinct().toList();
+        var slot = told.slot() == null && slots.size() == 1 ? slots.getFirst() : told.slot();
+        return slots.contains(slot) && !switches.off().contains(slot)
+                ? Optional.of(new BannerPlace(told.bannerId(), slot)) : Optional.empty();
     }
 
-    /** The active banners of active groups, and which of them somebody paid for. */
-    private record Live(List<Banner> banners, Set<Long> paid) {
+    /** The active banners in each of their active groups, in the order one place shows them, and which of them somebody paid for. */
+    private record Live(List<BannerInGroup> banners, Set<Long> paid) {
     }
 
     private Live read() {
-        return new Live(banners.findLive(), paid.stream().flatMap(each -> each.paidBanners().stream()).collect(Collectors.toSet()));
+        return new Live(BannerInGroup.inOrder(banners.findLive()).stream().filter(one -> one.group().isActive()).toList(),
+                paid.stream().flatMap(each -> each.paidBanners().stream()).collect(Collectors.toSet()));
     }
 
     private Optional<Banner> kept(Long id) {
-        return kept.get(this::read).banners().stream().filter(banner -> banner.getId().equals(id)).findFirst();
+        return kept.get(this::read).banners().stream().map(BannerInGroup::banner).filter(banner -> banner.getId().equals(id)).findFirst();
     }
 
     @TransactionalEventListener
@@ -251,16 +254,16 @@ public class SiteBanners implements ColumnBanners {
     }
 
     /** Those with a place that is switched on. */
-    private List<Banner> live() {
+    private List<BannerInGroup> live() {
         var live = kept.get(this::read).banners();
         var off = switches.off();
-        return off.isEmpty() ? live : live.stream().filter(banner -> !off.containsAll(banner.getGroup().getSlots())).toList();
+        return off.isEmpty() ? live : live.stream().filter(one -> !off.containsAll(one.group().getSlots())).toList();
     }
 
     /** Those the slot shows on such a screen, one at a time; none when it is switched off. */
-    private Stream<Banner> in(BannerSlot slot, BannerScreen screen) {
+    private Stream<BannerInGroup> in(BannerSlot slot, BannerScreen screen) {
         return switches.off().contains(slot) ? Stream.empty()
-                : kept.get(this::read).banners().stream().filter(banner -> banner.getGroup().showsIn(slot, screen));
+                : kept.get(this::read).banners().stream().filter(one -> one.group().showsIn(slot, screen));
     }
 
     private ShownBanner toShown(Banner banner, BannerSlot slot) {

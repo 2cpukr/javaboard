@@ -20,7 +20,7 @@ public interface BannerSales {
 
     /**
      * Sells in the banner group {@code to} from now on what it sold in {@code from}, in the caller's transaction: the first one
-     * took the other's place. Its banners there follow. False when it cannot, and then nothing of its own moves.
+     * took the other's place. Its banners there are put in the new one too. False when it cannot, and then nothing of its own moves.
      */
     default boolean moveTo(Long from, Long to) {
         return false;

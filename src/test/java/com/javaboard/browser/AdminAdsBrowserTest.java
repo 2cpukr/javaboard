@@ -35,7 +35,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
     @AfterEach
     void removeAds() {
-        for (var table : List.of("banner_daily_stats", "deleted_banners", "banners", "banner_group_slots", "banner_groups", "popup_daily_stats", "popups")) {
+        for (var table : List.of("banner_daily_stats", "deleted_banners", "banner_group_banners", "banners", "banner_group_slots", "banner_groups", "popup_daily_stats", "popups")) {
             jdbcTemplate.update("DELETE FROM " + table);
         }
     }
@@ -63,7 +63,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         var image = uploadFile("/api/admin/banners/images", SUPER_ADMIN, PASSWORD, "ad.png", "image/png", picture);
         assertThat(image.statusCode()).as(image.body()).isEqualTo(201);
         return post("/api/admin/banners", """
-                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
+                {"groupIds":[%d],"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
                  "device":"%s","sortOrder":0,"active":true,"startsAt":"%s","endsAt":"%s"}""".formatted(group, name,
                 JsonPath.parse(image.body()).read("$.imageFile", String.class), device, startsAt, endsAt));
     }
@@ -287,7 +287,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         row("대한서버").locator(".copy-banner").click();
         var form = page.locator("#banner-form");
         assertThat(page.locator("#banner-title")).hasText("배너 등록");
-        assertThat(form.locator("select[name=groupId]")).hasValue(String.valueOf(group));
+        assertThat(form.locator("#banner-groups :checked")).hasValue(String.valueOf(group));
         assertThat(field(form, "linkUrl")).hasValue("https://www.example.com/event");
         for (var own : List.of("name", "imageFile", "startsDay", "endsDay")) {
             assertThat(field(form, own)).hasValue("");
@@ -337,14 +337,13 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
         var form = page.locator("#banner-form");
-        var chosen = form.locator("select[name=groupId]");
-        chosen.selectOption(String.valueOf(top));
+        form.locator("#banner-groups input[value='" + top + "']").check();
         var place = page.frameLocator("#banner-preview-screen iframe:last-child").locator(".site-slot[data-slot=SIDEBAR_BOTTOM]");
         assertThat(place.locator("img")).isVisible();
         field(form, "endsDay").fill("2099-01-31");
         place.click();
         page.locator("#place-group").click(); // A group was chosen: the place's own is offered.
-        assertThat(chosen).hasValue(String.valueOf(side));
+        assertThat(form.locator("#banner-groups :checked")).hasCount(2);
     }
 
     @Test

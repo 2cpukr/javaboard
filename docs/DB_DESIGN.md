@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (133개: 앱 131개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
+## 테이블 구성 (134개: 앱 132개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -27,7 +27,7 @@
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119), 사진 글만 보기 `boards.photo_filter`·`articles.has_photo`(V132)
-- 배너(V12): `banner_groups`, 그룹이 화면(PC 웹·모바일웹·앱)마다 나오는 위치 `banner_group_slots`(V146, `screen` V154), `banners`, `banner_daily_stats`(V136 PostgreSQL 파티션, 위치마다 한 행 V146), 지운 배너 `deleted_banners`(V135), 노출 비율 `banners.show_share`와 통계에 적는 그날의 그룹(V145)
+- 배너(V12): `banner_groups`, 그룹이 화면(PC 웹·모바일웹·앱)마다 나오는 위치 `banner_group_slots`(V146, `screen` V154), `banners`, 배너가 속한 그룹들 `banner_group_banners`(V232), `banner_daily_stats`(V136 PostgreSQL 파티션, 위치마다 한 행 V146), 지운 배너 `deleted_banners`(V135), 노출 비율 `banners.show_share`와 통계에 적는 그날의 그룹(V145)
 - 쪽지(V13): `messages`, `message_blocks`, 사진 `message_photos`(V141)
 - 현재 접속자(V14): `current_visitors`
 - 검색어 통계(V15, V42 결과 건수): `search_logs`, `daily_search_stats`

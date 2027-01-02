@@ -11,16 +11,19 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Schema(description = "배너 등록·수정 요청. 유형에 맞는 항목만 저장하고 다른 유형의 항목은 비웁니다.")
 public record BannerRequest(
-        @NotNull(message = "배너 그룹을 고르세요.")
-        Long groupId,
+        @NotEmpty(message = "배너 그룹을 하나 이상 고르세요.") @Size(max = 100, message = "배너 그룹은 100개까지 고를 수 있습니다.")
+        @Schema(description = "배너가 들어갈 그룹. 이미지·기간·비율은 모든 그룹에서 같음", example = "[1, 4]")
+        List<@NotNull(message = "배너 그룹을 고르세요.") Long> groupIds,
         @NotBlank(message = "배너 이름을 입력하세요.") @Size(max = 100, message = "배너 이름은 100자 이하여야 합니다.")
         @PlainText(message = "배너 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Schema(description = "관리용 이름(화면에는 보이지 않음)", example = "겨울 이벤트")

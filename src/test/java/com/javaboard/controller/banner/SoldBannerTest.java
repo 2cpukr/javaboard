@@ -150,40 +150,48 @@ class SoldBannerTest extends BannerTestSupport {
         assertThat(admin("/admin/banner-groups")).contains("돈 받은 광고 1개가 이 그룹에 나올 예정입니다(01-07까지).");
     }
 
-    /** What was sold in a group follows to its copy once that one shows in its stead, by the switch or by the days, and back. */
+    /**
+     * What is for sale in a group goes over to its copy once that one shows in its stead, by the switch or by the days, and back.
+     * The banners sold are in both: those there were when the copy was made, and those sold since from then on.
+     */
     @Test
-    void oneSoldMovesToTheCopyThatTakesItsGroupsPlace() throws Exception {
+    void oneSoldGoesOnInTheCopyThatTakesItsGroupsPlace() throws Exception {
         long old = createGroup("sold_old", "BOARD_TOP");
         long sold = createBanner(imageBanner(old, "판 배너", uploadPng(), null, ",\"endsAt\":\"2999-01-14T00:00\""));
-        long own = createBanner(imageBanner(old, "우리 배너", uploadPng(), null, ""));
+        createBanner(imageBanner(old, "우리 배너", uploadPng(), null, ""));
         SOLD.add(sold);
         OFFERS.put(old, "파는 중");
         var made = call("POST", GROUPS, """
                 {"name":"새 그룹","slots":["BOARD_TOP"],"active":false,"copyOf":%d}""".formatted(old));
         assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
         long copy = JsonPath.parse(made.body()).read("$.id", Long.class);
-        assertThat(JsonPath.parse(made.body()).read("$.bannerCount", Long.class)).as("the sold one is not copied").isEqualTo(1);
+        assertThat(JsonPath.parse(made.body()).read("$.bannerCount", Long.class)).as("the sold one too").isEqualTo(2);
+        assertThat(groupsOf(sold)).containsExactly(old, copy);
+        long later = createBanner(imageBanner(old, "나중에 판 배너", uploadPng(), null, ""));
+        SOLD.add(later);
 
         turn(old, false);
         handover.run();
-        assertThat(groupOf(sold)).as("nobody took over yet").isEqualTo(old);
+        assertThat(OFFERS).as("nobody took over yet").containsOnlyKeys(old);
+        assertThat(rooms.hidden(List.of(sold))).containsEntry(sold, "그룹 꺼짐");
         turn(copy, true);
-        assertThat(groupOf(sold)).isEqualTo(copy);
-        assertThat(groupOf(own)).isEqualTo(old);
+        assertThat(rooms.hidden(List.of(sold, later))).isEmpty();
+        assertThat(groupsOf(later)).containsExactly(old, copy);
+        assertThat(admin("/admin/banner-groups")).as("told at the one that shows them only")
+                .satisfies(page -> assertThat(page.split("data-sold=\"돈 받은 광고 2개가 이 그룹에 나오고 있습니다", -1)).hasSize(2));
         assertThat(OFFERS).containsOnlyKeys(copy);
 
         turn(copy, false);
         turn(old, true);
-        assertThat(groupOf(sold)).as("and back").isEqualTo(old);
+        assertThat(OFFERS).as("and back").containsOnlyKeys(old);
 
         // By the days: the first is over, and the other's time has come since it was saved.
         set(old, null, Instant.now().minusSeconds(60));
         set(copy, Instant.now().plusSeconds(600), null);
         handover.run();
-        assertThat(groupOf(sold)).as("not begun").isEqualTo(old);
+        assertThat(OFFERS).as("not begun").containsOnlyKeys(old);
         set(copy, Instant.now().minusSeconds(60), null);
         handover.run();
-        assertThat(groupOf(sold)).isEqualTo(copy);
         assertThat(OFFERS).containsOnlyKeys(copy);
     }
 
@@ -198,8 +206,8 @@ class SoldBannerTest extends BannerTestSupport {
         groups.save(group);
     }
 
-    private long groupOf(long banner) {
-        return jdbcTemplate.queryForObject("SELECT banner_group_id FROM banners WHERE id = ?", Long.class, banner);
+    private List<Long> groupsOf(long banner) {
+        return jdbcTemplate.queryForList("SELECT banner_group_id FROM banner_group_banners WHERE banner_id = ? ORDER BY banner_group_id", Long.class, banner);
     }
 
     /** The way to the seller's screen is not shown to who may not open it. */

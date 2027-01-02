@@ -1,11 +1,11 @@
 package com.javaboard.service.banner;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerSpot;
-import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
 import com.javaboard.exception.BusinessException;
@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  * Banner groups ({@code banner_groups}), on the admin menu {@value #MENU}: where on the site a set of banners is
  * shown, and when. The code is fixed once created; a group with banners cannot be deleted. A place on a kind of screen is one
  * group's alone at a time ({@link BannerGroupPlaces}). A group can be made as a copy of another, to be changed and then put in
- * its place ({@link BannerGroupCopies}, {@link BannerGroupHandover}). Every change is audited in the same
+ * its place ({@link BannerGroupHandover}): it has the same banners, not new ones. Every change is audited in the same
  * transaction and refreshes the banners of the site pages. Places pressed on the home page are written into the home
  * page's layout with it ({@link HomeBannerPlaces}), and taken off it when the group leaves them or is deleted.
  */
@@ -56,13 +56,11 @@ public class BannerGroupAdminService {
     private final HomeBannerPlaces homePlaces;
     private final BannerDailyStatRepository stats;
     private final BannerGroupPlaces places;
-    private final BannerGroupCopies copies;
     private final BannerGroupHandover handover;
 
     public BannerGroupAdminService(BannerGroupRepository groups, BannerRepository banners, AuditRecorder auditRecorder,
                                    DisplayTime displayTime, ApplicationEventPublisher events, HomeBannerPlaces homePlaces,
-                                   BannerDailyStatRepository stats, BannerGroupPlaces places, BannerGroupCopies copies,
-                                   BannerGroupHandover handover) {
+                                   BannerDailyStatRepository stats, BannerGroupPlaces places, BannerGroupHandover handover) {
         this.groups = groups;
         this.banners = banners;
         this.auditRecorder = auditRecorder;
@@ -71,7 +69,6 @@ public class BannerGroupAdminService {
         this.homePlaces = homePlaces;
         this.stats = stats;
         this.places = places;
-        this.copies = copies;
         this.handover = handover;
     }
 
@@ -102,11 +99,13 @@ public class BannerGroupAdminService {
             group.replace(original.getId());
         }
         groups.saveAndFlush(group);
-        auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_CREATE, String.valueOf(group.getId()));
-        long copied = original == null ? 0 : copies.copy(original, group);
+        var shared = original == null ? List.<Banner>of() : banners.findInGroup(original.getId());
+        shared.forEach(banner -> banner.join(group));
+        auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_CREATE, String.valueOf(group.getId()),
+                original == null ? null : "from=" + original.getId() + ", banners=" + shared.size());
         placeOnHome(group, request);
         changed();
-        return toView(group, copied);
+        return toView(group, shared.size());
     }
 
     @Transactional
@@ -198,9 +197,9 @@ public class BannerGroupAdminService {
     @Transactional
     public void delete(Long id) {
         var group = find(id);
-        if (banners.existsByGroup_Id(id)) {
+        if (banners.existsByGroups_Id(id)) {
             throw new BusinessException(HttpStatus.CONFLICT,
-                    "배너가 있는 그룹은 삭제할 수 없습니다. 배너를 다른 그룹으로 옮기거나 먼저 삭제하세요.");
+                    "배너가 있는 그룹은 삭제할 수 없습니다. 배너 수정에서 이 그룹의 체크를 풀거나, 그룹을 꺼 두세요.");
         }
         groups.delete(group);
         homePlaces.remove(group.getCode(), COLUMN_SCREENS);
@@ -208,10 +207,10 @@ public class BannerGroupAdminService {
         events.publishEvent(new BannersChangedEvent());
     }
 
-    /** The group with this id, or 404 (also for the banner form, field {@code groupId}). */
+    /** The group with this id, or 404 (also for the banner form, field {@code groupIds}). */
     BannerGroup find(Long id) {
         return groups.findById(id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "groupId", "배너 그룹을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "groupIds", "배너 그룹을 찾을 수 없습니다."));
     }
 
     private Map<Long, Long> counts() {
@@ -228,7 +227,7 @@ public class BannerGroupAdminService {
                 .forEach(screen -> columns.put(screen, homePlaces.count(group.getCode(), screen)));
         return new BannerGroupAdminView(group.getId(), group.getCode(), group.getName(), group.getDescription(),
                 group.getSpots(), group.isActive(),
-                ShowingStatus.of(group.isActive(), group.getStartsAt(), group.getEndsAt(), now).name(),
+                group.statusAt(now).name(),
                 displayTime.periodStart(group.getStartsAt()), displayTime.periodEnd(group.getEndsAt()),
                 displayTime.toInput(group.getStartsAt()), displayTime.toInput(group.getEndsAt()), group.getReplaces(), columns, bannerCount,
                 displayTime.format(group.getCreatedAt()));

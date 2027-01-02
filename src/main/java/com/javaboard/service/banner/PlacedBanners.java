@@ -44,7 +44,7 @@ public class PlacedBanners {
     /** Puts up a banner from {@code startsAt} until {@code endsAt}, taking turns evenly with the group's others; its id. */
     public Long place(Long groupId, String name, Picture picture, Instant startsAt, Instant endsAt) {
         var banner = new Banner(groups.find(groupId), name);
-        banner.place(banner.getGroup(), name, BannerDevice.ALL, startsAt, endsAt, 0, Banner.EVEN_SHARE, true);
+        banner.place(banner.getGroups(), name, BannerDevice.ALL, startsAt, endsAt, 0, Banner.EVEN_SHARE, true);
         show(banner, picture);
         banners.saveAndFlush(banner);
         changed(AuditAction.BANNER_CREATE, banner.getId());

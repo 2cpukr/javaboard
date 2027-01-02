@@ -33,7 +33,7 @@ public class DeletedBanner {
     public DeletedBanner(Banner banner, Instant deletedAt) {
         this.id = banner.getId();
         this.name = banner.getName();
-        this.groupName = banner.getGroup().getName();
+        this.groupName = banner.groupAt(deletedAt).getName();
         this.type = banner.getType();
         this.deletedAt = deletedAt;
     }

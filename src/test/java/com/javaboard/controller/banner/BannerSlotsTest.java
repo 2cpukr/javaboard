@@ -200,7 +200,7 @@ class BannerSlotsTest extends BannerTestSupport {
 
         assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">그룹 placed<", ">나올 곳 없음<", ">빈 그룹<"));
         assertThat(states()).containsExactlyInAnyOrder("나올 곳 없음", "나올 곳 없음", "종료");
-        assertThat(admin("/admin/banners")).contains("빈 그룹 (나올 곳 없음)");
+        assertThat(admin("/admin/banners")).satisfies(inOrder(">빈 그룹</span>", ">나올 곳 없음</span>", "이름"));
         assertThat(admin("/admin/banner-slots")).doesNotContain("빈 그룹");
         assertThat(admin("/admin/banner-stats?banner=" + banner)).contains("자리 잃은", "나올 곳 없음");
     }
@@ -222,7 +222,7 @@ class BannerSlotsTest extends BannerTestSupport {
                 assertThat(send(request("/api/v1/banners?slot=" + slot)).body()).contains("\"id\":" + banner);
             }
             assertThat(admin("/admin/banners")).as("each place on its own").contains(">100%<", ">80%<", ">20%<", "나올 곳 없음", ">자리마다<", ">게시 중<")
-                    .contains("여러 곳", "그룹 many_places (첫 화면 맨 위 외 4곳)");
+                    .contains("여러 곳", ">첫 화면 맨 위 외 4곳<");
 
             // The other group is before it in one place only; a switched-off place leaves the others alone.
             assertThat(call("PUT", GROUPS + "/" + many, """

@@ -61,19 +61,19 @@ public class BannerAdminService {
         this.events = events;
     }
 
-    /** Every banner in display order (the group's first slot, group, banner). */
+    /** Every banner in display order (by the group it goes by: its first slot, the group, the banner). */
     @Transactional(readOnly = true)
     public List<BannerAdminView> findAll() {
         var now = Instant.now();
         var inOrder = banners.findAllInOrder();
         var seen = standings.of(inOrder, now);
-        return inOrder.stream().sorted(Comparator.comparing(Banner::getGroup, BannerGroup.BY_PLACE))
+        return inOrder.stream().sorted(Comparator.comparing(banner -> banner.groupAt(now), BannerGroup.BY_PLACE.thenComparing(BannerGroup::getId)))
                 .map(banner -> toView(banner, now, seen.get(banner.getId()))).toList();
     }
 
     @Transactional
     public BannerAdminView create(BannerRequest request) {
-        var banner = new Banner(groups.find(request.groupId()), request.name());
+        var banner = new Banner(groups.find(request.groupIds().getFirst()), request.name());
         apply(banner, request);
         banner = banners.saveAndFlush(banner);
         auditRecorder.recordAdminAction(AuditAction.BANNER_CREATE, String.valueOf(banner.getId()),
@@ -123,7 +123,7 @@ public class BannerAdminService {
 
     private void apply(Banner banner, BannerRequest request) {
         var period = new ShowingPeriod(displayTime.toInstant(request.startsAt()), displayTime.toInstant(request.endsAt()));
-        banner.place(groups.find(request.groupId()), request.name(), request.device(), period.startsAt(), period.endsAt(),
+        banner.place(request.groupIds().stream().distinct().map(groups::find).toList(), request.name(), request.device(), period.startsAt(), period.endsAt(),
                 request.sortOrder(), request.share(), request.active());
         if (request.type() == BannerType.IMAGE) {
             if (request.imageFile() == null || !images.exists(request.imageFile())) {
@@ -142,18 +142,21 @@ public class BannerAdminService {
         }
     }
 
-    /** Where it stands on the site: its group's period is its own too. */
+    /** Where it stands on the site: the period of the group it goes by is its own too. */
     private static ShowingStatus status(Banner banner, Instant now) {
-        var group = banner.getGroup();
+        var group = banner.groupAt(now);
         var own = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(), banner.getEndsAt(), now);
-        var groups = ShowingStatus.of(group.isActive(), group.getStartsAt(), group.getEndsAt(), now);
+        var groups = group.statusAt(now);
         return own == ShowingStatus.LIVE || own == ShowingStatus.SCHEDULED && groups == ShowingStatus.ENDED ? groups : own;
     }
 
     private BannerAdminView toView(Banner banner, Instant now, BannerStanding standing) {
-        var group = banner.getGroup();
+        var goesBy = banner.groupAt(now);
+        var inGroups = banner.getGroups().stream()
+                .map(group -> new BannerAdminView.InGroup(group.getId(), group.getName(), group.statusAt(now).name(), group == goesBy || group.isShowingAt(now)))
+                .sorted(Comparator.comparing(BannerAdminView.InGroup::main).reversed()).toList();
         String status = status(banner, now).name();
-        return new BannerAdminView(banner.getId(), group.getId(), group.getName(), banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
+        return new BannerAdminView(banner.getId(), inGroups, banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
                 BannerImageStore.url(banner.getImageFile()), Objects.toString(banner.getImageAlt(), ""),
                 Objects.toString(banner.getLinkUrl(), ""), banner.isOpenInNewWindow(),
                 Objects.toString(banner.getAdsenseClient(), ""), Objects.toString(banner.getAdsenseSlot(), ""),
