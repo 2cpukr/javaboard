@@ -11,8 +11,11 @@
 .opt-part:not(.opt-all, .opt-all *):has(.opt-opens:not(:checked)) > .opt-under,
 .opt-part:not(.opt-all, .opt-all *):has(.opt-shuts:checked) > .opt-under { display: none; }
 .opt-name { flex: 1 0 max-content; max-width: 100%; color: var(--jb-slate-800); font-weight: 500; word-break: keep-all; }
-.opt-more { display: none; flex-basis: 100%; padding: 0.5rem 0.625rem; border-radius: 0.375rem; background: var(--jb-slate-100); color: var(--jb-slate-600); font-size: var(--jb-mark-size); line-height: 1.6; word-break: keep-all; }
-.opt-row:has(.opt-ask[aria-expanded="true"]) > .opt-more { display: block; }
+/* What the question mark opens: a small box over the page (setting-rows.js gives it the look and place of .ask-box, as .note-box). */
+.opt-more, .admin-head-note { display: none; color: var(--jb-slate-700); font-size: var(--jb-text-size, 0.875rem); font-weight: 400; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.opt-more:popover-open, .admin-head-note:popover-open { display: block; }
+:is(.opt-more, .admin-head-note) a { white-space: nowrap; font-weight: 500; color: var(--brand-700); }
+:is(.opt-more, .admin-head-note) a:hover { text-decoration: underline; }
 .opt-ask { flex: none; padding: 0.25rem; border-radius: 0.375rem; color: var(--jb-slate-400); vertical-align: middle; }
 .opt-ask:hover, .opt-ask[aria-expanded="true"] { color: var(--brand-600); }
 .opt-ask:focus-visible { outline: 2px solid var(--brand-500); }

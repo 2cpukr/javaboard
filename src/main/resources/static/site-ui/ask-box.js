@@ -1,5 +1,21 @@
 "use strict";
 
+// Sets a small box of that look (.ask-box, .note-box) under the pressed button, or above it when it would run past the bottom of the
+// window, its point at the button; no further left than "from", and above it first when "over" is set. The titles' explanations use it too (setting-rows.js).
+window.placeAskBox = (box, anchor, { from = 8, over = false } = {}) => {
+    const GAP = 8;
+    const EDGE = 8;
+    const at = anchor.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const middle = at.left + at.width / 2;
+    const left = Math.max(EDGE, Math.min(Math.max(from, middle - box.offsetWidth / 2), width - box.offsetWidth - EDGE));
+    const above = (over || at.bottom + GAP + box.offsetHeight > window.innerHeight) && at.top - GAP - box.offsetHeight >= 0;
+    box.classList.toggle("is-above", above);
+    box.style.setProperty("--ask-top", `${above ? at.top - GAP - box.offsetHeight : at.bottom + GAP}px`);
+    box.style.setProperty("--ask-left", `${left}px`);
+    box.style.setProperty("--ask-point", `${Math.max(14, Math.min(middle - left, box.offsetWidth - 14))}px`);
+};
+
 // window.askBox(anchor, message): asks a yes/no question in a small box by the pressed button (anchor) instead of the
 // browser's own window at the top, on the site and the admin pages. Resolves to true for 확인 and to false for 취소,
 // Escape and a press elsewhere. Forms marked data-confirm use it (common.js); it looks like the editor's address box
@@ -56,18 +72,7 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
     const dismissed = answers[0].answer;
     box.append(text, ...(note ? [more] : []), ...(fields ? [fields] : []), row);
 
-    // Under the button, or above it when it would run past the bottom of the window, its point at the button.
-    const place = () => {
-        const at = anchor.getBoundingClientRect();
-        const width = document.documentElement.clientWidth;
-        const middle = at.left + at.width / 2;
-        const left = Math.max(EDGE, Math.min(middle - box.offsetWidth / 2, width - box.offsetWidth - EDGE));
-        const above = at.bottom + GAP + box.offsetHeight > window.innerHeight && at.top - GAP - box.offsetHeight >= 0;
-        box.classList.toggle("is-above", above);
-        box.style.setProperty("--ask-top", `${above ? at.top - GAP - box.offsetHeight : at.bottom + GAP}px`);
-        box.style.setProperty("--ask-left", `${left}px`);
-        box.style.setProperty("--ask-point", `${Math.max(14, Math.min(middle - left, box.offsetWidth - 14))}px`);
-    };
+    const place = () => window.placeAskBox(box, anchor);
     function finish(answer) {
         window.removeEventListener("resize", place);
         window.removeEventListener("scroll", place, true);

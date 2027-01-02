@@ -658,7 +658,9 @@
 | `GET /api/admin/members/{id}/profile` | 회원 프로필 보기 |
 | `PUT /api/admin/members/{id}/profile` | 회원 프로필 수정 |
 | `DELETE /api/admin/members/{id}/sign-in-lock` | 로그인 막힘 풀기 |
+| `DELETE /api/admin/members/{id}/social-mail` | 새 SNS 연결 메일 취소 |
 | `DELETE /api/admin/members/{id}/social/{provider}` | SNS 연동 해제 |
+| `POST /api/admin/members/{id}/social/{provider}/mail` | 새 SNS 연결 메일 보내기 |
 | `PATCH /api/admin/members/{id}/status` | 회원 상태 변경 |
 
 ### 회원 레벨 (`member-levels`)

@@ -150,7 +150,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                 var page = send(request("/admin/" + each.page(), who, PASSWORD).header("Accept", "text/html"));
                 assertThat(page.statusCode()).as(each.page()).isEqualTo(200);
                 assertThat(page.body()).as(each.page()).containsOnlyOnce("/api/admin/" + each.personal() + "/personal")
-                        .doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
+                        .contains("class=\"personal-info-note").doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
             }
         }
         assertThat(send(request("/admin/points?memberId=" + member, READER, PASSWORD).header("Accept", "text/html")).body())
@@ -200,6 +200,26 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
         assertThat(personal(named, MANAGER).body()).contains(NICKNAME);
         assertThat(personal(named, MANAGER).body()).contains(NICKNAME);
         assertThat(adminLogs.count()).isEqualTo(before + 2);
+    }
+
+    /** For an hour, on every screen and row, only for the one who opened it; an address not opened stays masked. */
+    @Test
+    void anOpenedMemberStaysOpenForWhoOpenedThem() throws Exception {
+        var named = cases.stream().filter(each -> !each.values().equals(FROM)).toList();
+        var points = named.stream().filter(each -> each.values().equals(NAMED)).findFirst().orElseThrow();
+        for (var each : named) {
+            opened.clear();
+            var before = adminLogs.count();
+            assertThat(personal(points, MANAGER).body()).contains(NICKNAME);
+            var opener = send(request("/admin/" + each.page(), MANAGER, PASSWORD).header("Accept", "text/html")).body();
+            var name = each.values().containsKey("username") ? MEMBER : NICKNAME;
+            assertThat(opener).as(each.page()).contains(">" + name + "</span>").doesNotContain(IP, OTHER_NICKNAME);
+            assertThat(opener.contains("/" + each.personal() + "/personal")).as("only a masked address still needs the button: " + each.personal())
+                    .isEqualTo(each.values().containsKey("ip"));
+            assertThat(send(request("/admin/" + each.page(), READER, PASSWORD).header("Accept", "text/html")).body())
+                    .as(each.page()).doesNotContain(NICKNAME, MEMBER);
+            assertThat(adminLogs.count()).as("seeing them again is not one more look").isEqualTo(before + 1);
+        }
     }
 
     @Test

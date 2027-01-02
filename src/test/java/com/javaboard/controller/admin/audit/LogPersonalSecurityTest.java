@@ -167,6 +167,19 @@ class LogPersonalSecurityTest extends WebIntegrationTest {
     }
 
     @Test
+    void anOpenedMemberIsNamedOnEveryLogAndInItsDetails() throws Exception {
+        assertThat(personal("security-logs", rows.get("security-logs"), MANAGER).statusCode()).isEqualTo(200);
+        for (var menu : MENUS) {
+            assertThat(page(menu, "?member=" + member, MANAGER)).as(menu).contains(">" + MEMBER + "</span>", "placeholder=\"" + MEMBER + "\"")
+                    .doesNotContain("/" + rows.get(menu) + "/personal");
+            assertThat(page(menu, "?member=" + member, READER)).as(menu).doesNotContain(MEMBER, MEMBER_IP);
+        }
+        var details = "/api/admin/member-audit-logs/" + rows.get("member-audit-logs") + "/details";
+        assertThat(send(request(details, MANAGER, PASSWORD)).body()).contains("username=" + MEMBER + ", provider=naver");
+        assertThat(send(request(details, READER, PASSWORD)).body()).doesNotContain(MEMBER);
+    }
+
+    @Test
     void lookingNeedsTheMenusManageAndTheToken() throws Exception {
         for (var menu : MENUS) {
             var path = "/api/admin/" + menu + "/" + rows.get(menu) + "/personal";

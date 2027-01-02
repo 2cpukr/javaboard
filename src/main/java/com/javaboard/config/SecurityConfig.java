@@ -10,6 +10,7 @@ import com.javaboard.service.linksummary.LinkOpens;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
+import com.javaboard.service.member.connect.SocialConnectMails;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.security.turnstile.TurnstilePlace;
@@ -374,14 +375,14 @@ public class SecurityConfig {
         RequestMatcher bannerImages = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/site-images/*"),
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
-        // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
+        // Popup notices: link clicks, and what the browser reports it showed, hid or followed a link of; with them
         // the banners the browser showed (/go/seen), a link it opened (/go/link) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
         // take no CSRF token.
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
-                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH), paths.matcher(HttpMethod.POST, LinkOpens.PATH),
+                paths.matcher(HttpMethod.POST, "/popups/*/clicked"), paths.matcher(HttpMethod.POST, "/popups/*/hidden"),
+                paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH), paths.matcher(HttpMethod.POST, LinkOpens.PATH),
                 paths.matcher(HttpMethod.POST, BoardReadController.SEEN_PATH));
-        RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
-                paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
+        RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;
         // reading is open and decided per board by the member ACL (BoardAccess).
         RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write/**"),
@@ -413,6 +414,8 @@ public class SecurityConfig {
                         .requestMatchers(popups).permitAll()
                         .requestMatchers("/register").permitAll()
                         .requestMatchers("/find-id", "/find-password", AccountRecoveryService.RESET_PATH).permitAll()
+                        // So is the mailed link to connect another SNS account.
+                        .requestMatchers(SocialConnectMails.PATH).permitAll()
                         // The mailed verification link is the proof; the member may not be signed in.
                         .requestMatchers(EmailVerificationService.PATH).permitAll()
                         // Finishing an SNS sign-in (sign-up details, link to the account with the same email): they
@@ -542,6 +545,7 @@ public class SecurityConfig {
                     if (start != null) {
                         keepSignedIn.onSocialStart(request);
                         SocialSession.startJoin(request);
+                        SocialSession.startConnect(request);
                         return askingAgain(request, start);
                     }
                     return null;

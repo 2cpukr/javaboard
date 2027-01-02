@@ -184,23 +184,6 @@ body { font-size: var(--jb-text-size); }
         @apply ml-auto flex flex-wrap items-center gap-2;
     }
 
-    .admin-head-note {
-        @apply order-2 hidden max-w-3xl break-keep rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600;
-    }
-
-    .admin-head:has(> .opt-ask[aria-expanded="true"]) > .admin-head-note {
-        @apply block;
-    }
-
-    /* The note begins a line of its own, however short it is. */
-    .admin-head:has(> .opt-ask[aria-expanded="true"])::after {
-        @apply order-1 -mb-2 basis-full content-[''];
-    }
-
-    .admin-head-note a {
-        @apply font-medium text-indigo-700 hover:underline;
-    }
-
     /* A link to another screen in the head or beside a box's title. */
     .admin-link {
         @apply text-sm font-medium text-indigo-700 hover:underline;

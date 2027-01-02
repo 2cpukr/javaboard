@@ -13,7 +13,7 @@
 <!--/* The look of the login page and of the SNS sign-up (user decision 2027-01-01): one narrow column, the boxes joined into
        one with their names inside. SNS sign-up comes first, as the quickest way in. What a box takes stands in the box on
        a wide screen and behind the question mark on a phone (.sign-up in social-join.css). */-->
-<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6" th:with="closed=${@siteRestrictions.signupClosed()}">
+<main id="content" data-no-popups class="mx-auto w-full max-w-[25rem] px-4 sm:px-6" th:with="closed=${@siteRestrictions.signupClosed()}">
     <div th:if="${closed}" th:with="what=${T(com.javaboard.service.restriction.SiteRestrictions).SIGNUP_CLOSED}" class="pt-6">
         <h1 class="box-title mb-4">회원가입</h1>
         <div th:replace="~{fragments/restriction :: box(${what})}"></div>

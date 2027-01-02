@@ -3,7 +3,8 @@
 <body>
 <!--/* "개인정보 보기" of the log screens, on the line below the first masked value of a row: posts to url (needs the
        menu's MANAGE, data-manage), which audits it, and fills the row's [data-personal=nickname], [data-personal=username]
-       and [data-personal=ip] (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest [data-personal-row]. */-->
+       and [data-personal=ip] (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest
+       [data-personal-row], whose value names it on the page, so the same member's other rows open with it. */-->
 <button th:fragment="reveal(url)" data-manage type="button" th:attr="data-personal-url=${url}"
         class="reveal-personal mt-1 block whitespace-nowrap text-xs font-medium text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">개인정보 보기</button>
 
@@ -11,5 +12,9 @@
        row id of the record log (AddressTrail), which stands for the address so no link carries one. */-->
 <a th:fragment="ip(ip, log, id)" th:href="@{'/admin/ip-activity/' + ${log} + '/' + ${id}}" target="_blank" rel="noopener" data-personal="ip"
    title="이 IP가 남긴 기록 모아 보기(새 탭)" class="record-ip font-mono text-indigo-700 hover:underline" th:text="${ip}">203.0.113.7</a>
+<!--/* Under a list whose rows have "개인정보 보기": what is masked there ('닉네임은', '아이디와 IP는', 'IP는'), and what stays
+       open for the hour ('같은 회원은', '같은 회원과 IP는', '같은 IP는'). */-->
+<p th:fragment="note(masked, opened)" class="personal-info-note border-t border-slate-200 px-4 py-3 text-xs text-slate-500"
+   th:text="|${masked} 가려서 보입니다. &quot;개인정보 보기&quot;를 누르면 ${opened} 1시간 동안 모든 줄에서 보이고, 누가 언제 보았는지 관리자 감사 로그에 한 번 남습니다.|">닉네임은 가려서 보입니다.</p>
 </body>
 </html>

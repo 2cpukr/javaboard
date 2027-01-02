@@ -57,7 +57,7 @@ public class MailApiController {
     @PutMapping(value = "/templates/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "회원 안내 메일 저장", description = "본인 확인 코드(reauth)·아이디 찾기(find-username)·비밀번호 "
-            + "재설정(password-reset)·오래 안 온 회원 정리(idle, idle-writer) 메일의 제목(한 줄 150자)과 본문(텍스트 5000자, 그 메일의 필수 치환어 포함). "
+            + "재설정(password-reset)·새 SNS 연결(social-connect)·오래 안 온 회원 정리(idle, idle-writer) 메일의 제목(한 줄 150자)과 본문(텍스트 5000자, 그 메일의 필수 치환어 포함). "
             + "{사이트이름}은 사이트 제목으로 바뀝니다. 바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다(값은 남기지 않음).")
     public void updateTemplate(@PathVariable String id, @RequestBody MailTemplateRequest request) {
         memberMail.updateTemplate(id, request);

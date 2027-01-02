@@ -17,7 +17,7 @@
        and the conditions for applying (at least one). A name stands before its box and what needs explaining is behind a
        question mark, so that the whole form is seen at once (user decision 2026-12-30). The post form and the post show it in a window over themselves
        (site-ui/form-window.js). */-->
-<main id="content" th:with="postUrl=${editing} ? @{/boards/{code}/{id}(code=${board.code},id=${articleId})} : @{/boards/{code}/write(code=${board.code})},
+<main id="content" data-no-popups th:with="postUrl=${editing} ? @{/boards/{code}/{id}(code=${board.code},id=${articleId})} : @{/boards/{code}/write(code=${board.code})},
         action=${editing} ? @{/boards/{code}/{id}/giveaway/edit(code=${board.code},id=${articleId})}
             : @{/boards/{code}/write/giveaway(code=${board.code})}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">

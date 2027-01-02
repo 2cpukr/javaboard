@@ -93,7 +93,7 @@
                     <div class="opt-card">
                         <div th:replace="~{admin/setting-rows :: pick('placement', '보일 곳', ${placements}, ${popup.placement}, null)}"></div>
                         <div th:replace="~{admin/setting-rows :: pick('audience', '보일 사람', ${audiences}, ${popup.audience}, null)}"></div>
-                        <div th:replace="~{admin/setting-rows :: choice('type', '여는 방식', ${ {'WINDOW': '새 창', 'LAYER': '화면 안', 'TOP_BAR': '맨 위 띠'} }, ${popup.type}, '화면 안은 보던 화면 위에 뜨는 창이고, 맨 위 띠는 사이트 맨 위에 가로를 가득 채우며 높이는 내용만큼입니다.', null, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: choice('type', '여는 방식', ${ {'LAYER': '화면 안', 'TOP_BAR': '맨 위 띠'} }, ${popup.type}, '화면 안은 보던 화면 위에 뜨는 창이고, 맨 위 띠는 사이트 맨 위에 가로를 가득 채우며 높이는 내용만큼입니다.', null, null)}"></div>
                         <div class="opt-row">
                             <div class="opt-name"><label for="popup-hide-days">다시 보지 않기</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('다시 보지 않기')}"></button></div>
                             <div class="opt-number"><input id="popup-hide-days" name="hideDays" type="number" required min="0" max="365" th:value="${popup.hideDays}"><span>일</span></div>

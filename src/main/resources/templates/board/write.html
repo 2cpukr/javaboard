@@ -33,7 +33,7 @@
        scripts the text box still works). A post that could not go up comes back from this tab (site-ui/post-keep.js). The board skin's own
        fields (fragments/skin) sit under the title, the board's categories above it. The card is the only box: its parts have no edge of their own and
        are parted by lines (post-form.css, user decision 2026-12-27). Board managers may make a first post a notice. */-->
-<main id="content" class="space-y-4" th:with="base=@{/boards/{code}(code=${board.code})},
+<main id="content" data-no-popups class="space-y-4" th:with="base=@{/boards/{code}(code=${board.code})},
         action=${mode.name() == 'WRITE'} ? @{/boards/{code}/write(code=${board.code})}
             : (${mode.name() == 'REPLY'} ? @{/boards/{code}/{id}/reply(code=${board.code},id=${articleId})}
             : (${mode.name() == 'RELIST'} ? @{/boards/{code}/{id}/relist(code=${board.code},id=${articleId})}
