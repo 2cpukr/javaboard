@@ -8,8 +8,10 @@
 // - window.javaboardFormErrors.show(input, message) and clear(input) put an error at one box and take it away
 //   (site-ui/box-check.js), reveal(error, input) brings it into sight (site-ui/comment-send.js); visibleCount(text)
 //   counts the characters that show.
-// - A form that came back with its errors has the first brought into sight, with the cursor in its box: a long post's would
-//   be far below the window.
+// - place(form, fields) shows the reasons of an answer (SentAnswer.fields, by name) each at its box, the first brought into
+//   sight; false when one has no box. What is typed then takes its box's away.
+// - A post that came back with its errors has the first brought into sight, with the cursor in its box: it would be far below
+//   the window. Other forms: common.js.
 // Loaded after the web editor, whose submit handler fills the text box first; it listens on the body, so a submit held
 // back here is seen as such by the listeners on the document (post-keep.js, upload-progress.js).
 (() => {
@@ -26,12 +28,13 @@
         input.setAttribute("aria-invalid", String(refused));
     }
 
-    /** The error's id as the server's forms give it: the field's name, or for one of a page's comment forms the box's id. */
-    const errorId = input => `${input.form.classList.contains("comment-form") ? input.id : input.name}-error`;
+    /** The error's id as the server's forms give it: the field's name, or the box's id for one of a page's comment forms and
+        for a form in a window, whose names the page may have too. */
+    const errorId = input => `${input.form.matches(".comment-form, dialog form") && input.id || input.name}-error`;
 
     /** Where the box's error stands, under its whole field: the box may be inside another (a post's text with its count, a
         message's receivers, the eye button of password-reveal.js). */
-    const field = input => input.closest(".form-field") ?? input.parentElement;
+    const field = input => input.closest(".form-field, [data-field]") ?? input.parentElement;
 
     function clear(input) {
         const id = errorId(input);
@@ -52,7 +55,7 @@
         error.className = "text-sm text-rose-700";
         error.setAttribute("role", "alert");
         error.textContent = message;
-        if (input.form.classList.contains("comment-form")) {
+        if (input.form.classList.contains("comment-form") && input.closest(".comment-box")) {
             // The box shares its row with the button.
             error.classList.add("comment-error", "mt-1");
             input.closest(".comment-box").parentElement.after(error);
@@ -67,8 +70,49 @@
     /** Brings the error into sight and puts the cursor in its box (the web editor's text stands for its hidden box). */
     function reveal(error, input) {
         error.scrollIntoView({ block: "center" });
-        const box = input?.hidden ? input.form.querySelector(".rich-input") : input;
+        const box = input?.hidden ? input.form.querySelector(".rich-input")
+            : input && input.getClientRects().length === 0 ? field(input).querySelector(".when-box") : input;
         box?.focus({ preventScroll: true });
+    }
+
+    /** The boxes of this name as the server gives it: "title", "options[1]", "options" for the empty ones of several, or a group of them (data-field="conditions"). */
+    function boxesOf(form, name) {
+        const [, plain, at] = name.match(/^(.*?)(?:\[(\d+)\])?$/);
+        const boxes = [...form.querySelectorAll(`:is([name="${CSS.escape(plain)}"], [data-field="${CSS.escape(plain)}"] input):not([type=radio], [type=checkbox])`)]
+            .filter(box => box.type !== "hidden" && !box.disabled);
+        if (at && boxes[at]) {
+            return [boxes[at]];
+        }
+        const shown = boxes.filter(box => !box.hidden);
+        const empty = shown.filter(box => box.value.trim() === "");
+        return shown.length < 2 ? boxes.slice(0, 1) : empty.length > 0 ? empty : shown;
+    }
+
+    /** Its boxes marked wrong; not those a script made that are no part of the form (when-pick.js). */
+    const refusedOf = form => [...form.elements].filter(box => box.getAttribute("aria-invalid") === "true");
+
+    function place(form, fields) {
+        refusedOf(form).forEach(clear);
+        const found = Object.entries(fields ?? {}).map(([name, reason]) => [boxesOf(form, name), reason]);
+        if (found.length === 0 || found.some(([boxes]) => boxes.length === 0)) {
+            return false;
+        }
+        for (const [[first, ...others], reason] of found) {
+            show(first, reason);
+            others.forEach(box => look(box, true));
+        }
+        // As they stand in the form, whatever order the reasons came in.
+        const first = refusedOf(form)[0];
+        reveal(document.getElementById(errorId(first)) ?? first, first);
+        return true;
+    }
+
+    for (const type of ["input", "change"]) {
+        document.addEventListener(type, ({ target }) => {
+            if (target.form?.matches("dialog form") && target.getAttribute("aria-invalid") === "true") {
+                refusedOf(target.form).filter(box => field(box) === field(target)).forEach(clear);
+            }
+        });
     }
 
     document.body.addEventListener("submit", event => {
@@ -143,7 +187,7 @@
         return true;
     }
 
-    window.javaboardFormErrors = { take, show, clear, reveal, visibleCount };
+    window.javaboardFormErrors = { take, place, show, clear, reveal, visibleCount };
 
     const refused = document.querySelector(".comment-form textarea[aria-invalid=true]");
     if (refused) {

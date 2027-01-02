@@ -196,7 +196,7 @@ const copy = (() => {
         event.preventDefault();
         const data = boards.find(({ id }) => id === from.value);
         if (!data) {
-            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요." });
+            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요.", fields: { [from.name]: "가져올 게시판을 고르세요." } });
             return;
         }
         const fields = fieldsInUse;

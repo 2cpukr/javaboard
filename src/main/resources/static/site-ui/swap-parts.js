@@ -51,6 +51,11 @@
         if (!focused.isConnected) {
             again(focused)?.focus({ preventScroll: true });
         }
+        const wrong = [...here.keys()].map(id => document.querySelector(`#${CSS.escape(id)} :is(input, textarea)[aria-invalid=true]`)).find(Boolean);
+        if (wrong) {
+            wrong.scrollIntoView({ block: "center" });
+            wrong.focus({ preventScroll: true });
+        }
         const problem = page.querySelector(".collection-problem")?.textContent;
         window.javaboardToast?.((problem ?? page.querySelector("[data-toast]")?.textContent ?? "").trim());
         return true;

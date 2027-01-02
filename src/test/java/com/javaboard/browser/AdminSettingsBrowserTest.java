@@ -99,7 +99,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         form.locator("[name=enabled]").check();
         assertThat(bar.locator("[data-unsaved]")).hasText("바꾼 설정 1개, 아직 저장 안 됨");
         page.locator("#settings-submit").click();
-        assertThat(page.locator("#settings-errors")).containsText("사용하려면 사이트 키와 비밀 키를 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("사용하려면 사이트 키와 비밀 키를 입력하세요.");
         form.locator("[name=enabled]").uncheck();
         assertThat(bar).isHidden();
         form.locator("#turnstile-site-key").fill("1x00000000000000000000AA");
@@ -247,7 +247,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         least.fill("20");
         page.locator("[name='attendance.max_points']").fill("10");
         page.locator("#settings-submit").click();
-        assertThat(page.locator("#settings-errors")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
+        assertThat(page.locator(".field-tip")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
         least.fill("1");
         bonuses.fill("30, 20, 10");
         screenshot("admin-attendance");
@@ -255,6 +255,41 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("출석체크 설정을 저장했습니다.");
         assertThat(bonuses).isVisible();
         assertThat(bonuses).hasValue("30,20,10");
+    }
+
+    /** Every box that is wrong is marked; the one the cursor is in says why, and nothing is said by the button (user request 2027-01-02). */
+    @Test
+    void wrongBoxesAreMarkedAndSayWhyRightUnderThem() {
+        page.navigate("/admin/attendance");
+        page.locator("label:has([name='attendance.mode'][value=rps])").click();
+        var win = page.locator("[name='attendance.rps.win_points']");
+        var draw = page.locator("[name='attendance.rps.draw_points']");
+        var lose = page.locator("[name='attendance.rps.lose_bonus']");
+        win.fill("1-");
+        lose.fill("20:5-");
+        page.locator("#settings-submit").click();
+        var wrong = page.locator(".admin-invalid");
+        var tip = page.locator(".field-tip");
+        assertThat(wrong).hasCount(2);
+        assertThat(tip).containsText("최소-최대");
+        assertThat(win).isFocused();
+        assertThat(page.locator("#settings-errors")).isHidden();
+        assertThat(tip.boundingBox().y).as("right under its box").isBetween(
+                win.boundingBox().y + win.boundingBox().height, win.boundingBox().y + win.boundingBox().height + 12);
+
+        lose.focus();
+        assertThat(tip).hasCount(1);
+        assertThat(tip).containsText("연속 일수:포인트");
+        draw.focus(); // Not wrong: nothing covers what is next to it.
+        assertThat(tip).hasCount(0);
+        win.fill("1-3");
+        assertThat(wrong).hasCount(1);
+        page.locator("#settings-submit").click();
+        assertThat(lose).isFocused();
+        assertThat(tip).containsText("연속 일수:포인트");
+        page.locator("#settings-bar [type=reset]").click();
+        assertThat(wrong).hasCount(0);
+        assertThat(tip).hasCount(0);
     }
 
     @Test
@@ -280,7 +315,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("30");
         page.locator("#settings-submit").click();
-        assertThat(page.locator("#settings-errors")).containsText("달팽이 수는");
+        assertThat(page.locator(".field-tip")).containsText("달팽이 수는");
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
         saveAgain("#settings-submit");
         expectNotice("달팽이 경주 설정을 저장했습니다.");
@@ -308,7 +343,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
         expectStatus(400);
         page.locator("#vote-question-new button[type=submit]").click();
-        assertThat(page.locator("#vote-question-errors")).isVisible();
+        assertThat(page.locator(".field-tip")).isVisible();
         expectStatus(409);
         page.locator("#vote-question-new [name=choiceA]").fill("브라우저 둘");
         page.locator("#vote-question-new [name=choiceB]").fill("브라우저 하나");
@@ -630,9 +665,10 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         tab("포인트").click();
         expectStatus(400);
         page.locator("#settings-submit").click();
-        assertThat(page.locator("#settings-errors")).containsText("저장하지 않았습니다. 고칠 설정: 쪽지함 · 한 쪽에 보이는 쪽지");
+        assertThat(page.locator(".field-tip")).containsText("5~50");
         assertThat(size).isFocused();
-        assertThat(page.locator(".setting-row[data-key='message.page_size'] .opt-refused")).containsText("5~50");
+        // Said at its box and nowhere else (user decision 2027-01-02).
+        assertThat(page.locator("#settings-errors")).isHidden();
         screenshot("admin-settings-refused");
         assertThat(settingRepository.findById("site.description").orElseThrow().getSettingValue()).isNotEqualTo("한 번에 저장");
 
@@ -640,7 +676,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator("aside a[href='/admin/settings-file']").click();
         page.locator(".ask-box button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("계속 고치기")).click();
         size.fill("12");
-        assertThat(page.locator(".setting-row[data-key='message.page_size'] .opt-refused")).hasCount(1);
+        assertThat(page.locator(".field-tip")).hasCount(0);
+        assertThat(page.locator(".admin-invalid")).hasCount(0);
         page.locator("#settings-submit").click();
         expectNotice("설정 3개를 저장했습니다.");
         assertThat(size).hasValue("12");
@@ -722,7 +759,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             rows.nth(2).locator(".limit-unit").selectOption("시간");
             rows.nth(2).locator(".limit-max").fill("많이");
             page.locator("#settings-submit").click();
-            assertThat(box.locator(".opt-refused")).containsText("숫자로 적으세요");
+            assertThat(page.locator(".field-tip")).containsText("숫자로 적으세요");
             rows.nth(2).locator(".limit-max").fill("2,000");
             box.locator(".limit-add").click(); // Left empty: no line.
             screenshot("admin-settings-request-limit");

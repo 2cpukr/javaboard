@@ -337,6 +337,7 @@
         try {
             await stay(dialog, { held: true, ...steps });
         } catch (error) {
+            release(); // The cursor goes to the box that was refused.
             failed(error);
         } finally {
             submit.disabled = false;

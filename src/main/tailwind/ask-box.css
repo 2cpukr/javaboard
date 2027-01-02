@@ -35,3 +35,5 @@
 .field-tip.is-error, .field-tip.is-error::before { border-color: #e11d48; }
 .field-tip.is-caution, .field-tip.is-caution::before { border-color: #d97706; }
 .field-tip.is-away { visibility: hidden; }
+/* A box that was refused, whatever it looks like otherwise (the admin forms mark theirs .admin-invalid). */
+:is(input, select, textarea)[aria-invalid="true"]:not(.admin-invalid) { border-color: var(--jb-error-400, #fb7185); background-color: var(--jb-error-50, #fff1f2); }

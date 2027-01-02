@@ -330,7 +330,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
             page.locator("#words-content").fill("정상\n!!!");
             page.locator("#settings-submit").click();
-            assertThat(page.locator("#settings-errors")).containsText("글자나 숫자가 없는 단어");
+            assertThat(page.locator(".field-tip")).containsText("글자나 숫자가 없는 단어");
 
             page.locator("#words-content").fill(" 병신 \n병 신, 지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("3");
@@ -338,13 +338,13 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             expectNotice("금지어를 저장했습니다.");
             assertThat(page.locator("#words-content")).hasValue("병신\n지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("2");
-            assertThat(page.locator("#settings-errors")).isHidden();
+            assertThat(page.locator(".field-tip")).isHidden();
             screenshot("admin-word-filter");
 
             // The search of saved texts looks for the typed words only.
             page.getByLabel("찾을 단어").fill("");
             page.locator("#word-scan-form button[type=submit]").click();
-            assertThat(page.locator("#word-scan-errors")).containsText("찾을 단어를 입력하세요.");
+            assertThat(page.locator(".field-tip")).containsText("찾을 단어를 입력하세요.");
             page.locator("#word-scan-words").fill("상품권, 카톡문의");
             page.locator("#word-scan-form button[type=submit]").click();
             assertThat(page.locator("#word-scan-summary")).containsText("\"상품권, 카톡문의\"",
@@ -473,7 +473,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         var dialog = page.locator("#block-dialog");
         dialog.locator("input[name=address]").fill("10.9.8.300");
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("192.168.1.0/24처럼");
+        assertThat(page.locator(".field-tip")).containsText("192.168.1.0/24처럼");
         dialog.locator("input[name=address]").fill("10.9.8.7 / 24");
         dialog.locator("input[name=reason]").fill("브라우저 테스트 봇");
         page.locator("#block-submit").click();
@@ -505,7 +505,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         var dialog = page.locator("#block-dialog");
         dialog.locator("textarea[name=domains]").fill("browser-fake.com\nbad_domain");
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("bad_domain");
+        assertThat(page.locator(".field-tip")).containsText("bad_domain");
         dialog.locator("textarea[name=domains]").fill("@browser-fake.com\nbrowser-temp.net");
         dialog.locator("input[name=reason]").fill("일회용");
         page.locator("#block-submit").click();

@@ -1,7 +1,8 @@
-/* A post's form in a window over it (site-ui/form-window.js): the head and the buttons stay, the boxes scroll. */
+/* A post's form in a window over it (site-ui/form-window.js): the head and the buttons stay, the boxes scroll.
+   clip: bringing a refused box into sight scrolls the boxes only, not the window with its head. */
 .form-window[open] { display: flex; }
 .form-window { box-sizing: border-box; flex-direction: column; width: min(34rem, calc(100% - 1.5rem)); max-width: none; max-height: calc(100dvh - 2rem);
-    margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.75rem;
+    margin: auto; padding: 0; overflow: hidden; overflow: clip; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.75rem;
     background-color: var(--jb-page, #fff); color: var(--jb-slate-900, #0f172a); box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.35); }
 .form-window::backdrop { background: rgb(15 23 42 / 0.28); }
 .form-window-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 0.75rem;

@@ -63,7 +63,7 @@ public class BlockedAdNotice implements SiteSettingDefinitions {
     /** Saves a new line (checked and audited as SITE_SETTING_UPDATE). */
     @Transactional
     public void change(String line) {
-        settings.getObject().updateSetting(new SiteSettingUpdateRequest(KEY, line));
+        settings.getObject().updateSetting("text", new SiteSettingUpdateRequest(KEY, line));
     }
 
     /** On one line; empty when it is too long. */

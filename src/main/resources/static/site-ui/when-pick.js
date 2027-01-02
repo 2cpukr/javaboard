@@ -185,6 +185,10 @@ window.javaboardWhen = (() => {
         function say() {
             const wrong = problem()?.[0] ?? (ends.value && ends.value <= now() ? "끝나는 때가 이미 지났습니다." : null);
             sentence.classList.toggle("is-wrong", Boolean(wrong));
+            const refused = problem()?.[1] ?? (wrong ? endTime.day : null);
+            for (const { day } of [startTime, endTime]) {
+                day.setAttribute("aria-invalid", String(day === refused));
+            }
             const strong = text => make("strong", "", { textContent: text });
             sentence.replaceChildren(...(wrong ? [wrong] : [
                 ...(later.isOn() ? [strong(at(starts.value, now())), "부터 "] : ["지금부터 "]),

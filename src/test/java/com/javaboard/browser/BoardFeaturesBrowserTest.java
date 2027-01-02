@@ -279,8 +279,12 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(window.locator("[name=winners]")).hasValue("5");
             window.locator("[name=winners]").fill("1");
             window.locator("button:text-is('미리보기')").click();
-            assertThat(window.locator(".form-window-problem")).hasText("사다리 인원은 2~10명으로 입력하세요.");
+            assertThat(window.locator("#winners-error")).hasText("사다리 인원은 2~10명으로 입력하세요.");
+            assertThat(window.locator(".form-window-problem")).isHidden();
+            assertThat(window.locator("[name=winners]")).hasAttribute("aria-invalid", "true");
+            assertThat(window.locator("[name=winners]")).isFocused();
             window.locator("[name=winners]").fill("5");
+            assertThat(window.locator("#winners-error")).hasCount(0);
             window.locator("button:text-is('미리보기')").click();
             // The window's own button: once the preview is there, the post's 신청 stands in it too.
             window.locator("[data-window-foot] button[type=submit]").click();
@@ -479,7 +483,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
 
         expectStatus(409);
         window.locator("button[type=submit]").click();
-        assertThat(window.locator(".form-window-problem")).hasText("투표 항목은 2~10개를 입력하세요.");
+        assertThat(window.locator("#options-error")).hasText("투표 항목은 2~10개를 입력하세요.");
+        assertThat(window.locator(".form-window-problem")).isHidden();
+        assertThat(window.locator("input[name=options][aria-invalid=true]")).not().hasCount(0);
 
         var options = window.locator("input[name=options]:visible");
         assertThat(options).hasCount(3);
