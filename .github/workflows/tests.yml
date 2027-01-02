@@ -6,8 +6,8 @@
 # The screen check opens the browser tests (headless Chromium) only when a screen, a script, a controller, the settings
 # screen's groups (service/settings) or a migration (what screens start with) changed, and once a day on main for
 # whatever else changed screens indirectly; its other tests always run.
-# The "site" job builds the example site repository (2cpu-custom) with this change and runs its tests, so a change of
-# the core that breaks a site (a fragment, a model value, a migration, the test fixtures) is seen before the merge.
+# The "site" job builds the site repositories (2cpu-custom, javaboard-custom) with this change and runs their tests, so a
+# change of the core that breaks a site (a fragment, a model value, a migration, the test fixtures) is seen before the merge.
 # A change of documents only (*.md outside src/, docs/, manual/, and the version line of build.gradle) skips the tests:
 # no test reads them, and a skipped job counts as passed.
 name: Tests
@@ -165,10 +165,20 @@ jobs:
     # Only where the site repository belongs to the same owner; a fork of javaboard skips it.
     needs: changes
     if: needs.changes.outputs.code == 'true' && github.event_name != 'schedule' && github.repository == '2cpukr/javaboard'
+    name: site (${{ matrix.site }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # A site that fails does not hide the result of the other.
+      fail-fast: false
+      matrix:
+        # Not javaboard-custom on a push to main: the servers of every site build a commit of main only when its whole run
+        # passed (deploy/check-source.sh), so a failure of javaboard.kr alone would hold back the updates of 2cpu too.
+        site: ${{ fromJSON(github.event_name == 'push' && '["2cpu-custom"]' || '["2cpu-custom","javaboard-custom"]') }}
     env:
-      SITE_REPOSITORY: 2cpukr/2cpu-custom
+      SITE_REPOSITORY: 2cpukr/${{ matrix.site }}
+      # The name each site gives its jar (bootJar in its build.gradle).
+      SITE_JAR: ${{ fromJSON('{"2cpu-custom":"2cpu-javaboard.jar","javaboard-custom":"javaboard-kr.jar"}')[matrix.site] }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -199,7 +209,7 @@ jobs:
         working-directory: site
         env:
           JAVABOARD_DIR: ${{ github.workspace }}/javaboard
-        run: ./gradlew build && "$JAVABOARD_DIR/scripts/check-jar.sh" build/libs/2cpu-javaboard.jar
+        run: ./gradlew build && "$JAVABOARD_DIR/scripts/check-jar.sh" "build/libs/$SITE_JAR"
       - name: Site commit
         if: always()
         env:
@@ -209,6 +219,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: site-test-reports
+          name: site-test-reports-${{ matrix.site }}
           path: site/build/reports/tests/test
           retention-days: 7
