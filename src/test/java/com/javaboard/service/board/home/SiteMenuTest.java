@@ -1,6 +1,7 @@
 package com.javaboard.service.board.home;
 
 import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.board.BoardMenu;
@@ -32,7 +33,7 @@ class SiteMenuTest {
     private HomeLayout layout() {
         var banners = mock(ColumnBanners.class);
         when(banners.takesRoomInColumn("side")).thenReturn(true);
-        return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners, () -> linksKept);
+        return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners, () -> linksKept, mock(BoardDirectory.class));
     }
 
     private void set(String key, String value) {

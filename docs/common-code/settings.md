@@ -9,7 +9,7 @@
   - 다른 관리자 화면에서 사이트 설정의 그 그룹 탭을 바로 여는 링크: `@{/admin/settings}` 뒤에 `service/settings/SettingLinks.tab(키)`
   - `new CachedSetting`을 직접 만들지 않고(`ModuleBoundaryTest`), 값이 없을 때 읽는 값은 선언한 기본값과 같아야 함(`SettingDefaultsTest`).
   - 정해진 값 중 고르는 설정은 `SiteSettingDefinition.choice`(값과 이름 `Choice` 목록, 응답 `choices`, 설정 화면은 짧은 셋까지 붙은 단추, 아니면 선택 상자, 예: `attendance.mode`).
-  - 값 목록이 데이터에 따라 바뀌면 `SiteSettingDefinition.choiceOf`(목록을 그때마다 만듦, 번호 값은 이름으로 보임, 예: `home.first_page`).
+  - 값 목록이 데이터에 따라 바뀌면 `SiteSettingDefinition.choiceOf`(목록을 그때마다 만듦, 번호 값은 이름으로 보임, 예: AI 모델 고르기 `AiModels`).
   - 범위가 있는 정수 설정은 `SiteSettingDefinition.number`(검증 `wholeNumber`, 읽을 때 범위 밖 값 대체 `clampedNumber`).
   - 설정 화면에서 묶일 그룹 이름은 `SiteSettingDefinitions.settingGroup()`(기본 "기타", 코어 설정은 `service/settings/SettingGroups`의 상수에서 고름; `ORDER`가 처음 그룹 순서, 사이트 저장소의 새 그룹은 그 뒤 이름순), 한 소유자의 설정 하나만 다른 그룹에 두려면 `settingGroup(key)`(예: `ReportRules`), 설정의 그룹·순서 정하기는 `SiteSettingPlacement`. 그룹 안 처음 순서는 키 이름순이고, 그룹마다 소유자 하나가 `startingOrder()`에 키를 적으면 그 순서(같은 그룹의 다른 소유자 설정도 함께 적음, 예: `McpSettings`, `MessageSettings`).
   - 값을 그대로 되돌리면 안 되는 설정(자기 절차로만 바꾸는 것)은 `SiteSettingDefinitions.inFile(key)`를 거짓으로 해 설정 파일(내려받기·올리기)에서 뺌. 비밀 값은 저절로 빠짐. 설정 값이 아닌 것(배치, 목록 등)을 설정 파일에 담으려면 `service/settings/SettingsFilePart` 빈(담을 내용, 올렸을 때 바뀔 것과 적용), 그룹 배치는 `GroupedLayout.arrangement`·`rearrangement`·`arrange`(`service/common/Arrangement`)

@@ -17,7 +17,6 @@ import com.javaboard.service.collection.CollectionImages;
 import com.javaboard.service.common.IdCounts;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
-import com.javaboard.service.settings.SiteSettingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,8 +38,6 @@ public class SiteCollectionAdmin {
     private final SiteCollectionTakedownRepository takedowns;
     private final CollectionImages images;
     private final SiteCollectionManagers managers;
-    private final SiteCollectionFirstPage firstPage;
-    private final SiteSettingService settings;
     private final MemberDisplayNames names;
     private final MemberRecords members;
     private final SiteCollectionStaff staff;
@@ -48,8 +45,8 @@ public class SiteCollectionAdmin {
 
     public SiteCollectionAdmin(SiteCollectionRepository collections, PostCollectionRepository looks,
                                PostCollectionItemRepository items, SiteCollectionTakedownRepository takedowns,
-                               CollectionImages images, SiteCollectionManagers managers, SiteCollectionFirstPage firstPage,
-                               SiteSettingService settings, MemberDisplayNames names, MemberRecords members,
+                               CollectionImages images, SiteCollectionManagers managers,
+                               MemberDisplayNames names, MemberRecords members,
                                SiteCollectionStaff staff, AuditRecorder audit) {
         this.collections = collections;
         this.looks = looks;
@@ -57,8 +54,6 @@ public class SiteCollectionAdmin {
         this.takedowns = takedowns;
         this.images = images;
         this.managers = managers;
-        this.firstPage = firstPage;
-        this.settings = settings;
         this.names = names;
         this.members = members;
         this.staff = staff;
@@ -77,7 +72,7 @@ public class SiteCollectionAdmin {
                 site.getManagerId() == null ? null : MemberDisplayNames.nameOf(nicknames, site.getManagerId()),
                 usernames.get(site.getManagerId()),
                 posts.getOrDefault(site.getCollection().getId(), 0L), site.getCollection().isOpen(),
-                firstPage.isPicked(site), site.path())).toList();
+                site.path())).toList();
     }
 
     @Transactional
@@ -119,9 +114,6 @@ public class SiteCollectionAdmin {
         staff.requireManager();
         var site = lock(id);
         managers.assign(site, null);
-        if (firstPage.isPicked(site)) {
-            settings.storeValue(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
-        }
         var look = site.getCollection();
         takedowns.leave(id);
         items.removeAll(look.getId());

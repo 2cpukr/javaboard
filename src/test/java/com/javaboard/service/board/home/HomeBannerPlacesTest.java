@@ -8,8 +8,10 @@ import com.javaboard.dto.banner.BannerHomePlaces.Side;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingService;
 import org.junit.jupiter.api.Test;
@@ -41,8 +43,11 @@ class HomeBannerPlacesTest {
     private final BoardAccess access = mock(BoardAccess.class);
     /** The groups "ad" and "side" show in the home columns. */
     private final ColumnBanners banners = mock(ColumnBanners.class, call -> List.of("ad", "side").contains(call.getArgument(0)));
+    /** Every board but "gone_board" is there. */
+    private final BoardDirectory boards = mock(BoardDirectory.class, call -> "gone_board".equals(call.getArgument(0))
+            ? Optional.empty() : Optional.of(mock(BoardEntry.class)));
     private final HomeBannerPlaces places = new HomeBannerPlaces(
-            new HomeLayout(new SettingCache(stored, Duration.ZERO), banners, () -> true), access, settings);
+            new HomeLayout(new SettingCache(stored, Duration.ZERO), banners, () -> true, boards), access, settings);
 
     private void set(String key, String value) {
         when(stored.findById(key)).thenReturn(Optional.of(new SiteSetting(key, value, "STRING", "")));
@@ -135,9 +140,9 @@ class HomeBannerPlacesTest {
 
     /** The setting refuses such a line, left there before groups took theirs along. */
     @Test
-    void theLinesOfGroupsThatAreGoneAreNotSavedAgain() {
-        set(HomeLayout.ROWS, "recent\nbanner:gone\nfree | banner:gone");
-        assertThat(saved(3, Side.WIDE)).isEqualTo("recent\nfree |\nbanner:ad");
+    void theLinesOfGroupsAndBoardsThatAreGoneAreNotSavedAgain() {
+        set(HomeLayout.ROWS, "recent\nbanner:gone\nfree | banner:gone\ngone_board 5");
+        assertThat(saved(4, Side.WIDE)).isEqualTo("recent\nfree |\nbanner:ad");
     }
 
     @Test

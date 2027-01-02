@@ -4,6 +4,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.editor.parts.EditorColor;
+import com.javaboard.service.editor.parts.ImageNode;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -97,6 +98,13 @@ public class EditorFeatures implements SiteSettingDefinitions {
      */
     public EditorFormView form(String doc, String uploadUrl, long imageMaxBytes) {
         return form(doc, uploadUrl, uploadUrl, imageMaxBytes);
+    }
+
+    /** An empty editor without pictures, for what administrators write that keeps none of its own. */
+    public EditorFormView formWithoutImages(String page) {
+        var form = form(RichDocuments.fromText(""), page, 0);
+        return new EditorFormView(true, form.doc(), form.features().stream().filter(key -> !ImageNode.TYPE.equals(key)).toList(),
+                form.phoneTools(), form.colors(), form.uploadUrl(), form.imageUrl(), 0, form.imageMaxSize(), false);
     }
 
     /** The editor of a form whose images are shown at another address ({@code imageUrl}) than they are uploaded to. */

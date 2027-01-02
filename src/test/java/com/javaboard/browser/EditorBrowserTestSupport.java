@@ -60,7 +60,7 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
                 BoardVoting.OFF, false, false, attachments,
                 new BoardEditor(rich ? ContentFormat.RICH : ContentFormat.TEXT)));
         if (notice != null) {
-            made.useWriteTexts(null, false, notice, PostNoticePosition.TOP);
+            made.useWriteTexts(null, null, false, notice, null, PostNoticePosition.TOP);
         }
         var board = boardRepository.save(made);
         for (var permission : List.of(AclPermission.LIST, AclPermission.READ, AclPermission.DOWNLOAD, AclPermission.WRITE)) {

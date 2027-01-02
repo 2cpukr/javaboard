@@ -2,7 +2,6 @@ package com.javaboard.controller.collection;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.collection.SiteCollectionSwitch;
-import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A site collection as the first page costs the same however many posts it has, reads none of their whole text and is not
+ * A site collection costs the same however many posts it has, reads none of their whole text and is not
  * sent again unchanged; neither does the manager's screen cost more. Usernames start with "siteq-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -44,33 +43,29 @@ class SiteCollectionQueriesTest extends SiteCollectionWebTest {
         long id = make(admin, "쿼리 모음", null);
         add(admin, id, member("siteq-writer"), 2);
         openSite(admin, id, true);
-        siteSettings().put(SiteCollectionFirstPage.KEY, String.valueOf(id));
-        try {
-            page(browser(), "/");
-            int visitor = statements(browser(), "/");
-            int all = statements(browser(), "/site-collections");
-            int manage = statements(admin, desk(admin, id));
-            add(admin, id, member("siteq-second"), 6);
+        var address = siteAddress(id);
+        page(browser(), address);
+        int visitor = statements(browser(), address);
+        int all = statements(browser(), "/site-collections");
+        int manage = statements(admin, desk(admin, id));
+        add(admin, id, member("siteq-second"), 6);
 
-            assertThat(page(browser(), "/")).contains("<h1>쿼리 모음</h1>", "사이트쿼리둘째");
-            assertThat(statements(browser(), "/")).isLessThanOrEqualTo(visitor);
-            assertThat(statements(browser(), "/site-collections")).isLessThanOrEqualTo(all);
-            assertThat(statements(admin, desk(admin, id))).isLessThanOrEqualTo(manage);
-            for (var path : new String[]{"/", "/site-collections", desk(admin, id)}) {
-                assertThat(SqlLog.during(() -> page(admin, path))).as(path + ": the start of the text only")
-                        .noneMatch(sql -> sql.contains("content_doc") && sql.contains("articles"));
-            }
-
-            var first = visit("/", null);
-            var again = visit("/", first.headers().firstValue(HttpHeaders.ETAG).orElseThrow());
-            assertThat(again.statusCode()).isEqualTo(304);
-            press(admin, id, "/posts/" + jdbcTemplate.queryForObject("SELECT MAX(article_id) FROM post_collection_items", Long.class)
-                    + "/delete", Map.of());
-            assertThat(visit("/", first.headers().firstValue(HttpHeaders.ETAG).orElseThrow()).statusCode())
-                    .as("a change shows on the very next page").isEqualTo(200);
-        } finally {
-            siteSettings().put(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
+        assertThat(page(browser(), address)).contains("<h1>쿼리 모음</h1>", "사이트쿼리둘째");
+        assertThat(statements(browser(), address)).isLessThanOrEqualTo(visitor);
+        assertThat(statements(browser(), "/site-collections")).isLessThanOrEqualTo(all);
+        assertThat(statements(admin, desk(admin, id))).isLessThanOrEqualTo(manage);
+        for (var path : new String[]{address, "/site-collections", desk(admin, id)}) {
+            assertThat(SqlLog.during(() -> page(admin, path))).as(path + ": the start of the text only")
+                    .noneMatch(sql -> sql.contains("content_doc") && sql.contains("articles"));
         }
+
+        var first = visit(address, null);
+        var again = visit(address, first.headers().firstValue(HttpHeaders.ETAG).orElseThrow());
+        assertThat(again.statusCode()).isEqualTo(304);
+        press(admin, id, "/posts/" + jdbcTemplate.queryForObject("SELECT MAX(article_id) FROM post_collection_items", Long.class)
+                + "/delete", Map.of());
+        assertThat(visit(address, first.headers().firstValue(HttpHeaders.ETAG).orElseThrow()).statusCode())
+                .as("a change shows on the very next page").isEqualTo(200);
     }
 
     /** The list administrators keep names each manager and counts each collection's posts, in one query for all. */

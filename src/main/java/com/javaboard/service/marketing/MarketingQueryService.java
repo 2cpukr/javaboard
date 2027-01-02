@@ -5,7 +5,6 @@ import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.dto.marketing.MarketingViews;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
 import com.javaboard.service.editor.EditorFeatures;
-import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.service.member.MemberGroupAdminService;
 import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.stereotype.Service;
@@ -17,9 +16,6 @@ import java.util.List;
 /** The screen mailings are written on: what its form offers and the mailings not over yet. What became of them: {@link MarketingStatsService}. */
 @Service
 public class MarketingQueryService {
-
-    /** Editor features a mailing cannot use: images are kept by the post or popup they belong to. */
-    private static final List<String> LEFT_OUT = List.of("image");
 
     private final MarketingCampaignRepository campaigns;
     private final MarketingCampaignViews views;
@@ -69,8 +65,6 @@ public class MarketingQueryService {
 
     /** The web editor of the form: the features allowed now, without images. */
     public EditorFormView editor() {
-        var form = features.form(RichDocuments.fromText(""), "/admin/marketing", 0);
-        return new EditorFormView(true, form.doc(), form.features().stream().filter(key -> !LEFT_OUT.contains(key)).toList(),
-                form.phoneTools(), form.colors(), form.uploadUrl(), form.imageUrl(), 0, form.imageMaxSize(), false);
+        return features.formWithoutImages("/admin/marketing");
     }
 }

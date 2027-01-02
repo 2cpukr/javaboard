@@ -53,7 +53,7 @@ public class AppEditorController {
             var board = skins.requirePostForm(access.open(code));
             var permissions = access.permissions(authentication, board);
             BoardAccess.require(permissions.write() || permissions.reply(), "이 게시판에 글을 쓸 권한이 없습니다.");
-            return AppEditorView.of(editor.form(board, null, new ArticleForm("", WriteTemplates.startingContent(board), false)));
+            return AppEditorView.of(editor.form(board, null, WriteTemplates.startingForm(board)));
         }
         var board = skins.requirePostForm(access.openReadable(code, authentication));
         var post = articles.find(board, article);

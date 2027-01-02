@@ -71,7 +71,7 @@ public class HomeBannerPlaces {
         }
     }
 
-    /** Without the lines of groups that are gone, which the setting refuses. */
+    /** Without the lines of groups and boards that are gone, which the setting refuses. */
     private void save(List<HomeRow> rows) {
         settings.updateSetting(new SiteSettingUpdateRequest(HomeLayout.ROWS,
                 HomeRow.text(HomeRow.keeping(rows, layout::known))));
