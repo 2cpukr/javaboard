@@ -1260,3 +1260,4 @@
 - [x] 게시판 관리의 "공지"와 관리자 목록의 줄에서 여는 화면을 모두 새 탭으로 (2027-01-02-board-notices-new-tab.txt)
 - [x] 게시판의 글쓰기 양식과 안내문을 텍스트와 웹편집기 중에서 골라 쓰기 (2027-01-02-write-texts-in-the-editor.txt)
 - [x] "사이트 모음"의 이름을 "모음"으로 (2027-01-02-moum-name.txt)
+- [x] 편집기 브라우저 테스트 두 클래스에 빠진 @BrowserTest 붙이고, 빠지면 잡는 검사 더하기 (2027-01-02-browser-test-mark.txt)
