@@ -157,7 +157,7 @@ public class MarketingCampaign {
 
     /** {@link #recallable()} from a list row's values. */
     public static boolean recallable(MarketingStatus status, int sentCount, Instant recallRequestedAt) {
-        return (status == MarketingStatus.DONE || status == MarketingStatus.STOPPED) && sentCount > 0
+        return status.finished() && sentCount > 0
                 && recallRequestedAt == null;
     }
 

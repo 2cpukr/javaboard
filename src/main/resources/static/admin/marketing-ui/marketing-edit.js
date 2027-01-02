@@ -1,6 +1,6 @@
 "use strict";
 
-// A new site mailing (admin/marketing-edit.html): a notice (공지: notification or message only, no footer, a last day) or
+// A new site mailing (admin/marketing.html): a notice (공지: notification or message only, no footer, a last day) or
 // marketing, the note on the sender only for messages, the level or group only for those audiences, a day and a time only
 // for "날짜와 시각 정하기". The line above the buttons says when it goes and to how many members, and "지금 바로" asks once
 // more. The web editor (site-ui/editor.js) fills contentDoc on submit, then this sends the form as JSON.
@@ -142,7 +142,7 @@
                 return true;
             });
             if (sent) {
-                window.adminNotice.goWith(form.dataset.list, isNow() ? `'${title}' 발송을 시작합니다. 1분 안에 나갑니다.`
+                window.adminNotice.goWith(form.dataset.page, isNow() ? `'${title}' 발송을 시작합니다. 1분 안에 나갑니다.`
                     : `'${title}' 발송을 예약했습니다.`);
                 return;
             }

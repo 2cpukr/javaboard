@@ -31,7 +31,7 @@ class AdminDialogRulesTest {
             "member-levels-ui/level-undo.js", 1L, // only asks
             "mcp-ui/written.js", 2L, // both only ask
             "settings-ui/site-pictures.js", 1L, // a picture is saved as soon as it is chosen
-            "mail-ui/mail.js", 1L, "marketing-ui/marketing.js", 1L, "policies-ui/policies.js", 1L, // show a text
+            "mail-ui/mail.js", 1L, "marketing-ui/marketing-settings.js", 1L, "policies-ui/policies.js", 1L, // show a text
             "popups-ui/popup-preview.js", 1L); // shows the page's own preview larger
 
     @Test
