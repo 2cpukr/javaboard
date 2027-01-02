@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Security: the member list masks usernames and emails, nicknames and emails; 정보 조회 shows them, audited and
+ * Security: the member list masks usernames and emails, nicknames and emails; 개인정보 보기 shows them, audited and
  * limited. Searching by a part of them would tell them letter by letter, unseen, so no administrator can.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

@@ -44,7 +44,13 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.ATTACHMENT;
+        return SettingGroups.SERVER;
+    }
+
+    /** Not one of the database's limits: as open to other administrators as before it came to this group. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return false;
     }
 
     @Override

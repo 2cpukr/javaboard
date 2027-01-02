@@ -46,8 +46,8 @@
         <dd th:unless="${extra.masked()}" class="skin-value break-words text-slate-800" th:text="${extra.value()}">값</dd>
         <dd th:if="${extra.masked()}" class="skin-value break-words text-slate-800"><span data-personal th:text="${extra.value()}">값</span><th:block
                 th:if="${permissions != null and permissions.manage and extra == hidden[hidden.size() - 1]}"><form
-                th:action="${postUrl + '/personal'}" method="post" class="personal-view inline" data-personal-view><button
-                type="submit" hidden class="ml-2 text-xs font-medium text-indigo-600 underline">개인정보 보기</button><span
+                th:action="${postUrl + '/personal'}" method="post" class="personal-view" data-personal-view><button
+                type="submit" hidden class="mt-1 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50">개인정보 보기</button><span
                 role="alert" hidden class="ml-2 text-xs text-rose-700"></span></form></th:block></dd>
     </th:block>
 </dl>

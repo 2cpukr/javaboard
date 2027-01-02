@@ -59,7 +59,7 @@ public class LlmsTxt implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.BOT;
+        return SettingGroups.SITE;
     }
 
     @Override

@@ -225,3 +225,4 @@
 - V219: 긴급 알림을 메일로. `telegram_recipients`(V87)를 없애고 `emergency_recipients` 추가(id, `email` 120 UNIQUE `uk_emergency_recipients_email`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`). 받는 사람은 옮기지 않음
 - V220: 팝업 여는 방식에서 새 창(WINDOW)을 없앰. `popups`·`deleted_popups`의 WINDOW는 LAYER로 바꾸고 `ck_popups_type`을 `LAYER`·`TOP_BAR`로 다시 만듦
 - V221: `ck_marketing_campaigns_status`에 HALTED 추가(마케팅 동의가 꺼져 멈춘 발송, STOPPED는 관리자가 누른 중지만). 메뉴 `marketing-stats`를 `marketing` 바로 뒤에 넣고 그 권한을 그대로 복사
+- V222: 사이트 설정 그룹 정리. 다른 화면에서만 바꾸는 그룹 일곱을 "다른 화면의 설정"으로 모으고, `게시판·검색`·`로그 보관`·`DB`를 `글·댓글·검색`·`보관 기간`·`서버·DB`로 바꾸고, `알림` 그룹을 없앰. 값은 그대로, 관리자가 옮긴 설정과 이름을 바꾼 그룹은 그대로

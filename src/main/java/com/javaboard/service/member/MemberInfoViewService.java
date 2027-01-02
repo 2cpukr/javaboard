@@ -15,8 +15,8 @@ import org.springframework.stereotype.Service;
 /**
  * An administrator asking to see one member whole, where the lists show them masked ({@link MemberMask}): the
  * member list (and its edit dialog) for members, the withdrawn list for withdrawn ones, each under its own menu.
- * Every request is audited ({@code MEMBER_INFO_VIEW}, {@code WITHDRAWN_MEMBER_INFO_VIEW}) with the member's id
- * only, so who saw whom and when can be checked later; the values themselves are never logged. How many members one
+ * Every request is audited ({@code MEMBER_INFO_VIEW}, {@code MEMBER_INFO_EDIT_VIEW} for the edit dialog,
+ * {@code WITHDRAWN_MEMBER_INFO_VIEW}) with the member's id only, so who saw whom and when can be checked later; the values themselves are never logged. How many members one
  * administrator may see is limited ({@link MemberInfoViewLimit}).
  */
 @Service
@@ -47,6 +47,11 @@ public class MemberInfoViewService {
     /** A member not withdrawn (the member list); 404 for none, an administrator or a withdrawn member. */
     public MemberPrivateInfo member(Long memberId) {
         return show(memberId, false, AuditAction.MEMBER_INFO_VIEW);
+    }
+
+    /** {@link #member} for the edit dialog: recorded under a name of its own, saved or not. */
+    public MemberPrivateInfo toEdit(Long memberId) {
+        return show(memberId, false, AuditAction.MEMBER_INFO_EDIT_VIEW);
     }
 
     /** A withdrawn member (the withdrawn list); 404 for none, an administrator or a member not withdrawn. */

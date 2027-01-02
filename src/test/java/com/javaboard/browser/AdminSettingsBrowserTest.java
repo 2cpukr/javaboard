@@ -583,6 +583,33 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator(".setting-row[data-key='point.enabled']")).isVisible();
     }
 
+    /** What is changed on another screen is folded, until it is pressed, searched for or linked to. */
+    @Test
+    void settingsOfAnotherScreenAreFoldedUntilTheyAreLookedFor() {
+        page.navigate("/admin/settings");
+        tab("다른 화면의 설정").click();
+        var mode = page.locator(".setting-row[data-key='attendance.mode']");
+        var card = page.locator(".setting-card").filter(new Locator.FilterOptions().setHas(mode));
+        assertThat(mode).isHidden();
+        assertThat(card.locator(".setting-page")).hasAttribute("href", "/admin/attendance");
+        screenshot("admin-settings-elsewhere");
+        expectNoSidewaysScroll("admin-settings-elsewhere");
+        card.locator("summary").press("Enter");
+        assertThat(mode).isVisible();
+        card.locator("summary").click();
+        assertThat(mode).isHidden();
+
+        var query = page.locator("#setting-query");
+        query.fill("출석체크 방식");
+        assertThat(mode).isVisible();
+        query.fill("");
+        assertThat(mode).isHidden();
+
+        page.navigate("/admin/dashboard");
+        page.navigate("/admin/settings#setting-attendance.mode");
+        assertThat(mode).isVisible();
+    }
+
     /** A link to a setting shows it in its group, the switch above it on or not, with the cursor in its value. */
     @Test
     void aLinkToASettingStartsInItsValue() {
@@ -834,7 +861,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             expectNotice("그룹 '브라우저 그룹'을(를) 추가했습니다.");
 
             // Arranging goes on through each step: the settings are listed without their values, those of other screens too.
-            for (var moved : new String[][]{{"member.signature_enabled", "회원", "서명"}, {"seo.robots_txt", "봇 차단", "/robots.txt 내용"}}) {
+            for (var moved : new String[][]{{"member.signature_enabled", "회원", "서명"}, {"seo.robots_txt", "다른 화면의 설정", "/robots.txt 내용"}}) {
                 tab(moved[1]).click();
                 page.locator(".setting-order[data-key='" + moved[0] + "'] .move-setting").click();
                 assertThat(page.locator("#setting-group")).isFocused();

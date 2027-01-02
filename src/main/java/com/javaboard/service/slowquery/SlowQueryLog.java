@@ -5,10 +5,14 @@ import com.javaboard.domain.slowquery.SlowQuery;
 import com.javaboard.domain.slowquery.SlowQueryKind;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.slowquery.SlowQueryRepository;
+import com.javaboard.service.attachment.ThumbnailSlots;
+import com.javaboard.service.board.BoardPostCounts;
 import com.javaboard.service.errorlog.RequestOrigin;
+import com.javaboard.service.member.unread.UnreadSettings;
 import com.javaboard.service.modulelog.ModuleLogRecord;
 import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.modulelog.ModuleLogs;
+import com.javaboard.service.searchlimit.SearchRuns;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -22,6 +26,7 @@ import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.service.system.RunningJob;
+import com.javaboard.service.traffic.BusyTimes;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,13 +94,18 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
 
     @Override
     public String settingGroup() {
-        return SettingGroups.DATABASE;
+        return SettingGroups.SERVER;
     }
 
-    /** From the mildest to the strictest: recorded, then cancelled while waiting, then cancelled (user decision 2026-12-22). */
+    /**
+     * The database's from the mildest to the strictest: recorded, then cancelled while waiting, then cancelled (user decision
+     * 2026-12-22); then what is kept and how much runs at once when many come, and what is counted again (2027-01-02).
+     */
     @Override
     public List<String> startingOrder() {
-        return List.of(SLOW_KEY, DatabaseTimeoutSettings.LOCK_KEY, DatabaseTimeoutSettings.STATEMENT_KEY);
+        return List.of(SLOW_KEY, DatabaseTimeoutSettings.LOCK_KEY, DatabaseTimeoutSettings.STATEMENT_KEY,
+                BusyTimes.CALM_SECONDS_KEY, BusyTimes.BUSY_SECONDS_KEY, SearchRuns.KEY, BusyTimes.BUSY_SEARCHES_KEY,
+                ThumbnailSlots.KEY, BoardPostCounts.KEY, UnreadSettings.SYNC_HOURS_KEY);
     }
 
     @Override

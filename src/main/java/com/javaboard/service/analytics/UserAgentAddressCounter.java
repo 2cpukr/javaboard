@@ -79,7 +79,7 @@ public class UserAgentAddressCounter implements SiteSettingDefinitions, MemoryQu
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LOG;
+        return SettingGroups.KEEPING;
     }
 
     @Override

@@ -45,7 +45,13 @@ public class BoardPostCounts implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.BOARD;
+        return SettingGroups.SERVER;
+    }
+
+    /** Not one of the database's limits: as open to other administrators as before it came to this group. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return false;
     }
 
     @Override

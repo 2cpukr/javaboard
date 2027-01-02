@@ -86,6 +86,8 @@ public enum AuditAction implements AuditActionType {
     MEMBER_INFO_UPDATE("PUT", "/api/admin/members/{id}", "MEMBER"),
     /** An administrator seeing a member's nickname, username, email and IP whole (the lists show them masked). */
     MEMBER_INFO_VIEW("POST", "/api/admin/members/{id}/info", "MEMBER"),
+    /** The same by opening the edit dialog, saved or not. */
+    MEMBER_INFO_EDIT_VIEW("POST", "/api/admin/members/{id}/info/edit", "MEMBER"),
     WITHDRAWN_MEMBER_INFO_VIEW("POST", "/api/admin/withdrawn-members/{id}/info", "MEMBER"),
     /** An administrator seeing the member and IP of a row of a log screen whole; target the member, detail {@code row=<menu>:<id>}. */
     LOG_MEMBER_VIEW("POST", "/api/admin/{log}/{id}/personal", "MEMBER"),

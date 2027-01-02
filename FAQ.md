@@ -543,19 +543,19 @@ javaboard는 게시글로 AI를 학습시키지 않습니다. 관리자가 켰�
 | 이메일 인증을 안 한 가입 | `member.unverified_purge_days`(회원, 가입 이메일 인증이 켜져 있을 때) | 30일(0 = 안 함) | 매일 새벽 4시 25분 |
 | 오래 안 온 회원: 글과 댓글이 없음 | `member.idle_months`(회원) | 12개월(0 = 안 함) | 30일 전에 메일로 한 번 알리고 매일 새벽 4시 30분 |
 | 오래 안 온 회원: 글이나 댓글을 씀 | `member.idle_months_writer`(회원) | 60개월(0 = 안 함) | 위와 같음 |
-| 관리자 감사 로그(관리자 접속·작업) | `log.admin_retention_months`(로그 보관) | 36개월(최소 36개월) | 매월 15일 새벽 4시 30분 |
-| 보안 로그(로그인 성공·실패, 거부된 요청) | `log.access_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 회원·게시판 감사 로그 | `log.audit_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 게시판 검색 기록 | `log.search_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
-| 날짜별 검색어 집계(검색 통계) | `log.search_stats_retention_months`(로그 보관) | 24개월(최소 3개월) | 매일 새벽 4시 40분 |
-| 첨부 다운로드 기록 | `log.download_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 회원별 하루 업로드 사용량 | `log.upload_usage_retention_months`(로그 보관) | 12개월(최소 3개월) | 매일 새벽 4시 45분 |
-| 배너 통계, 팝업 통계(개인정보 없음) | `log.banner_stats_retention_months`, `log.popup_stats_retention_months`(로그 보관) | 12개월(최소 3개월) | 매월 15일 |
-| AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
-| 오류 기록(500·404·403)과 공격 시도 | `log.error_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 포인트 내역과 로그인·투표한 날의 기록(남은 포인트는 그때 소멸) | `log.point_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 출석 기록 | `log.attendance_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
-| 메일 요청 기록(인증·본인 확인·찾기 메일) | `log.mail_request_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
+| 관리자 감사 로그(관리자 접속·작업) | `log.admin_retention_months`(보관 기간) | 36개월(최소 36개월) | 매월 15일 새벽 4시 30분 |
+| 보안 로그(로그인 성공·실패, 거부된 요청) | `log.access_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
+| 회원·게시판 감사 로그 | `log.audit_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
+| 게시판 검색 기록 | `log.search_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
+| 날짜별 검색어 집계(검색 통계) | `log.search_stats_retention_months`(보관 기간) | 24개월(최소 3개월) | 매일 새벽 4시 40분 |
+| 첨부 다운로드 기록 | `log.download_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
+| 회원별 하루 업로드 사용량 | `log.upload_usage_retention_months`(보관 기간) | 12개월(최소 3개월) | 매일 새벽 4시 45분 |
+| 배너 통계, 팝업 통계(개인정보 없음) | `log.banner_stats_retention_months`, `log.popup_stats_retention_months`(보관 기간) | 12개월(최소 3개월) | 매월 15일 |
+| AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
+| 오류 기록(500·404·403)과 공격 시도 | `log.error_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
+| 포인트 내역과 로그인·투표한 날의 기록(남은 포인트는 그때 소멸) | `log.point_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
+| 출석 기록 | `log.attendance_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
+| 메일 요청 기록(인증·본인 확인·찾기 메일) | `log.mail_request_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
 | 쪽지(회원이 "보관"한 쪽지는 남김) | `message.retention_months`(쪽지) | 24개월 | 매일 새벽 5시 10분 |
 
 - **탈퇴 회원:** 기간이 지나면 완전 삭제합니다. 이메일, 비밀번호, SNS 연동, 동의 기록, IP 등은 지우고, 번호·닉네임과 `삭제된 회원$a1b2` 같은 가명만 남깁니다. 글·댓글은 닉네임 그대로 남고, 이름을 누르면 "탈퇴한 회원입니다"가 보입니다. 감사 로그의 아이디는 회원마다 하나인 가명으로 바뀝니다. 원래 아이디는 알 수 없지만, 같은 회원의 기록끼리와 남은 글의 닉네임과는 보관 기간 동안 이어 볼 수 있습니다. 관리자는 **탈퇴 회원** 메뉴에서 바로 완전 삭제할 수도 있습니다.
@@ -823,7 +823,7 @@ root나 실행 계정을 빼앗기면 어떤 방식이든 값을 읽을 수 있�
 
 - **바쁨**은 요청이 DB 연결을 2초 넘게 계속 기다릴 때입니다. 잠깐 꽉 차는 것은 치지 않습니다. 한가해지고 30초가 지나면 저절로 풀립니다. 지금 상태는 관리자 **시스템 상태**의 "트래픽 대응"에 보입니다.
 - 구글·네이버에서 글로 바로 들어오는 방문자는 검색 제한에 걸리지 않고, 기억해 둔 글을 바로 봅니다(첫 방문 확인이 켜지면 한 번 확인한 뒤에).
-- 바꾸기: 관리자 **사이트 설정** "스로틀링"의 `traffic.visitor_cache_seconds`(5초), `traffic.busy_visitor_cache_seconds`(60초), `traffic.busy_concurrent_searches`(1개). 평소 검색 수는 "게시판·검색"의 `search.concurrent_limit`(5개)입니다. 첫 방문 확인은 **봇 차단**의 "사이트 첫 방문 (바쁠 때 비회원만)"에서 끕니다.
+- 바꾸기: 관리자 **사이트 설정** "서버·DB"의 `traffic.visitor_cache_seconds`(5초), `traffic.busy_visitor_cache_seconds`(60초), `traffic.busy_concurrent_searches`(1개). 평소 검색 수는 같은 그룹의 `search.concurrent_limit`(5개)입니다. 첫 방문 확인은 **봇 차단**의 "사이트 첫 방문 (바쁠 때 비회원만)"에서 끕니다.
 - 단점: 바쁜 동안 지우거나 고친 글이 비회원에게 최대 60초 더 보입니다. 늘려도 DB가 쉬는 이득은 작아집니다(1분에 읽는 횟수: 5초면 12번, 60초면 1번, 2분이면 0.5번).
 - 한 글에 몰릴 때 효과가 큽니다. 봇이 서로 다른 글을 훑는 것은 스로틀링이 막습니다. 큰 공격은 서버 앞의 Cloudflare 같은 서비스가 막아야 합니다.
 - 재 본 결과: DB를 일부러 느리게 하고 접속을 몰았을 때(4코어 한 대, 연결 10개) 비회원 화면이 초당 34개에서 72~79개로 늘고, 기다리는 시간의 중앙값이 1.3초에서 0.1초 안팎으로 줄었습니다. 회원 화면도 두 배쯤 나왔습니다. 잰 방법은 [scripts/loadtest/README.md](scripts/loadtest/README.md) "7"에 있습니다.

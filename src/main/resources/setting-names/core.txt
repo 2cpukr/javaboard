@@ -20,6 +20,8 @@ admin.page_size = 관리자 목록 한 쪽 | 건
 [검색엔진 확인]
 seo.google_verification = 구글 서치 콘솔
 seo.naver_verification = 네이버 서치어드바이저
+[AI에게 소개]
+seo.llms_txt = /llms.txt 내용 | lines 12
 
 []
 analytics.script = 구글 애널리틱스 코드 | lines 12
@@ -60,7 +62,6 @@ article.min_title_length = 제목 최소 | 자
 board.edited_mark_days = "수정됨" 보이는 기간 | 일
 poll.edit_minutes = 투표·추첨을 고칠 수 있는 시간 | 분
 board.copy_move_comment = 복사·이동하면 댓글 남기기
-board.count_cache_minutes = 전체 글 수를 다시 세는 간격 | 분
 [댓글]
 comment.max_length = 최대 | 자
 comment.min_length = 최소 | 자
@@ -75,7 +76,6 @@ board.inquiry_views_per_hour = 개인정보 보기, 1시간에 | 건
 board.inquiry_views_per_day = 개인정보 보기, 하루에 | 건
 [검색]
 search.bigram_enabled = 두 글자 검색
-search.concurrent_limit = 동시에 돌릴 검색 | 개
 search.count_limit = 게시판마다 셀 결과 | 개
 search.max_results = 볼 수 있는 결과 최대 | 개
 search.popular_size = 인기 검색어 | 개
@@ -91,7 +91,6 @@ attachment.daily_download_mb = 받는 용량 | MB
 [이미지]
 image.hotlink_block = 외부 사이트에서 붙여 쓰기 막기
 > image.hotlink_allowed_hosts = 붙여 써도 되는 사이트 | lines
-attachment.thumbnail_concurrency = 작은 사본을 동시에 만들기 | 개
 
 [글 쓰기 제한]
 posting.article_limits = 회원 | lines
@@ -223,9 +222,6 @@ mail.daily_alert = 하루에 이만큼 보내면 알림 | 통
 mail.reauth_minutes = 본인 확인 코드 | 분
 mail.password_reset_hours = 비밀번호 재설정 링크 | 시간
 
-[AI에게 소개]
-seo.llms_txt = /llms.txt 내용 | lines 12
-
 [웹]
 web.rate_limits = 모든 요청
 web.write_rate_limits = 쓰기
@@ -243,10 +239,6 @@ mcp.rate_block_minutes = 넘으면 막는 시간 | 분
 [보안 실패와 알림]
 security.failure_cooldown_minutes = 보안 실패가 많은 IP 막기 | 분
 security.rate_limit_alert_minutes = 다시 알리기까지 | 분
-[접속이 몰릴 때]
-traffic.visitor_cache_seconds = 평소에 비회원 화면을 기억하기 | 초
-traffic.busy_visitor_cache_seconds = 바쁠 때 비회원 화면을 기억하기 | 초
-traffic.busy_concurrent_searches = 바쁠 때 동시에 돌릴 검색 | 개
 
 [점검]
 app.maintenance = 앱 점검 중
@@ -286,12 +278,20 @@ log.search_retention_months = 게시판 검색 기록 | 개월
 log.search_stats_retention_months = 날짜별 검색어 | 개월
 agent_stats.retention_days = User-Agent 통계 | 일
 agent_stats.ip_retention_days = User-Agent마다 온 IP | 일
-
-[]
-notification.retention_days = 알림 보관 기간 | 일
-member.unread_sync_hours = 안 읽은 수를 다시 맞추기 | 시간마다
+[회원]
+notification.retention_days = 알림 | 일
 
 [시간 제한]
 db.slow_query_seconds = 느린 쿼리로 남기는 기준 | 초
 db.lock_timeout_seconds = 잠금을 기다리는 시간 | 초
 db.statement_timeout_seconds = 쿼리 하나의 시간 | 초
+[접속이 몰릴 때]
+traffic.visitor_cache_seconds = 평소에 비회원 화면을 기억하기 | 초
+traffic.busy_visitor_cache_seconds = 바쁠 때 비회원 화면을 기억하기 | 초
+[동시에 처리하기]
+search.concurrent_limit = 검색 | 개
+traffic.busy_concurrent_searches = 바쁠 때 검색 | 개
+attachment.thumbnail_concurrency = 사진의 작은 사본 만들기 | 개
+[다시 세는 간격]
+board.count_cache_minutes = 전체 글 수 | 분
+member.unread_sync_hours = 안 읽은 알림·쪽지 수 | 시간

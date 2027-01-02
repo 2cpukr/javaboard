@@ -107,7 +107,7 @@
                                     th:text="${report.author()}">회원</a><span th:unless="${report.authorId()}" class="report-author" th:text="${report.author()}">회원</span></span>
                             <th:block th:replace="~{fragments/reported-author :: said(${report.member()})}"></th:block>
                             <!--/* Where it was written from (ReportedAddresses): not on the board managers' list. */-->
-                            <th:block th:with="address=${addresses[report.id()]}"><span th:if="${address != null}" class="report-ip mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-slate-500"><span>IP <a th:replace="~{admin/personal-info :: ip(${address.ip()}, 'board-audit-logs', ${address.logId()})}">203.0.113.7</a></span>
+                            <th:block th:with="address=${addresses[report.id()]}"><span th:if="${address != null}" class="report-ip mt-0.5 block text-xs text-slate-500"><span>IP <a th:replace="~{admin/personal-info :: ip(${address.ip()}, 'board-audit-logs', ${address.logId()})}">203.0.113.7</a></span>
                                 <th:block th:if="${#strings.contains(address.ip(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/reports/' + ${report.id()} + '/personal'})}"></button></th:block></span></th:block>
                         </td>
                         <td class="max-w-xs px-4 pb-3" th:classappend="${at.first} ? 'pt-3'">

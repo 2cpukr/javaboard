@@ -34,7 +34,7 @@ public class PersonalViewPace {
      * @param key     starts the alert's key, "" or ending in {@code -}
      * @param rule    how the refusal starts, before the limit ("회원 정보는 관리자마다")
      * @param unit    what is counted ("명")
-     * @param name    what the limit is called in the alert ("회원 정보 조회")
+     * @param name    what the limit is called in the alert ("개인정보 보기")
      * @param advice  what to do, ending the alert
      */
     public record Subject(String key, String rule, String unit, String name, String advice) {

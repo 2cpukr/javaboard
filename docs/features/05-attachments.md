@@ -39,7 +39,7 @@
   - 날짜는 저장 시간대 기준.
   - 파일을 쓰기 전 별도 트랜잭션의 UPDATE 한 번(한도 조건 포함, 동시에 올려도 넘지 않고, 그날 처음 올리는 여러 장이 한꺼번에 와도 한도 안이면 모두 받음)으로 더하고, 넘으면 429(`files` 칸, "오늘 올릴 수 있는 파일 수(100개)를 모두 썼습니다…", 용량이면 남은 용량)로 거부합니다.
   - 비회원 업로드는 세지 않습니다.
-  - 등급별 차등·누적 총량·저장소 전체 한도는 두지 않음(사용자 결정). 보관 기간 `log.upload_usage_retention_months`(그룹 "로그 보관", 기본 12, 3~120, 사용자 결정 2026-12-24)이 지난 날은 `UploadUsageRetention`이 매일 04:45에 행 단위로 지움, 완전 삭제 회원은 `UploadUsageMemberCleaner`.
+  - 등급별 차등·누적 총량·저장소 전체 한도는 두지 않음(사용자 결정). 보관 기간 `log.upload_usage_retention_months`(그룹 "보관 기간", 기본 12, 3~120, 사용자 결정 2026-12-24)이 지난 날은 `UploadUsageRetention`이 매일 04:45에 행 단위로 지움, 완전 삭제 회원은 `UploadUsageMemberCleaner`.
   - 관리자 `/admin/upload-usage`(메뉴 `upload-usage` "업로드 사용량", `UploadUsageQueryService`): 기간(`?from=&to=`, 기본 최근 7일, 최대 366일)을 골라 회원별 파일 수·용량 합계(많은 순).
 - multipart 한도를 넘는 요청은 CSRF를 읽기 전에 실패하므로(403) `attachments.js`가 먼저 막습니다. 감사 없음(기록 테이블이 기록).
 - 구성: 첨부 파일(`domain/attachment`, `repository/attachment`, `dto/attachment`, `service/attachment`, `service/storage/LocalFiles`, 공개 `controller/board/AttachmentController`, 관리자 `controller/admin/attachment`): 게시판별 규칙은 `domain/board/BoardAttachments`(게시판 설정의 일부).
