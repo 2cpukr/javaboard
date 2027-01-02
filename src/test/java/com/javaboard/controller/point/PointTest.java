@@ -53,6 +53,8 @@ class PointTest extends BoardWebTest {
             "point.message_daily_limit", "point.expire_days", "point.comment_article_days");
 
     @Autowired
+    private com.javaboard.service.settings.DisplayTime displayTime;
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -454,6 +456,14 @@ class PointTest extends BoardWebTest {
         var id = userRepository.findByUsername("pt-gift").orElseThrow().getId();
         assertThat(get(admin, "/admin/points?memberId=" + id).body()).contains("가입 축하", "class=\"point-balance ",
                 "placeholder=\"포****\"", "data-member-id=\"" + id + "\"").doesNotContain("pt-gift");
+        // A member's sums follow the days picked, what they have does not; everyone's sums are not shown.
+        var today = displayTime.today();
+        assertThat(get(admin, "/admin/points?memberId=" + id + "&from=" + today + "&to=" + today).body())
+                .contains("가입 축하", "class=\"point-given ", "value=\"" + today + "\"");
+        assertThat(get(admin, "/admin/points?memberId=" + id + "&to=2020-01-31").body()).doesNotContain("가입 축하")
+                .contains("내역이 없습니다.", "class=\"point-balance ", "<span class=\"point-entries\">0</span>건");
+        assertThat(get(admin, "/admin/points?from=" + today).body()).contains("class=\"point-entries\"", "class=\"point-row ")
+                .doesNotContain("point-balance", "point-given", "point-taken");
         long held = points("pt-gift");
         var given = sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
                 {"nickname":"","memberId":%d,"points":1,"reason":"번호로"}

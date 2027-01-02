@@ -27,16 +27,18 @@
                 <h2 id="list-title" class="sr-only">내역</h2>
                 <form method="get" th:action="@{/admin/points}" role="search" class="admin-filter">
                     <input th:if="${filter.linked() != null}" type="hidden" name="memberId" th:value="${filter.userId()}">
+                    <span th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></span>
                     <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
                     <input name="member" id="point-member" th:value="${filter.nickname()}" th:placeholder="${filter.linked() ?: '닉네임'}" aria-label="닉네임"
                            autocomplete="off" maxlength="80" class="w-40">
                     <button type="submit">찾기</button>
                 </form>
                 <p class="point-summary admin-count">
-                    <span th:if="${filter.balance() != null}">보유 <strong class="point-balance text-slate-900" th:text="${#numbers.formatInteger(filter.balance(), 1, 'COMMA')}">0</strong>점 ·</span>
+                    <!--/* Everyone's sums tell an administrator nothing (the user's decision, 2027-01-02): only a member's. */-->
+                    <th:block th:if="${totals != null}">보유 <strong class="point-balance text-slate-900" th:text="${#numbers.formatInteger(filter.balance(), 1, 'COMMA')}">0</strong>점 ·
                     지급 <span class="point-given text-emerald-700" th:text="${#numbers.formatInteger(totals.given(), 1, 'COMMA')}">0</span>
-                    · 차감 <span class="point-taken text-rose-700" th:text="${#numbers.formatInteger(totals.taken(), 1, 'COMMA')}">0</span>
-                    · <span th:text="${rows.totalElements}">0</span>건
+                    · 차감 <span class="point-taken text-rose-700" th:text="${#numbers.formatInteger(totals.taken(), 1, 'COMMA')}">0</span> ·</th:block>
+                    <span class="point-entries" th:text="${#numbers.formatInteger(entries, 1, 'COMMA')}">0</span>건
                 </p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="포인트 내역 표">

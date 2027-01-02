@@ -2,6 +2,7 @@ package com.javaboard.repository.member;
 
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminUser;
 import jakarta.persistence.criteria.Predicate;
@@ -12,19 +13,19 @@ import java.util.Locale;
 
 /**
  * Which accounts an admin member list shows: not administrators (no {@code admin_users} row, or a dismissed appointee), with {@code status}
- * ({@code withStatus}) or without it, at {@code level} when given, only in {@code only} status when given, and only
+ * ({@code withStatus}) or without it, at {@code level} when given, in the group {@code groupId} when given, only in {@code only} status when given, and only
  * those whose username, nickname or email is {@code search} when given (the whole of it, in any case: the list masks them
  * and parts would tell them letter by letter); for reading a page from where the last one ended (keyset paging by id, see {@code MemberQueryService}).
  */
-public record MemberListFilter(MemberStatus status, boolean withStatus, Integer level, MemberStatus only, String search) {
+public record MemberListFilter(MemberStatus status, boolean withStatus, Integer level, Long groupId, MemberStatus only, String search) {
 
     public MemberListFilter(MemberStatus status, boolean withStatus, Integer level) {
-        this(status, withStatus, level, null, null);
+        this(status, withStatus, level, null, null, null);
     }
 
-    /** No status or search narrows the list: the counting and position queries of the plain lists serve it. */
+    /** No group, status or search narrows the list: the counting and position queries of the plain lists serve it. */
     public boolean plain() {
-        return only == null && search == null;
+        return groupId == null && only == null && search == null;
     }
 
     /** The filter's members with an id below {@code before} (null: no bound) and above {@code after} (null: none). */
@@ -43,6 +44,13 @@ public record MemberListFilter(MemberStatus status, boolean withStatus, Integer 
             conditions.add(cb.not(cb.exists(admins)));
             if (level != null) {
                 conditions.add(cb.equal(root.get("memberLevel"), level));
+            }
+            if (groupId != null) {
+                var memberships = query.subquery(Integer.class);
+                var membership = memberships.from(UserGroupMember.class);
+                memberships.select(cb.literal(1)).where(cb.equal(membership.get("id").get("userId"), root.get("id")),
+                        cb.equal(membership.get("id").get("groupId"), groupId));
+                conditions.add(cb.exists(memberships));
             }
             if (only != null) {
                 conditions.add(cb.equal(root.get("status"), only));
