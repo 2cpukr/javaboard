@@ -1,10 +1,16 @@
 package com.javaboard.domain.banner;
 
+import com.javaboard.domain.common.ShowingStatus;
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
- * One banner of a {@link BannerGroup} ({@code banners}): an uploaded image with an optional link, or an AdSense unit.
+ * One banner ({@code banners}) of one or more {@link BannerGroup}s: an uploaded image with an optional link, or an AdSense unit.
  * It is shown while active and inside its period ({@code starts_at}..{@code ends_at}, either open), to the visitors
  * its {@link BannerDevice} names. The fields of the other type are kept empty.
  */
@@ -15,13 +21,17 @@ public class Banner {
     /** The share of a banner nobody chose one for: as much as the others like it. */
     public static final int EVEN_SHARE = 50;
 
+    private static final List<ShowingStatus> NEAREST = List.of(ShowingStatus.LIVE, ShowingStatus.SCHEDULED, ShowingStatus.OFF, ShowingStatus.ENDED);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "banner_group_id", nullable = false)
-    private BannerGroup group;
+    /** At least one; what it shows, when and how often is the same in each of them. */
+    @ManyToMany
+    @JoinTable(name = "banner_group_banners", joinColumns = @JoinColumn(name = "banner_id"),
+            inverseJoinColumns = @JoinColumn(name = "banner_group_id"))
+    private Set<BannerGroup> groups = new HashSet<>();
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -78,7 +88,7 @@ public class Banner {
     }
 
     public Banner(BannerGroup group, String name) {
-        this.group = group;
+        groups.add(group);
         this.name = name;
     }
 
@@ -93,9 +103,10 @@ public class Banner {
     }
 
     /** Where and when it is shown. */
-    public void place(BannerGroup group, String name, BannerDevice device, Instant startsAt, Instant endsAt,
+    public void place(Collection<BannerGroup> groups, String name, BannerDevice device, Instant startsAt, Instant endsAt,
                       int sortOrder, int share, boolean active) {
-        this.group = group;
+        this.groups.retainAll(groups);
+        this.groups.addAll(groups);
         this.name = name;
         this.device = device;
         this.startsAt = startsAt;
@@ -139,30 +150,31 @@ public class Banner {
         return isActive() && (startsAt == null || !now.isBefore(startsAt)) && (endsAt == null || now.isBefore(endsAt));
     }
 
-    /** Showing at {@code now}, and so is its group. */
+    /** Showing at {@code now}, and so is one of its groups. */
     public boolean isOnSiteAt(Instant now) {
-        return group.isShowingAt(now) && isShowingAt(now);
+        return isShowingAt(now) && groups.stream().anyMatch(group -> group.isShowingAt(now));
     }
 
-    /** The same banner in another group, with a picture file of its own ({@code null} for an AdSense unit). */
-    public Banner copyTo(BannerGroup other, String imageFile) {
-        var copy = new Banner(other, name);
-        copy.place(other, name, device, startsAt, endsAt, sortOrder, share, isActive());
-        if (type == BannerType.IMAGE) {
-            copy.showImage(imageFile, imageAlt, linkUrl, isOpenInNewWindow());
-        } else {
-            copy.showAdSense(adsenseClient, adsenseSlot);
-        }
-        return copy;
+    /** The one of its groups it goes by at {@code now}: one that shows, else one that is to, one switched off or one that is over. */
+    public BannerGroup groupAt(Instant now) {
+        return getGroups().stream().min(Comparator.comparing(group -> NEAREST.indexOf(group.statusAt(now)))).orElseThrow();
     }
 
-    /** Puts it in another group, as it is. */
-    public void moveTo(BannerGroup other) {
-        group = other;
+    /** Every place of its groups, as {@link BannerSlot} lists them. */
+    public List<BannerSlot> getSlots() {
+        return groups.stream().flatMap(group -> group.getSlots().stream()).distinct().sorted().toList();
+    }
+
+    /** Puts it in one more group; false when it was in it already. */
+    public boolean join(BannerGroup group) {
+        return groups.add(group);
     }
 
     public Long getId() { return id; }
-    public BannerGroup getGroup() { return group; }
+    /** The groups it is in, by their places, the oldest first. */
+    public List<BannerGroup> getGroups() {
+        return groups.stream().sorted(BannerGroup.BY_PLACE.thenComparing(BannerGroup::getId)).toList();
+    }
     public String getName() { return name; }
     public BannerType getType() { return type; }
     public String getImageFile() { return imageFile; }

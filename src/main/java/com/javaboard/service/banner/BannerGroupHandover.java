@@ -16,10 +16,12 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Moves what was sold in a banner group ({@link BannerSales}) to the copy that follows it, so that the banners somebody paid
- * for stay on the site: once the copy shows and the group it was made from does not, with a place in common. Looked at after
- * every change of a group and, for those whose time comes, every minute ({@code javaboard.banner.handover-cron}). The group
- * left behind then waits to take over in its turn: switching back moves them back.
+ * Has what was sold in a banner group ({@link BannerSales}) go on in the copy that follows it, so that the banners
+ * somebody paid for stay on the site: the copy has those there were when it was made, and gets those sold since once the
+ * copy shows and the group it was made from does not, with a place in common; what is for sale then sells in the copy.
+ * Looked at after every change of a group and, for those whose time comes, every minute ({@code
+ * javaboard.banner.handover-cron}). The group left behind then waits to take over in its turn: switching back has them
+ * go on there.
  */
 @Service
 public class BannerGroupHandover {
@@ -58,16 +60,15 @@ public class BannerGroupHandover {
     }
 
     private void hand(BannerGroup before, BannerGroup after, List<BannerSales> sellers) {
-        int moved = 0;
+        int joined = 0;
         for (var seller : sellers) {
             if (!seller.moveTo(before.getId(), after.getId())) {
                 continue;
             }
             // Read after the seller moved, which keeps it from putting another one in the group left behind meanwhile.
-            for (var banner : banners.findAllWithGroup(seller.soldBanners())) {
-                if (banner.getGroup().getId().equals(before.getId())) {
-                    banner.moveTo(after);
-                    moved++;
+            for (var banner : banners.findAllWithGroups(seller.soldBanners())) {
+                if (banner.getGroups().contains(before) && banner.join(after)) {
+                    joined++;
                 }
             }
         }
@@ -75,7 +76,7 @@ public class BannerGroupHandover {
         after.replace(null);
         before.replace(after.getId());
         auditRecorder.recordSystemAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(after.getId()),
-                "from=" + before.getId() + ", paid=" + moved);
+                "from=" + before.getId() + ", paid=" + joined);
         events.publishEvent(new BannersChangedEvent());
     }
 }

@@ -174,7 +174,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
         make("recipient", "emergency-alerts/recipients", "{\"email\":\"browser-forms" + number + "@example.test\",\"kinds\":[]}");
         make("bannerGroup", "banner-groups", "{\"code\":\"browser_forms" + number + "\",\"name\":\"창 시험\","
                 + "\"slots\":[\"ARTICLE_TOP:PC\"],\"active\":false}");
-        make("banner", "banners", "{\"groupId\":" + rows.get("bannerGroup") + ",\"name\":\"창 시험\",\"type\":\"ADSENSE\","
+        make("banner", "banners", "{\"groupIds\":[" + rows.get("bannerGroup") + "],\"name\":\"창 시험\",\"type\":\"ADSENSE\","
                 + "\"adsenseClient\":\"ca-pub-1234567890123456\",\"adsenseSlot\":\"1234567890\",\"sortOrder\":0,\"active\":false}");
         var picture = uploadFile("/api/admin/site-logos/images", SUPER_ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(90, 30));
         make("logo", "site-logos", "{\"name\":\"창 시험\",\"imageFile\":\""

@@ -5,7 +5,7 @@ const form = document.querySelector("#banner-form");
 const errors = document.querySelector("#banner-errors");
 const labels = {
     ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날",
-    groupId: "배너 그룹", name: "이름", type: "유형", imageUpload: "이미지", imageFile: "이미지", file: "이미지", imageAlt: "이미지 설명",
+    groupIds: "배너 그룹", name: "이름", type: "유형", imageUpload: "이미지", imageFile: "이미지", file: "이미지", imageAlt: "이미지 설명",
     linkUrl: "링크 주소", adsenseClient: "게시자 ID", adsenseSlot: "광고 단위 ID", device: "보일 기기",
     sortOrder: "정렬 순서", share: "노출 비율", active: "사이트에 보이기"
 };
@@ -33,7 +33,8 @@ const showImage = window.adminApi.imageUpload({
 });
 
 const places = window.bannerPlaces.start(document.querySelector("#banner-dialog"), form);
-const checked = window.adminFormCheck.start(form, places.period.problems);
+const checked = window.adminFormCheck.start(form, () => ({ ...places.period.problems(),
+    ...places.groups().length ? {} : { groupIds: "하나 이상 골라 주세요." } }));
 
 const openForm = window.adminDialogs.editor({
     dialog: document.querySelector("#banner-dialog"),
@@ -50,7 +51,7 @@ const openForm = window.adminDialogs.editor({
         // reset() leaves hidden inputs as they were, so the uploaded name is always set here.
         fields.imageFile.value = data?.imageFile ?? "";
         if (data) {
-            fields.groupId.value = data.groupId;
+            places.tick(data.groupIds.split(","));
             fields.name.value = data.name;
             fields.type.value = data.type;
             fields.imageAlt.value = data.imageAlt ?? "";
@@ -73,7 +74,7 @@ const openForm = window.adminDialogs.editor({
         return checked(() => request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: {
-                groupId: fields.groupId.value, name: fields.name.value, type: fields.type.value,
+                groupIds: places.groups(), name: fields.name.value, type: fields.type.value,
                 imageFile: image ? fields.imageFile.value : null, imageAlt: image ? fields.imageAlt.value : null,
                 linkUrl: image ? fields.linkUrl.value : null, openInNewWindow: image && fields.openInNewWindow.checked,
                 adsenseClient: image ? null : fields.adsenseClient.value, adsenseSlot: image ? null : fields.adsenseSlot.value,
@@ -86,12 +87,12 @@ const openForm = window.adminDialogs.editor({
     stays: banner => places.saved(banner.id)
 });
 
-// 복사: a new banner like that one in its place, link and device. Its name, picture and days are its own.
+// 복사: a new banner like that one in its groups, link and device. Its name, picture and days are its own.
 for (const button of document.querySelectorAll(".copy-banner")) {
     button.addEventListener("click", () => {
         openForm(button.closest("tr").querySelector(".edit-banner"),
-            ({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share }) =>
-                ({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share, name: "", active: "true" }), button);
+            ({ groupIds, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share }) =>
+                ({ groupIds, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share, name: "", active: "true" }), button);
     });
 }
 
@@ -117,6 +118,16 @@ function showOnly(status, also = null) {
 showButtons.forEach(button => button.addEventListener("click", () => showOnly(button.dataset.show)));
 showOnly(showButtons.find(button => !button.disabled && `#${button.dataset.show}` === window.location.hash)?.dataset.show ?? "",
     window.adminNotice.row);
+
+// A banner in several groups goes from all of them, which the dialog says before it opens.
+for (const button of document.querySelectorAll(".delete-banner")) {
+    button.addEventListener("click", () => {
+        const { groups = "" } = button.dataset;
+        document.querySelector("#delete-groups").textContent = groups;
+        document.querySelector("#delete-many").hidden = !groups;
+        document.querySelector("#delete-one").hidden = Boolean(groups);
+    });
+}
 
 window.adminDialogs.confirmDelete({
     buttons: ".delete-banner",

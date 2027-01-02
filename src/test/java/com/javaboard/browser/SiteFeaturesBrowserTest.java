@@ -599,7 +599,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "count.png",
                 "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
         var banner = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                {"groupId":%d,"name":"세는 배너","type":"IMAGE","imageFile":"%s","linkUrl":"http://localhost:%d/latest",
+                {"groupIds":[%d],"name":"세는 배너","type":"IMAGE","imageFile":"%s","linkUrl":"http://localhost:%d/latest",
                  "openInNewWindow":false,"sortOrder":0,"active":true}"""
                 .formatted(com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class), image, port));
         org.assertj.core.api.Assertions.assertThat(banner.statusCode()).as(banner.body()).isEqualTo(201);
@@ -620,6 +620,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                     .extracting(count -> ((Number) count).intValue()).containsExactly(2, 2);
         } finally {
             jdbcTemplate.update("DELETE FROM banner_daily_stats");
+            jdbcTemplate.update("DELETE FROM banner_group_banners");
             jdbcTemplate.update("DELETE FROM banners");
             jdbcTemplate.update("DELETE FROM banner_group_slots");
             jdbcTemplate.update("DELETE FROM banner_groups");
@@ -633,7 +634,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         long groupId = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
         var unit = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                {"groupId":%d,"name":"광고 칸","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
+                {"groupIds":[%d],"name":"광고 칸","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
                  "adsenseSlot":"9876543210","sortOrder":0,"active":true}""".formatted(groupId));
         org.assertj.core.api.Assertions.assertThat(unit.statusCode()).as(unit.body()).isEqualTo(201);
         long unitId = com.jayway.jsonpath.JsonPath.parse(unit.body()).read("$.id", Long.class);
@@ -669,6 +670,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             org.assertj.core.api.Assertions.assertThat(page.evaluate("window.adsbygoogle.length")).isEqualTo(1);
         } finally {
             jdbcTemplate.update("DELETE FROM banner_daily_stats");
+            jdbcTemplate.update("DELETE FROM banner_group_banners");
             jdbcTemplate.update("DELETE FROM banners");
             jdbcTemplate.update("DELETE FROM banner_group_slots");
             jdbcTemplate.update("DELETE FROM banner_groups");
@@ -724,7 +726,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                     "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
             for (long group : new long[] {top, side}) {
                 assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                        {"groupId":%d,"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
+                        {"groupIds":[%d],"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
                         .formatted(group, image)).statusCode()).isEqualTo(201);
             }
             for (var slot : java.util.List.of("HOME_TOP", "SIDEBAR_BOTTOM")) {
@@ -750,7 +752,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         long id = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
         assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                {"groupId":%d,"name":"막힐 광고","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
+                {"groupIds":[%d],"name":"막힐 광고","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
                  "adsenseSlot":"9876543210","sortOrder":0,"active":true}""".formatted(id)).statusCode()).isEqualTo(201);
         return id;
     }
@@ -807,7 +809,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "one.png",
                     "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
             assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
-                    {"groupId":%d,"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
+                    {"groupIds":[%d],"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
                     .formatted(side, image)).statusCode()).isEqualTo(201);
             sendJson("PUT", "/api/admin/banner-slots/SIDEBAR_BOTTOM/turns", ADMIN, PASSWORD, "{\"turns\":false}");
             page.navigate("/");
@@ -823,6 +825,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     private void removeBanners() {
         bannerCounter.flush();
         jdbcTemplate.update("DELETE FROM banner_daily_stats");
+        jdbcTemplate.update("DELETE FROM banner_group_banners");
         jdbcTemplate.update("DELETE FROM banners");
         jdbcTemplate.update("DELETE FROM banner_group_slots");
         jdbcTemplate.update("DELETE FROM banner_groups");

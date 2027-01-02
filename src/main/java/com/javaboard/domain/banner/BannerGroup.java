@@ -100,13 +100,23 @@ public class BannerGroup {
 
     /** Active and inside its period at {@code now}. */
     public boolean isShowingAt(Instant now) {
-        return ShowingStatus.of(isActive(), startsAt, endsAt, now) == ShowingStatus.LIVE;
+        return statusAt(now) == ShowingStatus.LIVE;
+    }
+
+    public ShowingStatus statusAt(Instant now) {
+        return ShowingStatus.of(isActive(), startsAt, endsAt, now);
     }
 
     /** Whether both show at some time from {@code now} on, each being active. */
     public boolean showsAlong(BannerGroup other, Instant now) {
         return isActive() && other.isActive() && endsAfter(now) && other.endsAfter(now)
                 && (other.startsAt == null || endsAfter(other.startsAt)) && (startsAt == null || other.endsAfter(startsAt));
+    }
+
+    /** Whether it shows on in one of the other's places when that one's period ends, both being active. */
+    public boolean goesOnFrom(BannerGroup other) {
+        return isActive() && other.endsAt != null && (startsAt == null || !startsAt.isAfter(other.endsAt)) && endsAfter(other.endsAt)
+                && spots.stream().anyMatch(other.spots::contains);
     }
 
     private boolean endsAfter(Instant time) {

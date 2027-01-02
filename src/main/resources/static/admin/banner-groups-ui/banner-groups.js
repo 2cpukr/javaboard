@@ -222,10 +222,10 @@ form.elements.active.addEventListener("change", () => {
     map.paint();
 });
 
-/** The group that takes over the sold banners of the one with this id once it shows instead (data-replaces), in words. */
+/** The group the sold banners of the one with this id show on in once it shows instead (data-replaces), in words. */
 function heir(id) {
     const row = id && document.querySelector(`.edit-group[data-replaces="${CSS.escape(id)}"]`);
-    return row ? ` 복사한 '${row.dataset.name}' 그룹이 이어서 켜지면 그리로 옮겨 나옵니다.` : "";
+    return row ? ` 복사한 '${row.dataset.name}' 그룹이 이어서 켜지면 거기서 이어서 나옵니다.` : "";
 }
 
 /** Asks before banners somebody paid for come off the site with the group or its places; throws when it is not to be saved. */
@@ -328,17 +328,17 @@ const openForm = window.adminDialogs.editor({
 function tellCopy() {
     const note = document.querySelector("#group-copy-note");
     note.hidden = !copying;
-    note.textContent = copying ? `'${copying.copied.name}' 그룹의 자리와 배너를 복사합니다. 고쳐 둔 뒤 원래 그룹을 끄고 이 그룹을 켜면 바뀝니다.`
-        + (copying.copied.sold ? " 돈 받은 광고는 그때 이 그룹으로 옮겨 옵니다." : "") : "";
+    note.textContent = copying ? `'${copying.copied.name}' 그룹의 자리를 복사하고, ${Number(copying.copied.banners)
+        ? `배너 ${copying.copied.banners}개는 새로 만들지 않고 함께 씁니다. 배너를 고치면 두 그룹에서 같이 바뀝니다.` : "배너는 아직 없습니다."} 고쳐 둔 뒤 원래 그룹을 끄고 이 그룹을 켜면 바뀝니다.` : "";
 }
 
-// 복사: a new group in the same places with copies of the banners, switched off, so that it can be made ready and then put in
+// 복사: a new group in the same places with the same banners, switched off, so that it can be made ready and then put in
 // the other's place. Its days are its own.
 for (const button of document.querySelectorAll(".copy-group")) {
     button.addEventListener("click", async () => {
         const COPY = " (복사)";
-        await openForm(button.closest("tr").querySelector(".edit-group"), ({ id, code, name, description, places, sold }) => ({
-            copied: { id, code, name, sold }, name: name.slice(0, 100 - COPY.length) + COPY, description, places, active: "false"
+        await openForm(button.closest("tr").querySelector(".edit-group"), ({ id, code, name, description, places, banners }) => ({
+            copied: { id, code, name, banners }, name: name.slice(0, 100 - COPY.length) + COPY, description, places, active: "false"
         }), button);
         if (copying && dialog.open) {
             form.elements.name.select();

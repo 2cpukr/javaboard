@@ -34,7 +34,7 @@ public class BannerGroupPreview {
         groups.find(group);
         var now = Instant.now();
         var sold = paid.stream().flatMap(each -> each.paidBanners().stream()).toList();
-        return banners.findByGroup_IdOrderBySortOrderAscIdAsc(group).stream().filter(banner -> banner.isShowingAt(now))
+        return banners.findInGroup(group).stream().filter(banner -> banner.isShowingAt(now))
                 .map(banner -> toView(banner, sold.contains(banner.getId()))).toList();
     }
 

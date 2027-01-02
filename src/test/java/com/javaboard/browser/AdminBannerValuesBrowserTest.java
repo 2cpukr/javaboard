@@ -62,13 +62,9 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     void withoutThem() {
         for (var code : List.of(FIRST, SECOND)) {
             var group = groups.findAll().stream().filter(one -> one.getCode().equals(code)).findFirst().orElseThrow();
-            banners.deleteAll(banners.findAll().stream().filter(one -> one.getGroup().getId().equals(group.getId())).toList());
-            groups.delete(group);
+            banners.deleteAll(banners.findInGroup(group.getId()));
         }
-        groups.findAll().stream().filter(one -> one.getName().equals(COPY)).forEach(copy -> {
-            banners.deleteAll(banners.findByGroup_IdOrderBySortOrderAscIdAsc(copy.getId()));
-            groups.delete(copy);
-        });
+        groups.deleteAll(groups.findAll().stream().filter(one -> List.of(FIRST, SECOND).contains(one.getCode()) || one.getName().equals(COPY)).toList());
     }
 
     /**
@@ -195,7 +191,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     void aGroupIsCopiedAndPutInItsPlace() {
         var group = group(FIRST);
         var banner = new Banner(group, "복사할 배너");
-        banner.place(group, "복사할 배너", BannerDevice.ALL, null, null, 0, 50, true);
+        banner.place(List.of(group), "복사할 배너", BannerDevice.ALL, null, null, 0, 50, true);
         banner.showImage(images.storeWithSmaller(noise(300, 60), ImageType.PNG), "", null, false);
         banners.save(banner);
         page.navigate("/admin/banner-groups");
@@ -204,7 +200,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#group-title")).hasText("그룹 등록");
         shows(form, "값 첫째 (복사)", "첫 메모", false, "HOME_TOP", "BOARD_TOP");
         assertThat(form.locator("input[name=name]")).isFocused();
-        assertThat(page.locator("#group-copy-note")).containsText("'값 첫째' 그룹의 자리와 배너를 복사합니다.");
+        assertThat(page.locator("#group-copy-note")).containsText("'값 첫째' 그룹의 자리를 복사하고, 배너 1개는 새로 만들지 않고 함께 씁니다.");
         page.keyboard().type(COPY); // Over the name, which is selected.
         screenshot("admin-banner-group-copy");
         // On beside the first it would meet it in both places, until its days begin after the other's.
@@ -230,6 +226,30 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         copy.locator(".row-on").click();
         assertThat(copy.locator(".showing-status")).hasText("게시 중");
         screenshot("admin-banner-group-list");
+
+        // One banner, in both groups: changed or deleted once, and taken out of one by its tick.
+        page.navigate("/admin/banners");
+        var banners = page.locator("tr.banner-row:has-text('복사할 배너')");
+        assertThat(banners).hasCount(1);
+        assertThat(banners.locator(".banner-in")).hasText(new Pattern[] {Pattern.compile(COPY + "\\s+첫 화면 맨 위.*", Pattern.DOTALL), Pattern.compile("값 첫째\\s+꺼짐")});
+        screenshot("admin-banner-in-groups");
+        banners.locator(".delete-banner").click();
+        assertThat(page.locator("#delete-dialog")).containsText("그룹에서 모두 없어지고 되돌릴 수 없습니다.");
+        page.keyboard().press("Escape");
+        banners.locator(".edit-banner").click();
+        var groups = page.locator("#banner-groups");
+        assertThat(groups.locator("input:checked")).hasCount(2);
+        screenshot("admin-banner-groups-ticked");
+        groups.locator("input[data-name='" + COPY + "']").uncheck();
+        assertThat(page.locator("#banner-form [data-says]")).hasText("꺼 둔 배너 그룹이라 저장해도 보이지 않습니다.");
+        groups.locator("input[data-name='값 첫째']").uncheck();
+        page.locator("#banner-submit").click();
+        assertThat(page.locator(".field-tip")).hasText("하나 이상 골라 주세요.");
+        groups.locator("input[data-name='값 첫째']").check();
+        assertThat(page.locator(".field-tip")).isHidden();
+        saveAndClose("#banner-submit", "배너 '복사할 배너'을(를) 수정했습니다.");
+        assertThat(banners.locator(".banner-in")).hasCount(1);
+        assertThat(banners.locator(".showing-status")).hasText("그룹 꺼짐");
     }
 
     /** Between the home page's boxes the copy gets places right after the first one's, on the same screens: off, it takes no room. */
@@ -263,7 +283,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         var pictures = List.of(images.storeWithSmaller(noise(300, 60), ImageType.PNG), images.storeWithSmaller(noise(300, 60), ImageType.PNG));
         for (var name : List.of("미리 하나", "미리 둘")) {
             var banner = new Banner(group, name);
-            banner.place(group, name, name.endsWith("둘") ? BannerDevice.PC : BannerDevice.ALL, null, null, 0, 50, true);
+            banner.place(List.of(group), name, name.endsWith("둘") ? BannerDevice.PC : BannerDevice.ALL, null, null, 0, 50, true);
             banner.showImage(pictures.get(name.endsWith("둘") ? 1 : 0), "", null, false);
             banners.save(banner);
         }
@@ -442,7 +462,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         // A banner of a group in no place says where to choose one.
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
-        page.locator("#banner-form select[name=groupId]").selectOption(String.valueOf(group(SECOND).getId()));
+        page.locator("#banner-groups input[value='" + group(SECOND).getId() + "']").check();
         assertThat(page.locator("#banner-form [data-says]")).hasText("자리가 없는 배너 그룹이라 저장해도 보이지 않습니다. 배너 그룹 수정 창에서 자리를 고르세요.");
     }
 
@@ -494,7 +514,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
         var form = page.locator("#banner-form");
-        form.locator("select[name=groupId]").selectOption(String.valueOf(group(FIRST).getId()));
+        form.locator("#banner-groups input[value='" + group(FIRST).getId() + "']").check();
         form.locator("input[name=name]").fill("값 배너");
         form.locator("input[name=type][value=ADSENSE]").check();
         form.locator("input[name=adsenseClient]").fill("ca-pub-1234567890123456");
@@ -514,7 +534,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.banner-row:has-text('값 배너') .edit-banner").click();
         assertThat(form.locator("input[name=name]")).hasValue("값 배너 새 이름");
         assertThat(form.locator("input[name=adsenseSlot]")).hasValue("9876543210");
-        assertThat(form.locator("select[name=groupId] option:checked")).containsText("값 첫째 새 이름");
+        assertThat(form.locator("#banner-groups label:has(:checked)")).containsText("값 첫째 새 이름");
         page.locator("#banner-dialog [data-close]").click();
         // A copy is made of the banner as it is now, too.
         page.locator("tr.banner-row:has-text('값 배너 새 이름') .copy-banner").click();

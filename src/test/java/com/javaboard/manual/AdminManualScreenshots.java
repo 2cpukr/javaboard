@@ -252,8 +252,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
         api("PUT", "/api/admin/popups/" + meeting + "/on", "{\"on\":false}");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
                 {"code":"home_top","name":"메인 광고","description":"첫 화면과 게시판 위","slots":["HOME_TOP","BOARD_TOP:PC","BOARD_TOP:PHONE"]}"""));
-        api("POST", "/api/admin/banner-groups", """
-                {"code":"sidebar","name":"사이드바 광고","description":"오른쪽 메뉴 아래","slots":["SIDEBAR_BOTTOM"]}""");
+        long sidebarGroup = id(api("POST", "/api/admin/banner-groups", """
+                {"code":"sidebar","name":"사이드바 광고","description":"오른쪽 메뉴 아래","slots":["SIDEBAR_BOTTOM"]}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
         var now = java.time.LocalDateTime.now(storageTimeZone.zone());
         var alerted = LocalDate.now(storageTimeZone.zone()).minusDays(1);
@@ -375,10 +375,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
         var image = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner.png", "image/png", bannerImage());
         assertThat(image.statusCode()).as(image.body()).isLessThan(300);
         eventBanner = id(api("POST", "/api/admin/banners", """
-                {"groupId":%d,"name":"가입 이벤트","type":"IMAGE","imageFile":"%s","imageAlt":"가입 이벤트",
+                {"groupIds":[%d,%d],"name":"가입 이벤트","type":"IMAGE","imageFile":"%s","imageAlt":"가입 이벤트",
                  "linkUrl":"https://example.com/event","openInNewWindow":true,"device":"ALL","sortOrder":0,"share":80,
                  "startsAt":"%sT00:00","endsAt":"%sT00:00"}"""
-                .formatted(bannerGroup, JsonPath.parse(image.body()).read("$.imageFile", String.class),
+                .formatted(bannerGroup, sidebarGroup, JsonPath.parse(image.body()).read("$.imageFile", String.class),
                         now.toLocalDate().minusDays(9), now.toLocalDate().plusDays(21))));
         int[][] seen = {{512, 21}, {498, 18}, {530, 24}, {301, 9}, {287, 11}, {544, 26}, {561, 22}, {539, 19}, {552, 27}, {260, 12}};
         for (int day = 0; day < seen.length; day++) {
@@ -397,7 +397,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private void addBanner(long group, String name, String address, LocalDate from, LocalDate to) throws IOException, InterruptedException {
         var image = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, address + ".png", "image/png", bannerImage());
         api("POST", "/api/admin/banners", """
-                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","imageAlt":"%2$s",
+                {"groupIds":[%d],"name":"%s","type":"IMAGE","imageFile":"%s","imageAlt":"%2$s",
                  "linkUrl":"https://example.com/%s","openInNewWindow":true,"device":"ALL","sortOrder":1,"share":20,
                  "startsAt":%s,"endsAt":%s}"""
                 .formatted(group, name, JsonPath.parse(image.body()).read("$.imageFile", String.class), address, start(from), start(to)));
@@ -458,7 +458,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("site-decoration-edit.png")));
         go("/admin/banners");
         page.locator(".edit-banner").first().click();
-        bannerPreview().locator(".place-draft").waitFor();
+        bannerPreview().locator(".place-draft").first().waitFor();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
         page.locator("#banner-submit").click();

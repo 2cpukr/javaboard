@@ -59,6 +59,7 @@ abstract class BannerTestSupport extends WebIntegrationTest {
         counter.flush();
         jdbcTemplate.update("DELETE FROM banner_daily_stats");
         jdbcTemplate.update("DELETE FROM deleted_banners");
+        jdbcTemplate.update("DELETE FROM banner_group_banners");
         jdbcTemplate.update("DELETE FROM banners");
         jdbcTemplate.update("DELETE FROM banner_group_slots");
         jdbcTemplate.update("DELETE FROM banner_groups");
@@ -103,14 +104,14 @@ abstract class BannerTestSupport extends WebIntegrationTest {
 
     protected static String imageBanner(long groupId, String name, String imageFile, String link, String extra) {
         return """
-                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","imageAlt":"%s 안내",
+                {"groupIds":[%d],"name":"%s","type":"IMAGE","imageFile":"%s","imageAlt":"%s 안내",
                  "linkUrl":%s,"openInNewWindow":true,"sortOrder":0,"active":true%s}"""
                 .formatted(groupId, name, imageFile, name, link == null ? "null" : "\"" + link + "\"", extra);
     }
 
     protected static String adSenseBanner(long groupId, String name) {
         return """
-                {"groupId":%d,"name":"%s","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
+                {"groupIds":[%d],"name":"%s","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
                  "adsenseSlot":"9876543210","sortOrder":0,"active":true}""".formatted(groupId, name);
     }
 

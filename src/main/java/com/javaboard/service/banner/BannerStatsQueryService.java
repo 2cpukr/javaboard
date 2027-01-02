@@ -18,6 +18,7 @@ import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,8 +34,8 @@ import java.util.Optional;
  * Banner statistics for the admin menu {@value #MENU}: impressions, clicks and click-through rate of every banner in a
  * period (at most {@link ItemStats#MAX_DAYS} days, default the last {@link ItemStats#DEFAULT_DAYS}), or of one banner by day and
  * place.
- * Deleted banners follow the others when they have counts in the period. Counts stay with the group a banner was in that
- * day: one moved to another group has a row for each. Days are dates of the storage time zone; counts still in memory
+ * Deleted banners follow the others when they have counts in the period. Counts stay with the group a banner showed with that
+ * day: one that showed with several has a row for each. Days are dates of the storage time zone; counts still in memory
  * ({@link BannerCounter}) are not included yet.
  */
 @Service
@@ -79,13 +80,15 @@ public class BannerStatsQueryService {
         }
         var all = new ArrayList<BannerStatsRow>();
         var others = new HashSet<>(totals.keySet());
+        var now = Instant.now();
         for (var banner : banners.findAllInOrder()) {
             others.remove(banner.getId());
-            addRows(all, banner.getId(), banner.getName(), banner.getGroup().getName(), banner.getType().label(), null, totals);
+            addRows(all, banner.getId(), banner.getName(), banner.groupAt(now).getName(),
+                    banner.getGroups().stream().map(BannerGroup::getName).toList(), banner.getType().label(), null, totals);
         }
         if (!others.isEmpty()) {
             for (var banner : deletedBanners.findByIdInOrderByDeletedAtDescIdDesc(others)) {
-                addRows(all, banner.getId(), banner.getName(), banner.getGroupName(), banner.getType().label(),
+                addRows(all, banner.getId(), banner.getName(), banner.getGroupName(), List.of(banner.getGroupName()), banner.getType().label(),
                         displayTime.formatDate(banner.getDeletedAt()), totals);
             }
         }
@@ -107,8 +110,8 @@ public class BannerStatsQueryService {
     public Optional<ItemStatsView> one(Long id, LocalDate from, LocalDate to, String place) {
         return banners.findById(id)
                 .map(banner -> new ItemStats.Item(id, banner.getName(), null, BannerImageStore.url(banner.getImageFile()),
-                        BannerSlot.brief(banner.getGroup().getSlots()),
-                        banner.getGroup().getSlots().stream().map(slot -> place(slot.name())).toList(),
+                        BannerSlot.brief(banner.getSlots()),
+                        banner.getSlots().stream().map(slot -> place(slot.name())).toList(),
                         banner.getCreatedAt(), banner.getStartsAt(), banner.getEndsAt()))
                 .or(() -> deletedBanners.findById(id).map(banner -> ItemStats.Item.deleted(id, banner.getName(),
                         displayTime.formatDate(banner.getDeletedAt()), banner.getGroupName())))
@@ -130,8 +133,8 @@ public class BannerStatsQueryService {
         return groups.findAllByOrderByIdAsc().stream().map(BannerGroup::getName).toList();
     }
 
-    /** The banner's row in the group it is in (or was when deleted), then those in groups it was moved from. */
-    private static void addRows(List<BannerStatsRow> all, Long id, String name, String group, String type, String deletedOn,
+    /** The banner's row in the group it goes by (or did when deleted), then those with counts in its others ({@code groups}) and in groups it was in before. */
+    private static void addRows(List<BannerStatsRow> all, Long id, String name, String group, List<String> groups, String type, String deletedOn,
                                 Map<Long, Map<String, long[]>> totals) {
         var byGroup = totals.getOrDefault(id, Collections.emptyMap()); // Not Map.of(): asked for null below.
         var now = byGroup.getOrDefault(group, new long[2]).clone();
@@ -139,9 +142,9 @@ public class BannerStatsQueryService {
         now[0] += untold[0];
         now[1] += untold[1];
         all.add(row(id, name, group, false, type, deletedOn, now[0], now[1]));
-        byGroup.forEach((before, counts) -> {
-            if (before != null && !before.equals(group)) {
-                all.add(row(id, name, before, true, type, deletedOn, counts[0], counts[1]));
+        byGroup.forEach((other, counts) -> {
+            if (other != null && !other.equals(group)) {
+                all.add(row(id, name, other, !groups.contains(other), type, deletedOn, counts[0], counts[1]));
             }
         });
     }
