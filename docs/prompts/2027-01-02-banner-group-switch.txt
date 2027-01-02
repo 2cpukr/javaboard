@@ -1,0 +1,9 @@
+(팝업 관리의 스위치와 배너 그룹 목록의 "켜짐" 사진) 배너그룹의 상태를 팝업처럼 만들어줘. 껏다 켰다 할 수 있게. 끌때는 지금 팝업 수정하는거처럼 체크하는거 넣고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 배너 그룹 목록의 상태에 스위치를 넣음. 누르면 바로 저장되고, 끌 때만 스위치 옆 작은 상자로 한 번 물음. 돈 받은 광고가 있는 그룹이면 몇 개가 언제까지인지도 함께 알림.
+- PUT /api/admin/banner-groups/{id}/on(바뀌었을 때만 BANNER_GROUP_UPDATE 감사 기록). 마이그레이션 없음.
+- 공통 조각: 팝업·배너의 스위치를 admin/badges :: rowSwitch로 떼어 함께 씀.
+
+테스트: BannerAdminTest, SoldBannerTest, ApiListTest, AdminMenuPermissionTest, AdminBannerValuesBrowserTest. 매뉴얼의 배너 그룹 사진을 다시 찍음.

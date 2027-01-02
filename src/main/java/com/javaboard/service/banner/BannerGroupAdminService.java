@@ -107,6 +107,15 @@ public class BannerGroupAdminService {
         return toView(group, counts().getOrDefault(id, 0L));
     }
 
+    /** Switches a group on or off (the list's switch); nothing happens when it is so already. */
+    @Transactional
+    public void turn(Long id, boolean on) {
+        if (find(id).turn(on)) {
+            auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(id), "active=" + on);
+            events.publishEvent(new BannersChangedEvent());
+        }
+    }
+
     /** Puts the group in one more place (pressed beside the banner form); nothing changes when it is there. */
     @Transactional
     public BannerGroupAdminView addPlace(Long id, BannerSpot place) {

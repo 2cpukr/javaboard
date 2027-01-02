@@ -4,6 +4,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.domain.banner.BannerSpot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
+import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerGroupAdminService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,6 +52,13 @@ public class BannerGroupApiController {
     @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). HOME_TOP:PC처럼 화면(PC, PHONE, APP)까지 쓰면 그 화면에만, HOME_TOP만 쓰면 그 위치가 있는 모든 화면에 더합니다. 다른 그룹이 쓰는 자리는 409입니다. CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
     public BannerGroupAdminView addPlace(@PathVariable Long id, @PathVariable BannerSpot place) {
         return service.addPlace(id, place);
+    }
+
+    @PutMapping(value = "/{id}/on", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "배너 그룹 켜고 끄기", description = "끄면 이 그룹의 배너가 사이트와 앱에 모두 나오지 않습니다. 배너와 표시 위치는 그대로입니다. CSRF 토큰이 필요하고, 바뀌었으면 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
+    public void turn(@PathVariable Long id, @Valid @RequestBody SwitchRequest request) {
+        service.turn(id, request.on());
     }
 
     @DeleteMapping("/{id}")

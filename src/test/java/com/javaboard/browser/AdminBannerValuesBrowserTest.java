@@ -131,6 +131,9 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(place.locator(".slot-on")).isChecked();
 
         page.navigate("/admin/banner-groups");
+        row(page, FIRST).locator(".row-on").click();
+        assertThat(asked).containsText("돈 받은 광고 1개가 이 그룹에 나오고 있습니다(01-13까지). 끄면 그 광고도 안 나옵니다.");
+        page.locator(".ask-box-no").click();
         var form = open(page, FIRST);
         form.locator("input[name=name]").fill("값 첫째 새 이름");
         save(form); // Nothing of it goes: not asked.
@@ -147,6 +150,29 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         expectSaved(form);
         leave(page);
         assertThat(row(page, FIRST).locator(".active-badge")).hasText("꺼짐");
+    }
+
+    /** The list's switch: asked before the group goes off the site, not when it comes back. */
+    @Test
+    void aGroupIsSwitchedOffAndOnInTheList() {
+        page.navigate("/admin/banner-groups");
+        var row = row(page, FIRST);
+        var on = row.locator(".row-on");
+        on.click();
+        assertThat(page.locator(".ask-box")).containsText("끄면 이 그룹의 배너가 모두 안 나옵니다. 끌까요?");
+        screenshot("admin-banner-group-switch");
+        page.locator(".ask-box-no").click();
+        assertThat(on).isChecked();
+        assertThat(row.locator(".active-badge")).hasText("켜짐");
+
+        on.click();
+        page.locator(".ask-box-yes").click();
+        assertThat(row.locator(".active-badge")).hasText("꺼짐");
+        assertThat(on).not().isChecked();
+
+        on.click();
+        assertThat(row.locator(".active-badge")).hasText("켜짐");
+        assertThat(page.locator(".ask-box")).hasCount(0);
     }
 
     /** The list was opened before another tab changed the group: the form shows the change, and saving keeps it. */

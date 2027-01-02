@@ -75,6 +75,13 @@ public class BannerGroup {
         this.active = active;
     }
 
+    /** Switches it on or off; false when it was so already. */
+    public boolean turn(boolean on) {
+        boolean changed = isActive() != on;
+        active = on;
+        return changed;
+    }
+
     public Long getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }

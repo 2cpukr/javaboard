@@ -62,7 +62,12 @@
                             <span th:if="${offers.containsKey(group.id)}" class="block"><th:block th:replace="~{admin/banner-places :: onSale(${offers[group.id]})}"></th:block></span>
                         </td>
                         <td class="banner-count px-4 py-3 text-right tabular-nums text-slate-700" th:text="${group.bannerCount}">0</td>
-                        <td class="px-4 py-3"><th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block></td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <form th:replace="~{admin/badges :: rowSwitch(${group.name}, ${group.active})}"></form>
+                                <th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block>
+                            </div>
+                        </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group admin-row-button mr-1"
