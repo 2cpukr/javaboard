@@ -7,7 +7,7 @@
 - 이름·연락처 가리기(사용자 결정 2026-12-23): 글쓴이가 아닌 사람에게는 서버가 보내는 값부터 가립니다(`SkinField.personal`, `MemberMask.nickname`·`contact`: `홍**`, `010-****-5678`, `ho****@example.com`; 목록·글·앱 API·MCP 모두 같음). 회원이 자기 문의를 볼 때는 그대로.
   - 게시판 관리자가 글 화면에서 연락처 옆 "개인정보 보기"를 누르면 `POST /boards/{code}/{id}/personal`(`InquiryPersonalInfoController` → `InquiryPersonalInfo`, MANAGE만, 가린 값이 없는 글은 404)이 전체 값을 주고 `site-ui/board.js`가 그 자리에 넣습니다. 다시 열면 또 가려집니다. 앱에는 이 버튼이 없습니다.
   - 볼 때마다 게시판 감사 로그 `ARTICLE_PERSONAL_VIEW`(누가, 어느 글; 이름·연락처는 없음).
-  - 한 계정이 볼 수 있는 문의는 모든 게시판을 합쳐 1시간 30건, 하루(24시간) 240건(`InquiryViewLimit`, 회원 정보 조회와 따로 셈, 이미 본 문의를 다시 보는 것은 세지 않음). 넘으면 429로 "개인정보 보기"만 거절하고 긴급 알림 "보안 경고". 상담이 많은 사이트가 늘릴 수 있게 사이트 설정 `board.inquiry_views_per_hour`·`board.inquiry_views_per_day`(1~10,000)에 두고, 최고 관리자만 바꾸며 바꾸면 긴급 알림이 갑니다.
+  - 한 계정이 볼 수 있는 문의는 모든 게시판을 합쳐 1시간 30건, 하루(24시간) 240건(`InquiryViewLimit`, 개인정보 보기와 따로 셈, 이미 본 문의를 다시 보는 것은 세지 않음). 넘으면 429로 "개인정보 보기"만 거절하고 긴급 알림 "보안 경고". 상담이 많은 사이트가 늘릴 수 있게 사이트 설정 `board.inquiry_views_per_hour`·`board.inquiry_views_per_day`(1~10,000)에 두고, 최고 관리자만 바꾸며 바꾸면 긴급 알림이 갑니다.
 - 일반 쓰기·답글·수정 화면은 404(`BoardSkin.writeForm`, `usesPostForm`). 이 스킨은 목록 범위 본인 글만·비밀글 항상일 때만 저장됩니다(400).
 - 스킨 설정 보관 일수 `retentionDays`(30~3650, 기본 365): 지난 문의는 댓글과 함께 `javaboard.inquiry.cleanup-interval`(기본 6시간)마다 지웁니다(`ArticleService.purge`, 감사 없음). 문의 폼으로 받은 글(`extra_3`이 `agreed=`로 시작)만 지우고, 다른 스킨으로 쓰던 게시판을 이 스킨으로 바꿨을 때 전부터 있던 글은 오래돼도 지우지 않습니다.
 - 새 문의를 게시판 관리자에게 알리는 것은 [1:1 문의](05-inquiry-boards.md)와 같습니다.

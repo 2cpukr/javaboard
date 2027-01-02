@@ -250,7 +250,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(profileRepository.findById(id).orElseThrow().getNickname()).isEqualTo("새닉네임");
 
         // The row shows the member masked and carries none of their details; the edit dialog reads them through
-        // "정보 조회" (memberInfoIsShownOnlyOnRequestAndAudited).
+        // "개인정보 보기" (memberInfoIsShownOnlyOnRequestAndAudited).
         assertThat(row(page(), "info-member")).contains("class=\"edit-info ", ">새***</span>", ">in*********</span>",
                 ">ne****@example.com</div>").doesNotContain("새닉네임", "info-member", "new-info@");
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
@@ -605,7 +605,7 @@ class MemberManagementTest extends WebIntegrationTest {
         // Stacked rows in five columns: identity (nickname / username / email) and status / join date are stacked.
         assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
                 ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>"));
-        // Nickname, username and email are masked, with "정보 조회" beside them and a line under the table.
+        // Nickname, username and email are masked, with "개인정보 보기" beside them and a line under the table.
         assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ", "class=\"reveal-info ",
                 "<span class=\"username ", ">li***********</span>",
                 "<div class=\"email ", ">li****@example.com</div>")).contains("data-info-url=\"/api/admin/members/").doesNotContain("listed-member");
@@ -705,7 +705,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(views.getFirst().getPath()).isEqualTo("/api/admin/members/{id}/info");
         assertThat(views.getFirst().getDetail()).isEqualTo("username=members-admin");
 
-        // The edit dialog reads the same under a name of its own, also right after "정보 조회".
+        // The edit dialog reads the same under a name of its own, also right after "개인정보 보기".
         var edited = info(API + "/" + id + "/info/edit", "members-admin", true);
         assertThat(edited.statusCode()).isEqualTo(200);
         assertThat(edited.body()).isEqualTo(shown.body());

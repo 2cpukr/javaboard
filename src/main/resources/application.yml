@@ -134,7 +134,7 @@ javaboard:
     github:
       client-id: ${JAVABOARD_ADMIN_GITHUB_CLIENT_ID:}
       client-secret: ${JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET:}
-    # How many members one administrator may see whole ("정보 조회", MemberInfoViewLimit) in an hour and in 24 hours.
+    # How many members one administrator may see whole ("개인정보 보기", MemberInfoViewLimit) in an hour and in 24 hours.
     # Only here, not a site setting: a stolen super administrator account could loosen that first.
     member-info-views:
       per-hour: ${JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR:30}

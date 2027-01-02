@@ -63,7 +63,7 @@ window.adminApi.saveForm(createForm, {
 });
 
 for (const button of document.querySelectorAll(".edit-info")) {
-    // The list shows the member masked: their details are read as "정보 조회" reads them (window.memberInfo), as the
+    // The list shows the member masked: their details are read as "개인정보 보기" reads them (window.memberInfo), as the
     // form needs them whole, and audited as seen by the edit dialog.
     button.addEventListener("click", async () => {
         if (button.disabled) {

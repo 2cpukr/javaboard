@@ -55,7 +55,7 @@ public class MemberApiController {
 
     @PostMapping(value = "/{id}/info", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 정보 조회",
-            description = "목록에서 가려 보이는 회원의 닉네임·아이디·이메일·마지막 로그인 IP를 보여 줍니다(\"정보 조회\"). "
+            description = "목록에서 가려 보이는 회원의 닉네임·아이디·이메일·마지막 로그인 IP를 보여 줍니다(\"개인정보 보기\"). "
                     + "부를 때마다 관리자 감사 로그에 MEMBER_INFO_VIEW(회원 번호만)를 남깁니다. 회원 관리 메뉴의 관리 권한과 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "회원 없음(관리자 계정·탈퇴 회원 포함)",
@@ -68,7 +68,7 @@ public class MemberApiController {
 
     @PostMapping(value = "/{id}/info/edit", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "정보 수정 창에 보일 회원 정보 조회",
-            description = "\"정보 조회\"와 같은 값을 정보 수정 창을 열 때 읽습니다. 저장하지 않아도 부를 때마다 관리자 감사 로그에 "
+            description = "\"개인정보 보기\"와 같은 값을 정보 수정 창을 열 때 읽습니다. 저장하지 않아도 부를 때마다 관리자 감사 로그에 "
                     + "MEMBER_INFO_EDIT_VIEW(회원 번호만)를 남기고, 볼 수 있는 회원 수에 함께 셉니다.")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "회원 없음(관리자 계정·탈퇴 회원 포함)",

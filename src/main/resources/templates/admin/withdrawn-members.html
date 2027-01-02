@@ -109,7 +109,7 @@
             <label for="purge-typed" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 회원 아이디 전체를 입력하세요</label>
             <input id="purge-typed" data-sends="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="purge-typed-help"
                    class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <p id="purge-typed-help" class="mt-1 text-xs text-slate-500">목록에서는 아이디가 가려져 있습니다. 창을 닫고 "정보 조회"로 누구인지 확인한 뒤 입력하세요.</p>
+            <p id="purge-typed-help" class="mt-1 text-xs text-slate-500">목록에서는 아이디가 가려져 있습니다. 창을 닫고 "개인정보 보기"로 누구인지 확인한 뒤 입력하세요.</p>
             <div th:replace="~{admin/dialogs :: errors('purge-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('purge-confirm', '완전 삭제')}"></div>
         </div>

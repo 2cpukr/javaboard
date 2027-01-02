@@ -3,7 +3,7 @@ package com.javaboard.service.member;
 import java.util.regex.Pattern;
 
 /**
- * How the member lists of the admin screens show a member before an administrator asks to see them ("정보 조회",
+ * How the member lists of the admin screens show a member before an administrator asks to see them ("개인정보 보기",
  * {@link MemberInfoViewService}): the nickname keeps its first letter, the username its first two, the email the
  * first two letters before {@code @} and its domain, the IP address its first three parts, a time nothing. The rest
  * becomes {@code *}, at least two, so a short value does not show its length. {@code null} stays {@code null}.

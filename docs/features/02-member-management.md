@@ -12,7 +12,7 @@
     - 이유는 관리자 회원 목록에만 보이고(회원에게 알리지 않음), 차단이 풀리거나 탈퇴 처리·완전 삭제하면 행을 지웁니다. 감사 로그에는 `status=BLOCKED, until=2026-12-30`(끝이 없으면 `none`)만 남깁니다.
     - 끝나는 날(서비스 시간대)이 지나면 `MemberSuspensionEnd`가 5분마다(`javaboard.member.suspension-end-interval`) 풉니다(감사 `system=true, status=ACTIVE, ended=true`).
   - 로그인하지 못하는 까닭(사용자 결정 2026-12-26): 상태 아래에 "로그인 막힘 ~시각"(`MemberView.signInLockedUntil`: 계정 잠금과 이 서버 메모리의 아무 IP에서나 IP+아이디 잠금 가운데 늦은 때, `MemberSignInLocks.of`)과 "이메일 인증 전"(`emailPending`)이 보입니다. "풀기"는 `DELETE /api/admin/members/{id}/sign-in-lock`(감사 `MEMBER_SIGN_IN_UNLOCK`)로 비밀번호 실패 잠금만 풀고 `BLOCKED`는 그대로 둡니다. 정보 수정에서 새 비밀번호를 저장해도 풀립니다.
-  - 차단·삭제 창에는 그 줄에 지금 보이는 만큼만 회원을 보입니다(가린 채, 정보 조회를 눌렀으면 그대로; 조각 `admin/member-info :: who`).
+  - 차단·삭제 창에는 그 줄에 지금 보이는 만큼만 회원을 보입니다(가린 채, 개인정보 보기를 눌렀으면 그대로; 조각 `admin/member-info :: who`).
   - 관리자 두 명이 같은 회원을 동시에 고치면(사용자 요청 2026-12-20): 정보 수정·자기소개·서명·그룹 창은 열 때의 값을 함께 보내 이 창에서 바꾼 칸만 저장하고(다른 관리자가 바꾼 다른 칸은 그대로, 그룹은 넣고 뺀 것만), 같은 칸을 다른 관리자가 먼저 바꿨으면 409 "다른 관리자가 먼저 이 회원의 정보를 바꿨습니다.
   - 창을 닫고 다시 열어 주세요."(`MemberEditMerge`, 저장 동안 회원 줄 잠금 `MemberLookup.lockChangeable`).
   - `users`·`user_profiles`는 바뀐 칸만 저장해(`@DynamicUpdate`) 상태·비밀번호를 바꿔도 그사이 들어온 포인트·안 읽은 수를 옛 값으로 덮지 않습니다.

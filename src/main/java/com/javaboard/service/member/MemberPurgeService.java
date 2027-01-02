@@ -29,7 +29,7 @@ import java.util.List;
 @Service
 public class MemberPurgeService {
 
-    public static final String OTHER_USERNAME = "이 회원의 아이디가 아닙니다. \"정보 조회\"로 아이디를 확인하고 전체를 입력하세요.";
+    public static final String OTHER_USERNAME = "이 회원의 아이디가 아닙니다. \"개인정보 보기\"로 아이디를 확인하고 전체를 입력하세요.";
 
     private final MemberLookup members;
     private final List<MemberDataCleaner> cleaners;
