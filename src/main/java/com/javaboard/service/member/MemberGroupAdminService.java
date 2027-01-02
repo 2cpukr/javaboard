@@ -8,17 +8,20 @@ import com.javaboard.dto.member.MemberGroupCreateRequest;
 import com.javaboard.dto.member.MemberGroupUpdateRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserGroupMemberRepository;
+import com.javaboard.repository.member.UserGroupMemberRepository.GroupCount;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.common.IdCounts;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -52,9 +55,9 @@ public class MemberGroupAdminService {
     /** All groups, active or not, oldest first, with their member counts. */
     @Transactional(readOnly = true)
     public List<MemberGroupAdminView> findAll() {
-        var counts = IdCounts.of(membershipRepository.countMembersByGroup());
+        var counts = counts();
         return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream()
-                .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
+                .map(group -> toView(group, counts.get(group.getId()))).toList();
     }
 
     @Transactional
@@ -72,7 +75,7 @@ public class MemberGroupAdminService {
                 .mapToInt(UserGroup::getSortOrder).max().orElse(-1) + 1);
         var group = groupRepository.save(created);
         auditRecorder.recordAdminAction(AuditAction.GROUP_CREATE, String.valueOf(group.getId()));
-        return toView(group, 0);
+        return toView(group, null);
     }
 
     @Transactional
@@ -86,7 +89,7 @@ public class MemberGroupAdminService {
         group.setDescription(request.description());
         group.setIsActive(request.active());
         auditRecorder.recordAdminAction(AuditAction.GROUP_UPDATE, String.valueOf(group.getId()));
-        return toView(group, memberCount(groupId));
+        return toView(group, counts().get(groupId));
     }
 
     /** Moves a group one place up or down in the lists (회원그룹 관리 ▲▼); false when it is already at that end. */
@@ -126,14 +129,16 @@ public class MemberGroupAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원그룹을 찾을 수 없습니다."));
     }
 
-    private long memberCount(Long groupId) {
+    /** By group id; a group nobody holds has none. */
+    private Map<Long, GroupCount> counts() {
         return membershipRepository.countMembersByGroup().stream()
-                .filter(row -> groupId.equals(row[0])).mapToLong(row -> (Long) row[1]).findFirst().orElse(0L);
+                .collect(Collectors.toMap(GroupCount::getGroupId, Function.identity()));
     }
 
-    private MemberGroupAdminView toView(UserGroup group, long memberCount) {
+    private MemberGroupAdminView toView(UserGroup group, GroupCount count) {
         return new MemberGroupAdminView(group.getId(), group.getCode(), group.getName(), group.getDescription(),
-                Boolean.TRUE.equals(group.getIsActive()), memberCount,
+                Boolean.TRUE.equals(group.getIsActive()),
+                count == null ? 0 : count.getListed(), count == null ? 0 : count.getHeld() - count.getListed(),
                 displayTime.format(group.getCreatedAt()));
     }
 }

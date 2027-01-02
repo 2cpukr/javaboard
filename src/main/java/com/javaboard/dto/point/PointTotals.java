@@ -1,5 +1,5 @@
 package com.javaboard.dto.point;
 
-/** Points given (positive entries) and taken (negative entries, as a negative number) under a filter. */
-public record PointTotals(long given, long taken) {
+/** One member's points given (positive entries) and taken (negative entries, as a negative number) under a filter, and how many entries. */
+public record PointTotals(long given, long taken, long entries) {
 }

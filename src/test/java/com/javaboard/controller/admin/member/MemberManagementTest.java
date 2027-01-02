@@ -1051,7 +1051,7 @@ class MemberManagementTest extends WebIntegrationTest {
         createGroup("FREE_GROUP", "빈 그룹");
         String html = groupsPage();
         String usedRow = groupRow(html, "USED_GROUP");
-        assertThat(usedRow).containsPattern("class=\"member-count[^>]*>1<");
+        assertThat(usedRow).containsPattern("class=\"member-count[^>]*>\\s*<a [^>]*href=\"/admin/members\\?group=" + used + "\"[^>]*>1<");
         assertThat(usedRow).containsPattern("class=\"delete-group[^>]*disabled=\"disabled\"");
         assertThat(groupRow(html, "FREE_GROUP")).doesNotContainPattern("class=\"delete-group[^>]*disabled=\"disabled\"");
     }
