@@ -4,11 +4,8 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.member.BioDocuments;
 import com.javaboard.service.member.MemberBioSwitch;
-import com.javaboard.service.settings.SettingCache;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilterList;
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -24,23 +21,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EditorBioDocumentsTest extends BoardWebTest {
 
-    @Autowired private SettingCache settingCache;
     @Autowired private BioDocuments documents;
 
     @BeforeAll
     void seed() {
         members(Map.of("biodoc-writer", "꾸민소개글쓴이", "biodoc-reader", "꾸민소개독자"));
-        setting(MemberBioSwitch.KEY, "true");
-    }
-
-    @AfterAll
-    void switchOff() {
-        setting(MemberBioSwitch.KEY, "false");
-    }
-
-    private void setting(String key, String value) {
-        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key)).isEqualTo(1);
-        settingCache.onSaved(new SiteSettingChangedEvent(key));
+        siteSettings().set(MemberBioSwitch.KEY, true);
     }
 
     /** Written in the web editor: a few tools only, made into HTML by the site, its words kept as the text. */
@@ -90,27 +76,17 @@ class EditorBioDocumentsTest extends BoardWebTest {
         assertThat(tooLong.statusCode()).isEqualTo(200);
         assertThat(tooLong.body()).contains("자기소개는 200자 이하로 입력하세요. 지금 201자입니다.", "value=\"RICH\" checked", "가".repeat(201));
 
-        var words = jdbcTemplate.queryForList("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, WordFilterList.CONTENT.settingKey());
-        assertThat(words).as("the banned words").hasSize(1);
-        words("bannedplace");
-        try {
-            for (var doc : List.of(paragraph("bannedplace", null), paragraph("블로그", "https://bannedplace.example.com/"))) {
-                var refused = submitForm(writer, "/my/profile", "/my/bio", Map.of("edit", "bio", "content", "블로그", "contentDoc", doc));
-                assertThat(refused.statusCode()).isEqualTo(200);
-                assertThat(refused.body()).contains("id=\"bio-content-error\"", "금지어");
-            }
-        } finally {
-            words(words.getFirst());
+        siteSettings().set(WordFilterList.CONTENT.settingKey(), "bannedplace");
+        for (var doc : List.of(paragraph("bannedplace", null), paragraph("블로그", "https://bannedplace.example.com/"))) {
+            var refused = submitForm(writer, "/my/profile", "/my/bio", Map.of("edit", "bio", "content", "블로그", "contentDoc", doc));
+            assertThat(refused.statusCode()).isEqualTo(200);
+            assertThat(refused.body()).contains("id=\"bio-content-error\"", "금지어");
         }
     }
 
     private static String paragraph(String text, String href) {
         var marks = href == null ? "" : ",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"" + href + "\"}}]";
         return "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"" + text + "\"" + marks + "}]}]}";
-    }
-
-    private void words(String content) {
-        setting(WordFilterList.CONTENT.settingKey(), content);
     }
 
     private String key() {
