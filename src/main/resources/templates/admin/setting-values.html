@@ -57,6 +57,15 @@
                 <input inputmode="decimal" maxlength="20" th:name="${row.upTo().key()}" th:value="${row.upTo().value()}" th:aria-label="${row.upTo().name()}"></th:block>
             <span th:text="${row.unit()}">개</span>
         </div>
+        <!--/* Days, months or years: settings.js puts the two together as they are saved (data-stored is how they are now). */-->
+        <div th:case="'PERIOD'" class="opt-number opt-span" data-value th:with="period=${row.period()}"
+             th:attr="data-stored=${row.value()},data-months=${row.setting().valueType() == 'MONTHS' ? 'true' : null}">
+            <span th:unless="${row.unit().isEmpty()}" class="opt-zero" th:hidden="${period.amount() != '0'}" th:text="${row.unit()}">무기한</span>
+            <input inputmode="numeric" maxlength="6" th:id="${id}" th:name="${row.key()}" th:value="${period.amount()}">
+            <select th:aria-label="|${row.name()} 단위|">
+                <option th:each="unit : ${period.units()}" th:value="${unit}" th:selected="${unit == period.unit()}" th:text="${unit}">일</option>
+            </select>
+        </div>
         <!--/* The lines as they are saved are in the text box, which shows only when it holds something that is no limit. */-->
         <div th:case="'LIMITS'" class="opt-limits" role="group" th:attr="data-limits=${row.tellsLimits() ? 'told' : 'plain'}" th:aria-labelledby="|${id}-name|">
             <textarea class="admin-input" rows="3" maxlength="10000" data-value th:id="${id}" th:name="${row.key()}" th:aria-labelledby="|${id}-name|" th:text="${row.value()}"></textarea>

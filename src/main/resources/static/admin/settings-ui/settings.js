@@ -112,6 +112,27 @@ window.adminSettings = (() => {
     const valueBox = row => row.querySelector("[data-value]");
     const isOn = box => box.type === "checkbox";
 
+    /** A period as it is saved: "90" (days), "18개월", "5년", or a number of months alone. What is no whole number is left to be refused. */
+    function period(box) {
+        const [input, pick] = [box.querySelector("input"), box.querySelector("select")];
+        const typed = input.value.trim();
+        if (typed === input.defaultValue && pick.selectedOptions[0].defaultSelected) {
+            return box.dataset.stored;
+        }
+        if (!/^\d+$/.test(typed)) {
+            return typed;
+        }
+        const amount = Number(typed);
+        if (amount === 0) {
+            return "0";
+        }
+        const months = { 개월: amount, 년: amount * 12 }[pick.value];
+        if (!months) {
+            return String(amount);
+        }
+        return "months" in box.dataset ? String(months) : months % 12 === 0 ? `${months / 12}년` : `${months}개월`;
+    }
+
     function held(row, stored) {
         const box = valueBox(row);
         if (isOn(box)) {
@@ -119,6 +140,9 @@ window.adminSettings = (() => {
         }
         if (box.matches(".opt-choice")) {
             return [...box.querySelectorAll("input")].find(one => stored ? one.defaultChecked : one.checked)?.value ?? null;
+        }
+        if (box.matches(".opt-span")) {
+            return stored ? box.dataset.stored : period(box);
         }
         if (box.options) {
             return stored ? [...box.options].find(option => option.defaultSelected)?.value : box.value;
@@ -137,6 +161,9 @@ window.adminSettings = (() => {
     function tell() {
         const changed = changedRows();
         changeable.forEach(row => row.classList.toggle("opt-changed", changed.includes(row)));
+        for (const zero of form.querySelectorAll(".opt-zero")) {
+            zero.hidden = !/^\s*0+\s*$/.test(zero.parentElement.querySelector("input").value);
+        }
         bar.hidden = changed.length === 0;
         bar.querySelector("[data-unsaved]").textContent = `바꾼 설정 ${changed.length}개, 아직 저장 안 됨`;
     }
@@ -202,7 +229,7 @@ window.adminSettings = (() => {
         row.closest(".opt-fold")?.setAttribute("open", "");
         row.closest(".opt-under")?.closest(".opt-part").classList.add("opt-all");
         row.scrollIntoView({ block: "center" });
-        const box = valueBox(row);
+        const box = valueBox(row)?.querySelector(":scope.opt-span > input") ?? valueBox(row);
         if (!box) {
             row.querySelector("a")?.focus({ preventScroll: true });
         } else if (row.querySelector("[data-limits]")) {

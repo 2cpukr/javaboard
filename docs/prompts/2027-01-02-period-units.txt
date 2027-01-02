@@ -1,0 +1,21 @@
+(사이트 설정의 포인트 그룹 화면 사진) 포인트의 유효기간을 언급하니, 5년이 며칠? 고민에 빠짐.ㅠㅠ
+(숫자 옆에서 일·개월·년을 고르게 하고 다른 긴 기간 칸도 함께 하자는 제안) ㅇㅇ
+시안 만들어줘
+(A안: 누르면 펼쳐지는 칸, B안: 나란한 단추) A안
+
+사용자 결정:
+- 긴 기간 25칸은 숫자를 쓰고 그 옆의 펼쳐지는 칸에서 단위를 고름. 6칸은 일·개월·년, 19칸은 개월·년.
+- 로그인 유지처럼 짧은 기간은 일 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 일로 저장하던 6칸은 "90", "18개월", "5년"으로 저장함. 숫자만 있으면 일이라 지금 저장된 값은 그대로 쓰고 마이그레이션이 없음.
+- 개월로 저장하던 19칸은 저장 모양이 그대로이고 화면에서만 년을 고름(24개월은 2년으로 보임).
+- 기간은 달력으로 셈. 최대는 10년(User-Agent마다 온 IP는 400일).
+- 0이면 "무기한", "제한 없음", "삭제 안 함", "정리 안 함"이 칸 앞에 보임.
+- 포인트 정책 화면의 기간도 "5년", "2년"처럼 보임.
+- 새 공통 코드: PeriodSetting, PeriodText, NumberSetting.months, SettingCache.period. 쪽지 보관 안내의 "2년" 만들기도 PeriodText로 모음.
+
+테스트: PeriodSettingTest, SettingNamesTest, SettingDefaultsTest, PointTest, PointPolicyPageTest, MemberAutoPurgeTest, LogRetentionTest, IdleMemberTest, AdminSettingsBrowserTest(기간 칸과 휴대폰 폭).
+
+남은 일: 포인트 내역 보관(기본 2년)이 포인트 유효기간보다 짧으면 남은 포인트가 먼저 사라지는 것은 그대로임.

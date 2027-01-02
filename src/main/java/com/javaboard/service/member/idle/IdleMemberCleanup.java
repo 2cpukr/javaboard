@@ -82,20 +82,20 @@ public class IdleMemberCleanup implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                months(SILENT, "글과 댓글을 하나도 쓰지 않은 회원이 이 개월 수 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제(닉네임도 풀림). "
-                        + "30일 전에 메일로 한 번 알리고, 그 사이 오면 처음부터 다시 셈. 0이면 안 함 (0 또는 3~120, 기본 12)"),
-                months(WRITER, "글이나 댓글을 쓴 회원이 이 개월 수 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제. 글과 댓글은 닉네임과 함께 남음. "
-                        + "30일 전에 메일로 한 번 알림. 0이면 안 함 (0 또는 3~120, 기본 60)"),
+                months(SILENT, "글과 댓글을 하나도 쓰지 않은 회원이 이 기간 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제(닉네임도 풀림). "
+                        + "30일 전에 메일로 한 번 알리고, 그 사이 오면 처음부터 다시 셈. 0이면 안 함 (0 또는 3개월~10년, 기본 1년)"),
+                months(WRITER, "글이나 댓글을 쓴 회원이 이 기간 동안 한 번도 오지 않으면 탈퇴 처리하고 회원 정보를 완전 삭제. 글과 댓글은 닉네임과 함께 남음. "
+                        + "30일 전에 메일로 한 번 알림. 0이면 안 함 (0 또는 3개월~10년, 기본 5년)"),
                 DAILY.definition("오래 안 온 회원에게 보내는 안내 메일의 하루 통수. 남은 회원은 다음 날 알림 (1~10000, 기본 50)",
                         "하루 안내 메일은 1~10000통 사이의 정수로 입력하세요."));
     }
 
     /** 0, or long enough that the notice does not come right after the last visit. */
     private static SiteSettingDefinition months(NumberSetting setting, String description) {
-        return new SiteSettingDefinition(setting.key(), "NUMBER", String.valueOf(setting.defaultValue()), description,
+        return new SiteSettingDefinition(setting.key(), SiteSettingDefinition.MONTHS, String.valueOf(setting.defaultValue()), description,
                 value -> SiteSettingDefinition.wholeNumber(value, 0, 0)
                         .or(() -> SiteSettingDefinition.wholeNumber(value, MIN_MONTHS, MAX_MONTHS)),
-                "오래 안 온 회원 정리 기간은 0 또는 3~120개월로 입력하세요.");
+                "오래 안 온 회원 정리 기간은 0 또는 3개월~10년 사이의 정수로 입력하세요.");
     }
 
     /** What one run did. */

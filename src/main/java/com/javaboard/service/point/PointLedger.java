@@ -12,13 +12,13 @@ import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.repository.point.PointOnceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import com.javaboard.service.settings.PeriodText;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -242,8 +242,8 @@ public class PointLedger {
         Instant expiresAt = null;
         if (delta > 0) {
             remaining = Math.min(delta, Math.max(0, after));
-            int days = settings.expireDays();
-            expiresAt = days > 0 ? Instant.now().plus(Duration.ofDays(days)) : null;
+            var expiry = settings.expiry();
+            expiresAt = expiry.isZero() ? null : PeriodText.after(Instant.now(), expiry);
         } else {
             spend(spendable.get(), -delta);
         }

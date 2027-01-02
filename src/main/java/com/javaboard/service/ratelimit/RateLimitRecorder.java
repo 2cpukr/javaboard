@@ -101,7 +101,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(RETENTION_KEY, List.of("rate_limit_logs"), DEFAULT_MONTHS, EVIDENCE_MONTHS,
-                "스로틀링 기록(스로틀링 조건을 넘은 IP, 보안 로그와 따로)을 보관할 개월 수 (12~120)"));
+                "스로틀링 기록(스로틀링 조건을 넘은 IP, 보안 로그와 따로)을 보관할 기간 (1년~10년)"));
     }
 
     /**

@@ -75,6 +75,7 @@ class MemberAutoPurgeTest {
     void administratorsReadHowLongAWithdrawnMembersNameStaysTaken() {
         assertThat(autoPurge().untilPurged()).startsWith("30일 뒤 저절로 완전 삭제됩니다.");
         assertThat(autoPurge("7").untilPurged()).startsWith("7일 뒤 저절로 완전 삭제됩니다.");
+        assertThat(autoPurge("1년").untilPurged()).startsWith("1년 뒤 저절로 완전 삭제됩니다.");
         assertThat(autoPurge("0").untilPurged()).startsWith("저절로 완전 삭제되지 않습니다.").doesNotContain("일 뒤");
     }
 

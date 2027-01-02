@@ -58,6 +58,12 @@ public record SiteSettingDefinition(String key, String valueType, String default
         return new SiteSettingDefinition(key, "STRING", defaultValue, description, Optional::ofNullable, null);
     }
 
+    /** The value type of a {@link PeriodSetting}: days, months or years. */
+    public static final String PERIOD = "PERIOD";
+
+    /** The value type of a number of months, which the settings screen also takes in years ({@link NumberSetting#months}). */
+    public static final String MONTHS = "MONTHS";
+
     /** The value type of a setting whose value never leaves the server (e.g. an API secret key). */
     public static final String SECRET = "SECRET";
 

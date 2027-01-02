@@ -17,6 +17,6 @@ public class ErrorLogRetention implements RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(KEY, List.of("error_logs", "not_found_logs", "attack_logs"), DEFAULT_MONTHS, EVIDENCE_MONTHS,
-                "오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403)과 공격 시도를 보관할 개월 수 (12~120)"));
+                "오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403)과 공격 시도를 보관할 기간 (1년~10년)"));
     }
 }
