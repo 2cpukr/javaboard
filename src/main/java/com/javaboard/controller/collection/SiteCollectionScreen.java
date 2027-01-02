@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Shows a 사이트 모음 in the site's frame: at its own address, and as the site's first page when the settings choose it.
+ * Shows a 모음 in the site's frame: at its own address, and as the site's first page when the settings choose it.
  */
 @Component
 public class SiteCollectionScreen {

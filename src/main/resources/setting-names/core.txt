@@ -50,10 +50,10 @@ banner.app_ads_txt = /app-ads.txt 내용 | lines 12
 
 [모음]
 member.collection_enabled = 내 글 모음
-site.collection_enabled = 사이트 모음
+site.collection_enabled = 모음
 [처음 들어왔을 때]
 home.first_page = 보일 화면
-home.first_page_for = 사이트 모음을 볼 사람
+home.first_page_for = 모음을 볼 사람
 
 [게시글]
 article.max_content_length = 본문 최대 | 자

@@ -85,7 +85,7 @@ public class SiteCollectionAdmin {
         staff.requireManager();
         var all = collections.lockAll();
         if (all.size() >= MAX) {
-            throw new BusinessException(HttpStatus.CONFLICT, "사이트 모음은 " + MAX + "개까지 만들 수 있습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "모음은 " + MAX + "개까지 만들 수 있습니다.");
         }
         int last = all.stream().mapToInt(SiteCollection::getSortOrder).max().orElse(-1);
         var site = collections.save(new SiteCollection(looks.save(PostCollection.ofSite(CollectionKey.generate())),

@@ -92,8 +92,8 @@ class CoreTableDescriptions implements TableDescriptions {
             post_collection_images=모음 사진
             post_collection_old_addresses=모음의 예전 주소
             post_collection_visit_stats=모음 방문 통계
-            site_collections=사이트 모음
-            site_collection_takedowns=사이트 모음 글 내리기 요청
+            site_collections=모음
+            site_collection_takedowns=모음 글 내리기 요청
             site_settings=사이트 설정
             site_setting_groups=사이트 설정 그룹
             policy_versions=약관·방침

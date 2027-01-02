@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 /**
- * A 사이트 모음 (V129): members' posts picked by its manager, at {@code /site-collections/<key>}. Its key, look, posts and
+ * A 모음 (V129): members' posts picked by its manager, at {@code /site-collections/<key>}. Its key, look, posts and
  * pictures are those of its {@link PostCollection}, which has no member. A manager has one at most.
  */
 @Entity
