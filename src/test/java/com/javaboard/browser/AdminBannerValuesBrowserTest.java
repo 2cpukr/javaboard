@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -117,17 +118,9 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     @Test
     void takingPaidBannersOffTheSiteIsAskedAboutFirst() {
         var asked = page.locator(".ask-box");
-        // No module sells banners here: the pages come as they would with one that does.
-        page.route("**/admin/banner-*", route -> {
-            if (!route.request().method().equals("GET")) {
-                route.resume();
-                return;
-            }
-            var answer = route.fetch();
-            route.fulfill(new Route.FulfillOptions().setResponse(answer).setBody(answer.text()
-                    .replace("data-code=\"" + FIRST + "\"", "data-code=\"" + FIRST + "\" data-sold=\"돈 받은 광고 1개가 이 그룹에 나오고 있습니다(01-13까지).\"")
-                    .replace("data-name=\"첫 화면 맨 위\"", "data-name=\"첫 화면 맨 위\" data-sold=\"돈 받은 광고 1개가 이 위치에 나오고 있습니다(01-13까지).\"")));
-        });
+        paid(answer -> answer
+                .replace("data-code=\"" + FIRST + "\"", "data-code=\"" + FIRST + "\" data-sold=\"돈 받은 광고 1개가 이 그룹에 나오고 있습니다(01-13까지).\"")
+                .replace("data-name=\"첫 화면 맨 위\"", "data-name=\"첫 화면 맨 위\" data-sold=\"돈 받은 광고 1개가 이 위치에 나오고 있습니다(01-13까지).\""));
         page.navigate("/admin/banner-slots");
         var place = page.locator("tr[data-slot=HOME_TOP]");
         place.locator(".slot-on").click();
@@ -250,6 +243,55 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         saveAndClose("#banner-submit", "배너 '복사할 배너'을(를) 수정했습니다.");
         assertThat(banners.locator(".banner-in")).hasCount(1);
         assertThat(banners.locator(".showing-status")).hasText("그룹 꺼짐");
+    }
+
+    /** A copy left without some of its group's places: where banners paid for come off with it is told once, as it is switched on. */
+    @Test
+    void aCopyWithFewerPlacesTellsWherePaidBannersComeOff() {
+        var first = group(FIRST);
+        var row = "data-id=\"" + first.getId() + "\"";
+        paid(answer -> answer.replace("banner-group-row\" " + row, "banner-group-row\" " + row + " data-paid=\"7 8\" data-paid-until=\"2999-01-14T00:00\""));
+        page.navigate("/admin/banner-groups");
+        var asked = page.locator(".ask-box");
+        row(page, FIRST).locator(".row-on").click();
+        page.locator(".ask-box-yes").click();
+        assertThat(row(page, FIRST).locator(".showing-status")).hasText("꺼짐");
+
+        // On at once from the form, without the phone's and the app's places and one of the PC's.
+        row(page, FIRST).locator(".copy-group").click();
+        var form = page.locator("#group-form");
+        form.locator("input[name=name]").fill(COPY);
+        for (var place : List.of("HOME_TOP:PHONE", "HOME_TOP:APP", "BOARD_TOP:PHONE", "BOARD_TOP:APP", "BOARD_TOP:PC")) {
+            box(form, place).uncheck();
+        }
+        form.locator("input[name=active]").check();
+        page.locator("#group-submit").click();
+        assertThat(asked).containsText("돈 받은 광고 2개가 모바일웹·앱, 게시판 목록 맨 위(PC 웹)에는 안 나오게 됩니다. 저장할까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(page.locator("#group-errors")).hasText("저장하지 않았습니다.");
+        box(form, "BOARD_TOP:PC").check();
+        form.locator("input[name=active]").uncheck();
+        save(form); // Off it takes nobody's place: not asked.
+        leave(page);
+
+        // And in the list.
+        var copy = page.locator("tr.banner-group-row", new Page.LocatorOptions().setHasText(COPY));
+        copy.locator(".row-on").click();
+        assertThat(asked).containsText("돈 받은 광고 2개가 모바일웹·앱에는 안 나오게 됩니다. 켤까요?");
+        screenshot("admin-banner-group-paid-places");
+        page.locator(".ask-box-no").click();
+        assertThat(copy.locator(".row-on")).not().isChecked();
+        assertThat(copy.locator(".showing-status")).hasText("꺼짐");
+
+        // The first group goes on where the copy is not: nothing comes off.
+        open(page, FIRST);
+        box(form, "HOME_TOP:PC").uncheck();
+        box(form, "BOARD_TOP:PC").uncheck();
+        form.locator("input[name=active]").check();
+        save(form);
+        leave(page);
+        copy.locator(".row-on").click();
+        assertThat(copy.locator(".showing-status")).hasText("게시 중");
     }
 
     /** Between the home page's boxes the copy gets places right after the first one's, on the same screens: off, it takes no room. */
@@ -551,6 +593,18 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         row(tab, code).locator(".edit-group").click();
         assertThat(tab.locator("#group-form input[name=code]")).hasValue(code);
         return tab.locator("#group-form");
+    }
+
+    /** No module sells banners here: the pages come as they would with one that does. */
+    private void paid(UnaryOperator<String> telling) {
+        page.route("**/admin/banner-*", route -> {
+            if (!route.request().method().equals("GET")) {
+                route.resume();
+                return;
+            }
+            var answer = route.fetch();
+            route.fulfill(new Route.FulfillOptions().setResponse(answer).setBody(telling.apply(answer.text())));
+        });
     }
 
     private void leave(Page tab) {

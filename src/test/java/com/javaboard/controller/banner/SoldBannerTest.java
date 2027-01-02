@@ -170,6 +170,11 @@ class SoldBannerTest extends BannerTestSupport {
         long later = createBanner(imageBanner(old, "나중에 판 배너", uploadPng(), null, ""));
         SOLD.add(later);
 
+        // Both groups say which they hold, the one that is off too: what its copy leaves out is asked about as it goes on.
+        assertThat(admin("/admin/banner-groups")).contains(
+                "data-id=\"%d\" data-paid=\"%d %d\">".formatted(old, sold, later),
+                "data-id=\"%d\" data-paid=\"%d\" data-paid-until=\"2999-01-14T00:00\"".formatted(copy, sold));
+
         turn(old, false);
         handover.run();
         assertThat(OFFERS).as("nobody took over yet").containsOnlyKeys(old);

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -50,6 +51,10 @@ public class BannerSalesDesk {
 
     /** A group on sale: its words ({@link BannerSales.Offer}) and the way to the screen that sells it. */
     public record OnSale(String words, String href, String why, BannerSales.Fix fix) {
+    }
+
+    /** The banners paid for in a group: their ids, and when the last of them ends as a form has it, empty for never. */
+    public record PaidIn(String banners, String until) {
     }
 
     /** By banner id: who changes the banners paid for that are up or to come. */
@@ -94,15 +99,27 @@ public class BannerSalesDesk {
                 Collectors.collectingAndThen(Collectors.toList(), sold -> telling(sold, "이 그룹에"))));
     }
 
-    /** The banners paid for that are up or to come, in each of their groups that shows or is to; in the one it goes by while none is. */
-    List<BannerInGroup> paid() {
+    /** By banner group id: the banners paid for that are in it, on or off, for a group about to show in its stead. */
+    @Transactional(readOnly = true)
+    public Map<Long, PaidIn> paidByGroup() {
+        return sold().stream().collect(Collectors.groupingBy(one -> one.group().getId(), Collectors.collectingAndThen(Collectors.toList(), some -> {
+            var ends = some.stream().map(one -> one.banner().getEndsAt()).toList();
+            return new PaidIn(some.stream().map(one -> String.valueOf(one.banner().getId())).collect(Collectors.joining(" ")),
+                    ends.contains(null) ? "" : displayTime.toInput(Collections.max(ends)));
+        })));
+    }
+
+    /** The banners paid for that are up or to come, in each of their groups. */
+    private List<BannerInGroup> sold() {
         var ids = new ArrayList<Long>();
         sales.forEach(sale -> ids.addAll(sale.soldBanners()));
-        if (ids.isEmpty()) {
-            return List.of();
-        }
+        return ids.isEmpty() ? List.of() : BannerInGroup.inOrder(banners.findAllWithGroups(ids));
+    }
+
+    /** {@link #sold} in the groups that show or are to; in the one a banner goes by while none is. */
+    List<BannerInGroup> paid() {
         var now = Instant.now();
-        return BannerInGroup.inOrder(banners.findAllWithGroups(ids)).stream().filter(one -> one.group() == one.banner().groupAt(now)
+        return sold().stream().filter(one -> one.group() == one.banner().groupAt(now)
                 || one.group().isShowingAt(now) || one.group().statusAt(now) == ShowingStatus.SCHEDULED).toList();
     }
 
