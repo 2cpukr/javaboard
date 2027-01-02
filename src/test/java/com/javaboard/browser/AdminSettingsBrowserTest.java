@@ -756,6 +756,51 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         }
     }
 
+    /** User decision 2027-01-02: long periods are typed as a number and its unit, so nobody works out how many days five years are. */
+    @Test
+    void aPeriodIsTypedInDaysMonthsOrYears() {
+        siteSettings().keep("point.expire_days", "log.access_retention_months");
+        siteSettings().set("point.expire_days", "0");
+        siteSettings().set("log.access_retention_months", "24");
+        page.navigate("/admin/settings");
+        tab("포인트").click();
+        var valid = page.locator(".setting-row[data-key='point.expire_days']");
+        var number = valid.locator("input");
+        var unit = valid.locator("select");
+        assertThat(valid.locator(".opt-zero")).hasText("무기한");
+        assertThat(valid.locator(".opt-zero")).isVisible();
+        screenshot("admin-settings-period-forever");
+        number.fill("5");
+        assertThat(valid.locator(".opt-zero")).isHidden();
+        unit.selectOption("년");
+        screenshot("admin-settings-period");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".site-toast").last()).containsText("저장했습니다");
+        assertThat(settingRepository.findById("point.expire_days").orElseThrow().getSettingValue()).isEqualTo("5년");
+        assertThat(number).hasValue("5");
+        assertThat(unit).hasValue("년");
+
+        tab("보관 기간").click();
+        var kept = page.locator(".setting-row[data-key='log.access_retention_months']");
+        assertThat(kept.locator("input")).hasValue("2");
+        assertThat(kept.locator("select")).hasValue("년");
+        screenshot("admin-settings-period-logs");
+        kept.locator("input").fill("24");
+        kept.locator("select").selectOption("개월");
+        assertThat(page.locator("#settings-bar")).isHidden(); // The same period.
+        kept.locator("input").fill("11");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".field-tip")).containsText("1년~10년");
+        kept.locator("input").fill("3");
+        kept.locator("select").selectOption("년");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator(".site-toast").last()).containsText("접속 로그' 설정을 저장했습니다");
+        assertThat(settingRepository.findById("log.access_retention_months").orElseThrow().getSettingValue()).isEqualTo("36");
+        page.setViewportSize(390, 844);
+        expectNoSidewaysScroll("periods on a phone");
+        screenshot("admin-settings-period-phone");
+    }
+
     private Locator tab(String group) {
         return page.locator("#setting-tabs button", new com.microsoft.playwright.Page.LocatorOptions().setHasText(Pattern.compile("^" + group + "$")));
     }

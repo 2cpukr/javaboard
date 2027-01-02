@@ -7,6 +7,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Period;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +47,11 @@ public class SettingCache {
 
     /** A number with one decimal place in its declared range, read like {@link #number(NumberSetting)}. */
     public CachedSetting<BigDecimal> decimal(DecimalSetting setting) {
+        return of(setting.key(), value -> Optional.of(setting.read(value)), setting.defaultValue());
+    }
+
+    /** Days, months or years in the declared range, read like {@link #number(NumberSetting)}. */
+    public CachedSetting<Period> period(PeriodSetting setting) {
         return of(setting.key(), value -> Optional.of(setting.read(value)), setting.defaultValue());
     }
 

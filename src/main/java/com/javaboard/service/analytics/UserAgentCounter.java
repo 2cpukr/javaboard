@@ -12,7 +12,7 @@ import com.javaboard.domain.analytics.UserAgentDailyStat;
 import com.javaboard.domain.common.Sha256;
 import com.javaboard.repository.analytics.UserAgentDailyStatRepository;
 import com.javaboard.repository.common.UpdateOrInsert;
-import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.PeriodSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -24,6 +24,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +36,7 @@ import java.util.Map;
  * other batches are written. A User-Agent is kept as its first {@value #MAX_LENGTH} characters (control
  * characters replaced, "" when none) and its SHA-256. Past {@value #MAX_PENDING} different User-Agents between two
  * writes the rest are counted together as {@value #OTHERS} (so a flood of random User-Agents cannot fill memory).
- * Rows older than site setting {@value #RETENTION_KEY} days are deleted.
+ * Rows older than site setting {@value #RETENTION_KEY} are deleted.
  */
 @Component
 public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
@@ -44,8 +45,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     public static final String OTHERS = "(그 밖의 User-Agent)";
     static final int MAX_LENGTH = 300;
     static final int MAX_PENDING = 10_000;
-    private static final NumberSetting RETENTION = new NumberSetting(RETENTION_KEY, 400,
-            31, 3650);
+    private static final PeriodSetting RETENTION = new PeriodSetting(RETENTION_KEY, Period.ofDays(400), 31, 3650);
 
     private record Key(LocalDate day, String userAgent) {
     }
@@ -66,7 +66,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
     private final NewTransaction transaction;
-    private final CachedSetting<Integer> retentionDays;
+    private final CachedSetting<Period> retention;
     private final boolean scheduled;
 
     public UserAgentCounter(UserAgentDailyStatRepository stats, UpdateOrInsert updateOrInsert,
@@ -78,7 +78,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
         this.updateOrInsert = updateOrInsert;
         this.storageTimeZone = storageTimeZone;
         this.transaction = transaction;
-        this.retentionDays = settings.number(RETENTION);
+        this.retention = settings.period(RETENTION);
         this.scheduled = scheduled;
         this.pending = new PendingCounts<>("User-Agent statistics", batchSize, PendingCounts.AfterFailure.GO_ON, Counts::plus,
                 activity, this::write);
@@ -91,8 +91,8 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(RETENTION.definition("User-Agent 통계(user_agent_daily_stats)를 보관할 날짜 수 (31~3650)",
-                "User-Agent 통계 보관 기간은 31~3650일 사이의 정수로 입력하세요."));
+        return List.of(RETENTION.definition("User-Agent 통계(user_agent_daily_stats)를 보관할 기간 (1개월~10년)",
+                "User-Agent 통계 보관 기간은 1개월~10년 사이의 정수로 입력하세요."));
     }
 
     /** Counts one request of {@code userAgent} ({@code null} when it sent none). */
@@ -139,7 +139,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     @JobLabel("오래된 User-Agent 통계 지우기")
     @Scheduled(fixedDelayString = "${javaboard.agent-stats.cleanup-interval:6h}")
     public void removeOldDays() {
-        var before = LocalDate.now(storageTimeZone.zone()).minusDays(retentionDays.get());
+        var before = LocalDate.now(storageTimeZone.zone()).minus(retention.get());
         transaction.run(() -> stats.deleteBefore(before));
     }
 }

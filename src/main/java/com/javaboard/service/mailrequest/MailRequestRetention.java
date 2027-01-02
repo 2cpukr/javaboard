@@ -22,7 +22,7 @@ public class MailRequestRetention implements RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(KEY, List.of("mail_request_logs"), DEFAULT_MONTHS, EVIDENCE_MONTHS,
-                "메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정)을 보관할 개월 수 (12~120)"));
+                "메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정)을 보관할 기간 (1년~10년)"));
     }
 
     /** The period a screen was asked for as {@link DateRange#within}: the last {@value #DEFAULT_DAYS} days by default, up to all that is kept. */

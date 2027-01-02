@@ -18,6 +18,6 @@ public class BannerStatsRetention implements RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(KEY, List.of("banner_daily_stats"), MONTHS, LEAST_MONTHS,
-                "배너 통계(날짜별 노출·클릭, 삭제한 배너 포함)를 보관할 개월 수 (3~120)"));
+                "배너 통계(날짜별 노출·클릭, 삭제한 배너 포함)를 보관할 기간 (3개월~10년)"));
     }
 }

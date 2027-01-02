@@ -4,6 +4,7 @@ import com.javaboard.dto.point.BoardPointRules;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.point.BoardPointSettingsService;
 import com.javaboard.service.point.PointSettings;
+import com.javaboard.service.settings.PeriodText;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
@@ -56,9 +57,9 @@ public class BoardPointPolicy implements PointPolicySection {
         var lines = new ArrayList<String>();
         lines.add("게시판마다 글쓰기, 글 읽기, 댓글 쓰기에 포인트를 주거나 씁니다. 글 읽기는 글마다 처음 한 번만 셉니다"
                 + "(내 글은 무료).");
-        int oldDays = settings.commentArticleDays();
-        if (commentEarns && oldDays > 0) {
-            lines.add("쓴 지 " + oldDays + "일이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다.");
+        var age = settings.commentArticleAge();
+        if (commentEarns && !age.isZero()) {
+            lines.add("쓴 지 " + PeriodText.text(age) + "이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다.");
         }
         if (all.values().stream().anyMatch(rules -> rules.enabled() && rules.recommended() > 0)) {
             lines.add("추천 받기 포인트는 다른 회원이 내 글을 추천할 때마다 받고, 그 회원이 추천을 취소하거나 비추천으로 바꾸면 "

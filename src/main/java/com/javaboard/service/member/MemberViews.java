@@ -10,11 +10,11 @@ import com.javaboard.dto.member.WithdrawnMemberView;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.PeriodText;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -61,7 +61,7 @@ public class MemberViews {
 
     public Page<WithdrawnMemberView> withdrawn(Page<User> users) {
         var profiles = profiles(ids(users));
-        int days = autoPurge.getObject().days();
+        var wait = autoPurge.getObject().period();
         return users.map(user -> {
             var profile = profiles.get(user.getId());
             return new WithdrawnMemberView(user.getId(), MemberMask.username(user.getUsername()),
@@ -69,8 +69,8 @@ public class MemberViews {
                     profile != null ? MemberMask.email(profile.getEmail()) : null,
                     MemberMask.time(displayTime.format(user.getCreatedAt())), displayTime.format(user.getWithdrawnAt()),
                     MemberMask.time(displayTime.format(user.getLastLoginAt())), MemberMask.ip(user.getLastLoginIp()),
-                    days <= 0 || user.getWithdrawnAt() == null ? null
-                            : displayTime.formatDate(user.getWithdrawnAt().plus(Duration.ofDays(days))));
+                    wait.isZero() || user.getWithdrawnAt() == null ? null
+                            : displayTime.formatDate(PeriodText.after(user.getWithdrawnAt(), wait)));
         });
     }
 

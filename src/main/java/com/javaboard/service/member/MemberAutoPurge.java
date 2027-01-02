@@ -3,7 +3,8 @@ package com.javaboard.service.member;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.PeriodSetting;
+import com.javaboard.service.settings.PeriodText;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -15,12 +16,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.Instant;
+import java.time.Period;
 import java.util.List;
 
 /**
- * Purges withdrawn members {@value #DAYS_KEY} days after they withdrew (개인정보처리방침: "탈퇴 후 30일 안에 파기"),
+ * Purges withdrawn members once {@value #DAYS_KEY} has passed since they withdrew (개인정보처리방침: "탈퇴 후 30일 안에 파기"),
  * once a day, a hundred at a time in the order they withdrew, each in its own transaction
  * ({@link MemberPurgeService#purgeWithdrawnBefore}), so one failure does not hold back the rest: a member that fails is
  * passed over until the next run, and the log names only the member id and the kind of failure. Until then the account cannot sign in and its username, email and
@@ -32,16 +33,16 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
     public static final String DAYS_KEY = "member.purge_after_days";
     private static final int BATCH = 100;
     private static final Logger log = LoggerFactory.getLogger(MemberAutoPurge.class);
-    private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 0, 3650);
+    private static final PeriodSetting WAIT = new PeriodSetting(DAYS_KEY, Period.ofDays(30), 0, 3650);
 
     private final UserRepository users;
     private final MemberPurgeService purges;
-    private final CachedSetting<Integer> days;
+    private final CachedSetting<Period> wait;
 
     public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SettingCache settings) {
         this.users = users;
         this.purges = purges;
-        this.days = settings.number(DAYS);
+        this.wait = settings.period(WAIT);
     }
 
     @Override
@@ -57,20 +58,21 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(DAYS.definition(
-                "탈퇴한 회원을 완전 삭제하기까지의 날짜 수 (0~3650, 0은 자동 삭제 안 함). 글·댓글의 닉네임은 남음",
-                "탈퇴 회원 완전 삭제 기간은 0~3650일 사이의 정수로 입력하세요."));
+        return List.of(WAIT.definition(
+                "탈퇴한 회원을 완전 삭제하기까지의 기간 (10년까지, 0은 자동 삭제 안 함). 글·댓글의 닉네임은 남음",
+                "탈퇴 회원 완전 삭제 기간은 0 또는 10년까지의 정수로 입력하세요."));
     }
 
-    public int days() {
-        return days.get();
+    /** From withdrawing to being purged; zero: never by itself. */
+    public Period period() {
+        return wait.get();
     }
 
     /** For administrators: how long a withdrawn member's username and email stay taken. */
     public String untilPurged() {
-        int wait = days();
-        return wait > 0
-                ? "%,d일 뒤 저절로 완전 삭제됩니다. 그때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.".formatted(wait)
+        var wait = period();
+        return !wait.isZero()
+                ? "%s 뒤 저절로 완전 삭제됩니다. 그때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.".formatted(PeriodText.text(wait))
                 : "저절로 완전 삭제되지 않습니다. 완전 삭제할 때까지 같은 아이디·이메일로 다시 가입할 수 없습니다.";
     }
 
@@ -78,11 +80,11 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
     @JobLabel("탈퇴 회원 완전 삭제")
     @Scheduled(cron = "${javaboard.member.purge-cron:0 20 4 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public int purgeDue() {
-        int wait = days();
-        if (wait <= 0) {
+        var wait = period();
+        if (wait.isZero()) {
             return 0;
         }
-        var before = Instant.now().minus(Duration.ofDays(wait));
+        var before = PeriodText.before(Instant.now(), wait);
         var afterAt = Instant.EPOCH;
         long afterId = 0;
         int purged = 0;

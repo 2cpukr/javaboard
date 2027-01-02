@@ -3,6 +3,7 @@
 #   [title]            the small title the settings below it stand under, in their group
 #   key = name | unit  what the row is called, and what its number counts; "lines" for a box of several lines
 #                      ("lines 12": at least 12 lines high, for a code or a file that is pasted whole)
+#                      (a period, whose unit 일·개월·년 is picked beside it: what 0 means, or nothing when it cannot be 0)
 #   > key = ...        shows only while the switch above it is on
 #   key ~ other = ...  the two ends of a range, on one row
 #   ... ? key = value  after a title or a name: shows only while that setting holds that value (a feature's own screen)
@@ -141,11 +142,11 @@ member.signature_enabled = 서명
 > member.signature_max_length = 서명 최대 | 자
 [가입과 탈퇴]
 member.signup_limits = IP마다 가입 제출 제한 | lines
-member.purge_after_days = 탈퇴한 회원 완전 삭제 | 일 뒤
+member.purge_after_days = 탈퇴한 회원 완전 삭제 | 삭제 안 함
 member.unverified_purge_days = 이메일 인증 안 한 가입 취소 | 일 뒤
 [오래 안 온 회원]
-member.idle_months = 글과 댓글을 하나도 쓰지 않은 회원 정리 | 개월 뒤
-member.idle_months_writer = 글이나 댓글을 쓴 회원 정리 | 개월 뒤
+member.idle_months = 글과 댓글을 하나도 쓰지 않은 회원 정리 | 정리 안 함
+member.idle_months_writer = 글이나 댓글을 쓴 회원 정리 | 정리 안 함
 member.idle_notice_daily = 하루에 보낼 안내 메일 | 통까지
 [회원순위]
 ranking.size = 보일 인원 | 명
@@ -160,17 +161,17 @@ message.photo_enabled = 사진 첨부
 > message.photo_max_mb = 한 장에 | MB까지
 [쪽지함]
 message.page_size = 한 쪽에 보이는 쪽지 | 통
-message.retention_months = 보관 기간 | 개월
+message.retention_months = 보관 기간
 message.keep_limit = 보관할 수 있는 쪽지 | 통
 
 []
 point.enabled = 포인트 시스템
-point.expire_days = 유효기간 | 일
+point.expire_days = 유효기간 | 무기한
 [주고받기]
 point.login = 로그인 | 점
 point.message_send = 쪽지 보내기 | 점
 point.message_daily_limit = 포인트를 주는 하루 쪽지 | 통
-point.comment_article_days = 댓글 포인트를 주는 글의 나이 | 일까지
+point.comment_article_days = 댓글 포인트를 주는 글의 나이 | 제한 없음
 [선물하기]
 point.gift_enabled = 포인트 선물하기
 > point.gift_min = 한 번에 최소 | 점
@@ -255,28 +256,28 @@ app.ios_latest_version = 최신 버전
 app.ios_store_url = 업데이트 주소
 
 [접속과 작업]
-log.access_retention_months = 접속 로그 | 개월
-log.admin_retention_months = 관리자 접속·작업 | 개월
-log.audit_retention_months = 회원 작업(감사 로그) | 개월
-log.point_retention_months = 포인트 내역 | 개월
-log.attendance_retention_months = 출석 기록 | 개월
-log.download_retention_months = 첨부 파일 다운로드 | 개월
-log.upload_usage_retention_months = 하루 업로드 사용량 | 개월
-log.mail_request_retention_months = 메일 요청 | 개월
+log.access_retention_months = 접속 로그
+log.admin_retention_months = 관리자 접속·작업
+log.audit_retention_months = 회원 작업(감사 로그)
+log.point_retention_months = 포인트 내역
+log.attendance_retention_months = 출석 기록
+log.download_retention_months = 첨부 파일 다운로드
+log.upload_usage_retention_months = 하루 업로드 사용량
+log.mail_request_retention_months = 메일 요청
 [오류와 제한]
-log.error_retention_months = 오류 기록 | 개월
-log.rate_limit_retention_months = 스로틀링 기록 | 개월
-log.slow_query_retention_months = 느린 쿼리 | 개월
+log.error_retention_months = 오류 기록
+log.rate_limit_retention_months = 스로틀링 기록
+log.slow_query_retention_months = 느린 쿼리
 [통계]
-log.banner_stats_retention_months = 배너 통계 | 개월
-log.popup_stats_retention_months = 팝업 통계 | 개월
-log.mcp_usage_retention_months = AI 연결(MCP) 통계 | 개월
-log.search_retention_months = 게시판 검색 기록 | 개월
-log.search_stats_retention_months = 날짜별 검색어 | 개월
-agent_stats.retention_days = User-Agent 통계 | 일
-agent_stats.ip_retention_days = User-Agent마다 온 IP | 일
+log.banner_stats_retention_months = 배너 통계
+log.popup_stats_retention_months = 팝업 통계
+log.mcp_usage_retention_months = AI 연결(MCP) 통계
+log.search_retention_months = 게시판 검색 기록
+log.search_stats_retention_months = 날짜별 검색어
+agent_stats.retention_days = User-Agent 통계
+agent_stats.ip_retention_days = User-Agent마다 온 IP
 [회원]
-notification.retention_days = 알림 | 일
+notification.retention_days = 알림
 
 [시간 제한]
 db.slow_query_seconds = 느린 쿼리로 남기는 기준 | 초
