@@ -15,7 +15,7 @@ window.adminSettings = (() => {
     const picked = pick.querySelector("select");
     const rows = [...form.querySelectorAll(".setting-row")];
     const nameOf = row => row.querySelector(".opt-name > :first-child").textContent;
-    const titleOf = row => row.closest(".setting-card").querySelector(".opt-title:not(:has(a))")?.textContent ?? "";
+    const titleOf = row => row.closest(".setting-card").querySelector(".opt-title")?.textContent ?? "";
     /** The name with the title it stands under, for where the two are apart: "댓글 · 최대". */
     const fullName = row => [titleOf(row), nameOf(row)].filter(Boolean).join(" · ");
 
@@ -42,7 +42,7 @@ window.adminSettings = (() => {
     const query = document.querySelector("#setting-query");
     const foundNote = document.querySelector("#setting-found");
     const words = new Map(rows.map(row => [row, [nameOf(row), row.querySelector(".opt-more").textContent,
-        row.closest(".setting-card").querySelector(".opt-title")?.textContent, row.closest(".setting-group").dataset.groupName]
+        row.closest(".setting-card").querySelector(".opt-title, .opt-fold h3")?.textContent, row.closest(".setting-group").dataset.groupName]
         .join(" ").toLowerCase()]));
 
     function find() {
@@ -55,6 +55,10 @@ window.adminSettings = (() => {
         }
         for (const box of form.querySelectorAll(".opt-under, .opt-part, .setting-card")) {
             box.hidden = !box.querySelector(".setting-row:not([hidden])");
+        }
+        // What is found among another screen's settings is not left folded.
+        if (searching || screen.classList.contains("opt-finding")) {
+            form.querySelectorAll(".opt-fold").forEach(fold => { fold.open = searching; });
         }
         screen.classList.toggle("opt-finding", searching);
         form.classList.toggle("opt-all", searching);
@@ -195,6 +199,7 @@ window.adminSettings = (() => {
             endSearch();
             showGroup(row.closest(".setting-group").dataset.groupId);
         }
+        row.closest(".opt-fold")?.setAttribute("open", "");
         row.closest(".opt-under")?.closest(".opt-part").classList.add("opt-all");
         row.scrollIntoView({ block: "center" });
         const box = valueBox(row);

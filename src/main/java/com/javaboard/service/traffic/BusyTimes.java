@@ -103,7 +103,7 @@ public class BusyTimes implements SiteSettingDefinitions, StatusGauge {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.RATE_LIMIT;
+        return SettingGroups.SERVER;
     }
 
     @Override

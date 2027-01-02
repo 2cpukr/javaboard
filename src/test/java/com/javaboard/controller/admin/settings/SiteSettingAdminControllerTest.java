@@ -83,7 +83,8 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
 
         var page = send(request(PAGE, "test-super-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
         assertThat(page).contains("href=\"/admin/editor\" target=\"_blank\" rel=\"noopener\" class=\"setting-page", "href=\"/admin/reports#reasons-form\" target=\"_blank\" rel=\"noopener\" class=\"setting-page",
-                        "href=\"/admin/mail\" target=\"_blank\" rel=\"noopener\" class=\"setting-page", "data-key=\"editor.features\"", "신고 관리 화면의 설정")
+                        "href=\"/admin/mail\" target=\"_blank\" rel=\"noopener\" class=\"setting-page", "data-key=\"editor.features\"", "aria-label=\"신고 관리 화면에서 바꾸기\"")
+                .as("in two places of their screen: one link, to the screen").containsOnlyOnce("aria-label=\"약관·방침 화면에서 바꾸기\"").contains("href=\"/admin/policies\" target")
                 .doesNotContain("name=\"editor.features\"", "name=\"report.reasons\"")
                 .contains("name=\"board.count_cache_minutes\"", "name=\"mail.daily_alert\"");
     }

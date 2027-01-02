@@ -129,15 +129,15 @@ function isFor(popup) {
     tell();
 }
 
-const adding = !form.dataset.id;
-
 /** Resolves to what the list tells of it, or to "" when it was not saved. */
 async function save() {
     errors.hidden = true;
     submit.disabled = true;
+    const adding = !form.dataset.id;
     try {
         await window.adminApi.uploaded(form);
         const told = await window.adminDialogs.stay(actions, {
+            submit,
             save() {
                 const { id } = form.dataset;
                 return checked(async () => {

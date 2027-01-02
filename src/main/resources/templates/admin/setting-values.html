@@ -6,10 +6,16 @@
        holds a value (data-only-when, data-only-is) shows then: common-ui/setting-rows.js. Looks: setting-rows.css, as the board dialog's (admin/setting-rows). */-->
 <div th:fragment="cards(cards)" class="opt-cards">
     <div th:each="card : ${cards}" class="setting-card" th:attr="data-only-when=${card.when()?.key()},data-only-is=${card.when()?.value()}" th:hidden="${card.when() != null and !card.when().met()}">
-        <h3 th:if="${card.page()}" class="opt-title"><span th:text="|${card.title()} 화면의 설정|">메일 설정 화면의 설정</span>
-            <a th:href="@{${card.page()}}" target="_blank" rel="noopener" class="setting-page" th:aria-label="|${card.title()} 화면에서 바꾸기|">그 화면에서 바꾸기 ↗</a></h3>
+        <!--/* Changed on another screen: folded, with the link there beside it. */-->
+        <th:block th:if="${card.page()}">
+            <details class="opt-card opt-fold">
+                <summary><h3 th:text="${card.title()}">메일 설정</h3> <span th:text="|설정 ${card.rows().size()}개|">설정 26개</span></summary>
+                <th:block th:each="row : ${card.rows()}"><div th:replace="~{admin/setting-values :: row(${row}, false)}"></div></th:block>
+            </details>
+            <a th:href="@{${card.page()}}" target="_blank" rel="noopener" class="setting-page" th:aria-label="|${card.title()} 화면에서 바꾸기|">그 화면에서 바꾸기 ↗</a>
+        </th:block>
         <h3 th:unless="${card.page() != null or card.title().isEmpty()}" class="opt-title" th:text="${card.title()}">사진</h3>
-        <div class="opt-card">
+        <div th:unless="${card.page()}" class="opt-card">
             <th:block th:each="row : ${card.rows()}">
                 <th:block th:if="${row.under().isEmpty()}"><div th:replace="~{admin/setting-values :: row(${row}, false)}"></div></th:block>
                 <div th:unless="${row.under().isEmpty()}" class="opt-part">

@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.settings;
 
 import com.javaboard.controller.admin.AdminWebTestSupport;
 import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.domain.settings.SiteSettingGroup;
 import com.javaboard.repository.settings.SiteSettingGroupRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,17 +67,19 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
     @Test
     void systemSettingsStartInTheirOwnersGroupsAndThePageShowsThemInOrder() throws Exception {
         assertThat(groupName("message.page_size")).isEqualTo("쪽지");
-        assertThat(groupName("notification.retention_days")).isEqualTo("알림");
+        assertThat(groupName("notification.retention_days")).isEqualTo("보관 기간");
         assertThat(groupName("site.title")).isEqualTo("사이트 기본");
         assertThat(groupName("analytics.script")).isEqualTo("애널리틱스");
-        assertThat(groupName("seo.robots_txt")).isEqualTo("봇 차단");
+        assertThat(groupName("seo.llms_txt")).isEqualTo("사이트 기본");
         assertThat(groupName("app.rate_limits")).isEqualTo("스로틀링");
         assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("스로틀링");
         assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("스로틀링");
         assertThat(keysIn(groupOf("db.slow_query_seconds"))).containsExactly("db.slow_query_seconds",
-                "db.lock_timeout_seconds", "db.statement_timeout_seconds");
-        assertThat(groupName("db.slow_query_seconds")).isEqualTo("DB");
-        assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
+                "db.lock_timeout_seconds", "db.statement_timeout_seconds", "traffic.visitor_cache_seconds",
+                "traffic.busy_visitor_cache_seconds", "search.concurrent_limit", "traffic.busy_concurrent_searches",
+                "attachment.thumbnail_concurrency", "board.count_cache_minutes", "member.unread_sync_hours");
+        assertThat(groupName("db.slow_query_seconds")).isEqualTo("서버·DB");
+        assertThat(groupName("agent_stats.retention_days")).isEqualTo("보관 기간");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
         assertThat(keysIn(groupOf("posting.new_member_days"))).as("새 회원").containsExactly("posting.article_wait",
                 "posting.comment_wait", "posting.message_wait", "report.member_days", "block.member_days",
@@ -94,15 +98,20 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("site.collection_enabled")).isEqualTo("모음");
         assertThat(keysIn(groupOf("site.collection_enabled"))).containsExactly("member.collection_enabled",
                 "site.collection_enabled", "home.first_page", "home.first_page_for");
-        assertThat(keysIn(groupOf("notification.retention_days"))).containsExactly("member.unread_sync_hours",
-                "notification.retention_days");
+        // What is only changed on a feature's own screen is together, a feature after the other.
+        assertThat(keysIn(groupOf("seo.robots_txt")).stream().map(key -> key.substring(0, key.indexOf('.'))).distinct())
+                .containsExactly("ad_check", "ai", "ai_answer", "link_summary", "today_links", "attendance", "minigame",
+                        "marketing", "policy", "bot_block", "seo", "turnstile", "mcp", "alert");
 
         var html = page();
         assertThat(html).satisfies(inOrder("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.icon\"",
                 "data-key=\"site.title\"", "data-key=\"site.description\""));
         // The starting groups come by what an administrator looks for (SettingGroups.ORDER).
-        assertThat(html).satisfies(inOrder(com.javaboard.service.settings.SettingGroups.ORDER.stream()
+        assertThat(html).satisfies(inOrder(Stream.of("사이트 기본", "애널리틱스", "화면 구성", "배너", "모음", "글·댓글·검색", "첨부·이미지",
+                        "작성 제한·금지어", "새 회원", "신고·차단", "회원", "쪽지", "포인트", "로그인·계정 보안", "메일·인증", "스로틀링", "앱",
+                        "보관 기간", "서버·DB", "다른 화면의 설정")
                 .map(name -> ">" + name + "</h2>").toList()));
+        assertThat(groups.findAll().stream().map(SiteSettingGroup::getName)).doesNotContain("AI", "출석체크", "봇 차단", "알림");
         var siteRow = html.substring(html.indexOf("data-key=\"site.title\""));
         assertThat(siteRow.substring(0, siteRow.indexOf("설정 키:"))).contains("name=\"site.title\"", ">사이트 제목</label>");
     }

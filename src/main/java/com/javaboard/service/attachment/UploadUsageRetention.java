@@ -41,7 +41,7 @@ public class UploadUsageRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LOG;
+        return SettingGroups.KEEPING;
     }
 
     @Override

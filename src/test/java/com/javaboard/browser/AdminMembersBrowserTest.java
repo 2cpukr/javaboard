@@ -104,7 +104,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
             info.locator("input[name=email]").fill(email);
             info.locator("input[name=emailVerified]").check();
             page.locator("#info-submit").click();
-            assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+            expectSaved(info);
             assertThat(info.locator("input[name=emailVerified]")).isChecked();
             page.waitForCondition(() -> profiles.findById(member.getId()).orElseThrow().getEmailVerified());
         }
@@ -112,7 +112,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         // A password saved here is another way in: nothing more to say.
         info.locator("input[name=password]").fill(PASSWORD);
         page.locator("#info-submit").click();
-        assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(info);
         unlink.click();
         assertThat(page.locator("#ask-box-text")).containsText("네이버 연동을 해제할까요?");
         assertThat(page.locator("#ask-box-note")).hasCount(0);
@@ -296,7 +296,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(info.locator("select[name=level]")).hasValue("2");
         info.locator("select[name=level]").selectOption("3");
         page.locator("#info-submit").click();
-        assertThat(info.locator("[data-unsaved]")).hasText("저장했습니다.");
+        expectSaved(info);
         // The dialog is still there, to change what was just saved.
         info.locator("input[name=nickname]").fill("브라우저회원2");
         info.locator("select[name=level]").selectOption("4");

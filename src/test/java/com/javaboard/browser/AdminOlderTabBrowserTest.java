@@ -335,12 +335,12 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
                 : tab.locator("#%1$s button[type=submit], button[type=submit][form=%1$s], #%1$s #acl-save".formatted(form.id())).first();
     }
 
-    /** Saves and waits until the page says so; a form that stays open says it beside its buttons. */
+    /** Saves and waits until the page says so; a form that stays open says it at its button. */
     private static void save(Page tab, Form form) {
         var answer = tab.waitForResponse(response -> Set.of("PUT", "PATCH", "POST").contains(response.request().method()),
                 () -> submit(tab, form).click());
         assertThat(answer.ok()).as(() -> form + " " + answer.text()).isTrue();
-        assertThat(tab.locator(".site-toast:visible, " + SAVED_HERE).first()).isVisible();
+        assertThat(tab.locator(".site-toast")).isVisible();
     }
 
     /** What the form holds but for the box that is changed. */

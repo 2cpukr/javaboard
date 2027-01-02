@@ -153,9 +153,20 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
 .opt-under-cards { margin: -1.25rem 1.5rem 1.75rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
 .opt-cards > [role="alert"][hidden] + * { margin-top: 0; }
 .opt-cards > * + *, .setting-card + .setting-card { margin-top: 1.25rem; }
-.setting-card > .opt-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .setting-card .setting-page { color: var(--brand-600); font-weight: 500; }
 .setting-card .setting-page:hover { text-decoration: underline; }
+/* Settings of another screen: folded, and the link there over the right end of what opens them. */
+.setting-card:has(> .opt-fold) { position: relative; }
+.setting-card:has(> .opt-fold) + .setting-card:has(> .opt-fold) { margin-top: 0.625rem; }
+.opt-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; min-height: 3.125rem; padding: 0.5rem 11rem 0.5rem 0.875rem; border-radius: 0.5rem; cursor: pointer; word-break: keep-all; list-style: none; }
+.opt-fold > summary::-webkit-details-marker { display: none; }
+.opt-fold > summary::before { content: ""; flex: none; width: 0.4375rem; height: 0.4375rem; border: solid var(--jb-slate-500); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.opt-fold[open] > summary::before { transform: rotate(45deg); }
+.opt-fold > summary:hover > h3 { color: var(--brand-700); }
+.opt-fold > summary:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+.opt-fold h3 { color: var(--jb-slate-800); font-weight: 600; }
+.opt-fold > summary > span { color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
+.opt-fold + .setting-page { position: absolute; top: 0; right: 0.875rem; line-height: 3.125rem; }
 .opt-page .setting-group > :first-child { display: none; }
 .opt-page:is(.opt-finding, .opt-arranging) .setting-group > :first-child { display: flex; }
 .opt-page:not(.opt-arranging) .setting-group > :first-child button { display: none; }
@@ -232,6 +243,7 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
     .opt-pick > button:disabled { opacity: 0.3; }
     .opt-pick > span { flex: none; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
     .opt-cards { padding: 0.875rem 1rem 1.25rem; }
+    .opt-fold > summary { padding-right: 9.75rem; }
     .setting-order-list { margin: 0.875rem 1rem 1.25rem; }
     .opt-bar { padding: 0.625rem 1rem; }
     .limit-row { gap: 0.25rem; }
