@@ -396,7 +396,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks) VALUES (?, ?, 'HOME_TOP', 1234, 56)",
                 ad, java.sql.Date.valueOf(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(1)));
         page.navigate("/admin/banners");
-        page.locator("tr.banner-row:has-text('한빛메모리') a:has-text('통계')").click();
+        followNewTab(page.locator("tr.banner-row:has-text('한빛메모리') a:has-text('통계')"));
         assertThat(page.locator("#item-name")).hasText("한빛메모리");
         assertThat(page.locator("#item-days")).containsText("(광고가 나간 기간 전체)");
         assertThat(page.locator("#item-total")).containsText("1,234");

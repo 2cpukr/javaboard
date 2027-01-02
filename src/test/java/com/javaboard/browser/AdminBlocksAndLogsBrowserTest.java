@@ -184,6 +184,19 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         expectNoSidewaysScroll("admin-find-" + screen.replaceAll("\\W+", "-"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"rate-limits", "attack-logs"})
+    void addressBlocksOpenInANewTabAndLeaveTheSearchHere(String screen) {
+        page.navigate("/admin/" + screen + "?from=2026-01-02&to=2026-01-03");
+        var blocks = page.waitForPopup(() -> page.locator(".admin-head-tools a[href='/admin/ip-blocks']").click());
+        blocks.waitForLoadState();
+        assertThat(blocks.locator("h1")).hasText("IP 차단");
+        blocks.close();
+        assertThat(page.locator("h1")).hasText(screen.equals("rate-limits") ? "스로틀링" : "공격 시도");
+        assertThat(page.locator("input[name=from]")).hasValue("2026-01-02");
+        screenshot("admin-" + screen + "-ip-blocks-link");
+    }
+
     @Test
     void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
         page.navigate("/admin/security-logs");
@@ -411,7 +424,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             screenshot("admin-mail-request-stats");
             expectNoSidewaysScroll("admin-mail-request-stats");
-            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
+            followNewTab(page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']"));
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 

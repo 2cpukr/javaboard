@@ -22,7 +22,7 @@
             <p class="admin-head-note">모음 하나에 담당자 한 명입니다. 담당자는 사이트의 마이페이지 "사이트 모음"에서 자기 모음만 고칩니다.</p>
         </header>
         <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">사이트 모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
-            <a class="font-semibold underline" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{${'/admin/settings' + settingTab}}">사이트 설정</a><th:block
+            <a class="font-semibold underline" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{${'/admin/settings' + settingTab}}" target="_blank" rel="noopener">사이트 설정<span class="sr-only">(새 탭)</span></a><th:block
                     th:unless="${@adminMenuAccess.canRead('settings')}">사이트 설정</th:block>에서 켜세요.</p>
         <section class="admin-card" aria-label="사이트 모음 목록">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="사이트 모음 표">

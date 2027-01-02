@@ -941,7 +941,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         screenshot("admin-reports-places");
-        page.locator(".report-place:has-text('신고 받는 게시판')").click();
+        followNewTab(page.locator(".report-place:has-text('신고 받는 게시판')"));
         assertThat(page.locator("#board-title")).hasText("게시판 수정");
         assertThat(board.locator("input[name=code]")).hasValue("report_place");
         assertThat(board.locator("input[name=useReport]")).isVisible();
@@ -952,7 +952,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
-        page.locator(".report-place:has-text('받은 쪽지 신고')").click();
+        followNewTab(page.locator(".report-place:has-text('받은 쪽지 신고')"));
         assertThat(page.locator("[name='report.messages']")).isFocused();
         assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
         page.reload();

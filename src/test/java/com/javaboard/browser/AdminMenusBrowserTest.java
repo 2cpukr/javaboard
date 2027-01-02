@@ -196,7 +196,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#menu-admin")).hasValue("");
 
         page.navigate("/admin/users");
-        page.locator(".menu-permissions[data-username='browser-menu-viewer']").click();
+        followNewTab(page.locator(".menu-permissions[data-username='browser-menu-viewer']"));
         assertThat(page.locator("#permission-title")).hasText("browser-menu-viewer의 권한");
         assertThat(level("site-collections", "MANAGE")).isChecked();
         assertThat(level("members", "NONE")).isChecked();

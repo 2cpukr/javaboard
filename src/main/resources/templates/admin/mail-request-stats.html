@@ -10,7 +10,7 @@
         <header class="admin-head">
             <h1 class="admin-title">메일 요청 통계</h1>
             <button th:replace="~{admin/setting-rows :: ask('메일 요청 통계')}"></button>
-            <p class="admin-head-note" id="mail-stats-note">이메일 인증, 아이디·비밀번호 찾기 메일을 요청한 횟수입니다. 하나씩은 <a th:href="@{/admin/mail-requests(result='all')}">메일 요청 기록</a>에서 봅니다.
+            <p class="admin-head-note" id="mail-stats-note">이메일 인증, 아이디·비밀번호 찾기 메일을 요청한 횟수입니다. 하나씩은 <a th:href="@{/admin/mail-requests(result='all')}" target="_blank" rel="noopener">메일 요청 기록<span class="sr-only">(새 탭)</span></a>에서 봅니다.
                 <span th:text="${view.retentionMonths()}">24</span>개월 동안 보관합니다. <a th:replace="~{admin/setting-rows :: change('log.mail_request_retention_months', '보관 기간 바꾸기')}"></a></p>
         </header>
 
@@ -85,7 +85,7 @@
                             <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.notSent(), 1, 'COMMA')}">0</td>
                             <td class="whitespace-nowrap px-4 py-2">
                                 <a class="font-medium text-indigo-600 hover:underline"
-                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, result='all', kind=${view.kind()}, field=${top}, same=${row.row()})}">기록 보기</a>
+                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, result='all', kind=${view.kind()}, field=${top}, same=${row.row()})}" target="_blank" rel="noopener">기록 보기<span class="sr-only">(새 탭)</span></a>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(rows)}">
