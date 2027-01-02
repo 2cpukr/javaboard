@@ -48,7 +48,7 @@ public class BannerSalesDesk {
     }
 
     /** A group on sale: its words ({@link BannerSales.Offer}) and the way to the screen that sells it. */
-    public record OnSale(String words, String href) {
+    public record OnSale(String words, String href, String why, BannerSales.Fix fix) {
     }
 
     /** By banner id: who changes the banners paid for that are up or to come. */
@@ -68,7 +68,7 @@ public class BannerSalesDesk {
         var offers = new HashMap<Long, OnSale>();
         for (var sale : sales) {
             var href = href(sale);
-            sale.offers().forEach(offer -> offers.put(offer.groupId(), new OnSale(offer.words(), href)));
+            sale.offers().forEach(offer -> offers.put(offer.groupId(), new OnSale(offer.words(), href, offer.why(), offer.fix())));
         }
         return offers;
     }

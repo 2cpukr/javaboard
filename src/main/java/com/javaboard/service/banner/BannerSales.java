@@ -26,7 +26,20 @@ public interface BannerSales {
         return false;
     }
 
-    /** A banner group on sale and how it stands in a few words, e.g. {@code 파는 중, 1주 80,000원}. */
-    record Offer(Long groupId, String words) {
+    /**
+     * A banner group on sale and how the sale stands in a few words, told after "광고 판매": {@code 파는 중, 1주 80,000원} or
+     * {@code 멈춤}.
+     *
+     * @param why why nobody can buy there now, a short sentence; {@code null} while it sells
+     * @param fix where that is put right; {@code null} for nowhere, or nowhere this administrator may go
+     */
+    record Offer(Long groupId, String words, String why, Fix fix) {
+        public Offer(Long groupId, String words) {
+            this(groupId, words, null, null);
+        }
+    }
+
+    /** A way to an admin screen ({@code /admin/…}) and what to do there, e.g. {@code 계좌 적으러 가기}. */
+    record Fix(String words, String href) {
     }
 }

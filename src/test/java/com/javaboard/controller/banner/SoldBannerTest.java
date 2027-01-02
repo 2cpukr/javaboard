@@ -37,6 +37,7 @@ class SoldBannerTest extends BannerTestSupport {
 
     private static final Set<Long> SOLD = ConcurrentHashMap.newKeySet();
     private static final Map<Long, String> OFFERS = new ConcurrentHashMap<>();
+    private static final String STOPPED = "멈춤";
 
     /** Sells on a menu of the core, as the tests have no controller of a site's own. */
     @TestConfiguration
@@ -56,7 +57,9 @@ class SoldBannerTest extends BannerTestSupport {
 
                 @Override
                 public Collection<Offer> offers() {
-                    return OFFERS.entrySet().stream().map(each -> new Offer(each.getKey(), each.getValue())).toList();
+                    return OFFERS.entrySet().stream().map(each -> each.getValue().equals(STOPPED)
+                            ? new Offer(each.getKey(), STOPPED, "입금 받을 계좌가 없습니다.", new Fix("계좌 적으러 가기", "/admin/settings#setting-account"))
+                            : new Offer(each.getKey(), each.getValue())).toList();
                 }
 
                 @Override
@@ -204,7 +207,7 @@ class SoldBannerTest extends BannerTestSupport {
     void whoMayNotOpenTheSellersScreenHasNoWayThere() throws Exception {
         long group = createGroup("sold_closed", "BOARD_TOP");
         SOLD.add(createBanner(imageBanner(group, "판 배너", uploadPng(), null, "")));
-        OFFERS.put(group, "지금은 못 팖");
+        OFFERS.put(group, "파는 중");
         var narrow = members().admin("sold-banner-narrow", PASSWORD, AdminRole.ADMIN);
         for (var menu : List.of("banners", "banner-groups")) {
             rules.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, menu, AclPermission.READ, AclSubjectType.ADMIN, String.valueOf(narrow.getId())));
@@ -213,7 +216,19 @@ class SoldBannerTest extends BannerTestSupport {
         var banners = send(request("/admin/banners", "sold-banner-narrow", PASSWORD).header("Accept", "text/html")).body();
         assertThat(banners).contains("팔린 광고").doesNotContain("에서 보기");
         assertThat(send(request("/admin/banner-groups", "sold-banner-narrow", PASSWORD).header("Accept", "text/html")).body())
-                .contains("<span class=\"on-sale text-xs text-slate-500\">지금은 못 팖</span>");
+                .contains("광고 판매").doesNotContain("/admin/" + BannerStatsQueryService.MENU + "\" target");
+    }
+
+    /** A sale that stands still says why and where to put it right, under the group's own switch. */
+    @Test
+    void aStoppedSaleSaysWhyAndWhereToGo() throws Exception {
+        long stopped = createGroup("sold_stopped", "BOARD_TOP");
+        OFFERS.put(stopped, STOPPED);
+        createGroup("sold_never", "HOME_TOP");
+        assertThat(admin("/admin/banner-groups")).satisfies(inOrder("그룹 sold_stopped<", "class=\"row-on", ">게시 중<", "광고 판매", ">멈춤<",
+                        ">입금 받을 계좌가 없습니다.<", "/admin/settings#setting-account\"", "계좌 적으러 가기"))
+                .satisfies(page -> assertThat(page.split("class=\"on-sale ", -1)).as("only the group on sale").hasSize(2));
+        assertThat(admin("/admin/banner-slots")).contains(">광고 판매 멈춤</a>");
     }
 
     @Test
