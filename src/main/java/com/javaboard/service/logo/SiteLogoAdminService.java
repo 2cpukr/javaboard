@@ -5,6 +5,8 @@ import com.javaboard.domain.common.ImageType;
 import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.domain.common.ShownForPeriod;
 import com.javaboard.domain.logo.SiteLogo;
+import com.javaboard.dto.logo.OwnLogoRequest;
+import com.javaboard.dto.logo.OwnLogoView;
 import com.javaboard.dto.logo.SiteLogoAdminView;
 import com.javaboard.dto.logo.SiteLogoImageView;
 import com.javaboard.dto.logo.SiteLogoRequest;
@@ -26,8 +28,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The logos ({@code site_logos}) that take the place of the site's own for a period ({@link SiteLogos}), on the admin
- * menu {@value #MENU}. A picture is redrawn as a PNG no larger than a header needs. Copied logos share a picture, so none is
+ * The logos ({@code site_logos}) that take the place of the site's own for a period ({@link SiteLogos}), and the picture of
+ * the site's own, on the admin menu {@value #MENU}. A picture is redrawn as a PNG no larger than a header needs. Copied logos share a picture, so none is
  * deleted here: the nightly cleanup of the folder removes the ones no logo uses ({@link LogoPicturesInUse}). Every
  * change is audited in the same transaction and shows on the site at once.
  */
@@ -41,6 +43,8 @@ public class SiteLogoAdminService {
     static final int HEIGHT = 168;
     static final int WIDTH = 900;
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
+    /** What the audit log calls the site's own logo, which has no number on the screen. */
+    private static final String OWN = "own";
     private static final String COVERED = "다른 로고에 가려짐";
 
     private final SiteLogoRepository logos;
@@ -61,7 +65,7 @@ public class SiteLogoAdminService {
     @Transactional(readOnly = true)
     public List<SiteLogoAdminView> findAll() {
         var now = Instant.now();
-        var all = logos.findAll();
+        var all = logos.findByOwnFalse();
         var shown = ShownForPeriod.shown(all, now).orElse(null);
         return ShownForPeriod.listed(all, now).stream().map(logo -> toView(logo, now, shown)).toList();
     }
@@ -105,18 +109,51 @@ public class SiteLogoAdminService {
         changed(AuditAction.SITE_LOGO_DELETE, id, null);
     }
 
+    /** The pictures uploaded for the site's own logo. */
+    @Transactional(readOnly = true)
+    public OwnLogoView own() {
+        return logos.findByOwnTrueOrderById().stream().findFirst().map(this::toOwnView)
+                .orElseGet(() -> new OwnLogoView(null, null, null, null));
+    }
+
+    /** Changes the pictures of the site's own logo; without any, the logo in the site's code is back. */
+    @Transactional
+    public OwnLogoView updateOwn(OwnLogoRequest request) {
+        var stored = logos.findByOwnTrueOrderById();
+        if (request.imageFile() == null) {
+            if (request.phoneImageFile() != null) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "imageFile", "휴대폰 그림만 둘 수는 없습니다. PC 그림도 올려 주세요.");
+            }
+            if (!stored.isEmpty()) {
+                logos.deleteAll(stored);
+                changed(AuditAction.SITE_LOGO_UPDATE, OWN, "picture=false");
+            }
+            return new OwnLogoView(null, null, null, null);
+        }
+        requirePictures(request.imageFile(), request.phoneImageFile());
+        var logo = stored.isEmpty() ? new SiteLogo() : stored.getFirst();
+        logo.showAsOwn(request.imageFile(), request.phoneImageFile());
+        logos.save(logo);
+        changed(AuditAction.SITE_LOGO_UPDATE, OWN, null);
+        return toOwnView(logo);
+    }
+
     private SiteLogo find(Long id) {
-        return logos.findById(id)
+        return logos.findById(id).filter(logo -> !logo.isOwn())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "로고를 찾을 수 없습니다."));
     }
 
     private void apply(SiteLogo logo, SiteLogoRequest request) {
         var period = new ShowingPeriod(displayTime.toInstant(request.startsAt()), displayTime.toInstant(request.endsAt()));
-        requirePicture("imageFile", request.imageFile());
-        if (request.phoneImageFile() != null) {
-            requirePicture("phoneImageFile", request.phoneImageFile());
-        }
+        requirePictures(request.imageFile(), request.phoneImageFile());
         logo.show(request.name(), request.imageFile(), request.phoneImageFile(), period.startsAt(), period.endsAt(), request.active());
+    }
+
+    private void requirePictures(String imageFile, String phoneImageFile) {
+        requirePicture("imageFile", imageFile);
+        if (phoneImageFile != null) {
+            requirePicture("phoneImageFile", phoneImageFile);
+        }
     }
 
     private void requirePicture(String field, String imageFile) {
@@ -125,9 +162,18 @@ public class SiteLogoAdminService {
         }
     }
 
-    private void changed(AuditAction action, Long id, String detail) {
-        auditRecorder.recordAdminAction(action, String.valueOf(id), detail);
+    private void changed(AuditAction action, Object target, String detail) {
+        auditRecorder.recordAdminAction(action, String.valueOf(target), detail);
         events.publishEvent(new SiteLogosChangedEvent());
+    }
+
+    private OwnLogoView toOwnView(SiteLogo logo) {
+        return new OwnLogoView(logo.getImageFile(), pictures.urlOf(logo.getImageFile()),
+                logo.getPhoneImageFile(), phoneUrlOf(logo));
+    }
+
+    private String phoneUrlOf(SiteLogo logo) {
+        return logo.getPhoneImageFile() == null ? null : pictures.urlOf(logo.getPhoneImageFile());
     }
 
     private SiteLogoAdminView toView(SiteLogo logo) {
@@ -136,9 +182,8 @@ public class SiteLogoAdminService {
 
     private SiteLogoAdminView toView(SiteLogo logo, Instant now, SiteLogo shown) {
         var status = logo.statusAt(now);
-        String phone = logo.getPhoneImageFile();
         return new SiteLogoAdminView(logo.getId(), logo.getName(), logo.getImageFile(), pictures.urlOf(logo.getImageFile()),
-                phone, phone == null ? null : pictures.urlOf(phone),
+                logo.getPhoneImageFile(), phoneUrlOf(logo),
                 displayTime.periodStart(logo.getStartsAt()), displayTime.periodEnd(logo.getEndsAt()),
                 displayTime.toInput(logo.getStartsAt()), displayTime.toInput(logo.getEndsAt()), logo.isActive(), status.name(),
                 status == ShowingStatus.LIVE && logo != shown ? COVERED : null);

@@ -172,6 +172,48 @@ class SiteLogoAdminTest extends WebIntegrationTest {
         assertThat(home()).contains(pc).doesNotContain("<source");
     }
 
+    /** The picture uploaded for the site's own logo shows while no other does, and without it the one in the site's code. */
+    @Test
+    void theSitesOwnLogoHasAPictureOfItsOwnUntilItIsTakenAway() throws Exception {
+        String pc = picture();
+        String phone = picture();
+        String own = "{\"imageFile\":\"%s\",\"phoneImageFile\":\"%s\"}";
+        var browser = browser();
+        login(browser, ADMIN, PASSWORD);
+        assertThat(get(browser, PAGE).body()).contains("id=\"edit-own-logo\"").doesNotContain("id=\"copy-own-logo\"");
+
+        var saved = sendJson("PUT", API + "/own", ADMIN, PASSWORD, own.formatted(pc, phone));
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(JsonPath.<String>read(saved.body(), "$.phoneImageUrl")).isEqualTo("/site-icons/" + phone);
+        assertThat(lastAudit("SITE_LOGO_UPDATE")).containsEntry("target_id", "own");
+        assertThat(home()).contains("srcset=\"/site-icons/" + phone + "\"", "src=\"/site-icons/" + pc + "\" alt=\"");
+        assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(pc, phone));
+        assertThat(get(browser, PAGE).body()).contains("id=\"copy-own-logo\"").doesNotContain("class=\"logo-row\"");
+
+        // Any other logo comes before it, also one without a start; saved again it is still one.
+        String always = picture();
+        long other = add("늘 켠 로고", always, "", "", true);
+        assertThat(sendJson("PUT", API + "/own", ADMIN, PASSWORD, "{\"imageFile\":\"%s\"}".formatted(pc)).statusCode()).isEqualTo(200);
+        assertThat(logos.count()).isEqualTo(2);
+        assertThat(home()).contains(always).doesNotContain(pc);
+        assertThat(sendJson("DELETE", API + "/" + other, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(home()).contains(pc).doesNotContain("<source");
+
+        // It is no logo of the list: not switched off or deleted by its number.
+        long id = logos.findByOwnTrueOrderById().getFirst().getId();
+        assertThat(sendJson("PUT", API + "/" + id + "/on", ADMIN, PASSWORD, "{\"on\":false}").statusCode()).isEqualTo(404);
+        assertThat(sendJson("DELETE", API + "/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(404);
+
+        for (var wrong : List.of("{\"phoneImageFile\":\"%s\"}".formatted(phone), "{\"imageFile\":\"../logo.png\"}",
+                "{\"imageFile\":\"0123456789abcdef0123456789abcdef.png\"}")) {
+            assertThat(sendJson("PUT", API + "/own", ADMIN, PASSWORD, wrong).statusCode()).as(wrong).isEqualTo(400);
+        }
+        assertThat(sendJson("PUT", API + "/own", ADMIN, PASSWORD, "{}").statusCode()).isEqualTo(200);
+        assertThat(lastAudit("SITE_LOGO_UPDATE")).extracting("detail").asString().contains("picture=false");
+        assertThat(logos.count()).isZero();
+        assertThat(home()).doesNotContain("/site-icons/");
+    }
+
     /** The database was moved without {@code data/}: the site's own logo instead of a broken picture. */
     @Test
     void aLogoWithoutItsPictureCountsAsNone() throws Exception {

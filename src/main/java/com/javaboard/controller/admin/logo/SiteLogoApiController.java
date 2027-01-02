@@ -2,6 +2,8 @@ package com.javaboard.controller.admin.logo;
 
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.common.SwitchRequest;
+import com.javaboard.dto.logo.OwnLogoRequest;
+import com.javaboard.dto.logo.OwnLogoView;
 import com.javaboard.dto.logo.SiteLogoAdminView;
 import com.javaboard.dto.logo.SiteLogoImageView;
 import com.javaboard.dto.logo.SiteLogoRequest;
@@ -55,6 +57,12 @@ public class SiteLogoApiController {
     @Operation(summary = "로고 수정", description = "CSRF 토큰이 필요하고 SITE_LOGO_UPDATE로 감사 기록됩니다.")
     public SiteLogoAdminView update(@PathVariable Long id, @Valid @RequestBody SiteLogoRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping(value = "/own", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "기본 로고 수정", description = "다른 로고가 없을 때 보이는 그림. 그림을 비우면 사이트의 원래 로고로 돌아갑니다. CSRF 토큰이 필요하고 SITE_LOGO_UPDATE로 감사 기록됩니다.")
+    public OwnLogoView updateOwn(@Valid @RequestBody OwnLogoRequest request) {
+        return service.updateOwn(request);
     }
 
     @PutMapping(value = "/{id}/on", consumes = MediaType.APPLICATION_JSON_VALUE)

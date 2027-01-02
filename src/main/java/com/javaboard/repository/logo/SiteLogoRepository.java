@@ -8,7 +8,13 @@ import java.util.List;
 
 public interface SiteLogoRepository extends JpaRepository<SiteLogo, Long> {
 
-    /** The logos switched on (their period is checked when shown). */
+    /** The logos with a period, without the picture of the site's own. */
+    List<SiteLogo> findByOwnFalse();
+
+    /** The picture of the site's own logo: one row, or none while it has not been changed. */
+    List<SiteLogo> findByOwnTrueOrderById();
+
+    /** The logos switched on (their period is checked when shown), and the picture of the site's own. */
     List<SiteLogo> findByActiveTrue();
 
     /** The pictures logos use (kept in the banner image folder). */

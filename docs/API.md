@@ -608,6 +608,7 @@
 | `PUT /api/admin/site-logos/{id}` | 로고 수정 |
 | `DELETE /api/admin/site-logos/{id}` | 로고 삭제 |
 | `PUT /api/admin/site-logos/{id}/on` | 로고 켜고 끄기 |
+| `PUT /api/admin/site-logos/own` | 기본 로고 수정 |
 
 ### 명절 장식 (`site-decorations`)
 

@@ -30,11 +30,12 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
 
     private static final String RULES = "alert.rate_limit_rules";
 
-    /** The other dialogs with a box, and why nothing written there can be lost. */
+    /** The other dialogs with a box, and why nothing written there can be lost, or where that is tested. */
     private static final Map<String, String> WRITES_NOTHING = Map.of(
             "boards#copy-dialog", "적용 only fills the board's form, which asks",
             "mail#preview-dialog", "a mail to look at; all one types is where to send it to see it",
             "mcp-written#found-dialog", "the number typed there only confirms the deleting",
+            "site-logos#own-logo-dialog", "only pictures, asked about as the others are: AdminSiteLogosBrowserTest.theSitesOwnLogoIsChangedCopiedAndPutBack",
             "site-settings#site-icon", "a picked picture is stored at once",
             "site-settings#share-picture", "a picked picture is stored at once",
             "withdrawn-members#purge-dialog", "the username typed there only confirms the purge");

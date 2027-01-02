@@ -12,7 +12,10 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** A logo ({@code site_logos}) shown in the site's header instead of its own while active and inside its period. */
+/**
+ * A logo ({@code site_logos}) shown in the site's header instead of its own while active and inside its period; or, in one
+ * row at most, the picture of the site's own logo ({@link #isOwn()}), shown while no other is.
+ */
 @Entity
 @Table(name = "site_logos")
 public class SiteLogo implements ShownForPeriod {
@@ -39,6 +42,9 @@ public class SiteLogo implements ShownForPeriod {
 
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
+
+    @Column(name = "is_own", nullable = false)
+    private Boolean own = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -74,6 +80,12 @@ public class SiteLogo implements ShownForPeriod {
         show(name, imageFile, null, startsAt, endsAt, active);
     }
 
+    /** The pictures of the site's own logo, which has no period and is always on. */
+    public void showAsOwn(String imageFile, String phoneImageFile) {
+        show("기본 로고", imageFile, phoneImageFile, null, null, true);
+        own = true;
+    }
+
     /** Switches it on or off; false when it was so already. */
     public boolean turn(boolean on) {
         boolean changed = isActive() != on;
@@ -87,5 +99,6 @@ public class SiteLogo implements ShownForPeriod {
     public String getPhoneImageFile() { return phoneImageFile; }
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
+    public boolean isOwn() { return Boolean.TRUE.equals(own); }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
 }
