@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'site-decorations')}">
+<head>
+    <title th:text="'명절 장식 | ' + ${@generalSiteSettings.title()}">명절 장식 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/site-ui/moments.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
+        <script defer th:src="@{/admin/site-decorations-ui/site-decorations.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* Holiday pictures hung on every site page for a period (SiteDecorationAdminService). */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="admin-title">명절 장식</h1>
+            <button data-manage type="button" id="open-create"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                장식 등록
+            </button>
+        </header>
+
+        <section class="admin-card" aria-label="장식 목록">
+            <p class="break-keep border-b border-slate-200 px-5 py-3 text-sm text-slate-500">기간이 되면 모든 사이트 화면에 저절로 걸리고, 끝나면 내려갑니다. 기간이 겹치면 나중에 시작한 장식 하나만 보입니다.</p>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="장식 목록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="py-3 pl-5 pr-2">그림</th>
+                        <th scope="col" class="px-2 py-3">이름</th>
+                        <th scope="col" class="px-2 py-3">기간</th>
+                        <th scope="col" class="px-2 py-3">상태</th>
+                        <th scope="col" class="py-3 pl-2 pr-4">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody id="decorations" class="divide-y divide-slate-100">
+                    <tr th:each="one : ${decorations}" class="decoration-row" th:attr="data-id=${one.id}">
+                        <td class="py-3 pl-5 pr-2"><div class="decoration-pictures">
+                            <img th:each="picture : ${ {one.top, one.left, one.right} }" th:if="${picture}" th:src="@{${picture.url()}}" alt="">
+                        </div></td>
+                        <td class="break-keep px-2 py-3 font-medium text-slate-900" th:text="${one.name}">설날</td>
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
+                            <th:block th:replace="~{admin/period :: shown(${one.startsAt}, ${one.endsAt})}"></th:block>
+                        </td>
+                        <td class="px-2 py-3 whitespace-nowrap">
+                            <div th:replace="~{admin/badges :: state(${one.name}, ${one.active}, ${one.status}, ${one.hidden})}"></div>
+                        </td>
+                        <td class="py-3 pl-2 pr-4 whitespace-nowrap">
+                            <div class="flex gap-1">
+                                <button data-manage type="button" class="edit-decoration admin-row-button"
+                                        th:attr="data-id=${one.id},data-name=${one.name},data-top-image=${one.top?.file()},data-top-url=${one.top?.url()},
+                                                 data-top-phone-image=${one.topPhone?.file()},data-top-phone-url=${one.topPhone?.url()},
+                                                 data-left-image=${one.left?.file()},data-left-url=${one.left?.url()},
+                                                 data-right-image=${one.right?.file()},data-right-url=${one.right?.url()},
+                                                 data-starts-at=${one.startsAtInput},data-ends-at=${one.endsAtInput},data-active=${one.active}">수정</button>
+                                <button data-manage type="button" title="이름과 그림이 같은 새 장식을 만듭니다. 날짜는 새로 정합니다." class="copy-decoration admin-row-button">복사</button>
+                                <button data-manage type="button" class="delete-decoration admin-row-button"
+                                        th:attr="data-id=${one.id},data-name=${one.name}">삭제</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(decorations)}"><td colspan="5" class="px-5 py-8 text-center text-slate-500">등록한 장식이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="decoration-dialog" aria-labelledby="decoration-title" class="w-full max-w-xl admin-dialog">
+        <form id="decoration-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="p-6">
+            <h2 id="decoration-title" class="text-lg font-semibold text-slate-900">장식 등록</h2>
+            <div th:replace="~{admin/dialogs :: errors('decoration-errors')}"></div>
+            <div class="opt-card mt-4">
+                <div class="opt-row">
+                    <div class="opt-name"><label for="decoration-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                    <input id="decoration-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><span>맨 위</span> <button th:replace="~{admin/setting-rows :: ask('맨 위')}"></button></div>
+                    <div class="picture-slots">
+                        <figure th:replace="~{admin/site-decorations :: slot('top', 'PC', 'TOP')}"></figure>
+                        <figure th:replace="~{admin/site-decorations :: slot('topPhone', '휴대폰', 'TOP_PHONE')}"></figure>
+                    </div>
+                    <p class="opt-more">화면을 밀지 않고 로고와 메뉴 뒤에 겹쳐 보입니다. 바탕이 투명한 PNG를 쓰고, 글자 뒤에는 그림이 오지 않게 비워 두세요. PC는 가로 1920, 휴대폰은 가로 1170으로 그리면 알맞습니다. 휴대폰 그림을 비우면 PC 그림의 가운데가 나옵니다.</p>
+                </div>
+                <div class="opt-row">
+                    <div class="opt-name"><span>본문 양옆</span> <button th:replace="~{admin/setting-rows :: ask('본문 양옆')}"></button></div>
+                    <div class="picture-slots">
+                        <figure th:replace="~{admin/site-decorations :: slot('left', '왼쪽', 'SIDE')}"></figure>
+                        <figure th:replace="~{admin/site-decorations :: slot('right', '오른쪽', 'SIDE')}"></figure>
+                    </div>
+                    <p class="opt-more">넓은 화면에서 머리글 아래, 본문의 왼쪽과 오른쪽에 보입니다. 자리가 모자란 화면과 휴대폰에는 나오지 않습니다. 가로 400, 세로 1200까지입니다.</p>
+                </div>
+                <div th:replace="~{admin/period :: line('나오는 기간', '나옵니다')}"></div>
+                <div class="opt-row">
+                    <div class="opt-name"><label for="decoration-active">사이트에 보이기</label> <button th:replace="~{admin/setting-rows :: ask('사이트에 보이기')}"></button></div>
+                    <input id="decoration-active" type="checkbox" role="switch" name="active" checked class="admin-switch">
+                    <p class="opt-more">끄면 기간과 상관없이 보이지 않습니다.</p>
+                </div>
+            </div>
+            <div th:replace="~{admin/dialogs :: sayingActions('decoration-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">장식 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 장식을 삭제할까요? 되돌릴 수 없습니다. 잠깐 내리려면 삭제하지 말고 목록에서 스위치를 끄세요.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+
+<!--/* One picture's place: its button, how it looks, and 빼기. */-->
+<figure th:fragment="slot(name, label, place)" class="picture-slot" th:attr="data-slot=${name},data-place=${place}">
+    <figcaption><label th:for="|decoration-${name}|" th:text="${label}">PC</label>
+        <button type="button" class="picture-remove" hidden th:attr="aria-label=|${label} 그림 빼기|">빼기</button>
+        <span class="opt-file"><input th:id="|decoration-${name}|" th:name="|${name}Upload|" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+            th:attr="data-sends=|${name}Image|,data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
+    <input type="hidden" th:name="|${name}Image|">
+    <img hidden th:alt="|${label} 그림|">
+    <span role="status"></span>
+</figure>
+</body>
+</html>

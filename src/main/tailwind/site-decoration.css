@@ -1,0 +1,22 @@
+/* The holiday pictures (fragments/decoration.html): over the page, never moving it or taking a press. */
+.top-picture { display: none; }
+#site-header > .top-picture { display: block; position: absolute; inset: 0 0 auto; z-index: -1; height: 15rem; overflow: clip; pointer-events: none; }
+.top-picture > img { position: absolute; top: 0; left: 50%; width: max(1920px, 100%); max-width: none; height: auto; transform: translateX(-50%); }
+/* In front of the header's own background, behind what is in it. A header that stays at the top keeps doing so (:where). */
+#site-header:has(> .top-picture) { isolation: isolate; }
+:where(#site-header:has(> .top-picture)) { position: relative; }
+@media (max-width: 639px) {
+    #site-header > .top-picture { height: 7.5rem; }
+    .top-picture.has-phone > img { width: 100%; }
+}
+/* Beside the content, from the header down: a line of no height, so the pictures hang wherever the header ends. Only where
+   there is room beside the content (--site-width: how wide a site's content is). */
+.side-pictures { display: none; }
+@media (min-width: 1360px) {
+    .side-pictures { display: block; position: relative; z-index: 5; width: 100%; height: 0; pointer-events: none; }
+    .side-pictures > span { position: absolute; top: 0; display: flex; justify-content: center; width: calc((100% - var(--site-width, 72rem)) / 2); padding-inline: 0.75rem; }
+    .side-pictures > .is-left { left: 0; }
+    .side-pictures > .is-right { right: 0; }
+    .side-pictures img { width: auto; max-width: min(100%, 200px); height: auto; max-height: 75vh; object-fit: contain; object-position: top; }
+}
+@media print { .top-picture, .side-pictures { display: none !important; } }

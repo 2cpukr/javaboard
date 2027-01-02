@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The holiday pictures of now (관리자 > 명절 장식, SiteDecorations), under the header of every site page (fragments/restriction :: bar).
+       They lie over the page, move nothing and let every press through (site-decoration.css). The one at the top goes behind the
+       header's logo and links (site-ui/decoration.js); those beside the content are not for phones, and hide where there is
+       no room beside it. Only decoration, so no words for screen readers. */-->
+<th:block th:fragment="pictures" th:with="hung=${@siteDecorations.now()}">
+<th:block th:if="${hung != null}">
+<picture th:if="${hung.top()}" class="top-picture" th:classappend="${hung.topPhone()} ? 'has-phone'" aria-hidden="true">
+    <source th:if="${hung.topPhone()}" media="(max-width: 639px)" th:srcset="@{${hung.topPhone()}}">
+    <img th:src="@{${hung.top()}}" alt="">
+</picture>
+<script th:if="${hung.top()}" defer th:src="@{/site-ui/decoration.js}"></script>
+<aside th:if="${hung.sides() and !@phoneRequest.phone()}" class="side-pictures" aria-hidden="true">
+    <span th:if="${hung.left()}" class="is-left"><img th:src="@{${hung.left()}}" alt="" loading="lazy"></span>
+    <span th:if="${hung.right()}" class="is-right"><img th:src="@{${hung.right()}}" alt="" loading="lazy"></span>
+</aside>
+</th:block>
+</th:block>
+</body>
+</html>

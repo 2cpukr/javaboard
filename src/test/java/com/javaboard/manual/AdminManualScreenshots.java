@@ -100,6 +100,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"ai-usage", "/admin/ai-usage"},
             new String[]{"restrictions", "/admin/restrictions"},
             new String[]{"site-logos", "/admin/site-logos"},
+            new String[]{"site-decorations", "/admin/site-decorations"},
             new String[]{"popups", "/admin/popups"},
             new String[]{"popup-new", "/admin/popups/new"},
             new String[]{"popup-stats", "/admin/popup-stats"},
@@ -230,6 +231,17 @@ class AdminManualScreenshots extends BrowserTestSupport {
             api("POST", "/api/admin/site-logos", """
                     {"name":"%s","imageFile":"%s","startsAt":"%s","endsAt":"%s"}""".formatted(logo.get(0),
                     JsonPath.parse(picture.body()).read("$.imageFile", String.class), logo.get(1), logo.get(2)));
+        }
+        var hung = new java.util.ArrayList<String>();
+        for (var place : List.of(List.of("TOP", 1920, 120, 24), List.of("TOP_PHONE", 780, 96, 10), List.of("SIDE", 200, 520, 2))) {
+            var picture = uploadFile("/api/admin/site-decorations/images/" + place.get(0), ADMIN, PASSWORD, "holiday.png", "image/png",
+                    lanterns((int) place.get(1), (int) place.get(2), (int) place.get(3)));
+            hung.add(JsonPath.parse(picture.body()).read("$.imageFile", String.class));
+        }
+        for (var days : List.of(List.of("추석", "2099-09-28T00:00", "2099-10-02T00:00"), List.of("설날", "2099-01-21T00:00", "2099-01-25T00:00"))) {
+            api("POST", "/api/admin/site-decorations", """
+                    {"name":"%s","topImage":"%s","topPhoneImage":"%s","leftImage":"%s","rightImage":"%4$s","startsAt":"%s","endsAt":"%s"}"""
+                    .formatted(days.get(0), hung.get(0), hung.get(1), hung.get(2), days.get(1), days.get(2)));
         }
         api("POST", "/api/admin/popups", """
                 {"name":"서비스 점검 안내","type":"LAYER","placement":"HOME","audience":"ALL","width":400,"height":300,
@@ -671,6 +683,27 @@ class AdminManualScreenshots extends BrowserTestSupport {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
         g.drawString(text, textX, 58);
+        g.dispose();
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    /** Red lanterns on their strings, on nothing: a holiday picture. */
+    private static byte[] lanterns(int width, int height, int count) throws IOException {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int step = width / count;
+        int size = Math.min(step, height) / 2;
+        for (int i = 0; i < count; i++) {
+            int middle = step * i + step / 2;
+            int top = (i % 2 + 1) * (height - size) / 3;
+            g.setColor(new Color(180, 83, 9));
+            g.fillRect(middle - 1, 0, 3, top);
+            g.setColor(new Color(220, 38, 38));
+            g.fillOval(middle - size / 2, top, size, size);
+        }
         g.dispose();
         var out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);

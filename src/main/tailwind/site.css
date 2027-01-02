@@ -13,6 +13,8 @@
 @import "./ask-box.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
+/* The holiday pictures at the top and beside the content. */
+@import "./site-decoration.css";
 /* The tint of the comment a reader comes to. */
 @import "./arrived.css";
 /* Members by nickname in a box, on the site and the admin pages. */

@@ -3,6 +3,7 @@ package com.javaboard.service.logo;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.common.ImageType;
 import com.javaboard.domain.common.ShowingStatus;
+import com.javaboard.domain.common.ShownForPeriod;
 import com.javaboard.domain.logo.SiteLogo;
 import com.javaboard.dto.logo.SiteLogoAdminView;
 import com.javaboard.dto.logo.SiteLogoImageView;
@@ -21,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -43,10 +43,6 @@ public class SiteLogoAdminService {
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
     private static final String COVERED = "다른 로고에 가려짐";
 
-    /** What shows or will show by its start, then what ended, the latest first. */
-    private static final Comparator<SiteLogo> BY_START =
-            Comparator.comparing(SiteLogo::getStartsAt, Comparator.nullsFirst(Comparator.naturalOrder()));
-
     private final SiteLogoRepository logos;
     private final SiteIconStore pictures;
     private final AuditRecorder auditRecorder;
@@ -66,11 +62,8 @@ public class SiteLogoAdminService {
     public List<SiteLogoAdminView> findAll() {
         var now = Instant.now();
         var all = logos.findAll();
-        var shown = SiteLogos.shown(all, now).orElse(null);
-        Comparator<SiteLogo> order = Comparator.comparing(logo -> ended(logo, now));
-        return all.stream().sorted(order.thenComparing((a, b) -> ended(a, now)
-                        ? b.getEndsAt().compareTo(a.getEndsAt()) : BY_START.compare(a, b)).thenComparing(SiteLogo::getId))
-                .map(logo -> toView(logo, now, shown)).toList();
+        var shown = ShownForPeriod.shown(all, now).orElse(null);
+        return ShownForPeriod.listed(all, now).stream().map(logo -> toView(logo, now, shown)).toList();
     }
 
     /** Keeps an uploaded picture redrawn for the header; a small one is not enlarged. */
@@ -130,16 +123,12 @@ public class SiteLogoAdminService {
         events.publishEvent(new SiteLogosChangedEvent());
     }
 
-    private static boolean ended(SiteLogo logo, Instant now) {
-        return SiteLogos.statusOf(logo, now) == ShowingStatus.ENDED;
-    }
-
     private SiteLogoAdminView toView(SiteLogo logo) {
         return toView(logo, Instant.now(), logo);
     }
 
     private SiteLogoAdminView toView(SiteLogo logo, Instant now, SiteLogo shown) {
-        var status = SiteLogos.statusOf(logo, now);
+        var status = logo.statusAt(now);
         return new SiteLogoAdminView(logo.getId(), logo.getName(), logo.getImageFile(), pictures.urlOf(logo.getImageFile()),
                 displayTime.periodStart(logo.getStartsAt()), displayTime.periodEnd(logo.getEndsAt()),
                 displayTime.toInput(logo.getStartsAt()), displayTime.toInput(logo.getEndsAt()), logo.isActive(), status.name(),

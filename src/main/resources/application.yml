@@ -163,6 +163,9 @@ javaboard:
       height: 40
       phone-height: 40
       cache-ttl: 30s
+    # Holiday pictures shown for a period (관리자 > 명절 장식, service/decoration/SiteDecorations).
+    decoration:
+      cache-ttl: 30s
   # Mail (MailSettings): the SMTP server and the site's public address are set on the admin screen 메일 설정 only.
   # The secrets (MailKeys) are only read from here: keep them in .env. password is the other SMTP server's; the
   # webhook ones prove that a report of a bounced mail is the service's own.

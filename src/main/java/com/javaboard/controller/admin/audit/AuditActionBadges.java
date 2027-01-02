@@ -176,6 +176,9 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.SITE_LOGO_CREATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_LOGO_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_LOGO_DELETE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
+        CLASSES.put(AuditAction.SITE_DECORATION_CREATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
+        CLASSES.put(AuditAction.SITE_DECORATION_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
+        CLASSES.put(AuditAction.SITE_DECORATION_DELETE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.POPUP_CREATE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.POPUP_UPDATE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.POPUP_PLACE, "bg-slate-50 text-slate-700 ring-slate-200");
