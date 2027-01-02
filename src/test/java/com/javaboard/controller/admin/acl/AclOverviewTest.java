@@ -31,8 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The permission overview (권한 관리, {@code /admin/acl}): groups then their boards, who may do what (a board without
- * rules shows its group's, dimmed), and for a chosen level, member group or member whether it may and which rule
- * decides; only the kinds whose admin menu the administrator may read. Usernames start with "aov-".
+ * rules says it is as its group), and for a chosen level, member group or member whether it may and, if not, who may; only the kinds whose admin menu the administrator may read. Usernames start with "aov-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AclOverviewTest extends BoardWebTest {
@@ -97,11 +96,12 @@ class AclOverviewTest extends BoardWebTest {
         assertThat(page).contains("권한 관리", "acl-ui/acl-overview-", "id=\"acl-dialog\"")
                 .satisfies(inOrder("data-key=\"" + group.getId() + "\"", "data-key=\"" + open.getId() + "\"",
                         "data-key=\"" + vip.getId() + "\""));
-        assertThat(row(page, "BOARD_GROUP", group.getId())).contains(">누구나<", ">회원만<").doesNotContain("따로 정함");
-        assertThat(row(page, "BOARD", open.getId())).contains("권한 그룹 그룹과 같음", "text-slate-400", ">회원만<",
-                "data-parent-key=\"" + group.getId() + "\"");
-        assertThat(row(page, "BOARD", vip.getId())).contains("따로 정함", "권한VIP", ">레벨 3부터<", "예외 1")
-                .doesNotContain("그룹과 같음");
+        assertThat(row(page, "BOARD_GROUP", group.getId())).contains(">누구나<", ">회원만<").contains("data-own=\"false\"").doesNotContain("acl-differs");
+        assertThat(row(page, "BOARD", open.getId())).contains(">그룹과 같음<",
+                "data-parent-key=\"" + group.getId() + "\"").contains("data-own=\"false\"").doesNotContain(">회원만<");
+        assertThat(row(page, "BOARD", vip.getId())).contains("data-own=\"true\"", "권한VIP", ">Lv 3부터<", "예외 1")
+                .doesNotContain("그룹과 같음").satisfies(inOrder("acl-differs", "누구나, 예외 1", "acl-differs", "권한VIP", "acl-differs", "Lv 3부터", "acl-differs", "맡은 사람만"));
+        assertThat(page).contains("id=\"acl-own-only\"");
     }
 
     @Test
@@ -120,21 +120,76 @@ class AclOverviewTest extends BoardWebTest {
     @Test
     void aChosenSubjectShowsWhetherItMayAndWhy() throws Exception {
         var level = row(overview("?subject=LEVEL:2"), "BOARD", vip.getId());
-        assertThat(level).satisfies(inOrder("acl-allow", "누구나", "acl-deny", "규칙 없음", "acl-deny", "규칙 없음"));
+        assertThat(level).satisfies(inOrder("acl-allow", "acl-deny", "권한VIP", "acl-deny", "Lv 3부터"));
 
         var group = row(overview("?subject=GROUP:AOV_VIP"), "BOARD", vip.getId());
-        assertThat(group).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));
+        assertThat(group).satisfies(inOrder("acl-allow", "acl-allow", "acl-deny", "Lv 3부터"));
         assertThat(row(overview("?subject=GROUP:AOV_VIP"), "BOARD", open.getId())).as("the group's rules")
                 .satisfies(inOrder("acl-allow", "acl-allow", "acl-allow"));
 
         var member = overview("?member=aov-vip-nick");
-        assertThat(member).contains(">aov-vip-nick<");
-        assertThat(row(member, "BOARD", vip.getId())).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));
+        assertThat(member).contains(">aov-vip-nick<", "Lv 2, 권한VIP.").doesNotContain("acl-own-only");
+        assertThat(row(member, "BOARD", vip.getId())).satisfies(inOrder("acl-allow", "acl-allow", "acl-deny", "Lv 3부터"));
         assertThat(row(overview("?member=aov-blocked-nick"), "BOARD", vip.getId())).contains("acl-deny", "거부: aov-blocked");
 
         assertThat(overview("?member=" + URLEncoder.encode("없는회원", StandardCharsets.UTF_8))).contains("회원을 찾을 수 없습니다.");
         assertThat(overview("?member=aov-vip")).as("no usernames").contains("회원을 찾을 수 없습니다.");
         assertThat(overview("?subject=LEVEL:999")).contains("없는 레벨입니다.");
+    }
+
+    @Test
+    void aBoardWithItsOwnRulesSaysOnlyWhatIsDifferentFromItsGroup() throws Exception {
+        var sellers = userGroupRepository.save(new UserGroup("AOV_SELLER", "권한판매자", null));
+        var market = openGroup("aov_market", "권한 장터 그룹");
+        var keeper = userRepository.save(new User("aov-keeper", passwordEncoder.encode(PASSWORD)));
+        members().nickname("aov-keeper", "aov-keeper-nick");
+        allow("BOARD_GROUP", market.getId(), AclPermission.MANAGE, AclSubjectType.USER, String.valueOf(keeper.getId()));
+        var board = board(market, "aov_trade", "권한 장터", true);
+        for (var rule : aclPolicyRepository.findByResourceTypeAndResourceKey("BOARD_GROUP", String.valueOf(market.getId()))) {
+            allow("BOARD", board.getId(), rule.getAction(), rule.getSubjectType(), rule.getSubjectKey());
+        }
+        allow("BOARD", board.getId(), AclPermission.WRITE, AclSubjectType.GROUP, sellers.getCode());
+        var closed = board(market, "aov_closed", "권한 닫은 게시판", false);
+        allow("BOARD", closed.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "1");
+
+        var page = overview("");
+        assertThat(row(page, "BOARD", board.getId())).as("a member group changes nothing where every member may")
+                .contains("data-own=\"true\"", "따로 정했지만 지금은 그룹과 같음").doesNotContain("권한판매자", "닫힘");
+        assertThat(row(page, "BOARD", closed.getId())).contains("닫힘", "aov-keeper-nick 빠짐");
+    }
+
+    @Test
+    void aTopAdministratorMayDoEverythingWhateverTheRules() throws Exception {
+        adminUserRepository.save(new AdminUser(userRepository.save(new User("aov-top", passwordEncoder.encode(PASSWORD))),
+                AdminRole.SUPER_ADMIN));
+        members().nickname("aov-top", "aov-top-nick");
+        var page = overview("?member=aov-top-nick");
+        assertThat(page).contains("최고 관리자.", "모든 게시판에서 다 할 수 있습니다.");
+        assertThat(row(page, "BOARD", vip.getId())).contains("acl-allow", ">맡음<").doesNotContain("acl-deny");
+    }
+
+    @Test
+    void savingWhatTheGroupHasFollowsTheGroupAgain() throws Exception {
+        var board = board(group, "aov_back", "되돌린 게시판", true);
+        var path = "/api/admin/acl/BOARD/" + board.getId();
+        var parents = aclPolicyRepository.findByResourceTypeAndResourceKey("BOARD_GROUP", String.valueOf(group.getId())).stream()
+                .map(rule -> grant(rule.getSubjectType(), rule.getSubjectKey(), rule.getAction())).toList();
+        var more = String.join(",", parents) + "," + grant(AclSubjectType.GROUP, "AOV_VIP", AclPermission.WRITE);
+
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, "{\"grants\":[" + more + "]}").body())
+                .as("a rule that changes nothing today is kept").contains("\"inherited\":false");
+        assertThat(aclPolicyRepository.findByResourceTypeAndResourceKey("BOARD", String.valueOf(board.getId())))
+                .anyMatch(rule -> rule.getSubjectKey().equals("AOV_VIP"));
+        assertThat(send(request("/api/admin/acl/BOARD_GROUP/" + group.getId(), ADMIN, PASSWORD)).body())
+                .satisfies(inOrder("\"following\":[", "그룹 따르는 게시판", "\"separate\":[", "되돌린 게시판"));
+
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, "{\"grants\":[" + String.join(",", parents) + "]}").body())
+                .contains("\"inherited\":true");
+        assertThat(aclPolicyRepository.findByResourceTypeAndResourceKey("BOARD", String.valueOf(board.getId()))).isEmpty();
+    }
+
+    private static String grant(AclSubjectType type, String key, AclPermission permission) {
+        return "{\"subjectType\":\"%s\",\"subjectKey\":\"%s\",\"permission\":\"%s\"}".formatted(type, key, permission);
     }
 
     @Test
