@@ -52,10 +52,10 @@ public class AclApiController {
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "권한 표 저장", description = "체크한 권한 전체로 바꿉니다(빈 목록이면 상위 대상의 권한을 따름). "
+    @Operation(summary = "권한 표 저장", description = "체크한 권한 전체로 바꿉니다(빈 목록이거나 상위 대상과 똑같으면 상위 대상의 권한을 따름). "
             + "대상을 관리하는 관리자 메뉴의 관리 권한과 CSRF 토큰이 필요하며 ACL_UPDATE로 감사 기록됩니다.")
     public AclMatrixView put(@PathVariable String resourceType, @PathVariable String resourceKey,
                              @Valid @RequestBody AclRulesRequest request) {
-        return service.replace(new AclResourceRef(resourceType, resourceKey), request.grants());
+        return service.save(new AclResourceRef(resourceType, resourceKey), request.grants());
     }
 }

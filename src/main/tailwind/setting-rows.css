@@ -258,3 +258,6 @@ form + form.opt-cards, form + form > .opt-cards { padding-top: 0; }
     .opt-period > button { align-self: flex-end; }
     .opt-days > .admin-input { flex: 1; width: auto; min-width: 0; padding-inline: 0.375rem; }
 }
+
+/* A field with something to know about the value picked in it (admin/common-ui/field-note.js, with .field-tip.is-caution). */
+select.field-noted { border-color: #d97706; box-shadow: 0 0 0 1px #d97706; }

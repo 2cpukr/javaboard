@@ -31,7 +31,8 @@ class BoardGroupAclType implements AclResourceType {
     @Override
     public List<AclResourceEntry> entries() {
         return groups.findAllByOrderBySortOrderAscIdAsc().stream()
-                .map(group -> new AclResourceEntry(String.valueOf(group.getId()), group.getName(), null)).toList();
+                .map(group -> new AclResourceEntry(String.valueOf(group.getId()), group.getName(), null,
+                        group.isActive())).toList();
     }
 
     @Override

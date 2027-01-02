@@ -8,25 +8,27 @@ final class AclLevelText {
     private AclLevelText() {
     }
 
-    /** {@code 누구나}, {@code 회원만 (레벨 2부터)}, {@code 레벨 5부터}; a level with a name of its own says both. */
-    static String of(String level, String name) {
-        return isMembers(level) ? brief(level, name) + " (" + from(level, name) + ")" : brief(level, name);
+    /** {@code 누구나}, {@code 회원만}, {@code Lv 5부터}; a level with a name of its own says both. */
+    static String from(String level, String name) {
+        return switch (number(level)) {
+            case MemberLevels.VISITOR -> "누구나";
+            case MemberLevels.NEW_MEMBER -> "회원만";
+            default -> name(level, name) + "부터";
+        };
     }
 
-    /** {@link #of} for a narrow column: {@code 회원만} without its level. */
-    static String brief(String level, String name) {
-        if (String.valueOf(MemberLevels.VISITOR).equals(level)) {
-            return "누구나";
+    /** {@code Lv 5}, or {@code Lv 5 단골} once the level has a name that says more. */
+    static String name(String level, String name) {
+        var plain = "Lv " + level;
+        return name.isBlank() || name.equals(plain) || name.equals("레벨 " + level) ? plain : plain + " " + name;
+    }
+
+    /** The level a rule's subject key names; the highest there is for one that is no number. */
+    static int number(String key) {
+        try {
+            return Integer.parseInt(key);
+        } catch (NumberFormatException exception) {
+            return Integer.MAX_VALUE;
         }
-        return isMembers(level) ? "회원만" : from(level, name);
-    }
-
-    private static boolean isMembers(String level) {
-        return String.valueOf(MemberLevels.NEW_MEMBER).equals(level);
-    }
-
-    private static String from(String level, String name) {
-        var plain = "레벨 " + level;
-        return (name.isBlank() || name.equals(plain) ? plain : plain + " " + name) + "부터";
     }
 }
