@@ -47,6 +47,18 @@ class TestHelperUsageTest {
                 "members().member(...), members().admin(...) or menuAdmin(...)");
     }
 
+    /** JUnit does not inherit it: without it a class opens a browser where none was asked for, and fails where there is none. */
+    @Test
+    void everyBrowserTestIsOptIn() throws IOException {
+        try (var files = Files.list(TESTS.resolve("com/javaboard/browser"))) {
+            var tests = files.filter(file -> file.toString().endsWith("Test.java")).toList();
+            assertThat(tests).isNotEmpty();
+            for (var test : tests) {
+                assertThat(Files.readAllLines(test)).as("%s needs @BrowserTest on its class", test.getFileName()).contains("@BrowserTest");
+            }
+        }
+    }
+
     /** By name, not by number: a file that moved to the helper does not make room for a new one. */
     private static void assertOnlyOldFiles(String kind, String pattern, String helper) throws IOException {
         var root = TESTS.resolve("com/javaboard");
