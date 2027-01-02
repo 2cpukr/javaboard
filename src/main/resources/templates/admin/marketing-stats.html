@@ -69,7 +69,7 @@
                     <tbody id="campaigns" class="divide-y divide-slate-100">
                     <tr th:each="item : ${list.items()}" th:with="canceled=${item.status() == 'CANCELED'}" class="campaign-row" th:attr="data-id=${item.id()}">
                         <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{admin/marketing :: kind(${item})}"></span></td>
-                        <td class="px-4 py-3"><a th:href="@{/admin/marketing-stats/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
+                        <td class="px-4 py-3"><a th:href="@{/admin/marketing-stats/{id}(id=${item.id()})}" target="_blank" rel="noopener" class="font-medium text-indigo-700 hover:underline"
                                th:text="${item.title()}">(광고) 연말 이벤트</a></td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
                             <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>
@@ -82,7 +82,7 @@
                         <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700"
                             th:text="${canceled ? '-' : #numbers.formatInteger(item.sent(), 1, 'COMMA')}">0</td>
                         <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700">
-                            <a th:if="${item.failed() > 0}" th:href="@{/admin/marketing-stats/{id}(id=${item.id()})} + '#failures'" class="font-medium text-indigo-700 underline"
+                            <a th:if="${item.failed() > 0}" th:href="@{/admin/marketing-stats/{id}(id=${item.id()})} + '#failures'" target="_blank" rel="noopener" class="font-medium text-indigo-700 underline"
                                th:text="${#numbers.formatInteger(item.failed(), 1, 'COMMA')}">1</a><th:block th:if="${item.failed() == 0}" th:text="${canceled ? '-' : '0'}">0</th:block></td>
                         <td class="campaign-rate px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.successRate()}">-</td>
                         <td th:if="${manages}" class="px-4 py-3 whitespace-nowrap">
@@ -138,7 +138,7 @@
         <tbody class="divide-y divide-slate-100">
         <tr th:each="failure : ${failures.items()}" class="failure-row">
             <td th:if="${withMailing}" class="px-4 py-3">
-                <a th:href="@{/admin/marketing-stats/{id}(id=${failure.campaignId()})}" class="font-medium text-indigo-700 hover:underline"
+                <a th:href="@{/admin/marketing-stats/{id}(id=${failure.campaignId()})}" target="_blank" rel="noopener" class="font-medium text-indigo-700 hover:underline"
                    th:text="${failure.title()}">연말 이벤트</a>
                 <span class="block text-xs text-slate-500" th:text="${failure.channel()}">쪽지</span>
             </td>

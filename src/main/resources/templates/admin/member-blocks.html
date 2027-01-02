@@ -36,7 +36,7 @@
                     <tbody id="member-blocks" class="divide-y divide-slate-100">
                     <tr th:each="entry : ${entries.content}" class="member-block-row hover:bg-slate-50/60">
                         <td class="px-4 py-3">
-                            <a th:href="@{/admin/member-blocks/{id}(id=${entry.userId()})}" class="member-block-name font-medium text-indigo-700 hover:underline"
+                            <a th:href="@{/admin/member-blocks/{id}(id=${entry.userId()})}" target="_blank" rel="noopener" class="member-block-name font-medium text-indigo-700 hover:underline"
                                th:text="${entry.name()}">회원</a>
                         </td>
                         <td class="member-block-count whitespace-nowrap px-4 py-3 text-right tabular-nums font-semibold text-slate-900" th:text="${entry.count()}">3</td>
