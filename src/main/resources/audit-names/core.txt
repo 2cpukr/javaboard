@@ -55,6 +55,7 @@ ACL_UPDATE = 권한 바꾸기
 MEMBER_CREATE = 회원 등록
 MEMBER_INFO_UPDATE = 회원 정보 바꾸기
 MEMBER_INFO_VIEW = 회원 정보 보기
+MEMBER_INFO_EDIT_VIEW = 회원 정보 보기(정보 수정)
 WITHDRAWN_MEMBER_INFO_VIEW = 탈퇴 회원 정보 보기
 LOG_MEMBER_VIEW = 기록의 회원 정보 보기
 LOG_ADDRESS_VIEW = 기록의 IP 보기

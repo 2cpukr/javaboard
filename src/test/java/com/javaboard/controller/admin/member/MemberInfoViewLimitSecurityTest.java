@@ -102,6 +102,16 @@ class MemberInfoViewLimitSecurityTest extends WebIntegrationTest {
     }
 
     @Test
+    void theEditDialogCountsTogetherWithTheList() throws Exception {
+        var admin = admin("infolimit-edit", AdminRole.ADMIN);
+        seen(admin, 1, 29, Duration.ofMinutes(10));
+        assertThat(sendJson("POST", MEMBERS + members.get(1) + "/info/edit", "infolimit-edit", PASSWORD, "").statusCode()).isEqualTo(200);
+        assertThat(status(MEMBERS, members.get(1), "infolimit-edit")).as("the same member").isEqualTo(200);
+        assertThat(status(MEMBERS, members.get(2), "infolimit-edit")).isEqualTo(429);
+        assertThat(sendJson("POST", MEMBERS + members.get(2) + "/info/edit", "infolimit-edit", PASSWORD, "").statusCode()).isEqualTo(429);
+    }
+
+    @Test
     void askingInParallelDoesNotPassTheLimit() throws Exception {
         var admin = admin("infolimit-rush", AdminRole.ADMIN);
         seen(admin, 1, 25, Duration.ofMinutes(10));

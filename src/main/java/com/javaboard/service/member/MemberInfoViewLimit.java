@@ -29,8 +29,8 @@ import java.util.Set;
 public class MemberInfoViewLimit implements AppliedLimits, AdminAlertLinkSource, BlockAlertSource {
 
     private static final List<String> ACTIONS =
-            List.of(AuditAction.MEMBER_INFO_VIEW.name(), AuditAction.WITHDRAWN_MEMBER_INFO_VIEW.name(),
-                    AuditAction.LOG_MEMBER_VIEW.name(), AuditAction.LOG_ADDRESS_VIEW.name());
+            List.of(AuditAction.MEMBER_INFO_VIEW.name(), AuditAction.MEMBER_INFO_EDIT_VIEW.name(),
+                    AuditAction.WITHDRAWN_MEMBER_INFO_VIEW.name(), AuditAction.LOG_MEMBER_VIEW.name(), AuditAction.LOG_ADDRESS_VIEW.name());
     private static final PersonalViewPace.Subject SUBJECT = new PersonalViewPace.Subject("", "회원 정보는 관리자마다", "명",
             "회원 정보 조회", "본인이 한 일이 아니면 계정을 빼앗긴 것일 수 있으니 '관리자 관리'에서 그 관리자의 활성을 끄고, "
             + "누구의 정보를 봤는지 '관리자 감사 로그'에서 확인하세요.");

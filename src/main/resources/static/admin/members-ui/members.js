@@ -63,8 +63,8 @@ window.adminApi.saveForm(createForm, {
 });
 
 for (const button of document.querySelectorAll(".edit-info")) {
-    // The list shows the member masked: their details come from "정보 조회" (window.memberInfo, audited), as the
-    // form needs them whole.
+    // The list shows the member masked: their details are read as "정보 조회" reads them (window.memberInfo), as the
+    // form needs them whole, and audited as seen by the edit dialog.
     button.addEventListener("click", async () => {
         if (button.disabled) {
             return;
@@ -73,7 +73,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
         button.disabled = true;
         try {
             const read = await window.adminDialogs.readFor(button, () => Promise.all([
-                window.memberInfo.fetch(`${encodeURIComponent(id)}/info`), window.memberProfile.read(id), window.memberAccount.read(id)]));
+                window.memberInfo.fetch(`${encodeURIComponent(id)}/info/edit`), window.memberProfile.read(id), window.memberAccount.read(id)]));
             if (read) {
                 openInfo(id, ...read);
             }
