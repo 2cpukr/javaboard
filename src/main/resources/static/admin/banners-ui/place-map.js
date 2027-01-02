@@ -24,6 +24,8 @@
 //   items(held, here, place, device)   what to draw in a place the site shows held in (here: a chosen one, and it draws there); none: its name
 //   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
 //   press(target)     optional: true when it took a click on the page for itself (a place not marked by the server)
+//   looks             optional: true when the places are only looked at: nothing is pressed, no other place is shown, and
+//                     note(device, page, places) tells of the chosen ones in sight, if any
 //   note(device, page)   what to tell about the choice, or null
 //   measured(widths, device)   optional: [slot, width] of each chosen place on the page on the screen
 // Each page's and device's button says how many of the places chosen there it has (count(slot, device), optional: of one slot).
@@ -46,13 +48,14 @@
     }
 
     function start(dialog, owner) {
-        const screen = dialog.querySelector("#banner-preview-screen");
-        const status = dialog.querySelector("#banner-preview-status");
+        const { id } = dialog.querySelector("[data-place-map]");
+        const screen = dialog.querySelector(`#${id}-screen`);
+        const status = dialog.querySelector(`#${id}-status`);
         const newGroup = dialog.querySelector("#banner-preview-groups");
         const hint = status.textContent;
         const pages = [...dialog.querySelectorAll("button[data-page]")];
         const screens = [...dialog.querySelectorAll("button[data-screen]")];
-        const slots = Object.fromEntries([...dialog.querySelector("#banner-places").content.children]
+        const slots = Object.fromEntries([...document.querySelector("#banner-places").content.children]
             .map(one => [one.dataset.slot, one.dataset]));
         let page = "HOME";
         let device = "pc";
@@ -89,8 +92,9 @@
             }
             for (const [slot, held] of site.places) {
                 const mine = chosen(slot);
+                slot.classList.toggle("place-unseen", Boolean(owner.looks) && !mine);
                 const items = owner.items(held, mine && owner.draws(device), slot, device);
-                items.forEach(item => item.classList.toggle("place-draft", mine && !held.includes(item)));
+                items.forEach(item => item.classList.toggle("place-draft", mine && !owner.looks && !held.includes(item)));
                 slot.classList.toggle("place-chosen", mine);
                 slot.classList.toggle("place-taken", Boolean(owner.taken?.(slot, device)));
                 slot.classList.toggle("place-empty", items.length === 0);
@@ -109,7 +113,13 @@
             pages.forEach(button => mark(button, count(device, slot => has(slot, button.dataset.page, device))));
             screens.forEach(button => mark(button, count(button.dataset.screen, () => true)));
             owner.measured?.(places.map(place => [place.dataset.slot, place.clientWidth]), device);
-            newGroup.hidden = true;
+            if (owner.looks) {
+                status.textContent = owner.note(device, page, places);
+                return;
+            }
+            if (newGroup) {
+                newGroup.hidden = true;
+            }
             const off = places.find(place => slots[place.dataset.slot].off === "true");
             status.textContent = !wanted.length ? `${SCREENS[device]}에는 고른 자리가 없습니다. 점선 자리를 누르세요.`
                 : wanted.includes(COLUMN) && page === "HOME" && device !== "app" && !places.some(place => place.dataset.slot === COLUMN)
@@ -126,7 +136,9 @@
         function answer() {
             const why = owner.refuses?.(refused);
             status.textContent = why ?? owner.offer(refused, device);
-            newGroup.hidden = Boolean(why);
+            if (newGroup) {
+                newGroup.hidden = Boolean(why);
+            }
         }
 
         const pageNames = slot => slots[slot].pages.split(" ").map(pageName).join(", ");
@@ -188,8 +200,8 @@
                 event.preventDefault();
                 event.stopPropagation();
                 const slot = event.target.closest(".site-slot");
-                if (site?.document !== document) {
-                    return; // Another page or device was asked for: this one stays in sight only until that is there.
+                if (owner.looks || site?.document !== document) {
+                    return; // Nothing to press; or another page or device was asked for: this one stays in sight only until that is there.
                 }
                 if (owner.press?.(event.target)) {
                     changed(); // The place pressed is in sight already.
@@ -211,7 +223,7 @@
 
         function appPage() {
             const drawn = new DOMParser().parseFromString("<!doctype html><title></title>", "text/html");
-            drawn.body.append(drawn.importNode(dialog.querySelector(`template.app-page[data-page="${page}"]`).content, true));
+            drawn.body.append(drawn.importNode(document.querySelector(`template.app-page[data-page="${page}"]`).content, true));
             return drawn;
         }
 

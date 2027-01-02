@@ -21,11 +21,12 @@
 </th:block>
 
 <!--/* Beside a form: the site's own page (or a drawing of the app's) with every place a banner can go, drawn by
-       banners-ui/place-map.js. Needs the model's slots (BannerSlot), offSlots and fixedSlots (names) and samples (VisitorSamples). */-->
-<section th:fragment="preview(title, hint)" id="banner-preview" aria-labelledby="banner-preview-title" class="flex min-w-0 flex-col border-t border-slate-200 lg:border-l lg:border-t-0">
+       banners-ui/place-map.js. tools goes beside what it tells (~{} for none). Needs the model's samples (VisitorSamples) and,
+       once on the page, places below. */-->
+<section th:fragment="preview(id, title, hint, tools)" data-place-map th:id="${id}" th:aria-labelledby="|${id}-title|" class="flex min-w-0 flex-col border-t border-slate-200 lg:border-l lg:border-t-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <div class="flex flex-wrap items-center gap-2">
-            <h3 id="banner-preview-title" class="mr-1 text-sm font-semibold text-slate-900" th:text="${title}">미리보기</h3>
+            <h3 th:id="|${id}-title|" class="mr-1 text-sm font-semibold text-slate-900" th:text="${title}">미리보기</h3>
             <button type="button" class="admin-pill" data-page="HOME" data-name="첫 화면" th:attr="data-address=@{/}" aria-pressed="true">첫 화면</button>
             <button type="button" class="admin-pill" data-page="BOARD" data-name="게시판 목록" th:attr="data-address=${samples.board}" aria-pressed="false"
                     th:disabled="${samples.board == null}" th:title="${samples.board == null} ? '비회원이 볼 수 있는 게시판이 없습니다.' : null">게시판 목록</button>
@@ -38,17 +39,17 @@
             <button type="button" class="admin-pill" data-screen="app" aria-pressed="false">앱</button>
         </div>
     </div>
-    <div class="flex flex-1 items-start justify-center bg-slate-200 p-4"><div id="banner-preview-screen"
+    <div class="flex flex-1 items-start justify-center bg-slate-200 p-4"><div th:id="|${id}-screen|"
          th:attr="data-style=@{/admin/banners-ui/places.css},data-app-style=@{/admin/banners-ui/app-page.css}"
          class="relative overflow-hidden rounded-lg bg-white shadow-sm"></div></div>
     <div class="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
-        <span id="banner-preview-status" role="status" th:text="${hint}">점선이 배너를 둘 수 있는 자리입니다.</span>
-        <!--/* For a place the chosen group is not in, beside the banner form (banner-places.js). */-->
-        <span id="banner-preview-groups" hidden class="shrink-0"><span class="flex gap-2">
-            <button type="button" id="place-add" class="rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-60">지금 그룹에 이 자리 더하기</button>
-            <button type="button" id="place-group" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">새 그룹 만들기</button>
-        </span></span>
+        <span th:id="|${id}-status|" role="status" th:text="${hint}">점선이 배너를 둘 수 있는 자리입니다.</span>
+        <th:block th:replace="${tools}"></th:block>
     </div>
+</section>
+
+<!--/* What every map on the page reads (place-map.js). Needs the model's slots (BannerSlot), offSlots and fixedSlots (names). */-->
+<th:block th:fragment="places">
     <!--/* Every place: its name and the page that shows it. */-->
     <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()},data-pages=${#strings.listJoin(slot.pages(), ' ')},data-phone=${slot.onPhones()},data-app=${slot.inApp()},data-size=${slot.size()},data-off=${#lists.contains(offSlots, slot.name())},data-turns=${!#lists.contains(fixedSlots, slot.name())}"></i></template>
     <!--/* The member app's pages, drawn: the app is not a page a browser can open. Its places are where the app has them. */-->
@@ -73,7 +74,23 @@
         <div class="site-slot" data-slot="COMMENTS_BOTTOM"></div>
         <footer><span>댓글을 입력하세요</span></footer>
     </template>
-</section>
+</th:block>
+
+<!--/* For a place the chosen group is not in, beside the banner form (banner-places.js). */-->
+<span th:fragment="offers" id="banner-preview-groups" hidden class="shrink-0"><span class="flex gap-2">
+    <button type="button" id="place-add" class="rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-60">지금 그룹에 이 자리 더하기</button>
+    <button type="button" id="place-group" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">새 그룹 만들기</button>
+</span></span>
+
+<!--/* Through the banners that are running in a group, and out (banner-groups-ui/group-preview.js). */-->
+<span th:fragment="turns" class="flex shrink-0 items-center gap-2">
+    <span id="look-turns" class="flex items-center gap-2">
+        <button type="button" data-turn="-1" class="admin-row-button" aria-label="이전 배너">◀</button>
+        <span id="look-name" class="text-sm text-slate-800" role="status"></span>
+        <button type="button" data-turn="1" class="admin-row-button" aria-label="다음 배너">▶</button>
+    </span>
+    <button type="button" data-close class="admin-row-button">닫기</button>
+</span>
 
 <th:block th:fragment="appRows"><div th:each="row : ${#numbers.sequence(1, 8)}" class="app-row"><i></i><i></i></div></th:block>
 </body>

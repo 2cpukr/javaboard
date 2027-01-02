@@ -4,9 +4,11 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.domain.banner.BannerSpot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
+import com.javaboard.dto.banner.GroupBannerView;
 import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerGroupAdminService;
+import com.javaboard.service.banner.BannerGroupPreview;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -14,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @AdminMenu(BannerGroupAdminService.MENU)
 @RestController
@@ -30,9 +35,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class BannerGroupApiController {
 
     private final BannerGroupAdminService service;
+    private final BannerGroupPreview preview;
 
-    public BannerGroupApiController(BannerGroupAdminService service) {
+    public BannerGroupApiController(BannerGroupAdminService service, BannerGroupPreview preview) {
         this.service = service;
+        this.preview = preview;
+    }
+
+    @GetMapping(value = "/{id}/banners", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "배너 그룹 미리보기", description = "지금 기간 안이고 켜 둔 배너를 나오는 순서대로 답합니다. 꺼 둔 그룹이면 켰을 때 나올 배너입니다. 노출로 세지 않습니다.")
+    public List<GroupBannerView> banners(@PathVariable Long id) {
+        return preview.banners(id);
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
