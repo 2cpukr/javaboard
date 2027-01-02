@@ -6,7 +6,7 @@ window.placeAskBox = (box, anchor, { from = 8, over = false } = {}) => {
     const GAP = 8;
     const EDGE = 8;
     const at = anchor.getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
+    const width = document.documentElement.getBoundingClientRect().right; // Without the room kept for a scrollbar.
     const middle = at.left + at.width / 2;
     const left = Math.max(EDGE, Math.min(Math.max(from, middle - box.offsetWidth / 2), width - box.offsetWidth - EDGE));
     const above = (over || at.bottom + GAP + box.offsetHeight > window.innerHeight) && at.top - GAP - box.offsetHeight >= 0;
@@ -26,8 +26,6 @@ window.placeAskBox = (box, anchor, { from = 8, over = false } = {}) => {
 // the form is filled in, and its values are read from it afterwards.
 window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
     new Promise(resolve => {
-    const GAP = 8;
-    const EDGE = 8;
     // A modal dialog, so it also shows over an open admin dialog and nothing else can be pressed meanwhile.
     const box = document.createElement("dialog");
     box.className = "ask-box";
@@ -72,10 +70,8 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
     const dismissed = answers[0].answer;
     box.append(text, ...(note ? [more] : []), ...(fields ? [fields] : []), row);
 
-    const place = () => window.placeAskBox(box, anchor);
     function finish(answer) {
-        window.removeEventListener("resize", place);
-        window.removeEventListener("scroll", place, true);
+        leave();
         // Closing gives the focus back to where it was.
         box.close();
         box.remove();
@@ -100,27 +96,46 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
         event.preventDefault();
         finish(dismissed);
     });
-    // A press outside the box lands on the dialog's backdrop.
     box.addEventListener("click", event => {
-        const area = box.getBoundingClientRect();
-        if (event.target === box && (event.clientX < area.left || event.clientX > area.right
-                || event.clientY < area.top || event.clientY > area.bottom)) {
+        if (window.askBox.pressedOutside(box, event)) {
             finish(dismissed);
         }
     });
 
     document.body.append(box);
+    box.showModal();
+    const leave = window.askBox.beside(box, anchor, Boolean(fields));
+    (fields?.querySelector("select, input") ?? buttons.at(-1)).focus({preventScroll: true});
+});
+
+// Keeps an open box (.ask-box) by the button (placeAskBox) while the page moves or the box grows. With room, the page scrolls for a tall one, which would cover what it asks about when above.
+// Returns what stops that once the box is closed.
+window.askBox.beside = (box, anchor, room) => {
+    const GAP = 8;
+    const EDGE = 8;
+    const place = () => window.placeAskBox(box, anchor);
     // The button may be partly out of the window (reached with the keyboard).
     anchor.scrollIntoView({block: "nearest"});
-    box.showModal();
-    if (fields) {
-        // A box this tall would cover what it asks about when above the button: the page makes room for it below.
+    if (room) {
         const at = anchor.getBoundingClientRect();
         const missing = at.bottom + GAP + box.offsetHeight + EDGE - window.innerHeight;
         window.scrollBy({top: Math.max(0, Math.min(missing, at.top - EDGE)), behavior: "instant"});
     }
     place();
-    (fields?.querySelector("select, input") ?? buttons.at(-1)).focus({preventScroll: true});
+    const size = new ResizeObserver(place); // An error or a late answer makes the box taller.
+    size.observe(box);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
-});
+    return () => {
+        size.disconnect();
+        window.removeEventListener("resize", place);
+        window.removeEventListener("scroll", place, true);
+    };
+};
+
+// A press outside an open box lands on its backdrop, which is the dialog itself.
+window.askBox.pressedOutside = (box, event) => {
+    const area = box.getBoundingClientRect();
+    return event.target === box && (event.clientX < area.left || event.clientX > area.right
+        || event.clientY < area.top || event.clientY > area.bottom);
+};
