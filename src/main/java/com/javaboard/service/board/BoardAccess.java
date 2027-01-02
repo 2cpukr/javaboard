@@ -180,6 +180,25 @@ public class BoardAccess {
                 MemberLevels.NEW_MEMBER).isPresent();
     }
 
+    /** Whether every member may read every post of the board, as {@link #membersWrite}: not one for chosen levels or groups, nor of one's own posts only. */
+    @Transactional(readOnly = true)
+    public boolean membersRead(Board board) {
+        var key = String.valueOf(board.getId());
+        return board.getListScope() == ListScope.ALL
+                && acl.allowedKeysOfLevel(MemberLevels.NEW_MEMBER, BoardAcl.BOARD, List.of(key), AclPermission.READ).contains(key);
+    }
+
+    /** The open boards with {@link #membersRead} whose list every member may see too, by id. */
+    @Transactional(readOnly = true)
+    public Set<Long> openToMembers() {
+        var boards = openBoards().stream().filter(board -> board.listScope() == ListScope.ALL).toList();
+        var keys = boards.stream().map(board -> String.valueOf(board.id())).toList();
+        var listed = acl.allowedKeysOfLevel(MemberLevels.NEW_MEMBER, BoardAcl.BOARD, keys, AclPermission.LIST);
+        var read = acl.allowedKeysOfLevel(MemberLevels.NEW_MEMBER, BoardAcl.BOARD, keys, AclPermission.READ);
+        return boards.stream().map(BoardEntry::id).filter(id -> listed.contains(String.valueOf(id)) && read.contains(String.valueOf(id)))
+                .collect(Collectors.toSet());
+    }
+
     /** The open boards where the visitor has {@code permission}, by id. */
     @Transactional(readOnly = true)
     public Set<Long> with(Authentication authentication, AclPermission permission) {

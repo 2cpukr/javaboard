@@ -31,13 +31,13 @@
                 <div class="setting-card">
                     <div class="opt-card">
                         <div class="opt-part">
-                            <div th:replace="~{admin/setting-rows :: onOff('enabled', '글 속 링크를 AI로 요약', ${links.enabled()}, '켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만 요약합니다. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.', true)}"></div>
+                            <div th:replace="~{admin/setting-rows :: onOff('enabled', '글 속 링크를 AI로 요약', ${links.enabled()}, '켠 뒤에 올리거나 고친 글부터 요약합니다. 회원 전용 게시판과 비밀글의 요약은 그 글을 읽을 수 있는 사람에게만 보입니다. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.', true)}"></div>
                             <div class="opt-under">
                                 <div th:replace="~{admin/setting-rows :: onOff('detail', '해외 링크는 펼치면 한국어로 더 자세히', ${links.detail()}, '누가 처음 펼 때 한 번만 만들어 함께 씁니다. 아무도 펴지 않으면 비용이 없습니다.', false)}"></div>
                             </div>
                         </div>
                         <div class="opt-part">
-                            <div th:replace="~{admin/setting-rows :: onOff('todayPage', '&quot;오늘의 링크&quot; 화면', ${links.todayPage()}, '글에 올라온 링크를 요약과 함께 날짜별로 모아 보입니다(주소 /links). 휴대폰에서는 위쪽 게시판 줄의 &quot;링크&quot;로 엽니다. 비밀글과 회원 전용 게시판의 링크는 나오지 않습니다.', false)}"></div>
+                            <div th:replace="~{admin/setting-rows :: onOff('todayPage', '&quot;오늘의 링크&quot; 화면', ${links.todayPage()}, '글에 올라온 링크를 요약과 함께 날짜별로 모아 보입니다(주소 /links). 휴대폰에서는 위쪽 게시판 줄의 &quot;링크&quot;로 엽니다. 회원 전용 게시판의 링크는 회원에게만 보이고, 비밀글의 링크는 나오지 않습니다.', false)}"></div>
                             <div th:replace="~{admin/setting-rows :: onOff('todaySidebar', '오른쪽 메뉴 아래에 &quot;오늘의 링크&quot; 상자', ${links.todaySidebar()}, 'PC에서 새 링크 세 개의 출처와 제목을 보입니다. 첫 화면에 상자가 보이면 그 화면에서는 숨깁니다.', false)}"></div>
                             <p class="opt-note">첫 화면에 넣으려면 첫 화면 배치에 <b>links</b>라고 한 줄을 적습니다(PC만, 반 칸은 <b>free | links</b>처럼). <a th:replace="~{admin/setting-rows :: change('home.rows', '배치 바꾸기')}"></a></p>
                         </div>

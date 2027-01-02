@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Whether the person making a request may do something to a member resource (a board group, a board, a file...),
@@ -136,6 +138,13 @@ public class MemberAclService {
     public Set<String> allowedKeysOfMember(Long userId, String resourceType, Collection<String> resourceKeys,
                                            AclPermission permission) {
         return allowedKeys(subjectsOfMember(userId), resourceType, resourceKeys, permission);
+    }
+
+    /** {@link #allowedKeys} for any member of this level, by the rules about levels alone, whoever asks. */
+    @Transactional(readOnly = true)
+    public Set<String> allowedKeysOfLevel(int level, String resourceType, Collection<String> resourceKeys, AclPermission permission) {
+        return allowedKeys(IntStream.rangeClosed(MemberLevels.VISITOR, level).mapToObj(AclSubject::level).collect(Collectors.toSet()),
+                resourceType, resourceKeys, permission);
     }
 
     private Set<String> allowedKeys(Set<AclSubject> subjects, String resourceType, Collection<String> resourceKeys,
