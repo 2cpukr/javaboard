@@ -198,7 +198,7 @@ class BannerSlotsTest extends BannerTestSupport {
         assertThat(home()).doesNotContain("자리 잃은 안내");
         createGroup("placed", "HEADER_LARGE");
 
-        assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">placed<", ">나올 곳 없음<", ">placeless<"));
+        assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">그룹 placed<", ">나올 곳 없음<", ">빈 그룹<"));
         assertThat(states()).containsExactlyInAnyOrder("나올 곳 없음", "나올 곳 없음", "종료");
         assertThat(admin("/admin/banners")).contains("빈 그룹 (나올 곳 없음)");
         assertThat(admin("/admin/banner-slots")).doesNotContain("빈 그룹");
