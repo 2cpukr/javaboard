@@ -281,6 +281,17 @@ const openForm = window.adminDialogs.editor({
     }
 });
 
+// Switching a group off takes all of its banners off the site, so it is asked first; paid ones are told of (data-sold).
+window.adminApi.switches(".row-on", {
+    asks(box) {
+        const { sold: paid } = box.closest("tr").querySelector(".edit-group").dataset;
+        return box.checked || window.askBox(box, paid ? `${paid} 끄면 그 광고도 안 나옵니다. 끌까요?`
+            : "끄면 이 그룹의 배너가 모두 안 나옵니다. 끌까요?");
+    },
+    save: box => request(`${box.closest("tr").dataset.id}/on`, { method: "PUT", json: { on: box.checked } }),
+    what: box => `배너 그룹 '${box.dataset.name}'을(를)`
+});
+
 window.adminDialogs.confirmDelete({
     buttons: ".delete-group",
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),

@@ -421,6 +421,36 @@ class BannerAdminTest extends BannerTestSupport {
                 .matcher(list()).results().map(found -> found.group(1) + " " + found.group(2)).toList();
     }
 
+    /** The list's switch: every banner of the group leaves the site with it and comes back with it. */
+    @Test
+    void aGroupIsSwitchedOnAndOffInTheList() throws Exception {
+        long group = createGroup("switch_group", "HOME_TOP,BOARD_TOP");
+        var image = uploadPng();
+        createBanner(imageBanner(group, "묶음 배너", image, null, ""));
+        assertThat(send(htmlRequest("/")).body()).contains(image);
+        long audited = groupSwitchesAudited();
+
+        assertThat(turnGroup(group, "false")).isEqualTo(204);
+        assertThat(turnGroup(group, "false")).as("so already: not audited again").isEqualTo(204);
+        assertThat(groupSwitchesAudited()).isEqualTo(audited + 1);
+        assertThat(send(htmlRequest("/")).body()).doesNotContain(image);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(DISTINCT slot) FROM banner_group_slots WHERE banner_group_id = ?", Long.class, group))
+                .as("its places stay").isEqualTo(2);
+
+        assertThat(turnGroup(group, "true")).isEqualTo(204);
+        assertThat(send(htmlRequest("/")).body()).contains(image);
+        assertThat(turnGroup(group, "null")).isEqualTo(400);
+        assertThat(turnGroup(999_999, "true")).isEqualTo(404);
+    }
+
+    private int turnGroup(long id, String on) throws Exception {
+        return call("PUT", GROUPS + "/" + id + "/on", "{\"on\":" + on + "}").statusCode();
+    }
+
+    private long groupSwitchesAudited() {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'BANNER_GROUP_UPDATE' AND detail LIKE '%active=%'", Long.class);
+    }
+
     @Test
     void imagesUploadedButNeverSavedAreRemovedAfterADay() throws Exception {
         long group = createGroup("admin_cleanup", "HOME_TOP");

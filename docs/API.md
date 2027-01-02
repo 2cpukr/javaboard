@@ -448,6 +448,7 @@
 | `POST /api/admin/banner-groups` | 배너 그룹 등록 |
 | `PUT /api/admin/banner-groups/{id}` | 배너 그룹 수정 |
 | `DELETE /api/admin/banner-groups/{id}` | 배너 그룹 삭제 |
+| `PUT /api/admin/banner-groups/{id}/on` | 배너 그룹 켜고 끄기 |
 | `PUT /api/admin/banner-groups/{id}/slots/{place}` | 배너 그룹에 위치 더하기 |
 
 ### 배너 위치 관리 (`banner-slots`)
