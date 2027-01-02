@@ -2,30 +2,30 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'site-collections')}">
 <head>
-    <title th:text="'사이트 모음 | ' + ${@generalSiteSettings.title()}">사이트 모음 | Javaboard</title>
+    <title th:text="'모음 | ' + ${@generalSiteSettings.title()}">모음 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/collection-ui/site-collections.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* "사이트 모음" (SiteCollectionAdminController): every collection of the site with its manager; what is in each is changed on
+<!--/* "모음" (SiteCollectionAdminController): every collection of the site with its manager; what is in each is changed on
        its own screen (admin/site-collection.html). */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="button='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40'">
     <div class="admin-page">
         <header class="admin-head mb-6">
-            <h1 class="admin-title">사이트 모음</h1>
-            <button th:replace="~{admin/setting-rows :: ask('사이트 모음')}"></button>
+            <h1 class="admin-title">모음</h1>
+            <button th:replace="~{admin/setting-rows :: ask('모음')}"></button>
             <div class="admin-head-tools">
                 <button data-manage type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
             </div>
-            <p class="admin-head-note">모음 하나에 담당자 한 명입니다. 담당자는 사이트의 마이페이지 "사이트 모음"에서 자기 모음만 고칩니다.</p>
+            <p class="admin-head-note">모음 하나에 담당자 한 명입니다. 담당자는 사이트의 마이페이지 "모음"에서 자기 모음만 고칩니다.</p>
         </header>
-        <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">사이트 모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
+        <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
             <a class="font-semibold underline" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{${'/admin/settings' + settingTab}}" target="_blank" rel="noopener">사이트 설정<span class="sr-only">(새 탭)</span></a><th:block
                     th:unless="${@adminMenuAccess.canRead('settings')}">사이트 설정</th:block>에서 켜세요.</p>
-        <section class="admin-card" aria-label="사이트 모음 목록">
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="사이트 모음 표">
+        <section class="admin-card" aria-label="모음 목록">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="모음 표">
                 <table class="admin-table">
                     <thead class="admin-table-head"><tr>
                         <th scope="col" class="px-5 py-3">모음</th><th scope="col" class="whitespace-nowrap px-4 py-3">담당자</th>

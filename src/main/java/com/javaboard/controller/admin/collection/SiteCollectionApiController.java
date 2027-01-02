@@ -33,7 +33,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin/site-collections")
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
-@Tag(name = "Admin - Site Collections", description = "사이트 모음 관리 API")
+@Tag(name = "Admin - Site Collections", description = "모음 관리 API")
 public class SiteCollectionApiController {
 
     private final SiteCollectionAdmin admin;
@@ -52,7 +52,7 @@ public class SiteCollectionApiController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "사이트 모음 만들기", description = "닫힌 채로 만들어집니다. CSRF 토큰이 필요합니다.")
+    @Operation(summary = "모음 만들기", description = "닫힌 채로 만들어집니다. CSRF 토큰이 필요합니다.")
     public Map<String, Long> create(@Valid @RequestBody SiteCollectionCreateRequest request) {
         return Map.of("id", admin.create(request));
     }
@@ -66,14 +66,14 @@ public class SiteCollectionApiController {
 
     @PatchMapping(value = "/{id}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "사이트 모음 순서 바꾸기", description = "direction(UP·DOWN)으로 한 칸 옮깁니다. CSRF 토큰이 필요합니다.")
+    @Operation(summary = "모음 순서 바꾸기", description = "direction(UP·DOWN)으로 한 칸 옮깁니다. CSRF 토큰이 필요합니다.")
     public void place(@PathVariable Long id, @Valid @RequestBody MoveRequest request) {
         admin.move(id, request.direction());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "사이트 모음 없애기", description = "게시판의 글은 그대로 있습니다. CSRF 토큰이 필요합니다.")
+    @Operation(summary = "모음 없애기", description = "게시판의 글은 그대로 있습니다. CSRF 토큰이 필요합니다.")
     public void delete(@PathVariable Long id) {
         admin.delete(id);
     }

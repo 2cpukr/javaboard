@@ -27,7 +27,7 @@ public class SiteCollectionFirstPage implements SiteSettingDefinitions {
     public static final String EVERYONE = "everyone";
 
     private static final SiteSettingDefinition AUDIENCE = SiteSettingDefinition.choice(AUDIENCE_KEY, VISITORS,
-            "첫 화면으로 고른 사이트 모음을 누구에게 보일지. 비회원만이면 로그인한 회원은 최신 글을 봅니다.",
+            "첫 화면으로 고른 모음을 누구에게 보일지. 비회원만이면 로그인한 회원은 최신 글을 봅니다.",
             List.of(new SiteSettingDefinition.Choice(VISITORS, "비회원만"), new SiteSettingDefinition.Choice(EVERYONE, "모두")));
 
     private final SiteCollectionRepository collections;
@@ -40,8 +40,8 @@ public class SiteCollectionFirstPage implements SiteSettingDefinitions {
         this.collections = collections;
         this.open = open;
         this.page = SiteSettingDefinition.choiceOf(KEY, LATEST,
-                "사이트에 처음 들어왔을 때 보일 화면: 최신 글이나 사이트 모음 하나. 고른 모음이 닫히거나 글이 하나도 없으면 최신 글이 나옵니다.",
-                this::choices, "최신 글이나 지금 있는 사이트 모음 중에서 고르세요.");
+                "사이트에 처음 들어왔을 때 보일 화면: 최신 글이나 모음 하나. 고른 모음이 닫히거나 글이 하나도 없으면 최신 글이 나옵니다.",
+                this::choices, "최신 글이나 지금 있는 모음 중에서 고르세요.");
         this.picked = settings.text(page);
         this.audience = settings.text(AUDIENCE);
     }
