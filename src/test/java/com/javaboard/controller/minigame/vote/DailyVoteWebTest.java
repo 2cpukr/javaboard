@@ -54,6 +54,9 @@ abstract class DailyVoteWebTest extends BoardWebTest {
         jdbcTemplate.update("DELETE FROM point_once WHERE ref_type = 'DAILY_VOTE'");
         jdbcTemplate.update("DELETE FROM point_histories WHERE ref_type = 'DAILY_VOTE'");
         jdbcTemplate.update("UPDATE users SET points = 0 WHERE username LIKE 'vote%'");
+        // The same question of the stock comes next in every test, never the one the tests give as a member's candidate.
+        jdbcTemplate.update("UPDATE daily_vote_questions SET used_on = NULL");
+        jdbcTemplate.update("UPDATE daily_vote_questions SET used_on = ? WHERE choice_a = '공랭'", today());
     }
 
     protected void set(String key, String value) {

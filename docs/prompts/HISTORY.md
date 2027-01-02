@@ -1265,3 +1265,4 @@
 - [x] .env에 SERVER_PORT가 있으면 사이트가 켜진 동안 create-admin.sh가 포트 충돌로 실패하던 것 고침 (2027-01-02-create-admin-port.txt)
 - [x] 첫 화면을 모음으로 바꾸는 설정 빼기, 첫 화면은 늘 최신 글 (2027-01-02-first-page-always-latest.txt)
 - [x] 회원 전용 게시판과 비밀글의 링크도 요약하고, 글을 읽을 수 있는 사람에게만 보이기 (2027-01-02-links-for-who-may-read.txt)
+- [x] 미리 넣어 둔 질문의 차례에 따라 가끔 실패하던 A vs B 테스트 고치기 (2027-01-02-vote-test-stock-question.txt)
