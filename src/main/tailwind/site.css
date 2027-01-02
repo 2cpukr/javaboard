@@ -233,13 +233,13 @@ a:not(:hover) .confirmed-mark ~ .post-title { @apply !text-faint; }
 @media (min-width: 768px) and (max-width: 1023px) {
     .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
 }
-/* A nickname icon in a list is as high as the letters beside it and on one line with them (user decision 2027-01-01), as under
+/* A nickname icon in a list, and in a giveaway, is as high as the letters beside it and on one line with them (user decision 2027-01-01), as under
    a post's title below: 17px beside 14px letters, 16px beside 12px ones. */
-:is(.row-facts, .gallery-text) .member-icon { @apply relative -top-[0.125em]; max-height: 17px; }
+:is(.row-facts, .gallery-text, .giveaway) .member-icon { @apply relative -top-[0.125em]; max-height: 17px; }
 .gallery-text .member-icon { max-height: 16px; }
 @media (max-width: 767px) { .row-facts .member-icon { max-height: 16px; } }
 @supports (overflow: clip) {
-    :is(.row-facts, .gallery-text) .member-nick { overflow: clip; vertical-align: baseline; }
+    :is(.row-facts, .gallery-text, .giveaway) .member-nick { overflow: clip; vertical-align: baseline; }
 }
 /* On a phone a board's list looks like the home page's 최근 게시글 (index.html postList): a row as high as its title needs, and
    the author, date and views small and faint under it (user decision 2026-12-27). */

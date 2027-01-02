@@ -5,8 +5,11 @@
        how many applied (who, only first come and on a ladder); the apply or withdraw button while it takes applications; once drawn the winners'
        names; the author's button to call it off before the draw. A ladder (사다리, giveaway.ladder) shows its
        starts, with the names of those who took them, and its results; an entrant chooses a free start. Once drawn
-       site-ui/ladder.js draws the rungs (data-rungs) and traces the ways down, over the list of who reached what. */-->
+       site-ui/ladder.js draws the rungs (data-rungs) and traces the ways down, over the list of who reached what.
+       A member with a nickname icon is shown by it, as an author is (:: who); on a board that shows the nickname beside it
+       (@namesBesideIcons) the narrow places and starts show only the nickname. */-->
 <section th:fragment="panel(giveaway, postUrl, visitor)" id="giveaway" aria-labelledby="giveaway-title"
+         th:with="named=${board != null and @namesBesideIcons.on(board.code)}"
          th:classappend="${giveaway.state == 'CANCELED'} ? 'is-canceled'"
          th:attr="data-lanes=${giveaway.ladder == null ? null : #lists.size(giveaway.ladder.results)}"
          class="giveaway mx-4 mb-6 sm:mx-5">
@@ -65,7 +68,7 @@
                             <b th:text="${at.count}">1</b></label>
                         <span th:if="${seat == null and !giveaway.canApply}" class="ladder-seat"><b th:text="${at.count}">1</b></span>
                         <span th:if="${seat != null}" class="ladder-seat" th:classappend="${seat.mine()} ? 'is-mine' : 'is-taken'" th:title="${seat.name()}">
-                            <span class="ladder-name" th:text="${seat.name()}">닉네임</span><span th:if="${seat.mine()}" class="sr-only">내 자리</span>
+                            <span class="ladder-name"><th:block th:replace="~{fragments/giveaway :: who(${seat.name()}, ${named ? null : seat.icon()}, false)}"></th:block></span><span th:if="${seat.mine()}" class="sr-only">내 자리</span>
                             <b th:text="${at.count}">1</b></span>
                     </th:block>
                 </div>
@@ -84,20 +87,25 @@
         <ul th:if="${!giveaway.ladder.lanes.isEmpty()}" class="ladder-list mt-2 flex flex-wrap gap-2">
             <li th:each="lane : ${giveaway.ladder.lanes}" class="break-all ladder-entry rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
                 th:classappend="${lane.mine()} ? 'font-semibold ring-2 ring-indigo-300'"
-                th:attr="data-lane=${lane.lane()},data-mine=${lane.mine()} ? 'true' : null"
-                th:text="|${lane.name()} → ${giveaway.ladder.results[lane.result()]}|">닉네임 → 커피</li>
+                th:attr="data-lane=${lane.lane()},data-mine=${lane.mine()} ? 'true' : null"><th:block
+                th:replace="~{fragments/giveaway :: who(${lane.name()}, ${lane.icon()}, ${named})}"></th:block>[[| → ${giveaway.ladder.results[lane.result()]}|]]</li>
         </ul>
         <p th:if="${giveaway.ladder.lanes.isEmpty()}" class="mt-2 text-sm text-slate-600">신청한 회원이 없습니다.</p>
         </th:block>
     </div>
-    <div th:if="${giveaway.drawn() and giveaway.ladder == null}" class="giveaway-winners mt-3">
-        <p th:if="${giveaway.places == null}" class="text-sm font-medium text-slate-800">당첨자</p>
-        <ul th:if="${giveaway.places == null and !giveaway.winnerList.isEmpty()}" class="mt-1 flex flex-wrap gap-2">
-            <li th:each="winner : ${giveaway.winnerList}" th:title="${winner.name}" class="giveaway-winner max-w-[12rem] truncate rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
-                th:text="${winner.name}">닉네임</li>
-        </ul>
-        <p th:if="${giveaway.winnerList.isEmpty()}" class="text-sm text-slate-600">신청한 회원이 없습니다.</p>
-        <p th:if="${giveaway.won}" class="giveaway-won mt-2 text-sm font-semibold text-emerald-700">당첨되었습니다! 받을 방법은 글쓴이와 쪽지로 이야기하세요.</p>
+    <!--/* The winners in a table like the ones above, two a line; what the viewer who won is told stands under it, faint
+           (user decision 2027-01-02). */-->
+    <div th:if="${giveaway.drawn() and giveaway.ladder == null}" class="giveaway-winners mt-3 text-sm text-slate-700">
+        <th:block th:if="${giveaway.places == null and !giveaway.winnerList.isEmpty()}">
+        <p class="mb-1 font-medium">당첨자</p>
+        <ul th:replace="~{fragments/giveaway :: winners(${giveaway.firstWinners()})}"></ul>
+        <details th:if="${!giveaway.otherWinners().isEmpty()}">
+            <summary class="font-medium text-indigo-600" th:text="|나머지 ${#lists.size(giveaway.otherWinners())}명 보기|">나머지 80명 보기</summary>
+            <ul th:replace="~{fragments/giveaway :: winners(${giveaway.otherWinners()})}"></ul>
+        </details>
+        </th:block>
+        <p th:if="${giveaway.winnerList.isEmpty()}" class="text-slate-600">신청한 회원이 없습니다.</p>
+        <p th:if="${giveaway.won}" class="giveaway-won mt-2 text-faint">당첨되었습니다! 받을 방법은 글쓴이와 쪽지로 이야기하세요.</p>
     </div>
     <p th:if="${giveaway.state == 'DRAWING'}" class="mt-2 text-sm text-slate-600"
        th:text="${giveaway.ladder != null} ? '신청이 끝났습니다. 곧 사다리를 탑니다.' : '신청이 끝났습니다. 곧 당첨자를 발표합니다.'">신청이 끝났습니다.</p>
@@ -134,8 +142,17 @@
 </section>
 
 <span th:fragment="place(at, who)" class="ladder-seat" th:classappend="${who == null} ? '' : (${who.mine()} ? 'is-mine' : 'is-taken')" th:title="${who?.name()}">
-    <span th:if="${who != null}" class="ladder-name" th:text="${who.name()}">닉네임</span><span th:if="${who != null and who.mine()}" class="sr-only">내 자리</span>
+    <span th:if="${who != null}" class="ladder-name"><th:block th:replace="~{fragments/giveaway :: who(${who.name()}, ${named ? null : who.icon()}, false)}"></th:block></span><span th:if="${who != null and who.mine()}" class="sr-only">내 자리</span>
     <b th:text="${at + 1}">1</b></span>
+
+<!--/* A member by their icon, or the nickname without one; both: the icon and the nickname. */-->
+<th:block th:fragment="who(name, icon, both)"><th:block th:if="${icon == null}" th:text="${name}">닉네임</th:block><th:block
+        th:unless="${icon == null}"><th:block th:replace="~{fragments/member :: label(${name}, ${icon}, ${both})}"></th:block></th:block></th:block>
+
+<ul th:fragment="winners(list)" class="winner-list rounded-lg border border-slate-200" th:classappend="${#lists.size(list) > 1} ? 'is-two'">
+    <li th:each="winner : ${list}" th:title="${winner.name()}" class="giveaway-winner"><th:block
+            th:replace="~{fragments/giveaway :: who(${winner.name()}, ${winner.icon()}, ${named})}"></th:block></li>
+</ul>
 
 <svg th:fragment="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7.5h18V11H3zM12 7.5v13M12 7.5C10.5 3.5 6.5 3 6.5 5.5c0 1.5 2 2 5.5 2 3.5 0 5.5-.5 5.5-2 0-2.5-4-2-5.5 2z"/></svg>
 

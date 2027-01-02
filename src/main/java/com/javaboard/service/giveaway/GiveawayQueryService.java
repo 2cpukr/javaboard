@@ -70,7 +70,7 @@ public class GiveawayQueryService {
             var ids = entries.findWinnerIds(giveaway.getId());
             var authors = names.authors(ids);
             winners = ids.stream().map(id -> MemberDisplayNames.Author.of(authors, id))
-                    .map(found -> new GiveawayView.Winner(found.name(), found.key())).toList();
+                    .map(found -> new GiveawayView.Winner(found.name(), found.key(), found.icon())).toList();
         }
         boolean mayApply = taking && viewerId != null && !author && permissions.read() && mine.isEmpty();
         var checks = eligibility.conditions(giveaway, mayApply ? viewerId : null);
@@ -120,7 +120,7 @@ public class GiveawayQueryService {
         var authors = names.authors(ids);
         return ids.stream().map(id -> {
             var found = MemberDisplayNames.Author.of(authors, id);
-            return new GiveawayView.Place(found.name(), found.key(), id.equals(viewerId));
+            return new GiveawayView.Place(found.name(), found.key(), found.icon(), id.equals(viewerId));
         }).toList();
     }
 
@@ -137,14 +137,14 @@ public class GiveawayQueryService {
         var authors = names.authors(placed.stream().map(GiveawayEntry::getUserId).toList());
         var seats = placed.stream().map(entry -> {
             var found = MemberDisplayNames.Author.of(authors, entry.getUserId());
-            return new GiveawayView.LadderPanel.Seat(entry.getLadderLane(), found.name(), found.key(),
+            return new GiveawayView.LadderPanel.Seat(entry.getLadderLane(), found.name(), found.key(), found.icon(),
                     entry.getUserId().equals(viewerId));
         }).toList();
         if (drawn == null) {
             return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, null, List.of(), seats);
         }
         var lanes = seats.stream().map(seat -> new GiveawayView.LadderPanel.Lane(seat.lane(), drawn.follow(seat.lane()),
-                seat.name(), seat.key(), seat.mine())).toList();
+                seat.name(), seat.key(), seat.icon(), seat.mine())).toList();
         return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, drawn.text(), lanes, seats);
     }
 
