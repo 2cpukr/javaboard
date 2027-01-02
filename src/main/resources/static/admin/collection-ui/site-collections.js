@@ -1,6 +1,6 @@
 "use strict";
 
-// "사이트 모음" (admin/site-collections.html): makes a collection, gives it to a manager found by nickname or username, orders and
+// "모음" (admin/site-collections.html): makes a collection, gives it to a manager found by nickname or username, orders and
 // deletes them.
 (() => {
     const request = window.adminApi.client("../api/admin/site-collections");

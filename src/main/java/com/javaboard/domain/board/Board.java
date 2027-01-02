@@ -205,12 +205,20 @@ public class Board {
     @Column(name = "write_template", columnDefinition = "TEXT")
     private String writeTemplate;
 
+    /** The template's web editor document (V223), {@link #writeTemplate} being its text; {@code null} when plain text. */
+    @Column(name = "write_template_doc", columnDefinition = "TEXT")
+    private String writeTemplateDoc;
+
     @Column(name = "write_template_enabled", nullable = false)
     private Boolean writeTemplateEnabled = false;
 
     /** Administrators' text shown on its posts where {@link #postNoticePosition} says (V45); {@code null} for none. */
     @Column(name = "post_notice", columnDefinition = "TEXT")
     private String postNotice;
+
+    /** The notice's web editor document (V223), {@link #postNotice} being its text; {@code null} when plain text. */
+    @Column(name = "post_notice_doc", columnDefinition = "TEXT")
+    private String postNoticeDoc;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "post_notice_position", nullable = false, length = 10)
@@ -286,16 +294,21 @@ public class Board {
     /** Stores the skin's settings as the skin checked them ({@code null} for none). */
     public void useSkinOptions(String options) { this.skinOptions = options; }
     public String getWriteTemplate() { return writeTemplate; }
+    public String getWriteTemplateDoc() { return writeTemplateDoc; }
     public boolean isWriteTemplateEnabled() { return Boolean.TRUE.equals(writeTemplateEnabled); }
     public String getPostNotice() { return postNotice; }
+    public String getPostNoticeDoc() { return postNoticeDoc; }
     public PostNoticePosition getPostNoticePosition() {
         return postNoticePosition == null ? PostNoticePosition.NONE : postNoticePosition;
     }
     /** Stores the write template and post notice as checked ({@code null} text for none). */
-    public void useWriteTexts(String template, boolean templateEnabled, String notice, PostNoticePosition position) {
+    public void useWriteTexts(String template, String templateDoc, boolean templateEnabled, String notice, String noticeDoc,
+                              PostNoticePosition position) {
         this.writeTemplate = template;
+        this.writeTemplateDoc = templateDoc;
         this.writeTemplateEnabled = templateEnabled;
         this.postNotice = notice;
+        this.postNoticeDoc = noticeDoc;
         this.postNoticePosition = position;
     }
     public BoardGroup getGroup() { return group; }

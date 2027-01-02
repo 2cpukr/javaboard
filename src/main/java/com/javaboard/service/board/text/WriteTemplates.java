@@ -1,6 +1,7 @@
 package com.javaboard.service.board.text;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.board.ArticleSavedEvent;
@@ -26,6 +27,15 @@ public class WriteTemplates {
     /** What a new post's text box starts with on this board: the template while switched on, else empty. */
     public static String startingContent(Board board) {
         return board.isWriteTemplateEnabled() && board.getWriteTemplate() != null ? board.getWriteTemplate() : "";
+    }
+
+    /** The form of a new first post on this board; the web editor starts with the template as it was written there. */
+    public static ArticleForm startingForm(Board board) {
+        var form = new ArticleForm("", startingContent(board), false);
+        if (!form.getContent().isEmpty() && board.getEditor().isRich()) {
+            form.setContentDoc(board.getWriteTemplateDoc());
+        }
+        return form;
     }
 
     /** Runs after the editor has set the post's text from its document. */

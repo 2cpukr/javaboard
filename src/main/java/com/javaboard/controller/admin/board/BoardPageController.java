@@ -10,6 +10,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.dto.board.BoardGroupAdminView;
 import com.javaboard.service.board.BoardAdminService;
 import com.javaboard.service.board.BoardGroupAdminService;
+import com.javaboard.service.boardtext.BoardWriteTextService;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -26,10 +27,12 @@ public class BoardPageController {
     private final AttachmentLimits attachmentLimits;
     private final BoardSkins skins;
     private final LatestSkins latestSkins;
+    private final BoardWriteTextService writeTexts;
 
     public BoardPageController(BoardAdminService boards, BoardGroupAdminService groups, AttachmentLimits attachmentLimits,
-                               BoardSkins skins, LatestSkins latestSkins) {
+                               BoardSkins skins, LatestSkins latestSkins, BoardWriteTextService writeTexts) {
         this.skins = skins;
+        this.writeTexts = writeTexts;
         this.latestSkins = latestSkins;
         this.boards = boards;
         this.groups = groups;
@@ -49,6 +52,7 @@ public class BoardPageController {
         model.addAttribute("skins", skins.all());
         model.addAttribute("skinsWithOptions", skins.withOptions());
         model.addAttribute("latestSkins", latestSkins.all());
+        model.addAttribute("editor", writeTexts.editor());
         return "admin/boards";
     }
 }

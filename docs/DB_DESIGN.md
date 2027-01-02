@@ -58,7 +58,7 @@
 - 스크랩(V38): `article_scraps`, `boards.use_scrap`
 - 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V130) `post_collection_old_addresses`
 - 구글 애널리틱스 연결(V218): `google_analytics_connections`. 행은 많아야 하나이고 `refresh_token`은 `JAVABOARD_GA_CLIENT_SECRET`으로 암호화
-- 사이트 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
+- 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 사이트가 다는 댓글(V181): `article_comments.site_writer`
 - 댓글 닫기(V179): `articles.comments_closed`, `boards.author_closes_comments`·`close_comments_from`
@@ -70,7 +70,7 @@
 - 지운 중고장터 글의 수(V200): `market_deleted_sales`
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
 - 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`(`extra_1`은 색인 `idx_articles_state (board_id, extra_1)`, V158)·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
-- 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`
+- 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`, 웹편집기로 썼을 때의 문서 `write_template_doc`·`post_notice_doc`(V223)
 - 세션: `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`
 
 마이그레이션마다 바뀐 것은 [DB_MIGRATIONS.md](DB_MIGRATIONS.md)에 번호순으로 있습니다.

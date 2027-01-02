@@ -17,7 +17,7 @@ import java.nio.file.Path;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * 사이트 모음 in headless Chromium: a super administrator makes one for a member and makes it the first page, the member picks
+ * 모음 in headless Chromium: a super administrator makes one for a member and makes it the first page, the member picks
  * posts, dresses and opens it, an author takes a post down, and a visitor looks at it on a desktop and a phone. Nothing is
  * refused by the page's security policy and nothing scrolls sideways. Screenshots go to build/browser-screenshots.
  */
@@ -31,7 +31,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         members().member("brs-picker", PASSWORD, "모음지기");
         members().member("brs-author", PASSWORD, "서버만드는곰");
         members().admin("brs-super", PASSWORD, AdminRole.SUPER_ADMIN);
-        boards("brs", "사이트 모음 그룹");
+        boards("brs", "모음 그룹");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         siteSettings().put(CollectionSwitch.KEY, "true");
         siteSettings().keep(SiteCollectionFirstPage.KEY);

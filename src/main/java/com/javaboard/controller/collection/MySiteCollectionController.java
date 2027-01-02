@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.Optional;
 
 /**
- * 마이페이지 "사이트 모음": a member changes the site collection they manage, signed in to the site as always. Nothing here names the
+ * 마이페이지 "모음": a member changes the site collection they manage, signed in to the site as always. Nothing here names the
  * admin area; for a member who manages none there is nothing here (404).
  */
 @SitePage
@@ -77,7 +77,7 @@ public class MySiteCollectionController extends SiteCollectionDeskController {
 
         @Override
         public Optional<MyInfoLine.Line> of(Long userId) {
-            return desk.mine().map(site -> new MyInfoLine.Line("my-site-collection-link", "사이트 모음", site.getTitle(), PATH));
+            return desk.mine().map(site -> new MyInfoLine.Line("my-site-collection-link", "모음", site.getTitle(), PATH));
         }
     }
 }

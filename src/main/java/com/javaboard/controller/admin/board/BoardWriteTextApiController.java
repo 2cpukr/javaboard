@@ -4,7 +4,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.board.BoardWriteTexts;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.board.BoardAdminService;
-import com.javaboard.service.board.text.BoardWriteTextService;
+import com.javaboard.service.boardtext.BoardWriteTextService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,7 +37,7 @@ public class BoardWriteTextApiController {
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "게시판 글쓰기 양식·안내문 저장", description = "일반 텍스트(양식 5,000자, 안내문 3,000자 이하). 켜려면 글이 있어야 하고(400), CSRF 토큰이 필요하며 BOARD_WRITE_TEXTS_UPDATE로 감사 기록됩니다(글 내용은 기록하지 않음).")
+    @Operation(summary = "게시판 글쓰기 양식·안내문 저장", description = "텍스트(template·notice, 양식 5,000자, 안내문 3,000자 이하) 또는 웹편집기 문서(templateDoc·noticeDoc, 글자는 문서에서 뽑음, 이미지 없음). 켜려면 글이 있어야 하고(400), CSRF 토큰이 필요하며 BOARD_WRITE_TEXTS_UPDATE로 감사 기록됩니다(글 내용은 기록하지 않음).")
     public BoardWriteTexts save(@PathVariable Long id, @Valid @RequestBody BoardWriteTexts request) {
         return service.save(id, request);
     }

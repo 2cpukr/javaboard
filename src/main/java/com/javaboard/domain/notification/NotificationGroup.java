@@ -25,7 +25,7 @@ public enum NotificationGroup {
     AI_APPS("AI 앱", "새 연결, 내 이름으로 쓴 글 (끌 수 없음)", Announced.ALWAYS, NotificationType.AI_APP, NotificationType.AI_WRITE),
     /** Only on the notifications page, like {@link #COLLECTIONS} (user decision 2026-12-27). */
     POINTS("포인트", "선물, 관리자의 조정", Announced.NEVER, NotificationType.POINT, NotificationType.POINT_GIFT),
-    COLLECTIONS("사이트 모음", "내 글이 모음에 실림", Announced.NEVER,
+    COLLECTIONS("모음", "내 글이 모음에 실림", Announced.NEVER,
             NotificationType.COLLECTION_PICKED, NotificationType.COLLECTION_TAKEDOWN);
 
     private enum Announced { BY_CHOICE, ALWAYS, NEVER }
