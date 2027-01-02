@@ -1,0 +1,21 @@
+javaboard 버그면 고쳐서 넣어줘
+(앞의 다른 코어 버그를 두고 한 말. javaboard.kr 설치를 시험하다 찾은 버그도 같은 뜻으로 읽고 고침: .env에 SERVER_PORT가 있으면 사이트가 켜진 동안 create-admin.sh가 같은 포트를 잡으려다 실패함)
+
+사용자 결정:
+- 코어의 버그는 고쳐서 넣음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+까닭: --create-admin이 포트를 열지 않게 하는 server.port=-1을 기본값(setDefaultProperties)으로 넣었는데, 기본값은 우선순위가 가장 낮아 .env의 SERVER_PORT가 이김. 켜져 있는 사이트와 같은 포트를 열려다 "Port ... was already in use"로 끝남. SERVER_PORT를 넣지 않은 사이트는 괜찮았음.
+
+변경 내용
+- initializer/admin/NoPort(새 클래스): 포트 -1을 모든 설정보다 앞에 넣음. JavaboardApplication.firstAdmin()이 --create-admin 때만 씀. 사이트를 켤 때의 포트는 그대로.
+- 문서: 기능 문서. INSTALL 6의 "사이트가 켜져 있어도 됩니다"는 그대로 맞음.
+
+재사용한 공통 코드: JavaboardApplication.application(). 새로 분리한 공통 코드: 없음.
+
+변경 파일: JavaboardApplication, NoPort, NoPortTest, docs/features/01-sign-in-pages.md, README·build.gradle(버전 0.9.15-beta).
+
+DB·설정 변경: 없음.
+
+테스트: NoPortTest(새로 더함), FirstAdminCommandTest, DatabaseSettingsTest PASS. 빈 PostgreSQL 16 DB와 SERVER_PORT=8123인 .env로, 그 포트를 다른 프로그램이 쓰는 동안 create-admin.sh를 돌려 고치기 전 실패, 고친 뒤 관리자가 만들어짐을 확인(입력은 파이프로 넣음). 전체는 PR의 CI.
