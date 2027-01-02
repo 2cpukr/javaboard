@@ -142,10 +142,17 @@ public class BannerAdminService {
         }
     }
 
+    /** Where it stands on the site: its group's period is its own too. */
+    private static ShowingStatus status(Banner banner, Instant now) {
+        var group = banner.getGroup();
+        var own = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(), banner.getEndsAt(), now);
+        var groups = ShowingStatus.of(group.isActive(), group.getStartsAt(), group.getEndsAt(), now);
+        return own == ShowingStatus.LIVE || own == ShowingStatus.SCHEDULED && groups == ShowingStatus.ENDED ? groups : own;
+    }
+
     private BannerAdminView toView(Banner banner, Instant now, BannerStanding standing) {
         var group = banner.getGroup();
-        String status = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(),
-                banner.getEndsAt(), now).name();
+        String status = status(banner, now).name();
         return new BannerAdminView(banner.getId(), group.getId(), group.getName(), banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
                 BannerImageStore.url(banner.getImageFile()), Objects.toString(banner.getImageAlt(), ""),
                 Objects.toString(banner.getLinkUrl(), ""), banner.isOpenInNewWindow(),

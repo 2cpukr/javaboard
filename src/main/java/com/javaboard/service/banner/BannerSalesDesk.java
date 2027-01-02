@@ -48,7 +48,7 @@ public class BannerSalesDesk {
     }
 
     /** A group on sale: its words ({@link BannerSales.Offer}) and the way to the screen that sells it. */
-    public record OnSale(String words, String href) {
+    public record OnSale(String words, String href, String why, BannerSales.Fix fix) {
     }
 
     /** By banner id: who changes the banners paid for that are up or to come. */
@@ -68,7 +68,7 @@ public class BannerSalesDesk {
         var offers = new HashMap<Long, OnSale>();
         for (var sale : sales) {
             var href = href(sale);
-            sale.offers().forEach(offer -> offers.put(offer.groupId(), new OnSale(offer.words(), href)));
+            sale.offers().forEach(offer -> offers.put(offer.groupId(), new OnSale(offer.words(), href, offer.why(), offer.fix())));
         }
         return offers;
     }
@@ -112,6 +112,6 @@ public class BannerSalesDesk {
         var until = sold.stream().map(Banner::getEndsAt).filter(Objects::nonNull).max(Comparator.naturalOrder()).map(displayTime::lastDay)
                 .map(day -> "(" + day.substring(5) + "까지)").orElse("");
         return "돈 받은 광고 " + sold.size() + "개가 " + where
-                + (sold.stream().anyMatch(banner -> banner.isShowingAt(now)) ? " 나오고 있습니다" : " 나올 예정입니다") + until + ".";
+                + (sold.stream().anyMatch(banner -> banner.isOnSiteAt(now)) ? " 나오고 있습니다" : " 나올 예정입니다") + until + ".";
     }
 }

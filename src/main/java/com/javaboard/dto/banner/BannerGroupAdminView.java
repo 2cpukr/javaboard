@@ -14,11 +14,14 @@ import java.util.stream.Collectors;
 /**
  * One group in the banner group list; a group with banners cannot be deleted. {@code homePlaces} is in how many places
  * between the home page's boxes it is, by the screens it is to show there on (0 for one it has no place on yet).
+ * {@code status} is a {@code ShowingStatus}, the period in words and as the form takes it; {@code replaces} the id of the group
+ * it is a copy of and has not taken over from ({@code null}: none).
  */
 @Schema(description = "배너 그룹 관리 항목")
 public record BannerGroupAdminView(Long id, String code, String name, String description,
                                    @JsonProperty("slots") List<BannerSpot> spots,
-                                   boolean active, Map<BannerScreen, Integer> homePlaces, long bannerCount,
+                                   boolean active, String status, String startsAt, String endsAt,
+                                   String startsAtInput, String endsAtInput, Long replaces, Map<BannerScreen, Integer> homePlaces, long bannerCount,
                                    String createdAt) {
 
     /** The slots it shows in, on any screen. */
@@ -38,7 +41,7 @@ public record BannerGroupAdminView(Long id, String code, String name, String des
      */
     @JsonProperty
     public String revision() {
-        return Integer.toHexString(Arrays.asList(name, description, places(), active).hashCode());
+        return Integer.toHexString(Arrays.asList(name, description, places(), active, startsAtInput, endsAtInput).hashCode());
     }
 
     /** Where it shows in a few words: the first place and how many more. */

@@ -1,5 +1,6 @@
 package com.javaboard.domain.banner;
 
+import com.javaboard.domain.common.ShowingStatus;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.Collection;
@@ -11,7 +12,7 @@ import java.util.Set;
 /**
  * A group of banners shown together ({@code banner_groups}), e.g. "메인 상단 광고", in every {@link BannerSlot} it is put
  * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. A place is one group's alone
- * ({@code BannerGroupAdminService}), but those put in one together before that was so stay there.
+ * at a time ({@code BannerGroupPlaces}), but those put in one together before that was so stay there.
  */
 @Entity
 @Table(name = "banner_groups")
@@ -41,6 +42,17 @@ public class BannerGroup {
 
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
+
+    /** When its banners show, within which each has its own period; null for an open end. */
+    @Column(name = "starts_at")
+    private Instant startsAt;
+
+    @Column(name = "ends_at")
+    private Instant endsAt;
+
+    /** The id of the group it is a copy of, until it takes that one's sold banners over ({@code BannerGroupHandover}). */
+    @Column(name = "replaces_id")
+    private Long replaces;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -75,6 +87,32 @@ public class BannerGroup {
         this.active = active;
     }
 
+    /** When its banners show; either end may be open ({@code null}). */
+    public void showFrom(Instant startsAt, Instant endsAt) {
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+    }
+
+    /** Waits to take over from the group with this id; {@code null} for none. */
+    public void replace(Long group) {
+        replaces = group;
+    }
+
+    /** Active and inside its period at {@code now}. */
+    public boolean isShowingAt(Instant now) {
+        return ShowingStatus.of(isActive(), startsAt, endsAt, now) == ShowingStatus.LIVE;
+    }
+
+    /** Whether both show at some time from {@code now} on, each being active. */
+    public boolean showsAlong(BannerGroup other, Instant now) {
+        return isActive() && other.isActive() && endsAfter(now) && other.endsAfter(now)
+                && (other.startsAt == null || endsAfter(other.startsAt)) && (startsAt == null || other.endsAfter(startsAt));
+    }
+
+    private boolean endsAfter(Instant time) {
+        return endsAt == null || time.isBefore(endsAt);
+    }
+
     /** Switches it on or off; false when it was so already. */
     public boolean turn(boolean on) {
         boolean changed = isActive() != on;
@@ -93,5 +131,8 @@ public class BannerGroup {
     public boolean showsIn(BannerSlot slot) { return spots.stream().anyMatch(spot -> spot.slot() == slot); }
     public boolean showsIn(BannerSlot slot, BannerScreen screen) { return spots.contains(new BannerSpot(slot, screen)); }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
+    public Instant getStartsAt() { return startsAt; }
+    public Instant getEndsAt() { return endsAt; }
+    public Long getReplaces() { return replaces; }
     public Instant getCreatedAt() { return createdAt; }
 }

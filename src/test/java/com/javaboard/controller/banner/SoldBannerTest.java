@@ -4,11 +4,14 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.banner.BannerGroupHandover;
 import com.javaboard.service.banner.BannerRooms;
 import com.javaboard.service.banner.BannerSales;
 import com.javaboard.service.banner.BannerStatsQueryService;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +37,7 @@ class SoldBannerTest extends BannerTestSupport {
 
     private static final Set<Long> SOLD = ConcurrentHashMap.newKeySet();
     private static final Map<Long, String> OFFERS = new ConcurrentHashMap<>();
+    private static final String STOPPED = "멈춤";
 
     /** Sells on a menu of the core, as the tests have no controller of a site's own. */
     @TestConfiguration
@@ -53,7 +57,18 @@ class SoldBannerTest extends BannerTestSupport {
 
                 @Override
                 public Collection<Offer> offers() {
-                    return OFFERS.entrySet().stream().map(each -> new Offer(each.getKey(), each.getValue())).toList();
+                    return OFFERS.entrySet().stream().map(each -> each.getValue().equals(STOPPED)
+                            ? new Offer(each.getKey(), STOPPED, "입금 받을 계좌가 없습니다.", new Fix("계좌 적으러 가기", "/admin/settings#setting-account"))
+                            : new Offer(each.getKey(), each.getValue())).toList();
+                }
+
+                @Override
+                public boolean moveTo(Long from, Long to) {
+                    var offer = OFFERS.remove(from);
+                    if (offer != null) {
+                        OFFERS.put(to, offer);
+                    }
+                    return true;
                 }
             };
         }
@@ -61,6 +76,10 @@ class SoldBannerTest extends BannerTestSupport {
 
     @Autowired
     private BannerRooms rooms;
+    @Autowired
+    private BannerGroupHandover handover;
+    @Autowired
+    private BannerGroupRepository groups;
     @Autowired
     private AclPolicyRepository rules;
 
@@ -131,12 +150,64 @@ class SoldBannerTest extends BannerTestSupport {
         assertThat(admin("/admin/banner-groups")).contains("돈 받은 광고 1개가 이 그룹에 나올 예정입니다(01-07까지).");
     }
 
+    /** What was sold in a group follows to its copy once that one shows in its stead, by the switch or by the days, and back. */
+    @Test
+    void oneSoldMovesToTheCopyThatTakesItsGroupsPlace() throws Exception {
+        long old = createGroup("sold_old", "BOARD_TOP");
+        long sold = createBanner(imageBanner(old, "판 배너", uploadPng(), null, ",\"endsAt\":\"2999-01-14T00:00\""));
+        long own = createBanner(imageBanner(old, "우리 배너", uploadPng(), null, ""));
+        SOLD.add(sold);
+        OFFERS.put(old, "파는 중");
+        var made = call("POST", GROUPS, """
+                {"name":"새 그룹","slots":["BOARD_TOP"],"active":false,"copyOf":%d}""".formatted(old));
+        assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
+        long copy = JsonPath.parse(made.body()).read("$.id", Long.class);
+        assertThat(JsonPath.parse(made.body()).read("$.bannerCount", Long.class)).as("the sold one is not copied").isEqualTo(1);
+
+        turn(old, false);
+        handover.run();
+        assertThat(groupOf(sold)).as("nobody took over yet").isEqualTo(old);
+        turn(copy, true);
+        assertThat(groupOf(sold)).isEqualTo(copy);
+        assertThat(groupOf(own)).isEqualTo(old);
+        assertThat(OFFERS).containsOnlyKeys(copy);
+
+        turn(copy, false);
+        turn(old, true);
+        assertThat(groupOf(sold)).as("and back").isEqualTo(old);
+
+        // By the days: the first is over, and the other's time has come since it was saved.
+        set(old, null, Instant.now().minusSeconds(60));
+        set(copy, Instant.now().plusSeconds(600), null);
+        handover.run();
+        assertThat(groupOf(sold)).as("not begun").isEqualTo(old);
+        set(copy, Instant.now().minusSeconds(60), null);
+        handover.run();
+        assertThat(groupOf(sold)).isEqualTo(copy);
+        assertThat(OFFERS).containsOnlyKeys(copy);
+    }
+
+    private void turn(long group, boolean on) throws Exception {
+        assertThat(call("PUT", GROUPS + "/" + group + "/on", "{\"on\":" + on + "}").statusCode()).isEqualTo(204);
+    }
+
+    private void set(long id, Instant startsAt, Instant endsAt) {
+        var group = groups.findAllByOrderByIdAsc().stream().filter(one -> one.getId() == id).findFirst().orElseThrow();
+        group.turn(true);
+        group.showFrom(startsAt, endsAt);
+        groups.save(group);
+    }
+
+    private long groupOf(long banner) {
+        return jdbcTemplate.queryForObject("SELECT banner_group_id FROM banners WHERE id = ?", Long.class, banner);
+    }
+
     /** The way to the seller's screen is not shown to who may not open it. */
     @Test
     void whoMayNotOpenTheSellersScreenHasNoWayThere() throws Exception {
         long group = createGroup("sold_closed", "BOARD_TOP");
         SOLD.add(createBanner(imageBanner(group, "판 배너", uploadPng(), null, "")));
-        OFFERS.put(group, "지금은 못 팖");
+        OFFERS.put(group, "파는 중");
         var narrow = members().admin("sold-banner-narrow", PASSWORD, AdminRole.ADMIN);
         for (var menu : List.of("banners", "banner-groups")) {
             rules.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, menu, AclPermission.READ, AclSubjectType.ADMIN, String.valueOf(narrow.getId())));
@@ -145,7 +216,19 @@ class SoldBannerTest extends BannerTestSupport {
         var banners = send(request("/admin/banners", "sold-banner-narrow", PASSWORD).header("Accept", "text/html")).body();
         assertThat(banners).contains("팔린 광고").doesNotContain("에서 보기");
         assertThat(send(request("/admin/banner-groups", "sold-banner-narrow", PASSWORD).header("Accept", "text/html")).body())
-                .contains("<span class=\"on-sale text-xs text-slate-500\">지금은 못 팖</span>");
+                .contains("광고 판매").doesNotContain("/admin/" + BannerStatsQueryService.MENU + "\" target");
+    }
+
+    /** A sale that stands still says why and where to put it right, under the group's own switch. */
+    @Test
+    void aStoppedSaleSaysWhyAndWhereToGo() throws Exception {
+        long stopped = createGroup("sold_stopped", "BOARD_TOP");
+        OFFERS.put(stopped, STOPPED);
+        createGroup("sold_never", "HOME_TOP");
+        assertThat(admin("/admin/banner-groups")).satisfies(inOrder("그룹 sold_stopped<", "class=\"row-on", ">게시 중<", "광고 판매", ">멈춤<",
+                        ">입금 받을 계좌가 없습니다.<", "/admin/settings#setting-account\"", "계좌 적으러 가기"))
+                .satisfies(page -> assertThat(page.split("class=\"on-sale ", -1)).as("only the group on sale").hasSize(2));
+        assertThat(admin("/admin/banner-slots")).contains(">광고 판매 멈춤</a>");
     }
 
     @Test

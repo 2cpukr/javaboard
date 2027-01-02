@@ -35,7 +35,7 @@ public class BannerStandings {
 
     /** By banner id, of every banner; {@code banners} are in the order a slot shows them. */
     Map<Long, BannerStanding> of(List<Banner> banners, Instant now) {
-        var live = banners.stream().filter(banner -> banner.getGroup().isActive() && banner.isShowingAt(now)).toList();
+        var live = banners.stream().filter(banner -> banner.isOnSiteAt(now)).toList();
         var standings = new HashMap<Long, BannerStanding>();
         for (var banner : banners) {
             boolean showing = live.contains(banner);
@@ -52,7 +52,13 @@ public class BannerStandings {
         if (alone != ShowingStatus.LIVE && alone != ShowingStatus.SCHEDULED) {
             return null;
         }
-        return !banner.getGroup().isActive() ? "그룹 꺼짐" : banner.getGroup().getSlots().isEmpty() ? "나올 곳 없음" : null;
+        var group = banner.getGroup();
+        return switch (ShowingStatus.of(group.isActive(), group.getStartsAt(), group.getEndsAt(), now)) {
+            case OFF -> "그룹 꺼짐";
+            case ENDED -> group.isActive() ? "그룹 기간 끝남" : "그룹 꺼짐";
+            case SCHEDULED -> "그룹 시작 전";
+            case LIVE -> group.getSlots().isEmpty() ? "나올 곳 없음" : null;
+        };
     }
 
     /** The screens its group is put there for, when the slot is on others too. */

@@ -14,11 +14,22 @@
 <!--/* Beside a group of the home columns that has no place on the home page yet, and for one that is put in no place at all. */-->
 <span th:fragment="unplaced" class="place-none inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">나올 곳 없음</span>
 
-<!--/* Of a group whose place is on sale (BannerSalesDesk.OnSale): how it stands, and the way to the screen that sells it. */-->
+<!--/* Of a group whose place is on sale (BannerSalesDesk.OnSale): how the sale stands, and the way to the screen that sells it. */-->
 <th:block th:fragment="onSale(offer)">
-    <a th:if="${offer.href}" th:href="@{${offer.href}}" target="_blank" rel="noopener" class="on-sale text-xs font-medium text-indigo-600 hover:underline" th:text="${offer.words}">파는 중, 1주 80,000원</a>
-    <span th:unless="${offer.href}" class="on-sale text-xs text-slate-500" th:text="${offer.words}">파는 중, 1주 80,000원</span>
+    <a th:if="${offer.href}" th:href="@{${offer.href}}" target="_blank" rel="noopener" class="on-sale text-xs font-medium text-indigo-600 hover:underline" th:text="|광고 판매 ${offer.words}|">광고 판매 파는 중, 1주 80,000원</a>
+    <span th:unless="${offer.href}" class="on-sale text-xs text-slate-500" th:text="|광고 판매 ${offer.words}|">광고 판매 파는 중, 1주 80,000원</span>
 </th:block>
+
+<!--/* The same under the group's own switch: stopped, why and the way to put it right as well. "광고 판매" keeps it apart from
+       the switch (user decision 2027-01-02). */-->
+<div th:fragment="sale(offer)" class="on-sale mt-2 text-xs text-slate-600">
+    <p>광고 판매
+        <b th:if="${offer.why}" class="font-semibold text-amber-800" th:text="${offer.words}">멈춤</b>
+        <a th:if="${offer.why == null and offer.href != null}" th:href="@{${offer.href}}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline"><th:block th:text="${offer.words}">파는 중, 1주 80,000원</th:block><span class="sr-only">(새 탭)</span></a>
+        <th:block th:if="${offer.why == null and offer.href == null}" th:text="${offer.words}">파는 중, 1주 80,000원</th:block></p>
+    <p th:if="${offer.why}" th:text="${offer.why}">입금 받을 계좌가 없습니다.</p>
+    <a th:if="${offer.fix}" th:href="@{${offer.fix.href}}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline"><th:block th:text="${offer.fix.words}">계좌 적으러 가기</th:block><span class="sr-only">(새 탭)</span></a>
+</div>
 
 <!--/* Beside a form: the site's own page (or a drawing of the app's) with every place a banner can go, drawn by
        banners-ui/place-map.js. tools goes beside what it tells (~{} for none). Needs the model's samples (VisitorSamples) and,
