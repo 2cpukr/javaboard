@@ -136,7 +136,7 @@
         box.append(help, line);
     }
 
-    /** The picture on its way by form: resolves to whether it was taken. */
+    /** The pictures on their way by form (one may have several inputs): resolves to whether all were taken. */
     const uploads = new WeakMap();
 
     /** Resolves once no picture picked in the form is on its way; throws when the one waited for was not taken. */
@@ -239,7 +239,8 @@
             const file = input.files[0];
             if (file) {
                 const { form } = input;
-                const work = send(file).finally(() => uploads.get(form) === work && uploads.delete(form));
+                const work = Promise.all([uploads.get(form), send(file)]).then(taken => !taken.includes(false))
+                    .finally(() => uploads.get(form) === work && uploads.delete(form));
                 uploads.set(form, work);
             }
         });
