@@ -45,6 +45,7 @@
                         <td class="address-ip whitespace-nowrap px-4 py-3">
                             <a th:replace="~{admin/personal-info :: ip(${address.ipAddress()}, 'attack-logs', ${address.id()})}">203.0.113.7</a>
                             <th:block th:if="${#strings.contains(address.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attack-logs/' + ${address.id()} + '/personal'})}"></button></th:block>
+                            <div th:replace="~{admin/personal-info :: check(${address.ipAddress()})}"></div>
                         </td>
                         <td class="address-hits whitespace-nowrap px-4 py-3 text-right tabular-nums font-semibold text-slate-900" th:text="${#numbers.formatInteger(address.hits(), 1, 'COMMA')}">0</td>
                         <td class="min-w-[16rem] max-w-md px-4 py-3">

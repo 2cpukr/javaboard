@@ -255,8 +255,18 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             page.locator("#block-confirm").click();
             expectNotice("203.0.113.*을 차단했습니다.");
             assertThat(row.locator(".address-blocked")).hasText("차단됨");
+            var check = row.locator(".address-check a");
+            assertThat(check).isHidden();
             row.locator(".reveal-personal").click();
             assertThat(page.locator(".address-ip:has-text('203.0.113.99')")).hasCount(1);
+            // Opened, the address can be looked up at AbuseIPDB, and still can once the page is loaded again.
+            row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.99"));
+            check = row.locator(".address-check a");
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
+            page.reload();
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
         } finally {
             jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");

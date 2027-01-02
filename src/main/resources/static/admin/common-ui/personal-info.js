@@ -60,3 +60,20 @@ for (const button of document.querySelectorAll(".reveal-personal")) {
         }
     });
 }
+
+// "AbuseIPDB" (admin/personal-info :: check) appears once its row's address is shown whole, however it was opened.
+for (const check of document.querySelectorAll(".address-check[hidden]")) {
+    const address = check.closest("[data-personal-row]")?.querySelector('[data-personal="ip"]');
+    if (!address) {
+        continue;
+    }
+    new MutationObserver((changes, watching) => {
+        const ip = address.textContent.trim();
+        if (ip && !ip.includes("*")) {
+            const link = check.querySelector("a");
+            link.href = link.dataset.addressCheck + encodeURIComponent(ip);
+            check.hidden = false;
+            watching.disconnect();
+        }
+    }).observe(address, { childList: true, characterData: true, subtree: true });
+}

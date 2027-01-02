@@ -1237,6 +1237,7 @@
 - [x] "개인정보 보기"로 연 회원은 1시간 동안 모든 기록 화면의 모든 줄에서 보이기 (2027-01-02-open-member-everywhere.txt)
 - [x] "개인정보 보기"가 있는 목록 맨 아래에 안내 줄 (2027-01-02-personal-info-note.txt)
 - [x] 관리자가 비밀번호 없는 회원의 마지막 SNS도 해제하고, 회원 목록의 로그인 날짜·가입일 가리기, 관리 칸 왼쪽 정렬 (2027-01-02-admin-sns-unlink-and-hidden-dates.txt)
+- [x] 스로틀링·공격 시도·오류 기록·IP 모아 보기의 IP를 AbuseIPDB에서 새 창으로 조회하기, 현재 접속자에 "개인정보 보기"와 AbuseIPDB (2027-01-02-abuseipdb-link.txt)
 - [x] 탈퇴 회원 완전 삭제는 회원 아이디 전체를 넣어 확인하고, 그 기록에 아이디 일부 남기기 (2027-01-02-purge-by-username.txt)
 - [x] 관리자의 포인트 주기·빼기를 최고 관리자에게도 (2027-01-02-points-to-top-admin.txt)
 - [x] 팝업이 닫은 뒤에도 자꾸 뜨던 것, 닫기 단추가 화면 밖에 남던 것 등 네 가지 고치기 (2027-01-02-popup-closing.txt)

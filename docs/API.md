@@ -632,6 +632,12 @@
 | `GET /api/admin/points/grants/check` | 받을 회원 확인 |
 | `POST /api/admin/points/{id}/personal` | 가린 개인정보 보기 |
 
+### 현재 접속자 (`current-visitors`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/current-visitors/{id}/personal` | 현재 접속자의 개인정보 보기 |
+
 ### 회원 감사 로그 (`member-audit-logs`)
 
 | 주소 | 하는 일 |

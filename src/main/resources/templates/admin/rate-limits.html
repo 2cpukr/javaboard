@@ -66,6 +66,7 @@
                         <td class="whitespace-nowrap px-4 py-3">
                             <a th:replace="~{admin/personal-info :: ip(${record.ipAddress()}, 'rate-limits', ${record.id()})}">203.0.113.7</a>
                             <th:block th:if="${record.named() or #strings.contains(record.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/rate-limits/' + ${record.id()} + '/personal'})}"></button></th:block>
+                            <div th:replace="~{admin/personal-info :: check(${record.ipAddress()})}"></div>
                         </td>
                         <td class="px-4 py-3 text-slate-800">
                             <span class="record-agent" th:text="${record.agent()} ?: '-'">프로그램 (python-requests)</span>
