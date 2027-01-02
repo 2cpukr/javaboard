@@ -53,8 +53,8 @@
                 <div class="for-ladder giveaway-row">
                     <label for="ladderResults" class="giveaway-name">결과<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                     <div data-field>
-                        <textarea id="ladderResults" th:field="*{ladderResults}" rows="3" placeholder="커피&#10;치킨" aria-describedby="ladderResults-hint"
-                                  th:attr="aria-invalid=${#fields.hasErrors('ladderResults')}"
+                        <textarea id="ladderResults" th:field="*{ladderResults}" rows="3" placeholder="커피&#10;치킨"
+                                  th:attr="aria-invalid=${#fields.hasErrors('ladderResults')},aria-describedby=${#fields.hasErrors('ladderResults')} ? 'ladderResults-hint ladderResults-error' : 'ladderResults-hint'"
                                   class="giveaway-box block w-full rounded-lg border border-slate-300 text-slate-900"></textarea>
                         <p id="ladderResults-hint" class="giveaway-hint">한 줄에 하나씩, 남는 자리는 꽝</p>
                         <p class="ladder-says text-sm text-rose-700" aria-live="polite" hidden></p>

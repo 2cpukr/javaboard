@@ -762,7 +762,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         box.fill("가".repeat(2_001));
         page.locator("#comment-form button[type=submit]").click();
         assertThat(error).containsText("2,000자");
-        assertThat(error).isInViewport();
+        assertThat(page.locator(".field-tip")).isInViewport();
         assertThat(box).isFocused();
         screenshot("comment-refused");
         expectNoSidewaysScroll("a refused comment");

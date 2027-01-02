@@ -108,7 +108,7 @@ form.my-sns-line { cursor: default; }
 .my-row-form .form-field :is(input, textarea).border-slate-300 { background-color: var(--jb-page); }
 .my-row-form .form-field > .my-row-wide { grid-column: 2 / -1; }
 .my-row-form .form-field > :is(ul, p:not([id$="-hint"], .form-field-side)) { grid-column: 2 / -1; }
-.my-row-form .form-field:has(> .form-field-side) > [id$="-hint"] { display: none; }
+.my-row-form .form-field:has(> .form-field-side:not(.is-told-at-box)) > [id$="-hint"] { display: none; }
 .my-row-form .form-field:has(> div) { align-items: start; }
 .my-row-form .form-field:has(> div) > :first-child { line-height: var(--my-box); }
 .my-row-tick { display: flex; width: fit-content; align-items: center; gap: 0.5rem; min-height: var(--my-box); color: var(--jb-slate-700); cursor: pointer; }
