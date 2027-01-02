@@ -15,7 +15,7 @@ public interface BannerRepository extends JpaRepository<Banner, Long> {
     @Query("select b from Banner b join fetch b.group g left join fetch g.spots order by g.id, b.sortOrder, b.id")
     List<Banner> findAllInOrder();
 
-    /** The active banners of active groups (their period is checked when shown), with their groups, in the order one slot shows them. */
+    /** The active banners of active groups (the periods of both are checked when shown), with their groups, in the order one slot shows them. */
     @Query("select b from Banner b join fetch b.group g join fetch g.spots where b.active = true and g.active = true "
             + "order by g.id, b.sortOrder, b.id")
     List<Banner> findLive();

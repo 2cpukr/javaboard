@@ -22,16 +22,24 @@ const ticked = () => boxes.filter(one => one.checked);
 const slots = device => ticked().map(partsOf).filter(one => one.device === device).map(one => one.slot);
 const { SCREENS } = window.placeMap;
 
-// A place on a device is one group's alone, so one that another group has is not for choosing here until it is taken off
-// there; only groups put in it together before that was so share it, and are told. Between the home page's boxes each group
-// has places of its own.
+// A place on a device is one group's alone at a time, so one that another group shows in meanwhile is not for choosing here
+// until that one is switched off, or off the place; one chosen before this group was switched on or given those days, or put in it
+// together before that was so, is told of. Between the home page's boxes each group has places of its own.
 let others = []; // The other groups: their rows' edit buttons, as the server has them.
 const spotsOf = ({ places }) => places ? places.split(",") : []; // None once a group was taken off its last place.
+const OPEN = "9999-12-31T23:59";
+/** Whether the group and this one, as the form has it, show at some time from now on. */
+function meets({ active, startsAt, endsAt }) {
+    const now = period.now();
+    const later = (one, other) => one > other ? one : other;
+    return form.elements.active.checked && active === "true"
+        && later(later(startsAt || "", period.startsAt() ?? ""), now) < [endsAt || OPEN, period.endsAt() ?? OPEN].sort()[0];
+}
 const sharing = (slot, device) => slot === COLUMN ? []
-    : others.filter(({ dataset }) => spotsOf(dataset).includes(spot(slot, device)));
-const owners = (slot, device) => saved?.includes(spot(slot, device)) ? [] : sharing(slot, device);
+    : others.filter(({ dataset }) => spotsOf(dataset).includes(spot(slot, device)) && meets(dataset));
+const owners = (slot, device) => box(slot, device)?.checked || saved?.includes(spot(slot, device)) ? [] : sharing(slot, device);
 const quoted = groups => groups.map(({ dataset }) => `'${dataset.name}'`).join(", ");
-const TAKE_OFF_FIRST = "먼저 그 그룹에서 이 자리를 빼야 고를 수 있습니다.";
+const TAKE_OFF_FIRST = "그 그룹을 끄거나 거기서 이 자리를 빼야 고를 수 있습니다.";
 const ownerButton = one => one.closest("td").querySelector(".slot-owner");
 
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
@@ -43,6 +51,8 @@ let saved = null; // The places of the group being changed as the server has the
 let revision = null; // What the group was then (BannerGroupAdminView), sent back so that saving puts nothing older over it.
 let sold = null; // What to say of the banners paid for in it (BannerSalesDesk) before they come off the site with it, and whether it was on.
 let wasOn = false;
+let wasShown = []; // When it was to show then.
+let copying = null; // The data-* of the group this new one is a copy of.
 let looked = null; // The slot ticked last, and the device of the box ticked or not last.
 let turned = null;
 let leaving = null; // The box of the place this group was opened for to be taken off it.
@@ -112,6 +122,12 @@ const map = window.placeMap.start(dialog, {
         : `${SCREENS[device]}에 나올 자리를 고르는 중입니다. 누르면 더해지고 다시 누르면 빠집니다. ${Object.keys(SCREENS).filter(one => one !== device).map(one => SCREENS[one]).join("과 ")}의 자리는 그대로입니다.`
 });
 let shown = "pc"; // The device on the map.
+const says = form.querySelector("[data-says]");
+const period = window.adminPeriod.start(form, () => {
+    tellChoice();
+    map.paint();
+});
+const checked = window.adminFormCheck.start(form, period.problems);
 const own = place => place.dataset.group === form.elements.code.value.trim();
 
 /** Boxes in words, each place once with its devices: "첫 화면 맨 위(PC 웹·모바일웹)". */
@@ -127,7 +143,7 @@ async function tellOwner(one, beside) {
     const theirs = owners(slot, device);
     const [first] = theirs;
     const going = await window.askBox(beside, `${quoted(theirs)} 그룹이 쓰는 자리입니다.`, {
-        note: (first.dataset.active === "true" ? "" : "지금은 꺼 둔 그룹입니다. ") + TAKE_OFF_FIRST,
+        note: TAKE_OFF_FIRST,
         answers: [{ label: "닫기", answer: false },
             { label: window.adminDialogs.unsaved(dialog) ? "저장 안 하고 그 그룹 열기" : "그 그룹 열기", answer: true }]
     });
@@ -148,7 +164,7 @@ function tellOwners() {
         one.closest(".slot-box").hidden = Boolean(theirs);
         button.hidden = !theirs;
         if (theirs) {
-            const name = theirs.dataset.name + (theirs.dataset.active === "true" ? "" : " (꺼짐)");
+            const { name } = theirs.dataset;
             button.firstElementChild.textContent = button.title = name;
             button.setAttribute("aria-label", `${one.getAttribute("aria-label")}: '${name}' 그룹이 쓰는 자리`);
         }
@@ -162,7 +178,7 @@ function tellOwners() {
     }
     document.querySelector("#slots-taken").hidden = !dialog.querySelector(".slot-owner:not([hidden])");
     document.querySelector("#slots-shared").textContent = shared.size
-        ? `${[...shared].map(([also, some]) => `${inWords(some)} 자리는 ${also} 그룹도`).join(", ")} 쓰고 있어 겹칩니다. 두 그룹 가운데 하나에서 빼 주세요.` : "";
+        ? `${[...shared].map(([also, some]) => `${inWords(some)} 자리는 ${also} 그룹도`).join(", ")} 쓰고 있어 겹칩니다. 그 그룹을 끄거나, 기간이 겹치지 않게 하거나, 둘 가운데 하나에서 빼 주세요.` : "";
 }
 
 document.querySelectorAll(".slot-owner").forEach(button =>
@@ -183,6 +199,10 @@ function tellChoice() {
     document.querySelector("#slots-note").textContent = chosen.length
         ? [leaves, none.length ? `${none.join("·")}에는 고른 위치가 없어 나오지 않습니다.` : "", sizes].filter(Boolean).join("\n")
         : saved ? "고른 위치가 없어 이 그룹의 배너는 나오지 않습니다." : "";
+    window.adminPeriod.say(says, period, {
+        where: "이 그룹의 배너가 나옵니다.", never: saved && !chosen.length ? "고른 위치가 없어 저장해도 보이지 않습니다." : null,
+        saved: window.adminDialogs.saved(dialog)
+    });
 }
 
 // Before the map's own listener paints the choice.
@@ -197,16 +217,27 @@ document.querySelector("#group-slots").addEventListener("change", event => {
     }
     tellChoice();
 }, true);
-form.elements.active.addEventListener("change", map.paint);
+form.elements.active.addEventListener("change", () => {
+    tellChoice();
+    map.paint();
+});
+
+/** The group that takes over the sold banners of the one with this id once it shows instead (data-replaces), in words. */
+function heir(id) {
+    const row = id && document.querySelector(`.edit-group[data-replaces="${CSS.escape(id)}"]`);
+    return row ? ` 복사한 '${row.dataset.name}' 그룹이 이어서 켜지면 그리로 옮겨 나옵니다.` : "";
+}
 
 /** Asks before banners somebody paid for come off the site with the group or its places; throws when it is not to be saved. */
-async function askAboutSold({ active }) {
+async function askAboutSold(id, { active }) {
     const left = ticked().map(one => one.value);
     const loses = !sold || !wasOn ? null
         : !active.checked ? "그룹을 끄면 그 광고도 안 나옵니다."
         : !left.length ? "자리를 모두 빼면 그 광고도 안 나옵니다."
+        : String(wasShown) !== String([period.startsAt(), period.endsAt()]) && (!period.begun() || period.endsAt())
+            ? "이 기간 밖에는 그 광고도 안 나옵니다."
         : saved.some(one => !left.includes(one)) || home.value()?.removed.length ? "뺀 자리에는 그 광고도 안 나옵니다." : null;
-    if (loses && !await window.askBox(document.querySelector("#group-submit"), `${sold} ${loses} 저장할까요?`)) {
+    if (loses && !await window.askBox(document.querySelector("#group-submit"), `${sold} ${loses}${heir(id)} 저장할까요?`)) {
         throw Object.assign(new Error("저장하지 않았습니다."), { status: 409 });
     }
 }
@@ -219,13 +250,16 @@ const openForm = window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { name: "이름", description: "설명", slots: "표시 위치", active: "사용", homePlaces: "첫 화면 자리" },
+    labels: { ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날", name: "이름", description: "설명", slots: "표시 위치", active: "사용", homePlaces: "첫 화면 자리" },
     fresh: true,
     fill(fields, data, page) {
-        saved = data ? spotsOf(data) : null;
+        copying = data && !data.id ? data : null;
+        saved = data?.id ? spotsOf(data) : null;
         revision = data?.revision ?? null;
         sold = data?.sold ?? null;
         wasOn = data?.active === "true";
+        period.fill(data?.startsAt, data?.endsAt);
+        wasShown = [period.startsAt(), period.endsAt()];
         leaving = boxes.find(one => one.value === data?.leaves) ?? null;
         const place = leaving && partsOf(leaving);
         looked = place?.slot ?? null;
@@ -236,26 +270,33 @@ const openForm = window.adminDialogs.editor({
         home = places();
         fields.code.value = data?.code ?? ""; // Hidden, so the form's reset leaves it.
         if (data) {
-            boxes.forEach(one => { one.checked = saved.includes(one.value); });
+            boxes.forEach(one => { one.checked = spotsOf(data).includes(one.value); });
             fields.name.value = data.name;
             fields.description.value = data.description ?? "";
             fields.active.checked = data.active === "true";
         }
+        if (copying) {
+            home.beside(copying.copied.code);
+        }
+        tellCopy();
         tellChoice();
         map.open(place?.slot, place?.device);
     },
     async save(id, fields) {
-        await askAboutSold(fields);
-        return request(id ? encodeURIComponent(id) : "", {
-            method: id ? "PUT" : "POST",
-            json: {
-                slots: ticked().map(one => one.value), code: fields.code.value, name: fields.name.value,
-                description: fields.description.value, active: fields.active.checked,
-                homePlaces: home.value(), revision
-            }
+        return checked(async () => {
+            await askAboutSold(id, fields);
+            return request(id ? encodeURIComponent(id) : "", {
+                method: id ? "PUT" : "POST",
+                json: {
+                    slots: ticked().map(one => one.value), code: fields.code.value, name: fields.name.value,
+                    description: fields.description.value, active: fields.active.checked,
+                    startsAt: period.startsAt(), endsAt: period.endsAt(),
+                    homePlaces: home.value(), revision, copyOf: copying?.copied.id
+                }
+            });
         });
     },
-    doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
+    doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${!adding ? "수정" : copying ? "복사해 등록" : "등록"}했습니다.`,
     // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
     stays(group, page) {
         const before = saved ?? [];
@@ -264,6 +305,9 @@ const openForm = window.adminDialogs.editor({
         revision = group.revision;
         sold = page?.querySelector(`.edit-group[data-id="${CSS.escape(group.id)}"]`)?.dataset.sold ?? null;
         wasOn = group.active;
+        wasShown = [period.startsAt(), period.endsAt()];
+        copying = null;
+        tellCopy();
         looked = leaving = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);
@@ -280,11 +324,33 @@ const openForm = window.adminDialogs.editor({
     }
 });
 
+/** What is copied and what comes later, above a copy's form. */
+function tellCopy() {
+    const note = document.querySelector("#group-copy-note");
+    note.hidden = !copying;
+    note.textContent = copying ? `'${copying.copied.name}' 그룹의 자리와 배너를 복사합니다. 고쳐 둔 뒤 원래 그룹을 끄고 이 그룹을 켜면 바뀝니다.`
+        + (copying.copied.sold ? " 돈 받은 광고는 그때 이 그룹으로 옮겨 옵니다." : "") : "";
+}
+
+// 복사: a new group in the same places with copies of the banners, switched off, so that it can be made ready and then put in
+// the other's place. Its days are its own.
+for (const button of document.querySelectorAll(".copy-group")) {
+    button.addEventListener("click", async () => {
+        const COPY = " (복사)";
+        await openForm(button.closest("tr").querySelector(".edit-group"), ({ id, code, name, description, places, sold }) => ({
+            copied: { id, code, name, sold }, name: name.slice(0, 100 - COPY.length) + COPY, description, places, active: "false"
+        }), button);
+        if (copying && dialog.open) {
+            form.elements.name.select();
+        }
+    });
+}
+
 // Switching a group off takes all of its banners off the site, so it is asked first; paid ones are told of (data-sold).
 window.adminApi.switches(".row-on", {
     asks(box) {
-        const { sold: paid } = box.closest("tr").querySelector(".edit-group").dataset;
-        return box.checked || window.askBox(box, paid ? `${paid} 끄면 그 광고도 안 나옵니다. 끌까요?`
+        const { id, sold: paid } = box.closest("tr").querySelector(".edit-group").dataset;
+        return box.checked || window.askBox(box, paid ? `${paid} 끄면 그 광고도 안 나옵니다.${heir(id)} 끌까요?`
             : "끄면 이 그룹의 배너가 모두 안 나옵니다. 끌까요?");
     },
     save: box => request(`${box.closest("tr").dataset.id}/on`, { method: "PUT", json: { on: box.checked } }),
