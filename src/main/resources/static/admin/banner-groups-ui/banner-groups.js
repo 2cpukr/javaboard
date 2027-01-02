@@ -28,6 +28,7 @@ const { SCREENS } = window.placeMap;
 let others = []; // The other groups: their rows' edit buttons, as the server has them.
 const spotsOf = ({ places }) => places ? places.split(",") : []; // None once a group was taken off its last place.
 const OPEN = "9999-12-31T23:59";
+const rowOf = (id, page = list) => page.querySelector(`.banner-group-row[data-id="${CSS.escape(id)}"]`);
 /** Whether the group and this one, as the form has it, show at some time from now on. */
 function meets({ active, startsAt, endsAt }) {
     const now = period.now();
@@ -52,6 +53,8 @@ let revision = null; // What the group was then (BannerGroupAdminView), sent bac
 let sold = null; // What to say of the banners paid for in it (BannerSalesDesk) before they come off the site with it, and whether it was on.
 let wasOn = false;
 let wasShown = []; // When it was to show then.
+let replaces = null; // The id of the group it was copied from and is yet to show in the stead of.
+let list = document; // The page with the groups' rows, as the server had them when this one was opened or saved.
 let copying = null; // The data-* of the group this new one is a copy of.
 let looked = null; // The slot ticked last, and the device of the box ticked or not last.
 let turned = null;
@@ -228,6 +231,31 @@ function heir(id) {
     return row ? ` 복사한 '${row.dataset.name}' 그룹이 이어서 켜지면 거기서 이어서 나옵니다.` : "";
 }
 
+/**
+ * Of the group a copy is to show in the stead of, where the banners paid for will not show any more once the copy is on in
+ * these places, in words; "" when that is nowhere. A place another group keeps them in until they end is not one.
+ */
+function comesOff(before, places, page) {
+    const row = before && rowOf(before, page);
+    if (!row?.dataset.paid) {
+        return "";
+    }
+    const ids = row.dataset.paid.split(" ");
+    const until = row.dataset.paidUntil || OPEN;
+    const dataOf = one => one.querySelector(".edit-group").dataset;
+    const keeps = one => dataOf(one).status === "LIVE" && (dataOf(one).endsAt || OPEN) >= until
+        && ids.every(id => one.dataset.paid?.split(" ").includes(id));
+    const stay = [...places, ...[...page.querySelectorAll(".banner-group-row")].filter(keeps).flatMap(one => spotsOf(dataOf(one)))];
+    const left = stay.map(value => ({ value }));
+    const lost = spotsOf(dataOf(row)).filter(one => !stay.includes(one) && map.place(partsOf({ value: one }).slot).off !== "true")
+        .map(value => ({ value }));
+    // A device with no place left is told by its name alone.
+    const has = (some, device) => some.some(one => partsOf(one).device === device);
+    const bare = Object.keys(SCREENS).filter(device => has(lost, device) && !has(left, device));
+    const where = [bare.map(device => SCREENS[device]).join("·"), inWords(lost.filter(one => !bare.includes(partsOf(one).device)))];
+    return lost.length ? `돈 받은 광고 ${ids.length}개가 ${where.filter(Boolean).join(", ")}에는 안 나오게 됩니다.` : "";
+}
+
 /** Asks before banners somebody paid for come off the site with the group or its places; throws when it is not to be saved. */
 async function askAboutSold(id, { active }) {
     const left = ticked().map(one => one.value);
@@ -237,7 +265,8 @@ async function askAboutSold(id, { active }) {
         : String(wasShown) !== String([period.startsAt(), period.endsAt()]) && (!period.begun() || period.endsAt())
             ? "이 기간 밖에는 그 광고도 안 나옵니다."
         : saved.some(one => !left.includes(one)) || home.value()?.removed.length ? "뺀 자리에는 그 광고도 안 나옵니다." : null;
-    if (loses && !await window.askBox(document.querySelector("#group-submit"), `${sold} ${loses}${heir(id)} 저장할까요?`)) {
+    const told = loses ? `${sold} ${loses}${heir(id)}` : active.checked && !wasOn ? comesOff(replaces, left, list) : "";
+    if (told && !await window.askBox(document.querySelector("#group-submit"), `${told} 저장할까요?`)) {
         throw Object.assign(new Error("저장하지 않았습니다."), { status: 409 });
     }
 }
@@ -254,6 +283,8 @@ const openForm = window.adminDialogs.editor({
     fresh: true,
     fill(fields, data, page) {
         copying = data && !data.id ? data : null;
+        replaces = copying?.copied.id ?? data?.replaces;
+        list = page;
         saved = data?.id ? spotsOf(data) : null;
         revision = data?.revision ?? null;
         sold = data?.sold ?? null;
@@ -303,7 +334,10 @@ const openForm = window.adminDialogs.editor({
         saved = spotsOf(group);
         const between = [...before, ...saved].some(one => one.startsWith(COLUMN));
         revision = group.revision;
-        sold = page?.querySelector(`.edit-group[data-id="${CSS.escape(group.id)}"]`)?.dataset.sold ?? null;
+        list = page ?? list;
+        const now = rowOf(group.id)?.querySelector(".edit-group").dataset;
+        sold = now?.sold ?? null;
+        replaces = now?.replaces;
         wasOn = group.active;
         wasShown = [period.startsAt(), period.endsAt()];
         copying = null;
@@ -311,11 +345,11 @@ const openForm = window.adminDialogs.editor({
         looked = leaving = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);
-        const now = between && layoutOf(page) || layout;
-        if (now === layout) {
+        const arranged = between && layoutOf(page) || layout;
+        if (arranged === layout) {
             home.clear();
         } else {
-            layout = now;
+            layout = arranged;
             home = places();
             map.reload();
         }
@@ -347,10 +381,15 @@ for (const button of document.querySelectorAll(".copy-group")) {
 }
 
 // Switching a group off takes all of its banners off the site, so it is asked first; paid ones are told of (data-sold).
+// Switching one on is asked about only when paid ones come off a place with it: a copy left without some of its group's places.
 window.adminApi.switches(".row-on", {
     asks(box) {
-        const { id, sold: paid } = box.closest("tr").querySelector(".edit-group").dataset;
-        return box.checked || window.askBox(box, paid ? `${paid} 끄면 그 광고도 안 나옵니다.${heir(id)} 끌까요?`
+        const { id, sold: paid, replaces: before, ...data } = box.closest("tr").querySelector(".edit-group").dataset;
+        if (box.checked) {
+            const told = comesOff(before, spotsOf(data), document);
+            return !told || window.askBox(box, `${told} 켤까요?`);
+        }
+        return window.askBox(box, paid ? `${paid} 끄면 그 광고도 안 나옵니다.${heir(id)} 끌까요?`
             : "끄면 이 그룹의 배너가 모두 안 나옵니다. 끌까요?");
     },
     save: box => request(`${box.closest("tr").dataset.id}/on`, { method: "PUT", json: { on: box.checked } }),

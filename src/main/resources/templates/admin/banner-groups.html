@@ -49,7 +49,8 @@
                     </tr>
                     </thead>
                     <tbody id="banner-groups" class="divide-y divide-slate-100">
-                    <tr th:each="group : ${groups}" class="banner-group-row" th:attr="data-id=${group.id}">
+                    <tr th:each="group : ${groups}" class="banner-group-row" th:with="held=${paid[group.id]}"
+                        th:attr="data-id=${group.id},data-paid=${held?.banners()},data-paid-until=${held?.until()}">
                         <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">
                             <ul class="space-y-1">
                                 <li th:each="slot : ${group.slots}" class="group-slot">

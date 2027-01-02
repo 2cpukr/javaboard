@@ -41,6 +41,7 @@ public class BannerGroupPageController {
         model.addAttribute("groups", service.findAll());
         model.addAttribute("offers", sold.offers());
         model.addAttribute("sold", sold.tellingByGroup());
+        model.addAttribute("paid", sold.paidByGroup());
         model.addAttribute("slots", BannerSlot.values());
         model.addAttribute("screens", BannerScreen.values());
         model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());
