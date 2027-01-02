@@ -5,6 +5,7 @@
     <title th:text="'약관·방침 관리 | ' + ${@generalSiteSettings.title()}">약관·방침 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <script defer th:src="@{/admin/policies-ui/policies.js}"></script>
     </th:block>
 </head>
@@ -42,6 +43,12 @@
                                 <a th:href="@{/legal/{id}(id=${policy.id()})}" target="_blank" rel="noopener"
                                    class="policy-public font-medium text-indigo-600 hover:underline">공개 화면 보기 ↗</a>
                             </th:block>
+                        </p>
+                        <!--/* What to write in the footer links or a menu (site settings) to link this document. */-->
+                        <p th:if="${policy.written()}" th:with="path=|/legal/${policy.id()}|" class="policy-path mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                            <span>경로</span> <code class="text-slate-900" th:text="${path}">/legal/terms</code>
+                            <button type="button" th:attr="data-copy=${path},aria-label=|${policy.title()} 경로 복사|"
+                                    class="ml-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">복사</button>
                         </p>
                         <p th:if="${state.scheduled() != null}" class="policy-scheduled mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
                             <span class="inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-200"
