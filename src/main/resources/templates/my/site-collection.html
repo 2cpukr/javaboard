@@ -125,12 +125,13 @@
         <form id="name-form" th:action="@{${base + '/name'}}" method="post" class="pc-card">
             <input type="hidden" name="shown" th:value="${nameProblem != null ? nameForm.shown : nameShown}">
             <h2 class="box-title">제목과 소개</h2>
-            <p th:if="${nameProblem}" role="alert" class="name-problem pc-note pc-note-bad" th:text="${nameProblem}">제목을 입력하세요.</p>
             <div class="mt-3 space-y-3 text-sm font-medium text-slate-700">
                 <label class="block">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
-                    <input name="title" required th:maxlength="${titleMax}" th:value="${nameForm.title}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                    <input name="title" required th:maxlength="${titleMax}" th:value="${nameForm.title}" th:attr="aria-invalid=${nameProblem != null and nameField == 'title'} ? 'true', aria-describedby=${nameProblem != null and nameField == 'title'} ? 'name-error'" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                <p th:if="${nameProblem != null and nameField == 'title'}" id="name-error" role="alert" class="name-problem mt-1 text-sm font-normal text-rose-700" th:text="${nameProblem}">제목을 입력하세요.</p>
                 <label class="block">소개 한 줄 (비워도 됨)
-                    <input name="intro" th:maxlength="${introMax}" th:value="${nameForm.intro}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                    <input name="intro" th:maxlength="${introMax}" th:value="${nameForm.intro}" th:attr="aria-invalid=${nameProblem != null and nameField == 'intro'} ? 'true', aria-describedby=${nameProblem != null and nameField == 'intro'} ? 'name-error'" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                <p th:if="${nameProblem != null and nameField == 'intro'}" id="name-error" role="alert" class="name-problem mt-1 text-sm font-normal text-rose-700" th:text="${nameProblem}">제목을 입력하세요.</p>
             </div>
             <div class="mt-4 flex justify-end"><button type="submit" class="pc-button pc-button-main">저장</button></div>
         </form>

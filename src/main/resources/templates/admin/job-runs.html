@@ -14,7 +14,7 @@
             <h1 class="admin-title">정기 작업 결과</h1>
             <button th:replace="~{admin/setting-rows :: ask('정기 작업 결과')}"></button>
             <div class="admin-head-tools">
-                <a th:href="@{/admin/system-status}" class="admin-link">시스템 상태 →</a>
+                <a th:href="@{/admin/system-status}" target="_blank" rel="noopener" class="admin-link">시스템 상태 →<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note">시각이 정해진 작업(보관 기간이 지난 로그 지우기 등)이 돈 결과입니다. 실패하거나 안 돈 작업은 관리자 알림으로도 갑니다.</p>
         </header>

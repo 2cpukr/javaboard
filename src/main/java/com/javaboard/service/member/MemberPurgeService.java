@@ -67,7 +67,7 @@ public class MemberPurgeService {
             throw new BusinessException(HttpStatus.CONFLICT, "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
         }
         if (!user.getUsername().equals(username.strip())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, OTHER_USERNAME);
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "username", OTHER_USERNAME);
         }
         var left = MemberMask.purgedUsername(user.getUsername());
         forget(user);

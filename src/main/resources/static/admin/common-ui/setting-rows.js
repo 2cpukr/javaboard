@@ -60,9 +60,10 @@ document.addEventListener("click", ({ target }) => {
     }
 });
 
-// In a dialog Escape closes the box only, before dialogs.js would close the dialog.
+// In a dialog Escape closes the box only, before dialogs.js would close the dialog. The boxes that come by themselves
+// (.field-tip, field-box.js) do not hold Escape back.
 document.addEventListener("keydown", event => {
-    const note = event.key === "Escape" && !event.isComposing && document.querySelector(".note-box:popover-open");
+    const note = event.key === "Escape" && !event.isComposing && document.querySelector(".note-box:not(.field-tip):popover-open");
     if (note) {
         event.preventDefault();
         note.hidePopover();

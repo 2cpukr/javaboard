@@ -106,7 +106,7 @@
                                     th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·사용</button>
                             <a data-manage th:if="${canManage and user.role != 'SUPER_ADMIN'}"
                                     class="menu-permissions admin-row-button mr-1"
-                                    th:attr="data-username=${user.username}" th:href="@{/admin/menus} + '#admin-' + ${user.id}">메뉴 권한</a>
+                                    th:attr="data-username=${user.username}" th:href="@{/admin/menus} + '#admin-' + ${user.id}" target="_blank" rel="noopener">메뉴 권한<span class="sr-only">(새 탭)</span></a>
                             <button data-manage th:if="${canManage and (user.otpEnabled or user.githubLinked)}" type="button"
                                     class="reset-otp admin-row-button mr-1"
                                     th:attr="data-id=${user.id},data-username=${user.username}">2단계 인증 초기화</button>

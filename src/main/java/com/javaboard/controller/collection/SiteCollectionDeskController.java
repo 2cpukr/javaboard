@@ -128,7 +128,8 @@ public abstract class SiteCollectionDeskController {
                         Authentication authentication, Model model,
                         RedirectAttributes flash) {
         if (errors.hasErrors()) {
-            model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
+            model.addAttribute("nameProblem", errors.getFieldErrors().getFirst().getDefaultMessage());
+            model.addAttribute("nameField", errors.getFieldErrors().getFirst().getField());
             return page.look(place, id, name, null, authentication, model);
         }
         return savedUnlessOlder(id, flash, () -> desk.dress(id, new SiteCollectionDressForm(name, style, theme)));
@@ -153,7 +154,8 @@ public abstract class SiteCollectionDeskController {
     public String name(@PathVariable Long id, @Valid @ModelAttribute("nameForm") SiteCollectionNameForm name, BindingResult errors,
                        Authentication authentication, Model model, RedirectAttributes flash) {
         if (errors.hasErrors()) {
-            model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
+            model.addAttribute("nameProblem", errors.getFieldErrors().getFirst().getDefaultMessage());
+            model.addAttribute("nameField", errors.getFieldErrors().getFirst().getField());
             return page.look(place, id, name, null, authentication, model);
         }
         return savedUnlessOlder(id, flash, () -> desk.name(id, name));

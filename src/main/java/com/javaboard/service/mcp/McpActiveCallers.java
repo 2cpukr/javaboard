@@ -1,6 +1,7 @@
 package com.javaboard.service.mcp;
 
 import com.javaboard.service.presence.CurrentVisitors;
+import com.javaboard.service.presence.VisitorRows;
 import com.javaboard.service.system.JobLabel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -28,18 +29,20 @@ public class McpActiveCallers {
     private record Caller(Long userId, String ipAddress) {
     }
 
-    private record Call(Instant at, Long clientId, String agent) {
+    private record Call(long row, Instant at, Long clientId, String agent) {
     }
 
-    /** A caller now: a member ({@code userId}, with the AI app's row id) or a visitor's address, and the app as it calls itself. */
-    public record Now(Long userId, String ipAddress, Long clientId, String agent, Instant at) {
+    /** A caller now ({@code row}: {@link VisitorRows}): a member ({@code userId}, with the AI app's row id) or a visitor's address, and the app as it calls itself. */
+    public record Now(long row, Long userId, String ipAddress, Long clientId, String agent, Instant at) {
     }
 
     private final CurrentVisitors visitors;
+    private final VisitorRows rows;
     private final ConcurrentHashMap<Caller, Call> lastCalls = new ConcurrentHashMap<>();
 
-    public McpActiveCallers(CurrentVisitors visitors) {
+    public McpActiveCallers(CurrentVisitors visitors, VisitorRows rows) {
         this.visitors = visitors;
+        this.rows = rows;
     }
 
     /** A call by a member ({@code userId}, through the AI app {@code clientId}) or, without one, a visitor address; {@code agent} as {@link McpAgents}. */
@@ -51,7 +54,8 @@ public class McpActiveCallers {
                 return;
             }
         }
-        lastCalls.put(caller, new Call(Instant.now(), clientId, agent));
+        lastCalls.compute(caller, (same, before) ->
+                new Call(before != null ? before.row() : rows.next(), Instant.now(), clientId, agent));
     }
 
     /** The callers within the window now. */
@@ -75,8 +79,8 @@ public class McpActiveCallers {
     public List<Now> list() {
         var since = Instant.now().minus(visitors.window());
         return lastCalls.entrySet().stream().filter(entry -> entry.getValue().at().isAfter(since))
-                .map(entry -> new Now(entry.getKey().userId(), entry.getKey().ipAddress(), entry.getValue().clientId(),
-                        entry.getValue().agent(), entry.getValue().at())).toList();
+                .map(entry -> new Now(entry.getValue().row(), entry.getKey().userId(), entry.getKey().ipAddress(),
+                        entry.getValue().clientId(), entry.getValue().agent(), entry.getValue().at())).toList();
     }
 
     @JobLabel("MCP 사용 중 기록 정리")

@@ -193,7 +193,7 @@ class PollTest extends BoardWebTest {
 
         var untitled = submitInPlace(writer, check, check, poll(" ", List.of("가", "나"), 1, "ALWAYS"));
         assertThat(untitled.statusCode()).isEqualTo(400);
-        assertThat(untitled.body()).contains("투표 제목을 입력하세요.").doesNotContain("\"address\":\"");
+        assertThat(untitled.body()).contains("\"fields\":{\"title\":\"투표 제목을 입력하세요.\"}").doesNotContain("\"address\":\"");
         assertThat(submitInPlace(writer, check, check, poll("하나", List.of("가"), 1, "ALWAYS")).statusCode()).isEqualTo(409);
         assertThat(submitInPlace(writer, check, check, poll("창 투표", List.of("가", "나"), 1, "ALWAYS")).statusCode()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM polls", Integer.class)).isEqualTo(before);

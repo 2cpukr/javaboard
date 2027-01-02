@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -119,11 +120,17 @@ public class EmailTokens {
     /** The unused, unexpired link of this purpose. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<EmailVerification> usable(String token, String purpose) {
+        return usable(token, List.of(purpose));
+    }
+
+    /** The unused, unexpired link of one of these purposes. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<EmailVerification> usable(String token, Collection<String> purposes) {
         if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
             return Optional.empty();
         }
         var now = Instant.now();
-        return verifications.findByTokenHashAndPurpose(Sha256.hex(token), purpose)
+        return verifications.findByTokenHashAndPurposeIn(Sha256.hex(token), purposes)
                 .filter(row -> row.getVerifiedAt() == null && row.getExpiresAt().isAfter(now));
     }
 

@@ -233,8 +233,9 @@ document.querySelector("#open-bulk-level").addEventListener("click", () => {
 
 bulkForm.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!bulkForm.elements.from.value || !bulkForm.elements.to.value) {
-        showErrors(bulkErrors, { status: 400, message: "두 레벨을 모두 고르세요." });
+    const empty = ["from", "to"].filter(name => !bulkForm.elements[name].value);
+    if (empty.length) {
+        showErrors(bulkErrors, { status: 400, message: "", fields: Object.fromEntries(empty.map(name => [name, "레벨을 고르세요."])) });
         return;
     }
     const from = Number(bulkForm.elements.from.value);
@@ -244,7 +245,7 @@ bulkForm.addEventListener("submit", async event => {
     try {
         const { changed: members } = await request(`levels?from=${from}&to=${to}`);
         if (members === 0) {
-            showErrors(bulkErrors, { status: 400, message: `레벨 ${to}(으)로 바꿀 회원이 없습니다.` });
+            showErrors(bulkErrors, { status: 400, message: "", fields: { from: `레벨 ${to}(으)로 바꿀 회원이 없습니다.` } });
             return;
         }
         bulkSubmit.disabled = false; // The question hangs on the button.

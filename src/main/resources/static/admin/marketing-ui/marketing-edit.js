@@ -148,7 +148,9 @@
             }
         } catch (error) {
             window.adminApi.showErrors(errors, error, labels);
-            errors.scrollIntoView({ block: "center" });
+            if (!errors.hidden) {
+                errors.scrollIntoView({ block: "center" });
+            }
         }
         submit.disabled = false;
     });

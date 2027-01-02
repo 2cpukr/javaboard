@@ -7,6 +7,7 @@
         <th:block th:replace="~{admin/acl :: scripts}"></th:block>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-categories.js}"></script>
+        <script defer th:src="@{/admin/boards-ui/board-group-change.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-change.js}"></script>
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-points.js}"></script>
@@ -31,7 +32,7 @@
         </header>
 
         <p th:if="${#lists.isEmpty(groups)}" class="no-groups mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            게시판 그룹이 없습니다. <a th:href="@{/admin/board-groups}" class="font-semibold underline">게시판 그룹</a>을 먼저 등록하세요.</p>
+            게시판 그룹이 없습니다. <a th:href="@{/admin/board-groups}" target="_blank" rel="noopener" class="font-semibold underline">게시판 그룹<span class="sr-only">(새 탭)</span></a>을 먼저 등록하세요.</p>
 
         <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
@@ -119,7 +120,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board admin-row-button"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-find-ads=${board.findAds},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-edit-lock-comments=${board.editLockComments},data-delete-lock-comments=${board.deleteLockComments},data-author-closes-comments=${board.authorClosesComments},data-close-comments-from=${board.closeCommentsFrom},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-own-rules=${board.ownRules},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-find-ads=${board.findAds},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-edit-lock-comments=${board.editLockComments},data-delete-lock-comments=${board.deleteLockComments},data-author-closes-comments=${board.authorClosesComments},data-close-comments-from=${board.closeCommentsFrom},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}"
@@ -230,7 +231,7 @@
                 <div class="opt-card">
                     <div class="opt-part">
                         <div th:replace="~{admin/setting-rows :: onOff('popularEnabled', '인기글 뽑기', false, '기준에 닿으면 바로 인기글이 됩니다. 추천과 조회 가운데 하나만 닿아도 됩니다. 비밀글과 공지, 본인 글만 보이는 게시판의 글은 뽑지 않습니다.', true)}"></div>
-                        <div class="opt-under">
+                        <div class="opt-under" data-sends="popularMinimums">
                             <div th:replace="~{admin/setting-rows :: number('popularMinRecommends', '추천', '개 이상', 0, 1000000000, 0, '0이면 추천 수를 보지 않습니다.')}"></div>
                             <div th:replace="~{admin/setting-rows :: number('popularMinViews', '조회', '번 이상', 0, 1000000000, 0, '0이면 조회 수를 보지 않습니다.')}"></div>
                         </div>

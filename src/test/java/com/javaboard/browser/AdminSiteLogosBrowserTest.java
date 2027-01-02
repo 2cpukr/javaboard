@@ -27,7 +27,8 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         var says = form.locator("[data-says]");
         assertThat(says).containsText("저장하면 지금부터 끌 때까지 계속 이 로고가 나옵니다.");
         page.locator("#logo-submit").click();
-        assertThat(page.locator("#logo-errors li")).hasText(new String[]{"이름: 적어 주세요.", "그림: 파일을 골라 주세요."});
+        assertThat(page.locator(".field-tip")).hasText("적어 주세요.");
+        assertThat(form.locator(".admin-invalid")).hasCount(2);
 
         form.locator("input[name=name]").fill("설날");
         form.locator("input[name=imageUpload]").setInputFiles(new FilePayload("logo.png", "image/png", TestPictures.png(1800, 200)));

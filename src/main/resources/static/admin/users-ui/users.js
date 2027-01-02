@@ -54,7 +54,8 @@ window.adminDialogs.editor({
     },
     save(id, fields) {
         if (fields.password.value !== fields.passwordConfirm.value) {
-            throw Object.assign(new Error("새 비밀번호와 확인 값이 일치하지 않습니다."), { status: 400 });
+            const message = "새 비밀번호와 확인 값이 일치하지 않습니다.";
+            throw Object.assign(new Error(message), { status: 400, fields: { passwordConfirm: message } });
         }
         return request(encodeURIComponent(id), {
             method: "PUT",

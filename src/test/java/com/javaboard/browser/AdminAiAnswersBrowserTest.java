@@ -69,7 +69,7 @@ class AdminAiAnswersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#model-input").fill("2");
         page.locator("#model-output").fill("10");
         page.locator("#model-submit").click();
-        assertThat(page.locator("#model-errors")).containsText("JAVABOARD_CLAUDE_API_KEY");
+        assertThat(page.locator(".field-tip")).containsText("JAVABOARD_CLAUDE_API_KEY");
         assertThat(page.locator("#model-name")).hasValue("claude-sonnet-5-6");
     }
 }

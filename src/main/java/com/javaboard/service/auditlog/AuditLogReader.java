@@ -13,7 +13,6 @@ import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.block.AddressSearch;
 import com.javaboard.service.common.KeptValue;
-import com.javaboard.service.member.FormerMemberAlias;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
@@ -125,7 +124,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             return log.getDetail();
         }
         return ACTOR.matcher(log.getDetail()).replaceFirst(actor ->
-                Matcher.quoteReplacement("username=" + FormerMemberAlias.masked(actor.group(1))));
+                Matcher.quoteReplacement("username=" + shownName(userId(log), actor.group(1))));
     }
 
     /**
@@ -150,7 +149,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     @Transactional(readOnly = true)
     public String memberName(AuditLogFilter filter) {
         return filter.member() == null ? null
-                : shownName(paging.users.usernames(List.of(filter.member())).get(filter.member()));
+                : shownName(filter.member(), paging.users.usernames(List.of(filter.member())).get(filter.member()));
     }
 
     /** The address a filter narrows the rows to, as the rows show it; {@code null} for none. */
@@ -164,8 +163,8 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
     }
 
-    private String shownName(String username) {
-        return masked() ? FormerMemberAlias.masked(username) : username;
+    private String shownName(Long userId, String username) {
+        return masked() ? paging.opened.username(userId, username) : username;
     }
 
     private String shownAddress(E log) {
@@ -214,18 +213,18 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         return logs.stream().map(this::toView).toList();
     }
 
-    /** The row as shown, through one of the {@code view} methods with the parts this table has. */
+    /** The row as shown, its username left to {@link #named} (so it never loads the whole account), through one of the {@code view} methods with the parts this table has. */
     protected abstract AuditLogView toView(E log);
 
     /** A row of a table whose rows are all done changes (no outcome column). */
     protected AuditLogView view(E log, String target) {
-        return new AuditLogView(log.getId(), username(log), log.getAction(), target, shownAddress(log), null, null,
+        return new AuditLogView(log.getId(), null, false, log.getAction(), target, shownAddress(log), null, null,
                 createdAt(log));
     }
 
     /** A row with an outcome: a refused one shows its reason code. */
     protected AuditLogView view(E log, String target, boolean success) {
-        return new AuditLogView(log.getId(), username(log), log.getAction(), target, shownAddress(log), success,
+        return new AuditLogView(log.getId(), null, false, log.getAction(), target, shownAddress(log), success,
                 success ? null : log.getDetail(), createdAt(log));
     }
 
@@ -314,11 +313,6 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                 .orElseGet(() -> root.join("user", JoinType.LEFT));
     }
 
-    /** Filled in by {@link #named}, so a row never loads its whole account. */
-    private static String username(AuditLogEntry log) {
-        return null;
-    }
-
     /**
      * The views with the acting accounts' usernames, read for the whole page in one query of ids and usernames
      * (the views are in the rows' order).
@@ -330,7 +324,8 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         for (int i = 0; i < views.size(); i++) {
             var view = views.get(i);
             var userId = userId(logs.get(i));
-            named.add(userId == null ? view : new AuditLogView(view.id(), shownName(names.get(userId)), view.action(),
+            named.add(userId == null ? view : new AuditLogView(view.id(), shownName(userId, names.get(userId)),
+                    masked() && names.get(userId) != null && !paging.opened.member(userId), view.action(),
                     view.target(), view.ipAddress(), view.success(), view.failureReason(), view.createdAt()));
         }
         return named;

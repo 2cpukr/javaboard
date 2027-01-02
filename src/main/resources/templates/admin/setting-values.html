@@ -7,7 +7,7 @@
 <div th:fragment="cards(cards)" class="opt-cards">
     <div th:each="card : ${cards}" class="setting-card" th:attr="data-only-when=${card.when()?.key()},data-only-is=${card.when()?.value()}" th:hidden="${card.when() != null and !card.when().met()}">
         <h3 th:if="${card.page()}" class="opt-title"><span th:text="|${card.title()} 화면의 설정|">메일 설정 화면의 설정</span>
-            <a th:href="@{${card.page()}}" class="setting-page" th:aria-label="|${card.title()} 화면에서 바꾸기|">그 화면에서 바꾸기 ↗</a></h3>
+            <a th:href="@{${card.page()}}" target="_blank" rel="noopener" class="setting-page" th:aria-label="|${card.title()} 화면에서 바꾸기|">그 화면에서 바꾸기 ↗</a></h3>
         <h3 th:unless="${card.page() != null or card.title().isEmpty()}" class="opt-title" th:text="${card.title()}">사진</h3>
         <div class="opt-card">
             <th:block th:each="row : ${card.rows()}">

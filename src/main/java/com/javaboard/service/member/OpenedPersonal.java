@@ -14,9 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What each administrator opened with "개인정보 보기" ({@link LogPersonalViewService}) within the last hour: that
- * administrator sees such an IP address whole on every log screen ({@link #ip}), and opening the same again is neither
- * audited nor counted again (user decision 2026-12-26). Only in memory (each server its own): after a restart the
- * addresses are masked again and the next look is audited.
+ * administrator sees such an IP address ({@link #ip}, user decision 2026-12-26) and such a member ({@link #member},
+ * {@link #username}, {@link MemberDisplayNames#shownNameOf}, user decision 2027-01-02) whole on every log screen, and
+ * opening the same again is neither audited nor counted again. Only in memory (each server its own): after a restart
+ * everything is masked again and the next look is audited.
  */
 @Component
 public class OpenedPersonal {
@@ -32,6 +33,16 @@ public class OpenedPersonal {
     /** The address as the log screens show it to the signed-in administrator: whole when they opened it, masked otherwise. */
     public String ip(String ipAddress) {
         return ipAddress != null && isOpen(currentAdmin(), address(ipAddress)) ? ipAddress : MemberMask.ip(ipAddress);
+    }
+
+    /** Whether the signed-in administrator opened this member, so the log screens name them whole. */
+    public boolean member(Long userId) {
+        return userId != null && isOpen(currentAdmin(), member(userId.longValue()));
+    }
+
+    /** The username of {@code userId} as the log screens show it: whole when they opened the member, masked otherwise. */
+    public String username(Long userId, String username) {
+        return member(userId) ? username : FormerMemberAlias.masked(username);
     }
 
     /** Whether the administrator opened everything {@code row} shows. */
@@ -60,12 +71,16 @@ public class OpenedPersonal {
     private static List<String> values(LogPersonal row) {
         var values = new ArrayList<String>();
         if (row.memberId() != null) {
-            values.add("member:" + row.memberId());
+            values.add(member(row.memberId().longValue()));
         }
         if (row.ip() != null) {
             values.add(address(row.ip()));
         }
         return values;
+    }
+
+    private static String member(long userId) {
+        return "member:" + userId;
     }
 
     private static String address(String ipAddress) {

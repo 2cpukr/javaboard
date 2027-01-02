@@ -3,12 +3,14 @@ package com.javaboard.service.settings;
 import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingRow;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.InvalidFieldsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BinaryOperator;
@@ -93,6 +95,7 @@ public class ScreenSettings {
             }
         }
         var now = stored.values(values.keySet());
+        var refusals = new LinkedHashMap<String, List<String>>();
         for (var definition : definitions) {
             var key = definition.key();
             var typed = values.get(key);
@@ -102,18 +105,18 @@ public class ScreenSettings {
             var current = now.getOrDefault(key, definition.defaultValue());
             if (typed != null && !typed.strip().equals(current)) {
                 access.requireChange(key);
-                changes.saveIfChanged(key, current, checked(definition, toStore.apply(key, typed.strip())));
+                try {
+                    changes.saveIfChanged(key, current, service.checked(definition, toStore.apply(key, typed.strip())));
+                } catch (BusinessException refused) {
+                    if (refused.getStatus() != HttpStatus.BAD_REQUEST) {
+                        throw refused;
+                    }
+                    refusals.put(refused.getField() != null ? refused.getField() : key, List.of(refused.getMessage()));
+                }
             }
         }
-    }
-
-    /** The value as it is stored; a refusal names the setting, so that the screen shows which it is. */
-    private String checked(SiteSettingDefinition definition, String value) {
-        try {
-            return service.checked(definition, value);
-        } catch (BusinessException refused) {
-            throw refused.getField() != null ? refused
-                    : new BusinessException(refused.getStatus(), definition.key(), refused.getMessage());
+        if (!refusals.isEmpty()) {
+            throw new InvalidFieldsException(refusals); // Nothing is saved: the screen marks every refused one.
         }
     }
 
