@@ -83,13 +83,13 @@
                 </div>
                 <label for="bet" class="sr-only" th:text="|걸 포인트 (${snail.minBet()}~${snail.maxBet()}점)|">걸 포인트</label>
                 <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${snail.minBet()}~${snail.maxBet()}|"
-                       th:attr="min=${snail.minBet()},max=${snail.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
+                       th:attr="min=${snail.minBet()},max=${snail.maxBet()},aria-invalid=${#fields.hasErrors('bet')},aria-describedby=${#fields.hasErrors('bet')} ? 'bet-error'"
                        class="block h-11 w-24 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:flex-none">
                 <span class="text-sm text-slate-600" aria-hidden="true">점</span>
                 <button type="submit" class="h-11 rounded-lg bg-indigo-600 px-6 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:ml-2">출발</button>
             </div>
             <p th:if="${#fields.hasErrors('snail')}" th:errors="*{snail}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
-            <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
+            <p th:if="${#fields.hasErrors('bet')}" id="bet-error" th:errors="*{bet}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
         </form>
     </section>
 

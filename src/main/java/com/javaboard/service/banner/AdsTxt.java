@@ -25,7 +25,8 @@ public class AdsTxt implements SiteSettingDefinitions {
     public static final String KEY = "banner.ads_txt";
     public static final String APP_KEY = "banner.app_ads_txt";
     static final int MAX_LENGTH = 10_000;
-    static final String INVALID = ("한 줄에 하나씩 \"google.com, pub-숫자, DIRECT, f08c47fec0942fa0\" 모양으로 넣으세요. "
+    private static final String HOW = "광고 회사 하나를 한 줄에, 쉼표로 이어 적습니다. 예: google.com, pub-숫자, DIRECT, f08c47fec0942fa0";
+    static final String INVALID = (HOW + "\n"
             + "게시자 ID는 ca- 없이 pub-로 시작합니다(%,d자까지).").formatted(MAX_LENGTH);
     /** A seller (advertising system, account, DIRECT or RESELLER, the system's id), a variable, a comment or nothing. */
     private static final Pattern LINE = Pattern.compile(
@@ -56,12 +57,12 @@ public class AdsTxt implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "/ads.txt 내용. 이 사이트의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드센스가 준 한 줄을 그대로 붙여 넣음"
-                        + "(예: google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0). 비우면 /ads.txt가 없음",
+                "/ads.txt 내용. 이 사이트의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드센스가 준 한 줄을 그대로 붙여 넣습니다. "
+                        + HOW + ". 비우면 /ads.txt가 없음",
                 AdsTxt::normalize, INVALID),
                 new SiteSettingDefinition(APP_KEY, "STRING", "",
-                        "/app-ads.txt 내용. 이 사이트 앱의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드몹이 준 한 줄을 그대로 붙여 넣음"
-                                + "(모양은 banner.ads_txt와 같음). 비우면 /app-ads.txt가 없음",
+                        "/app-ads.txt 내용. 이 사이트 앱의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드몹이 준 한 줄을 그대로 붙여 넣습니다. "
+                                + HOW + ". 비우면 /app-ads.txt가 없음",
                         AdsTxt::normalize, INVALID));
     }
 

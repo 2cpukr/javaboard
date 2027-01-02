@@ -47,7 +47,7 @@
                     <legend class="text-sm font-medium text-slate-700">투표 항목<span th:replace="~{fragments/form :: requiredMark}"></span>
                         <span class="ml-1 text-xs font-normal text-slate-500" th:text="|2~${maxOptions}개, 빈 칸은 빠집니다.|">2~10개</span></legend>
                     <input th:each="option, row : ${form.optionBoxes()}" type="text" name="options" th:value="${option}"
-                           th:attr="aria-label=|항목 ${row.count}|" maxlength="100" autocomplete="off"
+                           th:attr="aria-label=|항목 ${row.count}|,aria-invalid=${hasError} ? 'true',aria-describedby=${hasError} ? 'options-error'" maxlength="100" autocomplete="off"
                            class="poll-option-input block w-full rounded-lg border px-3 py-2.5 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                            th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
                     <button type="button" hidden class="poll-option-add when-length">+ 항목 더하기</button>
@@ -75,12 +75,13 @@
                             <input type="radio" th:field="*{multiple}" value="true" class="h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
                             여러 개 선택, 최대
                             <input type="number" th:field="*{maxChoices}" min="2" th:max="${maxOptions}" aria-label="최대 선택 개수"
+                                   th:attr="aria-invalid=${hasError} ? 'true',aria-describedby=${hasError} ? 'maxChoices-error'"
                                    class="w-20 rounded-lg border px-2 py-2 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                                    th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
                             개
                         </label>
                     </div>
-                    <ul th:if="${hasError}" class="space-y-0.5 text-sm text-rose-700">
+                    <ul th:if="${hasError}" id="maxChoices-error" class="space-y-0.5 text-sm text-rose-700">
                         <li th:each="message : ${#fields.errors('maxChoices')}" th:text="${message}">오류</li>
                     </ul>
                 </fieldset>

@@ -9,7 +9,8 @@
 //   (site-ui/box-check.js), reveal(error, input) brings it into sight (site-ui/comment-send.js); visibleCount(text)
 //   counts the characters that show.
 // - place(form, fields) shows the reasons of an answer (SentAnswer.fields, by name) each at its box, the first brought into
-//   sight; false when one has no box. What is typed then takes its box's away.
+//   sight; false when one has no box.
+// What is said here is shown in a small box under the one the cursor is in, and goes once it is changed (field-refusals.js).
 // - A post that came back with its errors has the first brought into sight, with the cursor in its box: it would be far below
 //   the window. Other forms: common.js.
 // Loaded after the web editor, whose submit handler fills the text box first; it listens on the body, so a submit held
@@ -67,11 +68,16 @@
         return error;
     }
 
-    /** Brings the error into sight and puts the cursor in its box (the web editor's text stands for its hidden box). */
+    /** Puts the cursor in the box of the error, in sight (the web editor's text stands for its hidden box). */
     function reveal(error, input) {
-        error.scrollIntoView({ block: "center" });
         const box = input?.hidden ? input.form.querySelector(".rich-input")
             : input && input.getClientRects().length === 0 ? field(input).querySelector(".when-box") : input;
+        const shown = box ?? error;
+        if (shown.offsetHeight > window.innerHeight / 2) {
+            window.scrollBy(0, shown.getBoundingClientRect().top - window.innerHeight / 3); // A long text: where it begins.
+        } else {
+            shown.scrollIntoView({ block: "center" });
+        }
         box?.focus({ preventScroll: true });
     }
 
@@ -99,20 +105,15 @@
         }
         for (const [[first, ...others], reason] of found) {
             show(first, reason);
-            others.forEach(box => look(box, true));
+            for (const box of others) {
+                box.setAttribute("aria-describedby", errorId(first));
+                look(box, true);
+            }
         }
         // As they stand in the form, whatever order the reasons came in.
         const first = refusedOf(form)[0];
         reveal(document.getElementById(errorId(first)) ?? first, first);
         return true;
-    }
-
-    for (const type of ["input", "change"]) {
-        document.addEventListener(type, ({ target }) => {
-            if (target.form?.matches("dialog form") && target.getAttribute("aria-invalid") === "true") {
-                refusedOf(target.form).filter(box => field(box) === field(target)).forEach(clear);
-            }
-        });
     }
 
     document.body.addEventListener("submit", event => {

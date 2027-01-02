@@ -68,10 +68,10 @@
                 <form th:if="${sutda.canPlay()}" th:action="@{/games/sutda}" th:object="${form}" method="post" novalidate class="sutda-form">
                     <label for="bet" class="sr-only" th:text="|걸 포인트 (${sutda.minBet()}~${sutda.maxBet()}점)|">걸 포인트</label>
                     <span class="sutda-bet"><input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${sutda.minBet()}~${sutda.maxBet()}|"
-                           th:attr="min=${sutda.minBet()},max=${sutda.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
+                           th:attr="min=${sutda.minBet()},max=${sutda.maxBet()},aria-invalid=${#fields.hasErrors('bet')},aria-describedby=${#fields.hasErrors('bet')} ? 'bet-error'"
                            class="rounded-lg border border-slate-300 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"><span aria-hidden="true">점</span></span>
                     <button type="submit" class="sutda-button sutda-go" th:text="${result != null ? '한 판 더' : '패 받기'}">패 받기</button>
-                    <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="sutda-error text-rose-700" role="alert">오류</p>
+                    <p th:if="${#fields.hasErrors('bet')}" id="bet-error" th:errors="*{bet}" class="sutda-error text-rose-700" role="alert">오류</p>
                 </form>
 
                 <p th:if="${!sutda.waiting() and sutda.left() == 0}" class="sutda-done text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
