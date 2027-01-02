@@ -3,7 +3,7 @@
 // Who looks after a board or a group, by nickname (templates/admin/acl.html, used by acl.js): several names in one
 // .name-box. What is typed goes in on Enter, on "추가", on leaving the box or on saving, once find(nickname) gives that
 // member's row ({ subjectKey, label }); one that is refused stays typed with the reason under the box.
-// adminAclKeepers({ box, find, changed }) gives fill(rows, readOnly), rows() and settle(), which waits for the names still
+// adminAclKeepers({ box, find, changed }) gives fill(rows, readOnly), add(rows), rows() and settle(), which waits for the names still
 // being looked up and says whether every one went in.
 window.adminAclKeepers = ({ box, find, changed }) => {
     const input = box.querySelector("input");
@@ -101,6 +101,13 @@ window.adminAclKeepers = ({ box, find, changed }) => {
         draw();
     }
 
+    /** Puts in rows known already (who looks after the group). */
+    function add(rows) {
+        rows.forEach(row => keepers.set(row.subjectKey, row));
+        draw();
+        say(`${rows.map(row => row.label).join(", ")}님을 넣었습니다.`);
+    }
+
     async function settle() {
         if (looking && !await looking) {
             return false;
@@ -109,5 +116,5 @@ window.adminAclKeepers = ({ box, find, changed }) => {
         return looking ? looking : true;
     }
 
-    return { fill, settle, rows: () => [...keepers.values()] };
+    return { fill, add, settle, rows: () => [...keepers.values()] };
 };

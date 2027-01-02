@@ -518,3 +518,14 @@ document.addEventListener("click", event => {
         }
     });
 }
+
+// A form that came back with a box marked wrong (aria-invalid) has the first brought into sight, with the cursor in it. A post
+// and a comment do so themselves (form-errors.js).
+window.addEventListener("load", () => {
+    const wrong = [...document.querySelectorAll("form[method=post]:not([data-keep-post], .comment-form) :is(input, select, textarea)[aria-invalid=true]")]
+        .find(box => box.getClientRects().length > 0);
+    if (wrong && !wrong.closest("dialog")) {
+        wrong.scrollIntoView({block: "center"});
+        wrong.focus({preventScroll: true});
+    }
+});

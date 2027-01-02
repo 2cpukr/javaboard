@@ -5,6 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.SkinOptionsRequest;
 import com.javaboard.dto.board.SkinOptionsView;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.InvalidFieldsException;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardCopyEvent;
@@ -52,17 +53,20 @@ public class SkinOptionsService {
         var skin = skins.of(board.getSkin());
         var options = requireOptions(skin);
         var values = new LinkedHashMap<String, Long>();
+        var refusals = new LinkedHashMap<String, List<String>>();
         for (var option : options) {
             var value = request.values().get(option.name());
             if (option.isGroup() && (value == null || choices(option).stream().noneMatch(choice -> choice.value() == value))) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, option.label() + "을(를) 고르세요.");
-            }
-            if (value == null || !option.allows(value)) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, option.label() + "은(는) "
+                refusals.put(option.name(), List.of(option.label() + "을(를) 고르세요."));
+            } else if (value == null || !option.allows(value)) {
+                refusals.put(option.name(), List.of(option.label() + "은(는) "
                         + String.format("%,d", option.min()) + " 이상 " + String.format("%,d", option.max())
-                        + " 이하로 입력하세요.");
+                        + " 이하로 입력하세요."));
             }
             values.put(option.name(), value);
+        }
+        if (!refusals.isEmpty()) {
+            throw new InvalidFieldsException(refusals);
         }
         if (!options.stream().map(SkinOption::name).toList().containsAll(request.values().keySet())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "이 스킨에 없는 설정입니다.");

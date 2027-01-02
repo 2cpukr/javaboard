@@ -112,7 +112,8 @@
         send: () => {
             const points = change();
             if (points === null) {
-                throw { status: 400, message: `포인트는 1~${number(MOST)} 사이의 숫자로 적어 주세요.` };
+                const message = `포인트는 1~${number(MOST)} 사이의 숫자로 적어 주세요.`;
+                throw { status: 400, message, fields: { points: message } };
             }
             return request("grants", {
                 method: "POST",

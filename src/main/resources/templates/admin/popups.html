@@ -65,8 +65,8 @@
                             <div class="flex gap-1">
                                 <a th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
                                    class="preview-popup admin-row-button">미리보기</a>
-                                <a th:href="@{/admin/popup-stats(popup=${popup.id})}"
-                                   class="admin-row-button">통계</a>
+                                <a th:href="@{/admin/popup-stats(popup=${popup.id})}" target="_blank" rel="noopener"
+                                   class="admin-row-button">통계<span class="sr-only">(새 탭)</span></a>
                                 <a th:href="@{/admin/popups/{id}/edit(id=${popup.id})}"
                                    class="edit-popup admin-row-button">수정</a>
                                 <form data-manage method="post" th:action="@{/admin/popups/{id}/copy(id=${popup.id})}">

@@ -1,5 +1,6 @@
 package com.javaboard.security.menu;
 
+import com.jayway.jsonpath.JsonPath;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
@@ -15,6 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,6 +59,15 @@ class ScreenSettingsSecurityTest extends WebIntegrationTest {
         siteSettings().keep(key);
         assertThat(save(SUPER_ADMIN, path, "{\"" + key + "\":\"" + value + "\"}").statusCode()).isEqualTo(204);
         assertThat(saved(key)).containsExactly(value);
+    }
+
+    @Test
+    void everyWrongSettingOfAScreenIsToldAtOnce() throws Exception {
+        var refused = save(SUPER_ADMIN, "/api/admin/attendance/settings",
+                "{\"attendance.page_size\":\"0\",\"attendance.multiplier\":\"x\",\"attendance.streak_days\":\"5\"}");
+        assertThat(refused.statusCode()).isEqualTo(400);
+        Map<String, Object> errors = JsonPath.read(refused.body(), "$.errors");
+        assertThat(errors).containsOnlyKeys("attendance.page_size", "attendance.multiplier");
     }
 
     @Test

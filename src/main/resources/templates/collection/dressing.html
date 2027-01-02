@@ -28,15 +28,15 @@
 
 <!--/* "내 테마 가져오기": the colours of a theme's address or code (imported, ThemeImport), looked at on the collection's page
        (page) before they are saved. */-->
-<div th:fragment="themeImport(base, page)" id="theme-import">
+<div th:fragment="themeImport(base, page)" id="theme-import" th:with="addressWrong=${themeProblem != null and themeUrl != null},codeWrong=${themeProblem != null and themeUrl == null}">
     <h3 class="pc-title pc-subtitle">내 테마 가져오기</h3>
     <p class="pc-help">tweakcn.com에서 만든 Tailwind 테마의 주소를 넣으면 색만 가져옵니다. 가져온 뒤 그 사이트에서 테마를 바꿔도 여기는 그대로입니다.</p>
     <form th:action="@{${base + '/theme/address'}}" method="post" class="pc-line" data-in-parts>
-        <input type="url" name="url" required maxlength="300" aria-label="테마 주소" placeholder="https://tweakcn.com/themes/..." th:value="${themeUrl}"
+        <input type="url" name="url" required maxlength="300" aria-label="테마 주소" placeholder="https://tweakcn.com/themes/..." th:value="${themeUrl}" th:attr="aria-invalid=${addressWrong} ? 'true', aria-describedby=${addressWrong} ? 'theme-url-error'"
                class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
         <button type="submit" class="pc-button" th:classappend="${imported == null} ? 'pc-button-main'">색 가져오기</button>
     </form>
-    <p th:if="${themeProblem}" role="alert" class="theme-problem pc-note pc-note-bad" th:text="${themeProblem}">이 주소에서는 색을 가져올 수 없습니다.</p>
+    <p th:if="${addressWrong}" id="theme-url-error" role="alert" class="theme-problem pc-note pc-note-bad" th:text="${themeProblem}">이 주소에서는 색을 가져올 수 없습니다.</p>
 
     <form th:if="${imported != null}" id="theme-choices" th:action="@{${base + '/theme/colors'}}" method="post" data-in-parts
           th:with="fixed=${!imported.choices().?[changed()].isEmpty()}">
@@ -66,8 +66,9 @@
         <summary>다른 사이트의 테마 코드 붙여 넣기</summary>
         <p class="pc-help">daisyUI 테마 만들기나 shadcn/ui 테마 화면에서 "복사"한 코드를 그대로 넣으세요. 색 값만 읽고 나머지는 버립니다.</p>
         <form th:action="@{${base + '/theme/code'}}" method="post" data-in-parts>
-            <textarea name="code" rows="6" required maxlength="20000" aria-label="테마 코드" spellcheck="false"
+            <textarea name="code" rows="6" required maxlength="20000" aria-label="테마 코드" spellcheck="false" th:attr="aria-invalid=${codeWrong} ? 'true', aria-describedby=${codeWrong} ? 'theme-code-error'"
                       class="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+            <p th:if="${codeWrong}" id="theme-code-error" role="alert" class="theme-problem pc-note pc-note-bad" th:text="${themeProblem}">색을 찾지 못했습니다.</p>
             <button type="submit" class="pc-button pc-button-main mt-2">색 가져오기</button>
         </form>
     </details>

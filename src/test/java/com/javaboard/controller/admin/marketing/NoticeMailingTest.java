@@ -89,7 +89,7 @@ class NoticeMailingTest extends BoardWebTest {
         // A notice's token does not open it as marketing, so it has no 수신거부 at all.
         var token = pageUrl.substring(pageUrl.lastIndexOf('/') + 1);
         assertThat(get(browser(), "/marketing/" + id + "/" + token).statusCode()).isEqualTo(404);
-        assertThat(html("/admin/marketing").body()).contains("campaign-kind", "공지", "~ 2099-01-30까지");
+        assertThat(html("/admin/marketing-stats").body()).contains("campaign-kind", "공지", "~ 2099-01-30까지");
 
         // Its last day passes: the queue takes the messages and their notifications away.
         jdbcTemplate.update("UPDATE marketing_campaigns SET expires_at = ? WHERE id = ?",
@@ -100,7 +100,7 @@ class NoticeMailingTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'SITE_MESSAGE' "
                 + "AND target_id = ?", Integer.class, row.get("ID"))).isZero();
         assertThat(get(browser(), pageUrl).statusCode()).isEqualTo(404);
-        assertThat(html("/admin/marketing").body()).contains("기간 끝나 지움 · 2건");
+        assertThat(html("/admin/marketing-stats").body()).contains("기간 끝나 지움 · 2건");
     }
 
     @Test
@@ -127,7 +127,7 @@ class NoticeMailingTest extends BoardWebTest {
                 "\"sendAt\":\"2099-01-05T09:00\",\"expiresOn\":\"2099-01-04\"");
         assertProblemAt(early, 400, "/api/admin/marketing");
         assertThat(early.body()).contains("유효기간은 보낼 날 이후로 고르세요.");
-        assertThat(html("/admin/marketing/new").body()).contains("name=\"kind\"", "name=\"expiresOn\"", "광고는 \"마케팅(광고)\"으로 보내세요.");
+        assertThat(html("/admin/marketing").body()).contains("name=\"kind\"", "name=\"expiresOn\"", "광고는 \"마케팅(광고)\"으로 보내세요.");
     }
 
     @Test

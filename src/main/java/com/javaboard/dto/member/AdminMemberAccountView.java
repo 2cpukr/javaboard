@@ -18,5 +18,7 @@ public record AdminMemberAccountView(
         @Schema(description = "쓰는 SNS마다 연동 여부, 그다음 꺼진 SNS의 남은 연동")
         List<SocialLinkView> links,
         @Schema(description = "회원이 그 SNS에서 연결을 끊었지만 연동을 남겨 둔 SNS와 끊은 날", example = "{\"naver\": \"2027-01-01\"}")
-        Map<String, String> disconnected) {
+        Map<String, String> disconnected,
+        @Schema(description = "새 SNS 연결 메일을 보낼 수 있는지와 아직 쓸 수 있는 메일")
+        AdminSocialMailView socialMail) {
 }

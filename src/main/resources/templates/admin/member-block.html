@@ -13,7 +13,7 @@
             <h1 class="admin-title"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
             <button th:replace="~{admin/setting-rows :: ask('차단한 내역')}"></button>
             <div class="admin-head-tools">
-                <a th:href="@{/admin/members/{id}/activity(id=${memberId})}" class="admin-link">글·댓글 모아 보기</a>
+                <a th:href="@{/admin/members/{id}/activity(id=${memberId})}" target="_blank" rel="noopener" class="admin-link">글·댓글 모아 보기<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note">누가 차단했는지는 보이지 않습니다. 사유는 차단한 회원이 적은 것이고, 적지 않았으면 비어 있습니다.</p>
         </header>

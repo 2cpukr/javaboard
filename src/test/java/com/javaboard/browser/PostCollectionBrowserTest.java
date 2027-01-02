@@ -146,6 +146,10 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.navigate(LOOK);
         page.locator("#theme-more > summary").click();
         page.locator("#theme-import summary").click();
+        page.locator("textarea[name=code]").fill("테마가 아닌 글");
+        page.locator("#theme-import details button").click();
+        assertThat(page.locator("#theme-code-error")).containsText("테마 색을 찾지 못했습니다");
+        assertThat(page.locator("textarea[name=code][aria-invalid=true]")).isFocused();
         page.locator("textarea[name=code]").fill("""
                 :root { --background: #fff3c4; --card: #fffbe8; --foreground: #efcb55; --primary: #ffe27a; --primary-foreground: #ffffff; --border: #f5e29a; }
                 .dark { --background: #15181f; --card: #1e232d; --foreground: #e5e8ee; --primary: #8ab4ff; --primary-foreground: #10151f; --border: #323947; }""");

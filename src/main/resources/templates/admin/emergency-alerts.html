@@ -29,7 +29,7 @@
 
         <p id="mail-missing" th:unless="${overview.configured()}"
            class="mt-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">메일을 보낼 수 없어 알리지 않습니다.
-            <a th:href="@{/admin/mail}" class="font-semibold underline">메일 설정</a>에서 메일을 보낼 서비스와 보내는 주소, 사이트 주소를 먼저 정하세요.</p>
+            <a th:href="@{/admin/mail}" target="_blank" rel="noopener" class="font-semibold underline">메일 설정<span class="sr-only">(새 탭)</span></a>에서 메일을 보낼 서비스와 보내는 주소, 사이트 주소를 먼저 정하세요.</p>
 
         <div class="admin-card opt-page mt-6">
             <nav hidden aria-label="묶음" class="opt-tabs">

@@ -147,6 +147,7 @@ function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
 
+const groupChange = window.boardGroupChange(document.querySelector("#board-form"));
 const skinChange = window.boardSkinChange(document.querySelector("#board-form"), labels);
 
 // 다른 게시판 설정 복사: the button at the top opens a dialog to pick a board and the groups to take (the names of
@@ -195,7 +196,7 @@ const copy = (() => {
         event.preventDefault();
         const data = boards.find(({ id }) => id === from.value);
         if (!data) {
-            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요." });
+            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요.", fields: { [from.name]: "가져올 게시판을 고르세요." } });
             return;
         }
         const fields = fieldsInUse;
@@ -251,6 +252,7 @@ const openBoard = window.adminDialogs.editor({
             window.boardCategories.show();
         }
         document.querySelector("#board-dialog-name").textContent = data?.name ?? "";
+        groupChange.reset(data);
         skinChange.reset();
         fileLimit.show(page);
         copy.reset(fields, data?.id ?? null, page);
@@ -299,6 +301,7 @@ const openBoard = window.adminDialogs.editor({
             window.boardCategories.stored(board.categories);
         }
         document.querySelector("#board-dialog-name").textContent = board.name;
+        groupChange.reset(now ? { ...now, groupId: fields.groupId.value } : null);
         skinChange.reset();
         fileLimit.show(page);
         copy.reset(fields, id, page);

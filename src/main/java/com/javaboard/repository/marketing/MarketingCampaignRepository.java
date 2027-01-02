@@ -2,6 +2,7 @@ package com.javaboard.repository.marketing;
 
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.marketing.MarketingKind;
 import com.javaboard.domain.marketing.MarketingStatus;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
@@ -22,8 +23,20 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
             + "c.recallRequestedAt, c.recalledAt, c.recalledCount, c.expiresAt) "
             + "from MarketingCampaign c";
 
-    @Query(value = ROW + " order by c.id desc", countQuery = "select count(c) from MarketingCampaign c")
-    Page<MarketingCampaignRow> findRows(Pageable pageable);
+    /** The mailings that ended in a period, of some kinds, with {@code title} (a like pattern in small letters) in theirs. */
+    String ENDED = " where c.finishedAt >= :from and c.finishedAt < :until and c.kind in :kinds "
+            + "and lower(c.title) like :title escape '\\'";
+
+    /** The mailings waiting for their time or being sent, the next first. */
+    @Query(ROW + " where c.status in (com.javaboard.domain.marketing.MarketingStatus.SCHEDULED, "
+            + "com.javaboard.domain.marketing.MarketingStatus.SENDING) order by c.sendAt, c.id")
+    List<MarketingCampaignRow> findWaiting();
+
+    @Query(value = ROW + ENDED + " order by c.finishedAt desc, c.id desc",
+            countQuery = "select count(c) from MarketingCampaign c" + ENDED)
+    Page<MarketingCampaignRow> findEnded(@Param("from") Instant from, @Param("until") Instant until,
+                                         @Param("kinds") Collection<MarketingKind> kinds, @Param("title") String title,
+                                         Pageable pageable);
 
     @Query(ROW + " where c.id = :id")
     java.util.Optional<MarketingCampaignRow> findRow(@Param("id") Long id);
@@ -106,7 +119,7 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
     @Query("update MarketingCampaign c set c.recallRequestedAt = :now where c.kind = "
             + "com.javaboard.domain.marketing.MarketingKind.NOTICE and c.expiresAt <= :now and c.recallRequestedAt is null "
             + "and c.sentCount > 0 and c.status in (com.javaboard.domain.marketing.MarketingStatus.DONE, "
-            + "com.javaboard.domain.marketing.MarketingStatus.STOPPED)")
+            + "com.javaboard.domain.marketing.MarketingStatus.STOPPED, com.javaboard.domain.marketing.MarketingStatus.HALTED)")
     int expire(@Param("now") Instant now);
 
     /** Cancels the notices whose period ended before they were sent (a server that was down); returns how many. */
@@ -116,7 +129,9 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
             + "and c.expiresAt <= :now and c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED")
     int cancelExpired(@Param("now") Instant now);
 
-    /** Mailings, members reached and failures, over all mailings. */
-    @Query("select count(c), coalesce(sum(c.sentCount), 0), coalesce(sum(c.failedCount), 0) from MarketingCampaign c")
-    List<Object[]> totals();
+    /** Mailings that went to anyone, members reached and failures, of the mailings {@link #findEnded} finds. */
+    @Query("select count(c), coalesce(sum(c.sentCount), 0), coalesce(sum(c.failedCount), 0) from MarketingCampaign c"
+            + ENDED + " and c.sentCount + c.failedCount > 0")
+    List<Object[]> totals(@Param("from") Instant from, @Param("until") Instant until,
+                          @Param("kinds") Collection<MarketingKind> kinds, @Param("title") String title);
 }

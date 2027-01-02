@@ -156,7 +156,9 @@ async function save() {
     } catch (error) {
         preview?.close(); // What is wrong with the form is said there.
         window.adminApi.showErrors(errors, error, labels);
-        errors.scrollIntoView({ block: "center" });
+        if (!errors.hidden) {
+            errors.scrollIntoView({ block: "center" });
+        }
         return "";
     } finally {
         submit.disabled = false;

@@ -4,11 +4,17 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserConsent;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.dto.marketing.MarketingViews;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.security.menu.AdminMenuLevel;
 import com.javaboard.service.marketing.MarketingFooter;
 import com.javaboard.service.marketing.MarketingRecaller;
+import com.javaboard.service.marketing.MarketingStatsService;
 import com.javaboard.service.marketing.MarketingWorker;
 import com.javaboard.service.member.MarketingRecipients;
 import com.javaboard.service.message.MessageBlockService;
@@ -35,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MarketingAdminTest extends BoardWebTest {
 
     private static final String ADMIN = "mkt-super";
+    private static final String STATS = "/admin/marketing-stats";
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -46,6 +53,8 @@ class MarketingAdminTest extends BoardWebTest {
     private MessageBlockService blocks;
     @Autowired
     private MarketingRecaller recaller;
+    @Autowired
+    private MarketingStatsService stats;
 
     /** Marketing consent is off at first; other classes in this context (AppAccountTest) count on that. */
     @AfterAll
@@ -113,11 +122,11 @@ class MarketingAdminTest extends BoardWebTest {
                 + "WHERE u.username = 'mkt-one'", String.class);
         assertThat(content).startsWith("쪽지 본문입니다").endsWith(MarketingFooter.DEFAULT.strip());
 
-        var list = html("/admin/marketing");
-        assertThat(list.body()).contains("(광고) 쪽지 이벤트", "완료", "id=\"marketing-totals\"", "공통 아래 문구");
-        var failures = html("/admin/marketing/failures");
-        assertThat(failures.body()).doesNotContain("마케팅둘", "마케팅하나");
-        assertThat(html("/admin/marketing/" + id).body()).contains("쪽지 본문입니다");
+        assertThat(html("/admin/marketing").body()).contains("id=\"marketing-form\"", "공통 아래 문구")
+                .doesNotContain("(광고) 쪽지 이벤트", "id=\"marketing-totals\"");
+        assertThat(html(STATS).body()).contains("(광고) 쪽지 이벤트", "완료", "id=\"marketing-totals\"").doesNotContain("id=\"marketing-form\"");
+        assertThat(html(STATS + "/failures").body()).doesNotContain("마케팅둘", "마케팅하나");
+        assertThat(html(STATS + "/" + id).body()).contains("쪽지 본문입니다");
 
         // The member's message links to the mailing's page, which opens without signing in and shows nobody.
         var messageId = jdbcTemplate.queryForObject("SELECT m.id FROM messages m JOIN users u ON u.id = m.receiver_id "
@@ -184,7 +193,7 @@ class MarketingAdminTest extends BoardWebTest {
                 {"channel":"EMAIL","audience":"ALL","title":"메일","contentDoc":%s}""".formatted(doc("본문")));
         assertProblemAt(email, 400, "/api/admin/marketing");
         assertThat(email.body()).contains("이메일 발송은 아직 준비 중입니다.");
-        assertThat(html("/admin/marketing/new").body()).contains("이메일 (준비 중)", "SMS (준비 중)", "disabled=\"disabled\"");
+        assertThat(html("/admin/marketing").body()).contains("이메일 (준비 중)", "SMS (준비 중)", "disabled=\"disabled\"");
 
         var later = create("""
                 {"channel":"NOTIFICATION","audience":"ALL","title":"나중 소식","contentDoc":%s,"sendAt":"2099-01-01T09:00"}"""
@@ -192,11 +201,20 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(later.statusCode()).isEqualTo(201);
         worker.work();
         var id = campaignId("나중 소식");
+        assertThat(html("/admin/marketing").body()).contains("기다리는 발송", "나중 소식", "cancel-campaign");
+        assertThat(html("/admin/marketing/" + id).body()).contains("나중 본문");
+        assertThat(html(STATS).body()).doesNotContain("나중 소식");
         assertThat(jdbcTemplate.queryForObject("SELECT status FROM marketing_campaigns WHERE id = ?", String.class, id))
                 .isEqualTo("SCHEDULED");
         assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
         assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/cancel", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("MARKETING_CANCEL")).containsEntry("TARGET_ID", String.valueOf(id));
+        // Over, so it went to the results; it reached nobody, so the totals leave it out.
+        assertThat(html("/admin/marketing").body()).doesNotContain("나중 소식");
+        var search = stats.search(null, null, null, "나중 소식");
+        assertThat(stats.ended(search, 1).items()).singleElement()
+                .satisfies(row -> assertThat(row.successRate()).isEqualTo("-"));
+        assertThat(stats.totals(search).campaigns()).isZero();
         assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM marketing_campaigns WHERE id = ?", Integer.class, id)).isZero();
     }
@@ -231,7 +249,11 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForList("SELECT u.username, f.reason FROM marketing_failures f JOIN users u "
                 + "ON u.id = f.user_id WHERE f.campaign_id = ?", id)).singleElement().satisfies(row ->
                 assertThat(row).containsEntry("USERNAME", "mkt-five").containsEntry("REASON", "보내는 회원과 차단 관계"));
-        assertThat(html("/admin/marketing/" + id).body()).contains("마케팅닷", "보내는 회원과 차단 관계");
+        assertThat(html(STATS + "/" + id).body()).contains("마케팅닷", "보내는 회원과 차단 관계");
+        assertThat(html(STATS + "/failures").body()).contains("마케팅닷", "실패가 남는 쪽지");
+        assertThat(html(STATS + "/failures?kind=NOTICE").body()).doesNotContain("마케팅닷");
+        assertThat(stats.totals(stats.search(null, null, "MARKETING", "실패가 남는")))
+                .isEqualTo(new MarketingViews.Totals(1, 1, 1, "50.0%"));
         // Back to a member who takes no marketing and is in no group, as the other tests count on.
         jdbcTemplate.update("DELETE FROM user_group_members WHERE user_id = ?", Long.valueOf(userId("mkt-five")));
         jdbcTemplate.update("DELETE FROM user_consents WHERE user_id = ?", Long.valueOf(userId("mkt-five")));
@@ -280,14 +302,14 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'SITE_MESSAGE' "
                 + "AND target_id = ?", Integer.class, messageId)).isEqualTo(1);
         assertThat(unread("mkt-four").get("UNREAD_MESSAGES")).isEqualTo((Integer) before.get("UNREAD_MESSAGES") + 1);
-        assertThat(html("/admin/marketing").body()).contains("recall-campaign", "발송 회수");
+        assertThat(html(STATS).body()).contains("recall-campaign", "발송 회수");
 
         assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("MARKETING_RECALL")).containsEntry("TARGET_ID", String.valueOf(id));
         // Once, and not deleted while the queue has not taken it back yet.
         assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
         assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
-        assertThat(html("/admin/marketing").body()).contains("회수 중");
+        assertThat(html(STATS).body()).contains("회수 중");
         assertThat(mailingMessages(id)).isEqualTo(1);
 
         recaller.work();
@@ -298,7 +320,7 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(unread("mkt-four")).isEqualTo(before);
         assertThat(jdbcTemplate.queryForMap("SELECT recalled_count, recalled_at FROM marketing_campaigns WHERE id = ?", id))
                 .containsEntry("RECALLED_COUNT", 1).extractingByKey("RECALLED_AT").isNotNull();
-        assertThat(html("/admin/marketing").body()).contains("회수함 · 1건");
+        assertThat(html(STATS).body()).contains("회수함 · 1건");
         assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
     }
 
@@ -320,12 +342,81 @@ class MarketingAdminTest extends BoardWebTest {
     }
 
     @Test
-    void theCommonFooterIsSavedFromTheMailingScreen() throws Exception {
-        var saved = sendJson("PUT", "/api/admin/marketing/footer", ADMIN, PASSWORD, "{\"footer\":\"새 공통 문구\"}");
-        assertThat(saved.statusCode()).isEqualTo(204);
+    void theSettingsAreSavedTogetherOrNotAtAll() throws Exception {
+        var path = "/api/admin/marketing/settings";
+        var before = send(request(path, ADMIN, PASSWORD)).body();
+        assertThat(before).contains("마케팅 정보 수신");
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, "{\"footer\":\"새 공통 문구\",\"subject\":\"안내\",\"body\":\"날짜 없음\"}")
+                .statusCode()).isEqualTo(400);
+        assertThat(send(request(path, ADMIN, PASSWORD)).body()).isEqualTo(before);
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, before.replaceFirst("\"footer\":\"[^\"]*\"", "\"footer\":\"새 공통 문구\""))
+                .statusCode()).isEqualTo(204);
+        assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("TARGET_ID", MarketingFooter.KEY);
         assertThat(html("/admin/marketing").body()).contains("새 공통 문구");
-        assertThat(sendJson("PUT", "/api/admin/marketing/footer", ADMIN, PASSWORD,
-                "{\"footer\":\"" + MarketingFooter.DEFAULT.replace("\n", "\\n") + "\"}").statusCode()).isEqualTo(204);
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, before.replaceFirst("\"footer\":\"[^\"]*\"",
+                "\"footer\":\"" + "가".repeat(MarketingFooter.MAX_LENGTH + 1) + "\"")).body()).contains("1000자 이하");
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, before).statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void theResultsAreSearchedByDayKindAndTitle() throws Exception {
+        for (var title : List.of("찾을 100% 할인", "찾을 1000 할인")) {
+            assertThat(create("""
+                    {"channel":"NOTIFICATION","audience":"LEVEL","minLevel":5,"title":"%s","contentDoc":%s,"sendAt":"2099-01-01T09:00"}"""
+                    .formatted(title, doc("본문"))).statusCode()).isEqualTo(201);
+            assertThat(sendJson("POST", "/api/admin/marketing/" + campaignId(title) + "/cancel", ADMIN, PASSWORD, "").statusCode())
+                    .isEqualTo(204);
+        }
+        jdbcTemplate.update("UPDATE marketing_campaigns SET finished_at = ? WHERE title = '찾을 1000 할인'",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(400))));
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        assertThat(html(STATS + "?q=" + encoded("100% 할")).body()).contains("찾을 100% 할인").doesNotContain("찾을 1000 할인");
+        assertThat(html(STATS + "?q=" + encoded("찾을") + "&kind=NOTICE").body()).contains("이 조건에 맞는 발송이 없습니다.");
+        assertThat(html(STATS).body()).as("the last year at first").doesNotContain("찾을 1000 할인");
+        assertThat(html(STATS + "?from=" + today.minusDays(405) + "&to=" + today.minusDays(395)).body())
+                .contains("찾을 1000 할인").doesNotContain("찾을 100% 할인");
+        assertThat(html(STATS + "?kind=NOPE").statusCode()).isEqualTo(200);
+    }
+
+    /** Not by an administrator's 중지, so the results call it something else. */
+    @Test
+    void aMailingWhoseTimeComesWhileConsentIsNotAskedIsHalted() throws Exception {
+        assertThat(create("""
+                {"channel":"NOTIFICATION","audience":"ALL","title":"동의가 꺼진 소식","contentDoc":%s}""".formatted(doc("본문")))
+                .statusCode()).isEqualTo(201);
+        switchMarketingOff();
+        try {
+            assertThat(html("/admin/marketing").body()).contains("id=\"consent-off\"");
+            worker.work();
+        } finally {
+            sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":true}");
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM marketing_campaigns WHERE title = '동의가 꺼진 소식'", String.class))
+                .isEqualTo("HALTED");
+        assertThat(stats.ended(stats.search(null, null, null, "동의가 꺼진"), 1).items()).singleElement()
+                .satisfies(row -> assertThat(row.statusLabel()).isEqualTo("중단"));
+    }
+
+    /** Who may only see the results cannot take a mailing back or delete it: that is the permission of the mailing menu. */
+    @Test
+    void theResultsAloneAreOnlyLookedAt() throws Exception {
+        var viewer = adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("mkt-viewer", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        assertThat(send(request(STATS, "mkt-viewer", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).statusCode())
+                .isEqualTo(403);
+        for (var permission : AdminMenuLevel.READ.permissions()) {
+            aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, MarketingStatsService.MENU, permission,
+                    AclSubjectType.ADMIN, String.valueOf(viewer.getId())));
+        }
+        var seen = send(request(STATS, "mkt-viewer", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
+        assertThat(seen.statusCode()).isEqualTo(200);
+        assertThat(seen.body()).doesNotContain("class=\"delete-campaign", "class=\"recall-campaign", ">관리</th>");
+        assertThat(send(request("/admin/marketing", "mkt-viewer", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE))
+                .statusCode()).isEqualTo(403);
+    }
+
+    private static String encoded(String text) {
+        return java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private HttpResponse<String> create(String json) throws Exception {

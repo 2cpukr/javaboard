@@ -4,6 +4,7 @@ import com.javaboard.dto.mail.MailDraftRequest;
 import com.javaboard.dto.mail.MailPreview;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.member.MemberMailSettings;
+import com.javaboard.service.member.connect.SocialConnectMails;
 import com.javaboard.service.member.idle.IdleMemberCleanup;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,8 @@ public class MailPreviewService {
             case FIND_USERNAME -> Map.of(MailTemplates.USERNAME, "member1", MailTemplates.LOGIN_LINK, SITE + "/login");
             case PASSWORD_RESET -> Map.of(MailTemplates.RESET_LINK, SITE + "/reset-password?token=example",
                     MailTemplates.HOURS, String.valueOf(mails.passwordResetLifetime().toHours()));
+            case SOCIAL_CONNECT -> Map.of(MailTemplates.SNS, "네이버", MailTemplates.CONNECT_LINK, SITE + SocialConnectMails.PATH + "?token=example",
+                    MailTemplates.HOURS, String.valueOf(SocialConnectMails.LIFETIME.toHours()));
             case IDLE, IDLE_WRITER -> Map.of(MailTemplates.PURGE_DATE, displayTime.formatDate(Instant.now().plus(IdleMemberCleanup.NOTICE)),
                     MailTemplates.LOGIN_LINK, SITE + "/login", MailTemplates.POINTS, "1,250");
         };

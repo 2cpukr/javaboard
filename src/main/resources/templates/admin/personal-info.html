@@ -10,8 +10,16 @@
 
 <!--/* An IP address of a row, masked or whole ("*" in it: masked, so the row needs its "개인정보 보기"): opens "IP 모아 보기" of
        row id of the record log (AddressTrail), which stands for the address so no link carries one. */-->
-<a th:fragment="ip(ip, log, id)" th:href="@{'/admin/ip-activity/' + ${log} + '/' + ${id}}" data-personal="ip"
-   title="이 IP가 남긴 기록 모아 보기" class="record-ip font-mono text-indigo-700 hover:underline" th:text="${ip}">203.0.113.7</a>
+<a th:fragment="ip(ip, log, id)" th:href="@{'/admin/ip-activity/' + ${log} + '/' + ${id}}" target="_blank" rel="noopener" data-personal="ip"
+   title="이 IP가 남긴 기록 모아 보기(새 탭)" class="record-ip font-mono text-indigo-700 hover:underline" th:text="${ip}">203.0.113.7</a>
+
+<!--/* "AbuseIPDB" on the line below an IP address: what others reported about it, in a new tab that is not told where it was
+       opened from. Hidden while the address is masked; personal-info.js shows it once the address is opened. */-->
+<div th:fragment="check(ip)" th:with="whole=${ip != null and !#strings.contains(ip, '*')},site='https://www.abuseipdb.com/check/'" class="address-check" th:attr="hidden=${whole ? null : 'hidden'}">
+    <a target="_blank" rel="noopener noreferrer" th:attr="data-address-check=${site},href=${whole ? site + ip : null}" title="AbuseIPDB에서 이 IP가 신고된 기록 보기 (새 창)"
+       class="mt-1 inline-block whitespace-nowrap text-xs font-medium text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">AbuseIPDB ↗</a>
+</div>
+
 <!--/* Under a list whose rows have "개인정보 보기": what is masked there ('닉네임은', '아이디와 IP는', 'IP는'), and what stays
        open for the hour ('같은 회원은', '같은 회원과 IP는', '같은 IP는'). */-->
 <p th:fragment="note(masked, opened)" class="personal-info-note border-t border-slate-200 px-4 py-3 text-xs text-slate-500"

@@ -30,6 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MarketingConsentReminderTest extends BoardWebTest {
 
+    /** As the setting starts, as JSON. */
+    private static final String FOOTER = com.javaboard.service.marketing.MarketingFooter.DEFAULT.replace("\n", "\\n");
     private static final String ADMIN = "mcr-super";
     private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
 
@@ -109,20 +111,19 @@ class MarketingConsentReminderTest extends BoardWebTest {
 
     @Test
     void theAdministratorWritesTheWordsAndMustKeepTheDateAndWhereToStop() throws Exception {
-        var refused = sendJson("PUT", "/api/admin/marketing/consent-notice", ADMIN, PASSWORD,
-                "{\"subject\":\"안내\",\"body\":\"{그만받는곳}에서 바꾸세요\"}");
+        var refused = sendJson("PUT", "/api/admin/marketing/settings", ADMIN, PASSWORD,
+                "{\"footer\":\"" + FOOTER + "\",\"subject\":\"안내\",\"body\":\"{그만받는곳}에서 바꾸세요\"}");
         assertThat(refused.statusCode()).isEqualTo(400);
         assertThat(refused.body()).contains("{동의날짜}");
-        var saved = sendJson("PUT", "/api/admin/marketing/consent-notice", ADMIN, PASSWORD,
-                "{\"subject\":\"[{사이트이름}] 동의 확인\",\"body\":\"{동의날짜} 동의. 끄려면 {그만받는곳}\"}");
+        var saved = sendJson("PUT", "/api/admin/marketing/settings", ADMIN, PASSWORD,
+                "{\"footer\":\"" + FOOTER + "\",\"subject\":\"[{사이트이름}] 동의 확인\",\"body\":\"{동의날짜} 동의. 끄려면 {그만받는곳}\"}");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(204);
         assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("TARGET_ID", "marketing.consent_notice_body");
         assertThat(page(member("mcr-young"), "/my/marketing-notice")).contains("동의 확인", "2025-12-03 동의. 끄려면 마이페이지");
-        var admin = send(request("/admin/marketing", ADMIN, PASSWORD)
-                .setHeader("Accept", "text/html")).body();
-        assertThat(admin).contains("마케팅 동의 2년 안내", "{동의날짜} 동의. 끄려면 {그만받는곳}");
-        sendJson("PUT", "/api/admin/marketing/consent-notice", ADMIN, PASSWORD,
-                "{\"subject\":\"[{사이트이름}] 마케팅 정보 수신 동의 안내\",\"body\":\"회원님은 {동의날짜}에 동의했습니다(받는 방법: {받는방법}). {그만받는곳}에서 바꿀 수 있습니다.\"}");
+        var admin = send(request("/api/admin/marketing/settings", ADMIN, PASSWORD)).body();
+        assertThat(admin).contains("{동의날짜} 동의. 끄려면 {그만받는곳}");
+        sendJson("PUT", "/api/admin/marketing/settings", ADMIN, PASSWORD,
+                "{\"footer\":\"" + FOOTER + "\",\"subject\":\"[{사이트이름}] 마케팅 정보 수신 동의 안내\",\"body\":\"회원님은 {동의날짜}에 동의했습니다(받는 방법: {받는방법}). {그만받는곳}에서 바꿀 수 있습니다.\"}");
     }
 
     @Test

@@ -16,7 +16,7 @@
         <header class="admin-head">
             <h1 class="admin-title">웹편집기</h1>
             <button th:replace="~{admin/setting-rows :: ask('웹편집기')}"></button>
-            <p class="admin-head-note">웹편집기로 쓴 글에 무엇을 허용할지 정합니다. 웹편집기를 쓸 게시판은 <a th:href="@{/admin/boards}">게시판 관리</a>에서 고릅니다. 기능을 끄면 이미 쓴 글에서도 보이지 않고, 다시 켜면 보입니다.</p>
+            <p class="admin-head-note">웹편집기로 쓴 글에 무엇을 허용할지 정합니다. 웹편집기를 쓸 게시판은 <a th:href="@{/admin/boards}" target="_blank" rel="noopener">게시판 관리<span class="sr-only">(새 탭)</span></a>에서 고릅니다. 기능을 끄면 이미 쓴 글에서도 보이지 않고, 다시 켜면 보입니다.</p>
         </header>
 
         <!--/* phone-picker.js (built from src/main/editor) draws the tools' marks and buttons, moves them and saves the order
