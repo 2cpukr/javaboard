@@ -327,7 +327,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             });
         }
         page.navigate("/admin/boards");
-        page.locator("tr.board-row:has-text('browser_notice') .board-notices").click();
+        followNewTab(page.locator("tr.board-row:has-text('browser_notice') .board-notices"));
         page.waitForURL("**/admin/boards/*/notices");
         // While it is a notice it is above the posts and, the same row once more, in its place.
         var row = page.locator("tr.notice-article:has-text('알릴 글')").first();

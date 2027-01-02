@@ -104,9 +104,9 @@
                             <button type="button"
                                     class="edit-acl admin-row-button"
                                     th:attr="data-type='BOARD',data-key=${board.id},data-name=${board.name},data-parent-key=${board.groupId},data-parent-name=${board.groupName}">권한</button>
-                            <a th:href="@{/admin/boards/{id}/notices(id=${board.id})}"
+                            <a th:href="@{/admin/boards/{id}/notices(id=${board.id})}" target="_blank" rel="noopener"
                                class="board-notices admin-row-button"
-                               th:aria-label="|${board.name} 공지|">공지</a>
+                               th:aria-label="|${board.name} 공지(새 탭)|">공지</a>
                             <button data-manage type="button"
                                     class="edit-points admin-row-button"
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 포인트|">포인트</button>
