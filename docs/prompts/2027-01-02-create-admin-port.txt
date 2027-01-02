@@ -14,7 +14,7 @@ javaboard 버그면 고쳐서 넣어줘
 
 재사용한 공통 코드: JavaboardApplication.application(). 새로 분리한 공통 코드: 없음.
 
-변경 파일: JavaboardApplication, NoPort, NoPortTest, docs/features/01-sign-in-pages.md, README·build.gradle(버전 0.9.15-beta).
+변경 파일: JavaboardApplication, NoPort, NoPortTest, docs/features/01-sign-in-pages.md, README·build.gradle(버전 0.9.16-beta).
 
 DB·설정 변경: 없음.
 
