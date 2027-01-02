@@ -108,7 +108,6 @@ class CoreTableDescriptions implements TableDescriptions {
             popups=팝업
             popup_images=팝업 사진
             popup_daily_stats=팝업 통계
-            deleted_popups=삭제한 팝업
             visit_logs=방문 기록
             daily_visit_stats=방문 통계
             current_visitors=현재 접속자

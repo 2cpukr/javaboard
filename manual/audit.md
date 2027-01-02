@@ -25,7 +25,7 @@ nav_order: 10
 | `log.download_retention_months` | 첨부 파일 다운로드 기록 | 2년 | 1년~10년 |
 | `log.upload_usage_retention_months` | 회원별 하루 업로드 사용량(매일 지난 날을 지움) | 1년 | 3개월~10년 |
 | `log.banner_stats_retention_months` | 배너 통계(날짜별 노출·클릭, 삭제한 배너 포함) | 1년 | 3개월~10년 |
-| `log.popup_stats_retention_months` | 팝업 통계(날짜별 노출·클릭·다시 보지 않기, 삭제한 팝업 포함) | 1년 | 3개월~10년 |
+| `log.popup_stats_retention_months` | 팝업 통계(날짜별 노출·클릭·다시 보지 않기) | 1년 | 3개월~10년 |
 | `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 2년 | 3개월~10년 |
 | `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403)과 공격 시도 | 2년 | 1년~10년 |
 | `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 2년 | 3개월~10년 |

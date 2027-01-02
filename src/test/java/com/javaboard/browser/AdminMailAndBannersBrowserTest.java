@@ -690,9 +690,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         onTop("아래 팝업 내용");
         for (var name : new String[]{"아래 팝업", "위 팝업"}) {
             page.navigate("/admin/popups");
-            page.locator("tr.popup-row:has-text('" + name + "') .delete-popup").click();
-            page.locator("#delete-confirm").click();
-            expectNotice("팝업 '" + name + "'을(를) 삭제했습니다.");
+            deletePopup(page.locator("tr.popup-row:has-text('" + name + "')"), name);
         }
     }
 
@@ -766,9 +764,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         aCopyIsSeenByThoseWhoHidTheFirst();
         for (var name : new String[]{"브라우저 팝업 (복사)", "브라우저 팝업"}) {
             page.navigate("/admin/popups");
-            page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").first().click();
-            page.locator("#delete-confirm").click();
-            expectNotice("팝업 '" + name + "'을(를) 삭제했습니다.");
+            deletePopup(page.locator("tr.popup-row:has-text('브라우저 팝업')").first(), name);
         }
     }
 
@@ -830,10 +826,26 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
     }
 
     /** The list's switch, and what the list says to those who no longer see a popup they closed for the day. */
+    private void deletePopup(Locator row, String name) {
+        assertThat(row.locator(".delete-popup")).isDisabled();
+        row.locator(".row-on").click();
+        agree();
+        expectNotice("팝업 '" + name + "'을(를) 껐습니다.");
+        row.locator(".delete-popup").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("팝업 '" + name + "'을(를) 삭제했습니다.");
+    }
+
     private void aPopupIsSwitchedOffAndOn(Locator row) {
         assertThat(row.locator(".showing-status")).hasText("게시 중");
         assertThat(page.locator("main")).containsText("시크릿 창으로 사이트를 열면 보입니다.");
         row.locator(".row-on").click();
+        assertThat(page.locator(".ask-box-text")).hasText("끄면 이 팝업이 멈추고 사이트에 더 나오지 않습니다. 끌까요?");
+        page.keyboard().press("Escape");
+        assertThat(row.locator(".row-on")).isChecked();
+        assertThat(row.locator(".showing-status")).hasText("게시 중");
+        row.locator(".row-on").click();
+        agree();
         expectNotice("팝업 '브라우저 팝업'을(를) 껐습니다.");
         assertThat(row.locator(".showing-status")).hasText("꺼짐");
         row.locator(".row-on").click();

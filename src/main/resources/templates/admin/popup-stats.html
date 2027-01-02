@@ -50,7 +50,6 @@
                         <td class="px-4 py-3">
                             <a th:href="${daysChosen} ? @{/admin/popup-stats(popup=${row.popupId},from=${stats.from},to=${stats.to})} : @{/admin/popup-stats(popup=${row.popupId})}" target="_blank" rel="noopener"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">설 연휴 안내</a>
-                            <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
                         </td>
                         <td class="px-4 py-3 text-slate-700" th:text="${row.typeLabel}">화면 안에 뜨는 창</td>
                         <th:block th:replace="~{admin/popup-stats :: counts(${row})}"></th:block>

@@ -1,0 +1,18 @@
+팝업을 삭제하면 통계만 남아서, 삭제를 되게 할지 꺼 두게만 할지 고민
+게시 중인 팝업은 삭제 버튼을 흐리게 해서 동작하지 않게, 게시가 끝나거나 꺼진 팝업은 삭제되게
+삭제할 때 통계도 같이 삭제하고 누가 삭제했는지 로그에 남기기
+휴지통은 너무 복잡해서 안 만듦. 그 대신 끄기를 누르면 팝업이 멈춘다는 것을 한 번 묻기
+
+사용자 결정:
+- 2026-12-24의 "지워도 통계는 남김"을 팝업에서만 바꿈. 배너는 그대로.
+- 전에 지운 팝업에 남아 있던 통계도 함께 지움(카드).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 게시 중(LIVE)이면 목록의 "삭제"가 눌리지 않고 서버도 409로 거절. 시작 전(예정)인 팝업은 아직 아무도 안 봤으니 삭제됨.
+- V227: 주인 없는 popup_daily_stats를 지우고 외래 키를 다시 두고 deleted_popups를 없앰. 메모리에 남은 수는 팝업이 없으면 외래 키 때문에 버려짐.
+- 기록은 있던 감사 로그 POPUP_DELETE(관리자, 팝업 번호). 팝업 이름은 남기지 않음: 잘못 올린 내용을 지우려는 삭제일 수 있어서.
+- 끌 때 묻기는 목록의 스위치에서 게시 중인 팝업만(adminApi.switches의 asks와 askBox). 켤 때와 예정인 팝업은 묻지 않음.
+
+테스트: PopupTest 11, AdminMailAndBannersBrowserTest의 팝업 테스트, AdminAdsBrowserTest, PopupBrowserTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL 16).
+매뉴얼 사진: popups.png.
