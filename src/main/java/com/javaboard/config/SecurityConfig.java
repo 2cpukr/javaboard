@@ -10,6 +10,7 @@ import com.javaboard.service.linksummary.LinkOpens;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
+import com.javaboard.service.member.connect.SocialConnectMails;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.security.turnstile.TurnstilePlace;
@@ -413,6 +414,8 @@ public class SecurityConfig {
                         .requestMatchers(popups).permitAll()
                         .requestMatchers("/register").permitAll()
                         .requestMatchers("/find-id", "/find-password", AccountRecoveryService.RESET_PATH).permitAll()
+                        // So is the mailed link to connect another SNS account.
+                        .requestMatchers(SocialConnectMails.PATH).permitAll()
                         // The mailed verification link is the proof; the member may not be signed in.
                         .requestMatchers(EmailVerificationService.PATH).permitAll()
                         // Finishing an SNS sign-in (sign-up details, link to the account with the same email): they
@@ -542,6 +545,7 @@ public class SecurityConfig {
                     if (start != null) {
                         keepSignedIn.onSocialStart(request);
                         SocialSession.startJoin(request);
+                        SocialSession.startConnect(request);
                         return askingAgain(request, start);
                     }
                     return null;

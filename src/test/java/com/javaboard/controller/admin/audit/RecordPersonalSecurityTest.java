@@ -150,7 +150,8 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                 var page = send(request("/admin/" + each.page(), who, PASSWORD).header("Accept", "text/html"));
                 assertThat(page.statusCode()).as(each.page()).isEqualTo(200);
                 assertThat(page.body()).as(each.page()).containsOnlyOnce("/api/admin/" + each.personal() + "/personal")
-                        .contains("class=\"personal-info-note").doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
+                        .contains("class=\"personal-info-note").doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP)
+                        .doesNotContain("href=\"https://www.abuseipdb.com");
             }
         }
         assertThat(send(request("/admin/points?memberId=" + member, READER, PASSWORD).header("Accept", "text/html")).body())
@@ -193,6 +194,15 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     .isEqualTo(each.values().size() > 1);
             assertThat(send(request("/admin/" + each.page(), READER, PASSWORD).header("Accept", "text/html")).body())
                     .as(each.page()).doesNotContain(IP);
+        }
+
+        // Where an administrator decides what to block, it can now be looked up; the other site is not told from where.
+        for (var screen : List.of("rate-limits", "attack-logs?from=2019-03-01&to=2019-03-01",
+                "error-logs?view=not-found&from=2019-03-01&to=2019-03-01",
+                "ip-activity/" + from.stream().filter(each -> each.row().startsWith("attack-logs:")).findFirst().orElseThrow().row().replace(':', '/'))) {
+            assertThat(send(request("/admin/" + screen, MANAGER, PASSWORD).header("Accept", "text/html")).body()).as(screen)
+                    .containsPattern("<a target=\"_blank\" rel=\"noopener noreferrer\"[^>]* href=\"https://www\\.abuseipdb\\.com/check/"
+                            + java.util.regex.Pattern.quote(IP) + "\"");
         }
 
         // Its member is not open yet, so that is one more look; the same row again is not.

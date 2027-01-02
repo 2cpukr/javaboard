@@ -38,7 +38,7 @@ highestForm.addEventListener("submit", async event => {
             await saveHighest(highest);
         }
     } catch (error) {
-        window.adminApi.showErrors(highestErrors, error, labels);
+        window.adminApi.showErrors(highestErrors, error, labels, highestForm);
     } finally {
         highestSubmit.disabled = false;
     }

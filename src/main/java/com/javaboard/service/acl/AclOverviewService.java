@@ -6,10 +6,7 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.acl.AclOverview;
 import com.javaboard.dto.acl.AclOverview.Cell;
-import com.javaboard.dto.acl.AclOverview.Choice;
 import com.javaboard.dto.acl.AclOverview.Row;
-import com.javaboard.dto.acl.AclOverview.Subject;
-import com.javaboard.service.member.MemberLookup;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.acl.AclDecision;
 import com.javaboard.security.acl.AclSubject;
@@ -21,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,49 +26,39 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * The permission overview (권한 관리, menu {@value #MENU}): every member resource whose kind lists its resources
  * ({@link AclResourceType#entries()}) and whose admin menu the administrator may read, parents before their children,
  * with the rules that apply to each (its own, or its parent's while it has none). Read only: changes go through the
- * same permission table as the owning screens ({@link AclRuleService}). With a subject chosen — a member, a member
- * group (as a level-2 member in it) or a level — each cell says whether that subject may and which rule decides
- * ({@link AclDecision#deciding}). One rules query per kind.
+ * same permission table as the owning screens ({@link AclRuleService}). Each row says where it differs from its parent
+ * in what the page shows. With a subject chosen ({@link AclOverviewSubjects}), each cell says whether that subject may
+ * ({@link AclDecision#deciding}) and, when not, who may. One rules query per kind.
  */
 @Service
 public class AclOverviewService {
 
     public static final String MENU = "acl";
 
-    static final String NO_RULE = "규칙 없음";
     static final String KEEPERS_ONLY = "맡은 사람만";
-    private static final String LEVEL = "LEVEL:";
-    private static final String GROUP = "GROUP:";
 
     private final AclPolicyRepository rules;
     private final AclResourceTypes types;
     private final AclSubjectSources subjects;
     private final AdminMenuAccess menus;
-    private final MemberAclService memberAcl;
-    private final MemberLookup members;
+    private final AclOverviewSubjects chosenSubjects;
 
     public AclOverviewService(AclPolicyRepository rules, AclResourceTypes types, AclSubjectSources subjects,
-                              AdminMenuAccess menus, MemberAclService memberAcl, MemberLookup members) {
+                              AdminMenuAccess menus, AclOverviewSubjects chosenSubjects) {
         this.rules = rules;
         this.types = types;
         this.subjects = subjects;
         this.menus = menus;
-        this.memberAcl = memberAcl;
-        this.members = members;
+        this.chosenSubjects = chosenSubjects;
     }
 
     /** A resource of the overview with its kind. */
     private record Entry(AclResourceType type, AclResourceRef ref, AclResourceEntry entry) {
-    }
-
-    /** A chosen subject: who it counts as, or why not. */
-    private record Chosen(Subject subject, Set<AclSubject> counts) {
     }
 
     /**
@@ -88,29 +76,34 @@ public class AclOverviewService {
         }
         var own = rulesOf(entries.values());
         var labels = subjectLabels(own.values().stream().flatMap(List::stream).toList());
-        var chosen = choose(choice, member);
+        var chosen = chosenSubjects.choose(choice, member);
         var visible = entries.values().stream().filter(entry -> menus.canRead(entry.type().adminMenu())).toList();
         var permissions = visible.stream().flatMap(entry -> entry.type().permissions().stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new)).stream().sorted().toList();
+        var shown = visible.stream().map(Entry::ref).collect(Collectors.toSet());
         var rows = new ArrayList<Row>();
-        for (var entry : ordered(visible)) {
+        for (var entry : ordered(visible, shown)) {
             var applying = applying(entry.ref(), entries, own);
             var parent = entry.entry().parent();
             var parentEntry = parent == null ? null : entries.get(parent);
-            rows.add(new Row(entry.ref().type(), entry.ref().key(), entry.type().label(), entry.entry().name(),
+            // Compared only with a parent the page shows: a difference from a row that is not there says nothing.
+            var above = parentEntry == null || !shown.contains(parent) ? null : applying(parent, entries, own);
+            var cells = permissions.stream().map(permission -> !entry.type().permissions().contains(permission)
+                    ? Cell.NONE : cell(applying, above, permission, labels, chosen)).toList();
+            var leftOut = above == null ? List.<String>of() : leftOut(above, applying, labels);
+            rows.add(new Row(entry.ref().type(), entry.ref().key(), entry.entry().name(), entry.entry().open(),
                     depth(entry, entries), own.containsKey(entry.ref()),
+                    above != null && leftOut.isEmpty() && cells.stream().noneMatch(Cell::differs),
                     parentEntry == null ? null : parent.key(),
                     parentEntry == null ? null : parentEntry.entry().name(),
-                    permissions.stream().map(permission -> !entry.type().permissions().contains(permission) ? Cell.NONE
-                            : cell(applying, permission, labels, chosen)).toList(), menus.canManage(entry.type().adminMenu())));
+                    cells, leftOut, menus.canManage(entry.type().adminMenu())));
         }
         return new AclOverview(permissions, List.copyOf(rows), chosen == null ? null : chosen.subject(),
-                choices(AclSubjectType.LEVEL, LEVEL), choices(AclSubjectType.GROUP, GROUP));
+                chosenSubjects.levels(), chosenSubjects.groups());
     }
 
     /** Parents before their children, each in its kind's order; one whose parent is not shown goes to the top. */
-    private static List<Entry> ordered(List<Entry> visible) {
-        var shown = visible.stream().map(Entry::ref).collect(Collectors.toSet());
+    private static List<Entry> ordered(List<Entry> visible, Set<AclResourceRef> shown) {
         var children = new HashMap<AclResourceRef, List<Entry>>();
         var top = new ArrayList<Entry>();
         for (var entry : visible) {
@@ -179,36 +172,72 @@ public class AclOverviewService {
         return labels;
     }
 
-    private Cell cell(List<AclPolicy> applying, AclPermission permission, Map<AclSubject, String> labels, Chosen chosen) {
-        var rules = applying.stream().filter(rule -> rule.getAction() == permission).toList();
-        if (chosen != null && chosen.counts() != null) {
-            var deciding = AclDecision.deciding(rules, chosen.counts());
-            return new Cell(true, "", deciding.map(rule -> rule.getEffect() == AclEffect.ALLOW).orElse(false),
-                    deciding.map(rule -> (rule.getEffect() == AclEffect.DENY ? "거부: " : "") + name(rule, labels))
-                            .orElse(NO_RULE));
+    /** @param above the rules of the parent the row is compared with, or null for none */
+    private static Cell cell(List<AclPolicy> applying, List<AclPolicy> above, AclPermission permission,
+                             Map<AclSubject, String> labels, AclOverviewSubjects.Chosen chosen) {
+        var who = who(applying, permission, labels);
+        boolean differs = above != null && (!who.equals(who(above, permission, labels))
+                || !exceptions(applying, permission).equals(exceptions(above, permission)));
+        if (chosen == null || !chosen.subject().found()) {
+            return new Cell(true, who, differs, null, null);
         }
+        if (chosen.subject().everything()) {
+            return new Cell(true, who, differs, true, "");
+        }
+        var deciding = AclDecision.deciding(rulesFor(applying, permission), chosen.counts());
+        boolean allowed = deciding.filter(rule -> rule.getEffect() == AclEffect.ALLOW).isPresent();
+        return new Cell(true, who, differs, allowed, allowed ? "" : deciding.map(rule -> "거부: " + name(rule, labels))
+                .orElse(permission == AclPermission.MANAGE ? "" : who));
+    }
+
+    private static List<AclPolicy> rulesFor(List<AclPolicy> applying, AclPermission permission) {
+        return applying.stream().filter(rule -> rule.getAction() == permission).toList();
+    }
+
+    /** What "예외 n" counts, to tell two different ones from each other. */
+    private static Set<String> exceptions(List<AclPolicy> applying, AclPermission permission) {
+        return rulesFor(applying, permission).stream().filter(rule -> !rule.isDefaultAllow())
+                .map(rule -> AclSubject.of(rule) + " " + rule.getEffect() + " " + rule.getPriority())
+                .collect(Collectors.toSet());
+    }
+
+    /** Who looks after the parent but not after the resource, whose own rules are the only ones looked at. */
+    private static List<String> leftOut(List<AclPolicy> above, List<AclPolicy> applying, Map<AclSubject, String> labels) {
+        var keepers = applying.stream().filter(AclOverviewService::namesKeeper).map(AclPolicy::getSubjectKey)
+                .collect(Collectors.toSet());
+        return above.stream().filter(AclOverviewService::namesKeeper).filter(rule -> !keepers.contains(rule.getSubjectKey()))
+                .map(rule -> name(rule, labels)).toList();
+    }
+
+    private static String who(List<AclPolicy> applying, AclPermission permission, Map<AclSubject, String> labels) {
+        var rules = rulesFor(applying, permission);
         if (permission == AclPermission.MANAGE) {
-            return new Cell(true, who(rules, labels), null, null);
+            return who(rules, labels);
         }
-        // Who looks after it may do everything there: named under 관리 only, not in every column.
+        // Who looks after it may do everything there: named under 맡은 사람 only, not in every column.
         var keepers = applying.stream().filter(AclOverviewService::namesKeeper).map(AclPolicy::getSubjectKey)
                 .collect(Collectors.toSet());
         var others = rules.stream().filter(rule -> rule.getSubjectType() != AclSubjectType.USER || !rule.isDefaultAllow()
                 || !keepers.contains(rule.getSubjectKey())).toList();
-        return new Cell(true, others.isEmpty() && !rules.isEmpty() ? KEEPERS_ONLY : who(others, labels), null, null);
+        return others.isEmpty() ? KEEPERS_ONLY : who(others, labels);
     }
 
     private static boolean namesKeeper(AclPolicy rule) {
         return rule.isDefaultAllow() && rule.getSubjectType() == AclSubjectType.USER && rule.getAction() == AclPermission.MANAGE;
     }
 
-    /** The subjects a permission is given to: the lowest level, then groups and members; other rules counted. */
+    /**
+     * The subjects a permission is given to: the lowest level, then groups and members; other rules counted. Groups
+     * are left out where every member may already (they only count for members of level 2 and above).
+     */
     private static String who(List<AclPolicy> rules, Map<AclSubject, String> labels) {
         var names = new ArrayList<String>();
-        rules.stream().filter(AclPolicy::isDefaultAllow).filter(rule -> rule.getSubjectType() == AclSubjectType.LEVEL)
-                .min((a, b) -> Integer.compare(level(a.getSubjectKey()), level(b.getSubjectKey())))
-                .ifPresent(rule -> names.add(name(rule, labels)));
+        var lowest = rules.stream().filter(AclPolicy::isDefaultAllow).filter(rule -> rule.getSubjectType() == AclSubjectType.LEVEL)
+                .min(Comparator.comparingInt(rule -> AclLevelText.number(rule.getSubjectKey())));
+        lowest.ifPresent(rule -> names.add(name(rule, labels)));
+        boolean everyMember = lowest.filter(rule -> AclLevelText.number(rule.getSubjectKey()) <= MemberLevels.NEW_MEMBER).isPresent();
         rules.stream().filter(AclPolicy::isDefaultAllow).filter(rule -> rule.getSubjectType() != AclSubjectType.LEVEL)
+                .filter(rule -> !everyMember || rule.getSubjectType() != AclSubjectType.GROUP)
                 .map(rule -> name(rule, labels)).forEach(names::add);
         long others = rules.stream().filter(rule -> !rule.isDefaultAllow()).count();
         if (others > 0) {
@@ -217,53 +246,9 @@ public class AclOverviewService {
         return String.join(", ", names);
     }
 
-    /** {@link AclLevelText#brief} for a level, the group's name, the member's nickname. */
+    /** {@link AclLevelText#from} for a level, the group's name, the member's nickname. */
     private static String name(AclPolicy rule, Map<AclSubject, String> labels) {
         var label = labels.getOrDefault(AclSubject.of(rule), rule.getSubjectKey());
-        return rule.getSubjectType() == AclSubjectType.LEVEL ? AclLevelText.brief(rule.getSubjectKey(), label) : label;
-    }
-
-    private static int level(String key) {
-        try {
-            return Integer.parseInt(key);
-        } catch (NumberFormatException exception) {
-            return Integer.MAX_VALUE;
-        }
-    }
-
-    private List<Choice> choices(AclSubjectType type, String prefix) {
-        return subjects.find(type).map(source -> source.rows(List.of()).entrySet().stream()
-                .map(row -> new Choice(prefix + row.getKey(), type == AclSubjectType.LEVEL
-                        ? row.getKey() + " " + row.getValue() : row.getValue())).toList()).orElse(List.of());
-    }
-
-    /** The subject asked for, with who it counts as; null when none is asked for. */
-    private Chosen choose(String choice, String member) {
-        var typed = member == null ? "" : member.strip();
-        var option = choice == null ? "" : choice.strip();
-        if (!typed.isEmpty()) {
-            return members.byNickname(typed)
-                    .map(user -> new Chosen(new Subject("", typed, typed, null), memberAcl.subjectsOfMember(user.getId())))
-                    .orElseGet(() -> new Chosen(new Subject("", typed, null, MemberLookup.NOBODY), null));
-        }
-        if (option.startsWith(LEVEL)) {
-            int level = level(option.substring(LEVEL.length()));
-            var label = choices(AclSubjectType.LEVEL, LEVEL).stream().filter(row -> row.value().equals(option))
-                    .map(Choice::label).findFirst();
-            return label.map(name -> new Chosen(new Subject(option, "", "레벨 " + name, null),
-                            IntStream.rangeClosed(MemberLevels.VISITOR, level).mapToObj(AclSubject::level)
-                                    .collect(Collectors.toSet())))
-                    .orElseGet(() -> new Chosen(new Subject(option, "", null, "없는 레벨입니다."), null));
-        }
-        if (option.startsWith(GROUP)) {
-            var code = option.substring(GROUP.length());
-            var label = choices(AclSubjectType.GROUP, GROUP).stream().filter(row -> row.value().equals(option))
-                    .map(Choice::label).findFirst();
-            return label.map(name -> new Chosen(new Subject(option, "", name, null),
-                            Set.of(AclSubject.level(MemberLevels.VISITOR), AclSubject.level(MemberLevels.NEW_MEMBER),
-                                    AclSubject.group(code))))
-                    .orElseGet(() -> new Chosen(new Subject(option, "", null, "없는 회원그룹입니다."), null));
-        }
-        return null;
+        return rule.getSubjectType() == AclSubjectType.LEVEL ? AclLevelText.from(rule.getSubjectKey(), label) : label;
     }
 }

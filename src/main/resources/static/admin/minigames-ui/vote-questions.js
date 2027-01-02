@@ -104,7 +104,7 @@
             body.set("seenB", form.dataset.seenB);
         }
         return change(() => request(path, { method: "POST", body }), message,
-            { form, failed: error => window.adminApi.showErrors(errors, error, labels) });
+            { form, failed: error => window.adminApi.showErrors(errors, error, labels, form) });
     }
 
     document.addEventListener("submit", async event => {

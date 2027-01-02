@@ -45,7 +45,8 @@ public class BoardFileSizes {
     /** 400 for a size no site can take. A settings file may hold more than this site's limit: its own may come with it. */
     public static void requirePossible(BoardRequest request) {
         if (request.attachmentMaxMb() > BoardRequest.MAX_FILE_MB) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "파일 크기는 1~" + BoardRequest.MAX_FILE_MB + "MB여야 합니다.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "attachmentMaxMb",
+                    "파일 크기는 1~" + BoardRequest.MAX_FILE_MB + "MB여야 합니다.");
         }
     }
 }

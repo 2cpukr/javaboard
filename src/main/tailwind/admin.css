@@ -58,7 +58,7 @@ body { font-size: var(--jb-text-size); }
 
     /* The line being written comes up above the bar with "저장" (.opt-bar, .admin-page-actions) at the foot of the window.
        Only while such a box is written in: always there, going to "저장" itself would move the page. */
-    html:has(textarea.admin-input:focus):has(:is(.opt-bar, .admin-page-actions)) { scroll-padding-bottom: 5.5rem; }
+    html:has(:is(textarea.admin-input, .admin-invalid):focus):has(:is(.opt-bar, .admin-page-actions)) { scroll-padding-bottom: 5.5rem; }
 
     /* A box that has to be filled in or changed before the form can be saved (common-ui/form-check.js). */
     .admin-invalid {
@@ -234,6 +234,12 @@ body { font-size: var(--jb-text-size); }
     .admin-dialog {
         @apply rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50;
     }
+
+    /* A confirm dialog of the admin pages as such a box (adminDialogs.ask): its title is the question. */
+    .admin-ask > div { padding: 0; }
+    .admin-ask h2 { font-size: var(--jb-text-size, 0.875rem); line-height: 1.5; font-weight: 600; }
+    .admin-ask h2 + p { margin-top: 0.125rem; word-break: keep-all; overflow-wrap: anywhere; }
+    .ask-box-button:disabled { cursor: not-allowed; opacity: 0.5; }
 
     /* The buttons of a form dialog (admin/dialogs): across the bottom, in sight while the form (padding p-6) scrolls. A form
        that scrolls inside its dialog (admin-dialog-scroll) sticks them past its own padding. !important: over space-y-*. */

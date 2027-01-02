@@ -37,7 +37,7 @@ public class LandingPageSuccessHandler implements AuthenticationSuccessHandler {
 
     /** Pages not worth coming back to after signing in (the sign-in and account pages themselves). */
     private static final java.util.List<String> NOT_RETURNED = java.util.List.of("/login", "/logout", "/register",
-            "/find-id", "/find-password", "/admin");
+            "/find-id", "/find-password", "/connect-sns", "/admin");
     private static final java.util.List<String> ADMIN_NOT_RETURNED = java.util.List.of(ADMIN_HOME, "/admin/login", "/admin/logout");
 
     /**

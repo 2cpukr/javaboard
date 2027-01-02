@@ -137,13 +137,13 @@ window.adminSettings = (() => {
         bar.querySelector("[data-unsaved]").textContent = `바꾼 설정 ${changed.length}개, 아직 저장 안 됨`;
     }
 
-    /** A line of its own under a setting: what a value would do, or why it was refused. */
-    function say(row, kind, text) {
-        row.querySelector(`.${kind}`)?.remove();
+    /** A line of its own under a setting: what a value would do. */
+    function say(row, text) {
+        row.querySelector(".opt-warned")?.remove();
         if (text) {
             const line = document.createElement("p");
-            line.className = kind;
-            line.setAttribute("role", kind === "opt-refused" ? "alert" : "status");
+            line.className = "opt-warned";
+            line.setAttribute("role", "status");
             line.textContent = text;
             row.append(line);
         }
@@ -156,7 +156,7 @@ window.adminSettings = (() => {
     async function warn(row) {
         const turn = (asked.get(row) ?? 0) + 1;
         asked.set(row, turn);
-        say(row, "opt-warned", "");
+        say(row, "");
         const value = held(row, false);
         if (value === held(row, true)) {
             return;
@@ -164,7 +164,7 @@ window.adminSettings = (() => {
         try {
             const warnings = await request(`warnings?${new URLSearchParams({ key: row.dataset.key, value })}`);
             if (asked.get(row) === turn && warnings?.length) {
-                say(row, "opt-warned", warnings.join(" "));
+                say(row, warnings.join(" "));
             }
         } catch {
             // A warning is only a help: saving still says what is wrong.
@@ -178,16 +178,12 @@ window.adminSettings = (() => {
         if (row && target.matches("[type=checkbox][data-value], .opt-choice input, select[data-value]")) {
             warn(row);
         }
-        if (row) {
-            say(row, "opt-refused", "");
-        }
     });
     form.addEventListener("reset", () => setTimeout(() => {
         window.adminRequestLimits.draw();
         for (const row of changeable) {
             asked.set(row, (asked.get(row) ?? 0) + 1);
-            say(row, "opt-warned", "");
-            say(row, "opt-refused", "");
+            say(row, "");
         }
         errors.hidden = true;
         tell();
@@ -216,18 +212,18 @@ window.adminSettings = (() => {
         }
     }
 
-    // One refused says why under its own row.
+    // A refused one that is in another group, or among the rows a search left out.
+    form.addEventListener("field-wanted", ({ target }) => {
+        endSearch();
+        showGroup(target.closest(".setting-group").dataset.groupId);
+    });
+
+    /** Shows why at the boxes, which bear the names of the settings. */
     function refused(error, changed) {
-        const reasons = Object.entries(error.fields ?? {}).map(([field, texts]) =>
-            [changed[/^settings\[(\d+)]/.exec(field)?.[1]], [texts].flat().join(" ")]).filter(([row]) => row);
-        if (reasons.length === 0) {
-            window.adminApi.showErrors(errors, error);
-            return;
-        }
-        reasons.forEach(([row, text]) => say(row, "opt-refused", text));
-        window.adminApi.showErrors(errors, { status: 400,
-            message: `저장하지 않았습니다. 고칠 설정: ${reasons.map(([row]) => fullName(row)).join(", ")}` });
-        go(reasons[0][0]);
+        const fields = error.fields && Object.fromEntries(Object.entries(error.fields).map(([field, texts]) =>
+            [changed[/^settings\[(\d+)]/.exec(field)?.[1]]?.dataset.key ?? field, texts]));
+        const labels = Object.fromEntries(changed.map(row => [row.dataset.key, fullName(row)]));
+        window.adminApi.showErrors(errors, Object.assign(error, { fields }), labels, form);
     }
 
     /** Resolves to what to tell once saved, or to "" when it was not. */
@@ -235,7 +231,6 @@ window.adminSettings = (() => {
         const changed = changedRows();
         submit.disabled = true;
         errors.hidden = true;
-        changed.forEach(row => say(row, "opt-refused", ""));
         try {
             const now = new Map((await request()).map(setting => [setting.settingKey, setting.settingValue ?? ""]));
             const lines = text => text?.replaceAll("\r\n", "\n");

@@ -240,7 +240,7 @@
     </div>
     <input th:if="${photos}" type="file" name="photo" th:id="${formId + '-photo'}" tabindex="-1" aria-hidden="true"
            accept="image/png,image/jpeg,image/gif,image/webp" class="comment-media-file sr-only">
-    <div th:if="${videos}" th:id="${formId + '-video-box'}" class="comment-media-url" hidden>
+    <div th:if="${videos}" th:id="${formId + '-video-box'}" class="comment-media-url" data-field hidden>
         <div class="mt-2 flex gap-1.5">
             <label th:for="${formId + '-video'}" class="sr-only">동영상 주소</label>
             <input type="url" name="videoUrl" th:id="${formId + '-video'}" maxlength="300" inputmode="url"

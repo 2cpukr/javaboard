@@ -15,8 +15,7 @@
         th:title="|${label} 설명|"><svg th:replace="~{fragments/form :: question}"></svg></button>
 <p th:fragment="more(text)" class="opt-more" th:text="${text}">설명</p>
 <!--/* Where an explanation names a site setting: a link to it (key), for those who may open the settings. */-->
-<a th:fragment="change(key, words)" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + '#setting-' + ${key}"
-   th:text="${words}">보관 기간 바꾸기</a>
+<a th:fragment="change(key, words)" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + '#setting-' + ${key}" target="_blank" rel="noopener"><th:block th:text="${words}">보관 기간 바꾸기</th:block><span class="sr-only">(새 탭)</span></a>
 
 <!--/* Beside a screen's title: how to set it up, in the published manual (manual/). "place" is the page and heading there. */-->
 <a th:fragment="manual(place)" th:href="|https://2cpukr.github.io/javaboard/${place}|" target="_blank" rel="noopener" class="manual-link admin-link">설정 방법 ↗</a>

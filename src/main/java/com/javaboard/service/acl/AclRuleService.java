@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -57,10 +58,12 @@ public class AclRuleService {
     private final AdminMenuAccess adminMenuAccess;
     private final AuditRecorder auditRecorder;
     private final MemberLookup members;
+    private final AclFamily family;
 
     public AclRuleService(AclPolicyRepository rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
                           AdminMenuAccess adminMenuAccess, AuditRecorder auditRecorder, AclRuleStore ruleStore,
-                          MemberLookup members) {
+                          MemberLookup members, AclFamily family) {
+        this.family = family;
         this.members = members;
         this.ruleStore = ruleStore;
         this.rules = rules;
@@ -74,6 +77,21 @@ public class AclRuleService {
     public AclMatrixView matrix(AclResourceRef resource) {
         var type = authorize(resource, AclPermission.READ);
         return view(resource, type);
+    }
+
+    /**
+     * Saves the table as the administrator left it: {@link #replace}, but one that says exactly what the resource would
+     * follow without rules of its own is not kept as its own, so that it goes on with its parent. Compared rule by rule,
+     * also the ones that change nothing today (a member group beside "회원만"), and not with rules the table hides.
+     */
+    @Transactional
+    public AclMatrixView save(AclResourceRef resource, Collection<AclGrantRequest> grants) {
+        authorize(resource, AclPermission.MANAGE);
+        var above = family.above(resource);
+        boolean same = !above.isEmpty() && above.stream().allMatch(AclPolicy::isDefaultAllow)
+                && above.stream().map(AclRuleService::grant).collect(Collectors.toSet()).equals(new HashSet<>(grants))
+                && rules.findByResourceTypeAndResourceKey(resource.type(), resource.key()).stream().allMatch(AclPolicy::isDefaultAllow);
+        return replace(resource, same ? List.of() : grants);
     }
 
     /** Replaces every member permission on the resource with {@code grants}; none means "follow the parent". */
@@ -101,7 +119,7 @@ public class AclRuleService {
         authorize(from, AclPermission.READ);
         var all = rules.findByResourceTypeAndResourceKey(from.type(), from.key());
         var grants = shown(all, rows(all)).stream()
-                .map(rule -> new AclGrantRequest(rule.getSubjectType(), rule.getSubjectKey(), rule.getAction()))
+                .map(AclRuleService::grant)
                 .collect(Collectors.toCollection(ArrayList::new));
         grants.removeAll(aboutNobody(grants));
         if (grants.isEmpty() && !all.isEmpty()) {
@@ -194,28 +212,26 @@ public class AclRuleService {
         var all = rules.findByResourceTypeAndResourceKey(resource.type(), resource.key());
         var rowsByKind = rows(all);
         var shown = shown(all, rowsByKind);
+        var children = family.below(resource);
         return new AclMatrixView(resource.type(), resource.key(), type.permissions(), rows(shown, rowsByKind),
-                all.isEmpty(), all.size() - shown.size(), parentRows(resource));
+                all.isEmpty(), all.size() - shown.size(), parentRows(resource), children.following(), children.separate());
     }
 
-    /** The rows with a permission of the nearest resource above that has rules: what this one follows without its own. */
+    /** The rows with a permission of what this one follows without rules of its own. */
     private List<AclMatrixView.Row> parentRows(AclResourceRef resource) {
-        var parent = resourceTypes.parentsOf(List.of(resource)).get(resource);
-        for (int depth = 1; parent != null && depth < MemberAclService.MAX_DEPTH; depth++) {
-            var all = rules.findByResourceTypeAndResourceKey(parent.type(), parent.key());
-            if (!all.isEmpty()) {
-                var rowsByKind = rows(all);
-                return rows(shown(all, rowsByKind), rowsByKind).stream().filter(row -> !row.granted().isEmpty()).toList();
-            }
-            parent = resourceTypes.parentsOf(List.of(parent)).get(parent);
-        }
-        return List.of();
+        var all = family.above(resource);
+        var rowsByKind = rows(all);
+        return rows(shown(all, rowsByKind), rowsByKind).stream().filter(row -> !row.granted().isEmpty()).toList();
+    }
+
+    private static AclGrantRequest grant(AclPolicy rule) {
+        return new AclGrantRequest(rule.getSubjectType(), rule.getSubjectKey(), rule.getAction());
     }
 
     private static List<AclMatrixView.Row> rows(List<AclPolicy> shown, Map<AclSubjectSource, Map<String, String>> rowsByKind) {
         var rows = new ArrayList<AclMatrixView.Row>();
         rowsByKind.forEach((source, labels) -> labels.forEach((key, label) -> rows.add(row(shown,
-                new AclSubject(source.type(), key), source.type() == AclSubjectType.LEVEL ? AclLevelText.of(key, label) : label))));
+                new AclSubject(source.type(), key), source.type() == AclSubjectType.LEVEL ? AclLevelText.from(key, label) : label))));
         return List.copyOf(rows);
     }
 

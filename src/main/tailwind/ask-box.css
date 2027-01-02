@@ -30,3 +30,10 @@
     border-radius: 0.375rem; background-color: transparent; font-size: var(--jb-text-size, 0.875rem); font-weight: 600; color: var(--jb-slate-700, #334155); }
 .ask-box-button:focus-visible, .rich-ask-button:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 1px; }
 .ask-box-yes, .rich-ask-put { border-color: var(--brand-600, #4f46e5); background-color: var(--brand-600, #4f46e5); color: #fff; }
+/* Right under a box of a form: why it was refused, or what it would do (admin/common-ui/field-box.js). */
+.field-tip { max-width: min(22rem, 100% - 1rem); padding: 0.5rem 0.75rem; white-space: pre-line; pointer-events: none; font-size: 0.875rem; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-900, #0f172a); }
+.field-tip.is-error, .field-tip.is-error::before { border-color: #e11d48; }
+.field-tip.is-caution, .field-tip.is-caution::before { border-color: #d97706; }
+.field-tip.is-away { visibility: hidden; }
+/* A box that was refused, whatever it looks like otherwise (the admin forms mark theirs .admin-invalid). */
+:is(input, select, textarea)[aria-invalid="true"]:not(.admin-invalid) { border-color: var(--jb-error-400, #fb7185); background-color: var(--jb-error-50, #fff1f2); }

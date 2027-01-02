@@ -24,6 +24,9 @@ public final class SocialSession {
     private static final String LINK = "javaboard.social.LINK";
     private static final String REAUTH = "javaboard.social.REAUTH";
     private static final String AGAIN = "javaboard.social.AGAIN";
+    private static final String CONNECT = "javaboard.social.CONNECT";
+    /** On the way from the page of a mailed link to the provider ({@link SocialStart#connectPage}). */
+    static final String CONNECT_PARAMETER = "connect";
     private static final String JOIN = "javaboard.social.JOIN";
     /** On the links of the sign-up page's SNS buttons (fragments/social.html). */
     public static final String JOIN_PARAMETER = "join";
@@ -39,6 +42,12 @@ public final class SocialSession {
 
     /** A signed-in member linking {@code provider} to their account. */
     record LinkRequest(Long userId, String provider, Instant expiresAt) implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+    }
+
+    /** Connecting another SNS account through a mailed link: the mail's id, and the provider while the browser is there. */
+    record ConnectRequest(Long mailId, String provider, Instant expiresAt) implements Serializable {
         @Serial
         private static final long serialVersionUID = 1L;
     }
@@ -98,6 +107,40 @@ public final class SocialSession {
                 .map(LinkRequest::userId);
     }
 
+    /** Remembers the mailed link and the {@code provider} chosen on its page, before sending the browser there. */
+    public static void requestConnect(HttpServletRequest request, Long mailId, String provider) {
+        request.getSession(true).setAttribute(CONNECT, new ConnectRequest(mailId, provider, Instant.now().plus(LIFETIME)));
+    }
+
+    /**
+     * An SNS sign-in starts: one that does not come from the mailed link's page is an ordinary one, perhaps another
+     * person's in the same browser, and must not be connected to that account.
+     */
+    public static void startConnect(HttpServletRequest request) {
+        if (request.getParameter(CONNECT_PARAMETER) == null) {
+            clearConnect(request);
+        }
+    }
+
+    /** Takes the mail whose link sent this browser to {@code provider}; its page still knows it ({@link #connecting}). */
+    static Optional<Long> takeConnectRequest(HttpServletRequest request, String provider) {
+        var asked = attribute(request, CONNECT, ConnectRequest.class)
+                .filter(found -> provider.equals(found.provider()) && Instant.now().isBefore(found.expiresAt()));
+        asked.ifPresent(found -> request.getSession().setAttribute(CONNECT,
+                new ConnectRequest(found.mailId(), null, Instant.now().plus(LIFETIME))));
+        return asked.map(ConnectRequest::mailId);
+    }
+
+    /** The mail whose link this browser opened, for its page after the provider's answer. */
+    public static Optional<Long> connecting(HttpServletRequest request) {
+        return attribute(request, CONNECT, ConnectRequest.class)
+                .filter(found -> Instant.now().isBefore(found.expiresAt())).map(ConnectRequest::mailId);
+    }
+
+    static void clearConnect(HttpServletRequest request) {
+        attribute(request, CONNECT, ConnectRequest.class).ifPresent(found -> request.getSession().removeAttribute(CONNECT));
+    }
+
     /** The SNS sign-in about to start is for the app to confirm who its member is ({@link #asksAgain}). */
     public static void requestAgain(HttpServletRequest request) {
         request.getSession(true).setAttribute(AGAIN, true);
@@ -105,12 +148,13 @@ public final class SocialSession {
 
     /**
      * Whether the SNS sign-in that starts now must be signed in to again, even in a browser signed in at the provider
-     * ({@link SocialProvider#signInAgainParameters}): linking an account or confirming who the member is.
+     * ({@link SocialProvider#signInAgainParameters}): linking an account (also through a mailed link) or confirming who the member is.
      */
     public static boolean asksAgain(HttpServletRequest request, String provider) {
         var forApp = attribute(request, AGAIN, Boolean.class);
         forApp.ifPresent(found -> request.getSession().removeAttribute(AGAIN));
-        return forApp.isPresent() || waiting(request, LINK, provider) || waiting(request, REAUTH, provider);
+        return forApp.isPresent() || waiting(request, LINK, provider) || waiting(request, REAUTH, provider)
+                || attribute(request, CONNECT, ConnectRequest.class).filter(found -> provider.equals(found.provider())).isPresent();
     }
 
     private static boolean waiting(HttpServletRequest request, String name, String provider) {

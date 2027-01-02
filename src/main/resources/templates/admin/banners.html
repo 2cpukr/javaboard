@@ -29,7 +29,7 @@
                     배너 등록
                 </button>
             </div>
-            <p class="admin-head-note">이미지 배너와 구글 애드센스 광고를 그룹에 넣고 기간, 기기, 순서를 정합니다. 본 횟수와 누른 횟수는 <a th:href="@{/admin/banner-stats}">배너 통계</a>에서 봅니다.</p>
+            <p class="admin-head-note">이미지 배너와 구글 애드센스 광고를 그룹에 넣고 기간, 기기, 순서를 정합니다. 본 횟수와 누른 횟수는 <a th:href="@{/admin/banner-stats}" target="_blank" rel="noopener">배너 통계<span class="sr-only">(새 탭)</span></a>에서 봅니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -87,9 +87,9 @@
                         </td>
                         <td class="py-3 pl-2 pr-4 whitespace-nowrap">
                             <div class="flex gap-1">
-                                <a th:href="@{/admin/banner-stats(banner=${banner.id})}"
-                                   class="admin-row-button">통계</a>
-                                <a th:if="${seller?.href}" th:href="@{${seller.href}}" class="admin-row-button" th:text="|${seller.name}에서 보기|">배너 판매에서 보기</a>
+                                <a th:href="@{/admin/banner-stats(banner=${banner.id})}" target="_blank" rel="noopener"
+                                   class="admin-row-button">통계<span class="sr-only">(새 탭)</span></a>
+                                <a th:if="${seller?.href}" th:href="@{${seller.href}}" target="_blank" rel="noopener" class="admin-row-button" th:text="|${seller.name}에서 보기|">배너 판매에서 보기</a>
                                 <!--/* The form beside reads every banner's values from here (banner-places.js), also one that is not changed here. */-->
                                 <button data-manage type="button" th:hidden="${seller != null}"
                                         class="banner-values" th:classappend="${seller == null} ? 'edit-banner admin-row-button'"

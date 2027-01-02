@@ -78,7 +78,7 @@ class SiteRestrictionBrowserTest extends AdminBrowserTestSupport {
         form.locator("[name=readOnly]").check();
         form.locator("[name=opensItself]").check();
         page.locator("#settings-submit").click();
-        assertThat(page.locator("#settings-errors")).containsText("끝나는 때를 정하세요");
+        assertThat(page.locator(".field-tip")).containsText("끝나는 때를 정하세요");
 
         form.locator("[name=signupClosed]").check();
         form.locator("[name=opensItself]").uncheck();

@@ -1,0 +1,18 @@
+이게 필요한 것이, 가끔 누군가 네이버 탈퇴 했어요. 다른 아이디로 가입했고. 하는 경우가 있어서 그럼
+이거는 회원이 오래 방문하지 않은 상태에서 탈퇴를 해버린 경우인데
+이걸로 해줘. 위에서 추천한 방식은 진짜 힘듬 (새 SNS로 연결하는 메일을 보내는 방법)
+어느 sns로 연결할지 보내는 메일이쟎아? 해제를 눌러서 연결을 없애면, 그 자리에에 연결메일 보내기 or 연결삭제 버튼이 나오는거는 어때?
+
+사용자 결정:
+- 회원 정보 수정 창의 SNS "해제"를 누르면 그 자리에 "연결 메일 보내기"와 "연결 삭제"(시안 승인 2027-01-02).
+- 메일은 그 줄의 SNS용이고 그 SNS의 연동만 바뀜. 회원의 이메일도 메일 받은 주소로 바뀜.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 관리자가 회원이 알려 준 새 주소로 보내면, 회원이 링크(/connect-sns)를 열고 그 SNS에 로그인해 연결되고 바로 로그인됨. 아이디·비밀번호 찾기가 필요 없음.
+- 링크는 24시간 동안 한 번, 마지막 것 하나만. 취소할 수 있고, 차단한 회원과 관리자에게는 안 됨. 여는 것만으로는 바뀌지 않음.
+- 새 표 없이 email_verifications의 목적 CONNECT_<SNS>. 보낸 것, 취소한 것, 연결된 것은 감사 로그에(주소는 남기지 않음).
+- 쓸 수 있는 연동이 없는 회원은 켜진 SNS 줄마다 바로 보낼 수 있음.
+- 연동 SNS의 ?와 매뉴얼의 돌아오는 절차를 이 메일로 바꿈.
+
+테스트: SocialConnectSecurityTest, SocialConnectBrowserTest 추가. AdminMembersBrowserTest, AdminMailAndBannersBrowserTest, MemberManagementTest, MailAdminTest, SocialReturnAfterUnlinkTest 통과. 진짜 네이버·카카오로는 못 봄(가짜 SNS로 확인).

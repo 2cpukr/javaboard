@@ -320,10 +320,10 @@
 | 주소 | 하는 일 |
 |---|---|
 | `POST /api/admin/marketing` | 발송 예약 |
-| `PUT /api/admin/marketing/consent-notice` | 마케팅 동의 2년 안내 문구 저장 |
 | `POST /api/admin/marketing/consent-notice/preview` | 마케팅 동의 2년 안내 미리보기 |
-| `PUT /api/admin/marketing/footer` | 공통 아래 문구 저장 |
 | `GET /api/admin/marketing/recipients` | 받을 회원 수 |
+| `GET /api/admin/marketing/settings` | 발송 설정 |
+| `PUT /api/admin/marketing/settings` | 발송 설정 저장 |
 | `DELETE /api/admin/marketing/{id}` | 발송 삭제 |
 | `POST /api/admin/marketing/{id}/cancel` | 발송 취소 |
 | `POST /api/admin/marketing/{id}/recall` | 발송 회수 |
@@ -633,6 +633,12 @@
 | `GET /api/admin/points/grants/check` | 받을 회원 확인 |
 | `POST /api/admin/points/{id}/personal` | 가린 개인정보 보기 |
 
+### 현재 접속자 (`current-visitors`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/admin/current-visitors/{id}/personal` | 현재 접속자의 개인정보 보기 |
+
 ### 회원 감사 로그 (`member-audit-logs`)
 
 | 주소 | 하는 일 |
@@ -659,7 +665,9 @@
 | `GET /api/admin/members/{id}/profile` | 회원 프로필 보기 |
 | `PUT /api/admin/members/{id}/profile` | 회원 프로필 수정 |
 | `DELETE /api/admin/members/{id}/sign-in-lock` | 로그인 막힘 풀기 |
+| `DELETE /api/admin/members/{id}/social-mail` | 새 SNS 연결 메일 취소 |
 | `DELETE /api/admin/members/{id}/social/{provider}` | SNS 연동 해제 |
+| `POST /api/admin/members/{id}/social/{provider}/mail` | 새 SNS 연결 메일 보내기 |
 | `PATCH /api/admin/members/{id}/status` | 회원 상태 변경 |
 
 ### 회원 레벨 (`member-levels`)

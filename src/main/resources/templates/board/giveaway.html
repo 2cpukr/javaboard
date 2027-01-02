@@ -38,7 +38,7 @@
             <div class="giveaway-rows">
                 <div class="giveaway-row" th:attr="data-lanes=${firstLanes},data-first=${editing} ? null : *{winners},data-random=${editing} ? null : ${randomWinners}">
                     <label for="winners" class="giveaway-name">인원<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                    <div>
+                    <div data-field>
                         <div class="giveaway-ask">
                             <input th:replace="~{board/giveaway :: number('winners', null, true, 'first-note random-note ladder-note')}">명
                             <span class="for-giveaway giveaway-hint" th:text="|최대 ${maxWinners}명|">최대 100명</span>
@@ -52,7 +52,7 @@
                 </div>
                 <div class="for-ladder giveaway-row">
                     <label for="ladderResults" class="giveaway-name">결과<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                    <div>
+                    <div data-field>
                         <textarea id="ladderResults" th:field="*{ladderResults}" rows="3" placeholder="커피&#10;치킨" aria-describedby="ladderResults-hint"
                                   th:attr="aria-invalid=${#fields.hasErrors('ladderResults')}"
                                   class="giveaway-box block w-full rounded-lg border border-slate-300 text-slate-900"></textarea>
@@ -67,7 +67,7 @@
                 </div>
                 <div th:if="${pointsOn}" class="for-giveaway giveaway-row" th:attr="data-first=${editing} ? null : *{costPoints},data-random=${editing} ? null : '0'">
                     <label for="costPoints" class="giveaway-name">차감 포인트</label>
-                    <div>
+                    <div data-field>
                         <div class="giveaway-ask">
                             <input th:replace="~{board/giveaway :: number('costPoints', null, false, 'cost-first-note cost-note')}">점
                             <span class="for-first"><th:block th:replace="~{fragments/form :: pressNote('cost-first-note', '차감 포인트', |신청하는 순간 빠지는 포인트입니다(사라짐, 최대 ${maxCost}점). 신청을 취소하거나 당첨자가 정해지기 전에 추첨을 취소하면 돌려줍니다. 포인트가 모자라면 신청할 수 없습니다.|, 'press-note-open')}"></th:block></span>
@@ -78,7 +78,7 @@
                 </div>
                 <div class="giveaway-row giveaway-conditions-row" role="group" aria-labelledby="conditions-name">
                     <span id="conditions-name" class="giveaway-name">신청 조건<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <div>
+                    <div data-field="conditions">
                         <div class="giveaway-conditions-boxes">
                             <label><span>가입</span><input th:replace="~{board/giveaway :: number('minJoinDays', '가입한 지 며칠 이상', false, null)}">일 이상</label>
                             <label th:if="${pointsOn}"><span>포인트</span><input th:replace="~{board/giveaway :: number('minPoints', '포인트 얼마 이상', false, null)}">점 이상</label>

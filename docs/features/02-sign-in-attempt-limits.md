@@ -26,7 +26,7 @@
 - 관리자 회원 정보 수정 창의 계정 부분(`MemberAccountApiController`, 메뉴 `members`, 사용자 결정 2026-12-20): `GET /api/admin/members/{id}/account`(`MemberAccountAdminService`: 이메일 인증 여부·시각, 비밀번호 유무, `SocialAccountQueryService.links` — SNS 이메일은 저장 때부터 가린 값).
   - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일이 없으면 칸을 숨기고 400; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
   - 이메일이 원래 없는 계정(서버에서 만든 관리자, 관리자에서 해지된 회원)은 비운 채 저장(`@ChangedEmailField`, `AccountService.changeEmail`: 있던 이메일을 비우면 400). 관리자 관리의 수정 창, 회원의 내 정보, 앱도 같음. 닉네임·이메일 줄이 없던 계정은 저장할 때 만듦.
-  - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`). 비밀번호 없는 회원의 마지막 SNS도 해제되고(본인 해제는 계속 400), 누르기 전 물음에 다시 들어올 방법이 `canResetPassword`(`AccountRecoveryService.canReset`)에 맞게 나옵니다. 새 SNS 계정으로 돌아오는 절차는 `SocialReturnAfterUnlinkTest`가 처음부터 끝까지 확인합니다.
+  - SNS "해제"를 누르면 그 자리에 "연결 메일 보내기"와 "연결 삭제"가 나오고(사용자 결정 2027-01-02, 고르기 전에는 그대로, 메일을 보낼 수 없으면 바로 삭제를 물음), 삭제는 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`). 비밀번호 없는 회원의 마지막 SNS도 해제되고(본인 해제는 계속 400), 누르기 전 물음에 다시 들어올 방법이 `canResetPassword`(`AccountRecoveryService.canReset`)에 맞게 나옵니다. 메일은 [SNS 로그인](02-sns-sign-in.md) "새 SNS 연결 메일". 메일 없이 이메일을 바꾸고 비밀번호 찾기로 돌아오는 길도 그대로 됩니다(`SocialReturnAfterUnlinkTest`).
   - 회원에게 알리지 않음.
   - 로그인 기록은 따로 만들지 않고 "로그인 기록 보기"(보안 로그 메뉴를 볼 수 있을 때만)는 `/admin/security-logs?member={id}`(회원 번호로 거른 보안 로그, 아이디는 가린 채).
   - 화면 `admin/members-ui/member-account.js`.

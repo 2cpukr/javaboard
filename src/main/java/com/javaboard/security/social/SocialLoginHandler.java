@@ -10,6 +10,8 @@ import com.javaboard.security.SessionSignIn;
 import com.javaboard.security.SignedInWith;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.service.member.MemberSocialService;
+import com.javaboard.service.member.connect.SocialConnectMails;
+import com.javaboard.service.member.connect.SocialConnectService;
 import com.javaboard.service.restriction.SiteRestrictions;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,6 +37,8 @@ import java.util.Optional;
  *   <li>a member confirming who they are (본인 재확인): it counts when the SNS account is linked to them, and they
  *   stay signed in;</li>
  *   <li>a member linking from their page: the SNS account is linked, the member stays signed in;</li>
+ *   <li>someone who came through a mailed link (연결 메일, {@link SocialConnectService}): the SNS account takes the place of the
+ *   ones linked before, and they are signed in;</li>
  *   <li>linked: sign in, unless the account is not ACTIVE or is an administrator ({@code /login?error=social-unavailable});
  *   from the sign-up page's button, a page first says that the account is a member's already and asks to sign in;</li>
  *   <li>an account has the same email: the link page asks for its password;</li>
@@ -69,12 +73,15 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     private final ReauthService reauthService;
     private final SocialSignupWait signupWait;
     private final SiteRestrictions restrictions;
+    private final SocialConnectService connects;
     private final RedirectStrategy redirects = new DefaultRedirectStrategy();
 
     public SocialLoginHandler(SocialProviders providers, MemberSocialService memberSocialService,
                               SessionSignIn sessionSignIn, SocialSignInRecorder signIns,
                               AppHandoff appHandoff, ReauthService reauthService,
-                              SocialSignupWait signupWait, SiteRestrictions restrictions) {
+                              SocialSignupWait signupWait, SiteRestrictions restrictions,
+                              SocialConnectService connects) {
+        this.connects = connects;
         this.restrictions = restrictions;
         this.reauthService = reauthService;
         this.signupWait = signupWait;
@@ -95,7 +102,8 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
                 : provider.profile(token.getPrincipal());
         var confirming = SocialSession.takeReauthRequest(request, provider.id());
         var linkingMember = SocialSession.takeLinkRequest(request, provider.id());
-        boolean forApp = confirming.isEmpty()
+        var connecting = SocialSession.takeConnectRequest(request, provider.id());
+        boolean forApp = confirming.isEmpty() && connecting.isEmpty()
                 && (linkingMember.isPresent() ? appHandoff.linking(request) : appHandoff.active(request));
         if (forApp) {
             sessionSignIn.leaveAsItWas(request);
@@ -115,6 +123,10 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             redirects.sendRedirect(request, response, link(request, response, linkingMember.get(), profile));
             return;
         }
+        if (connecting.isPresent()) {
+            redirects.sendRedirect(request, response, connect(request, response, connecting.get(), profile));
+            return;
+        }
         var resolution = memberSocialService.resolve(profile);
         redirects.sendRedirect(request, response, forApp ? toApp(request, resolution, profile)
                 : toSite(request, response, resolution, profile));
@@ -127,6 +139,10 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         var registrationId = request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1);
         if (SocialSession.takeReauthRequest(request, registrationId).isPresent()) {
             redirects.sendRedirect(request, response, ReauthSession.target(request).path("reauthError=failed"));
+            return;
+        }
+        if (SocialSession.takeConnectRequest(request, registrationId).isPresent()) {
+            redirects.sendRedirect(request, response, SocialConnectMails.PATH + "?error=failed");
             return;
         }
         var linking = SocialSession.takeLinkRequest(request, registrationId).isPresent();
@@ -206,6 +222,22 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return appHandoff.routeLink(request, result);
         }
         return backToMember(request, response, userId) ? result : UNAVAILABLE;
+    }
+
+    /**
+     * The browser came from the page of a mailed link (연결 메일): the SNS account is connected in place of the ones before
+     * and the member is signed in with it. Otherwise the page says why; it keeps the link, which still works.
+     */
+    private String connect(HttpServletRequest request, HttpServletResponse response, Long mailId, SocialProfile profile) {
+        try {
+            var userId = connects.connect(mailId, profile);
+            SocialSession.clearConnect(request);
+            var next = signIn(request, response, userId, profile);
+            return UNAVAILABLE.equals(next) ? next : ReauthTarget.PAGE + "?linked";
+        } catch (BusinessException e) {
+            return SocialConnectMails.PATH + (MemberSocialService.IDENTITY_TAKEN.equals(e.getMessage()) ? "?error=taken"
+                    : "email".equals(e.getField()) ? "?error=email" : "");
+        }
     }
 
     /**

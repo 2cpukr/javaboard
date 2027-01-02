@@ -118,7 +118,7 @@ publishForm.addEventListener("submit", async event => {
     const when = publishForm.elements.when.value;
     const day = publishForm.elements.effectiveDate.value;
     if (when === "day" && !day) {
-        window.adminApi.showErrors(publishErrors, { status: 400, message: "시행일을 고르세요." });
+        window.adminApi.showErrors(publishErrors, { status: 400, message: "시행일을 고르세요.", fields: { effectiveDate: "시행일을 고르세요." } });
         return;
     }
     publishConfirm.disabled = true;

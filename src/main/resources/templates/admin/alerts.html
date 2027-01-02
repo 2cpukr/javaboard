@@ -74,7 +74,7 @@
     <th:block th:if="false">
         <th:block th:fragment="alertLink(alert)" th:with="link=${@adminAlertLinks.of(alert)}">
             <a th:if="${link != null}" class="admin-alert-link text-xs font-semibold text-indigo-600 underline"
-               th:href="@{${link.path()}}" th:text="${link.label()}">예약 작업 보기</a>
+               th:href="@{${link.path()}}" target="_blank" rel="noopener" th:text="${link.label()}">예약 작업 보기</a>
         </th:block>
     </th:block>
 

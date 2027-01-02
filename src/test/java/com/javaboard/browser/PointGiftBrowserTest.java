@@ -90,6 +90,12 @@ class PointGiftBrowserTest extends BrowserTestSupport {
         page.locator("#content button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
 
+        page.navigate("/my/points/gift");
+        page.locator("[name=nickname]").fill("없는사람");
+        page.keyboard().press("Enter");
+        assertThat(page.locator("[name=nickname]")).hasAttribute("aria-invalid", "true");
+        assertThat(page.locator(".name-box-status")).containsText("없는사람");
+
         page.navigate("/boards/bpg_free");
         page.locator("a:has-text('그래픽카드 수냉 개조 후기')").first().click();
         page.locator(".member-name:has-text('글쓴회원')").first().click();

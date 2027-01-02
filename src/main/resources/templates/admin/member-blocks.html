@@ -16,7 +16,7 @@
         <!--/* Members an administrator blocked are looked for here too. */-->
         <div th:if="${@adminMenuAccess.canRead('members')}" class="to-blocked-members admin-card flex flex-wrap items-center gap-3 px-5 py-3 text-sm text-slate-700">
             <span>관리자가 로그인을 막은 회원은 회원 관리에 있습니다.</span>
-            <a th:href="@{/admin/members(status='BLOCKED')}" class="admin-row-button">차단된 회원 보기</a>
+            <a th:href="@{/admin/members(status='BLOCKED')}" target="_blank" rel="noopener" class="admin-row-button">차단된 회원 보기<span class="sr-only">(새 탭)</span></a>
         </div>
         <section class="admin-card" aria-labelledby="list-title">
             <div class="admin-find">
@@ -42,7 +42,7 @@
                         <td class="member-block-count whitespace-nowrap px-4 py-3 text-right tabular-nums font-semibold text-slate-900" th:text="${entry.count()}">3</td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${entry.latest()}">2026-12-19 10:00:00</td>
                         <td class="whitespace-nowrap px-4 py-3">
-                            <a th:href="@{/admin/members/{id}/activity(id=${entry.userId()})}" class="text-xs font-medium text-indigo-700 hover:underline">모아 보기</a>
+                            <a th:href="@{/admin/members/{id}/activity(id=${entry.userId()})}" target="_blank" rel="noopener" class="text-xs font-medium text-indigo-700 hover:underline">모아 보기<span class="sr-only">(새 탭)</span></a>
                         </td>
                     </tr>
                     <tr th:if="${entries.content.isEmpty()}">

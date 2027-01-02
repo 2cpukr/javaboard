@@ -12,7 +12,7 @@
             <h1 class="admin-title">User-Agent 통계</h1>
             <button th:replace="~{admin/setting-rows :: ask('User-Agent 통계')}"></button>
             <div class="admin-head-tools gap-x-4">
-                <a th:if="${canFind}" th:href="@{/admin/agent-search(month=${month})}" class="admin-link">User-Agent 찾기 →</a>
+                <a th:if="${canFind}" th:href="@{/admin/agent-search(month=${month})}" target="_blank" rel="noopener" class="admin-link">User-Agent 찾기 →<span class="sr-only">(새 탭)</span></a>
             </div>
             <p class="admin-head-note">공개 화면을 요청한 브라우저와 봇을 User-Agent마다 셉니다. 관리자 화면과 정적 파일은 빼고, 1분마다 반영합니다.</p>
         </header>
@@ -53,7 +53,7 @@
         <tbody class="divide-y divide-slate-100">
         <tr th:each="row : ${rows}" th:class="${rowClass}">
             <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700">
-                <a th:if="${dayLinks and row.requests() > 0}" th:href="@{/admin/agent-search(month=${#strings.substring(row.label(), 0, 7)},day=${row.label()})}"
+                <a th:if="${dayLinks and row.requests() > 0}" th:href="@{/admin/agent-search(month=${#strings.substring(row.label(), 0, 7)},day=${row.label()})}" target="_blank" rel="noopener"
                    class="text-indigo-600 hover:underline" th:text="${row.label()}">2026-12-01</a>
                 <span th:unless="${dayLinks and row.requests() > 0}" th:text="${row.label()}">2026-12-01</span>
             </td>

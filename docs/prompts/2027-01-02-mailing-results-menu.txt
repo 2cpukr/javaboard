@@ -1,0 +1,19 @@
+마케팅.공지도 작성화면과 결과 통계 화면을 분리하고 깔끔하게 정리해줘
+(시안 A·B·C를 보고) A안: 메뉴 둘, 누르면 바로 작성
+
+사용자 결정:
+- "마케팅·공지 발송"은 누르면 바로 작성 화면. 아직 끝나지 않은 발송은 그 위에, 공통 문구와 2년 안내는 "발송 설정" 창에.
+- 끝난 발송과 합계, 못 받은 회원은 새 메뉴 "발송 결과·통계"에.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 새 메뉴 marketing-stats(V221이 자리와 권한을 marketing에서 복사). 기간·종류·제목으로 찾고, 합계도 찾은 것만 셈. 아무에게도 가지 않은 발송은 합계에서 뺌.
+- 관리자가 누른 중지(STOPPED "중지함")와 마케팅 동의가 꺼져 멈춘 것(HALTED "중단")을 나눔. 예전에 멈춘 것은 모두 "중지함"으로 보임.
+- 발송 설정은 MarketingSettings 하나가 읽고 저장함(GET·PUT /api/admin/marketing/settings). 공통 문구와 2년 안내를 따로 저장하던 주소 둘은 없앰.
+- 발송 설정을 저장하거나 기다리는 발송을 취소해도 쓰던 제목과 본문은 그대로 있음.
+- 공통 문구는 공지에 붙지 않으므로 창의 제목을 "모든 마케팅 발송에 붙는 문구"로 함.
+- 화면 /admin/marketing/new와 /admin/marketing/failures는 없앰.
+
+공통 코드: 새로 만든 것 없음. DateRange, SearchWords.likePattern, adminDialogs.loaded, 통계 화면의 기간 칸을 씀.
+테스트: MarketingAdminTest(설정 함께 저장, 찾기, 보기만 하는 관리자, 동의가 꺼져 멈춤을 더함), NoticeMailingTest, MarketingConsentReminderTest, AdminMenuLayoutTest, ApiListTest, FlywayMigrationTest, PostgresFlywayMigrationTest, AdminMailAndBannersBrowserTest의 발송 테스트, AdminOlderTabBrowserTest.
+매뉴얼 사진: marketing.png, marketing-stats.png(이제 AdminManualScreenshots가 찍음).

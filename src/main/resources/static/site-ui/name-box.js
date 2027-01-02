@@ -39,6 +39,9 @@
         function say(message, error) {
             status.textContent = message;
             status.classList.toggle("sr-only", !error);
+            box.classList.toggle("name-box-refused", error);
+            box.classList.toggle("field-box", !error);
+            input.setAttribute("aria-invalid", String(error));
         }
 
         // The text box keeps the nickname for the form; the name stands in its place.
@@ -60,7 +63,6 @@
                 input.focus();
             });
             box.prepend(name);
-            box.classList.replace("name-box-refused", "field-box");
             input.hidden = true;
             showPut();
             return true;

@@ -184,6 +184,19 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         expectNoSidewaysScroll("admin-find-" + screen.replaceAll("\\W+", "-"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"rate-limits", "attack-logs"})
+    void addressBlocksOpenInANewTabAndLeaveTheSearchHere(String screen) {
+        page.navigate("/admin/" + screen + "?from=2026-01-02&to=2026-01-03");
+        var blocks = page.waitForPopup(() -> page.locator(".admin-head-tools a[href='/admin/ip-blocks']").click());
+        blocks.waitForLoadState();
+        assertThat(blocks.locator("h1")).hasText("IP 차단");
+        blocks.close();
+        assertThat(page.locator("h1")).hasText(screen.equals("rate-limits") ? "스로틀링" : "공격 시도");
+        assertThat(page.locator("input[name=from]")).hasValue("2026-01-02");
+        screenshot("admin-" + screen + "-ip-blocks-link");
+    }
+
     @Test
     void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
         page.navigate("/admin/security-logs");
@@ -242,8 +255,18 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             page.locator("#block-confirm").click();
             expectNotice("203.0.113.*을 차단했습니다.");
             assertThat(row.locator(".address-blocked")).hasText("차단됨");
+            var check = row.locator(".address-check a");
+            assertThat(check).isHidden();
             row.locator(".reveal-personal").click();
             assertThat(page.locator(".address-ip:has-text('203.0.113.99')")).hasCount(1);
+            // Opened, the address can be looked up at AbuseIPDB, and still can once the page is loaded again.
+            row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.99"));
+            check = row.locator(".address-check a");
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
+            page.reload();
+            assertThat(check).isVisible();
+            assertThat(check).hasAttribute("href", "https://www.abuseipdb.com/check/203.0.113.99");
         } finally {
             jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
@@ -307,7 +330,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
             page.locator("#words-content").fill("정상\n!!!");
             page.locator("#settings-submit").click();
-            assertThat(page.locator("#settings-errors")).containsText("글자나 숫자가 없는 단어");
+            assertThat(page.locator(".field-tip")).containsText("글자나 숫자가 없는 단어");
 
             page.locator("#words-content").fill(" 병신 \n병 신, 지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("3");
@@ -315,13 +338,13 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             expectNotice("금지어를 저장했습니다.");
             assertThat(page.locator("#words-content")).hasValue("병신\n지랄");
             assertThat(page.locator(".word-count[data-for='content']")).hasText("2");
-            assertThat(page.locator("#settings-errors")).isHidden();
+            assertThat(page.locator(".field-tip")).isHidden();
             screenshot("admin-word-filter");
 
             // The search of saved texts looks for the typed words only.
             page.getByLabel("찾을 단어").fill("");
             page.locator("#word-scan-form button[type=submit]").click();
-            assertThat(page.locator("#word-scan-errors")).containsText("찾을 단어를 입력하세요.");
+            assertThat(page.locator(".field-tip")).containsText("찾을 단어를 입력하세요.");
             page.locator("#word-scan-words").fill("상품권, 카톡문의");
             page.locator("#word-scan-form button[type=submit]").click();
             assertThat(page.locator("#word-scan-summary")).containsText("\"상품권, 카톡문의\"",
@@ -411,7 +434,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             screenshot("admin-mail-request-stats");
             expectNoSidewaysScroll("admin-mail-request-stats");
-            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
+            followNewTab(page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']"));
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 
@@ -450,7 +473,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         var dialog = page.locator("#block-dialog");
         dialog.locator("input[name=address]").fill("10.9.8.300");
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("192.168.1.0/24처럼");
+        assertThat(page.locator(".field-tip")).containsText("192.168.1.0/24처럼");
         dialog.locator("input[name=address]").fill("10.9.8.7 / 24");
         dialog.locator("input[name=reason]").fill("브라우저 테스트 봇");
         page.locator("#block-submit").click();
@@ -482,7 +505,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         var dialog = page.locator("#block-dialog");
         dialog.locator("textarea[name=domains]").fill("browser-fake.com\nbad_domain");
         page.locator("#block-submit").click();
-        assertThat(page.locator("#block-errors")).containsText("bad_domain");
+        assertThat(page.locator(".field-tip")).containsText("bad_domain");
         dialog.locator("textarea[name=domains]").fill("@browser-fake.com\nbrowser-temp.net");
         dialog.locator("input[name=reason]").fill("일회용");
         page.locator("#block-submit").click();

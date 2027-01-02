@@ -224,3 +224,4 @@
 - V218: `google_analytics_connections` 추가(관리자 구글 애널리틱스 화면이 읽는 구글 계정 하나. `email` 320자, 암호화한 `refresh_token` 3000자, `created_at`. 연결을 끊으면 행을 지움)
 - V219: 긴급 알림을 메일로. `telegram_recipients`(V87)를 없애고 `emergency_recipients` 추가(id, `email` 120 UNIQUE `uk_emergency_recipients_email`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`). 받는 사람은 옮기지 않음
 - V220: 팝업 여는 방식에서 새 창(WINDOW)을 없앰. `popups`·`deleted_popups`의 WINDOW는 LAYER로 바꾸고 `ck_popups_type`을 `LAYER`·`TOP_BAR`로 다시 만듦
+- V221: `ck_marketing_campaigns_status`에 HALTED 추가(마케팅 동의가 꺼져 멈춘 발송, STOPPED는 관리자가 누른 중지만). 메뉴 `marketing-stats`를 `marketing` 바로 뒤에 넣고 그 권한을 그대로 복사

@@ -5,6 +5,7 @@ import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
 import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.linksummary.LinkOpens;
+import com.javaboard.service.member.connect.SocialConnectMails;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import org.springframework.stereotype.Component;
@@ -25,7 +26,7 @@ class AccountOpenWhileReadOnly implements OpenWhileReadOnly {
                 // Signing in and out, and up.
                 "/login/**", "/logout", "/register/**", "/api/v1/auth/**", TurnstileGate.CHALLENGE, AppHumanCheck.PAGE,
                 // The account's own safety: recovery, the password, sign-ins elsewhere, AI apps taken off.
-                "/find-id", "/find-password", AccountRecoveryService.RESET_PATH, EmailVerificationService.PATH,
+                "/find-id", "/find-password", AccountRecoveryService.RESET_PATH, EmailVerificationService.PATH, SocialConnectMails.PATH,
                 "/my/email-verification", "/my/email-verification/address", "/api/v1/me/email-verification", "/my/reauth/**", "/api/v1/me/reauth/**", "/my/password",
                 "/my/sign-ins/**", "/api/v1/me/sign-ins/**", "/api/v1/me/devices/*", "/my/ai/apps/*/delete", "/api/v1/me/ai/apps/*",
                 // Leaving, and what a member may take back at any time.

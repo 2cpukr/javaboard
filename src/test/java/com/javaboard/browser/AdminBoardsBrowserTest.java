@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +62,13 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         group.locator("input[name=code]").fill("browser_group");
         group.locator("input[name=name]").fill("브라우저 그룹");
         saveAndClose("#group-submit", "게시판 그룹 '브라우저 그룹'을(를) 등록했습니다.");
+        page.locator("#open-create").click();
+        group.locator("input[name=code]").fill("browser_other");
+        group.locator("input[name=name]").fill("옮길 그룹");
+        saveAndClose("#group-submit", "게시판 그룹 '옮길 그룹'을(를) 등록했습니다.");
+        page.locator(".board-group-row:has-text('browser_other') .edit-acl").click();
+        page.locator("#acl-dialog select.acl-level[data-permission=WRITE]").selectOption("3");
+        saveAndLeave("#acl-save", "'옮길 그룹' 권한을 저장했습니다.");
 
         // A new group starts with everyone reading and members writing, replying and commenting.
         page.locator(".board-group-row:has-text('browser_group') .edit-acl").click();
@@ -115,6 +123,17 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(row).containsText("그룹과 같음");
         assertThat(row.locator(".comment-display")).hasText("숨김");
 
+        // Moving it to another group says what becomes of its permissions, before it is saved.
+        row.locator(".edit-board").click();
+        var moving = board.locator(".field-tip");
+        assertThat(moving).isHidden();
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("옮길 그룹"));
+        assertThat(moving).containsText("'옮길 그룹' 그룹과 같아집니다.");
+        assertThat(moving).containsText("글쓰기: 회원만 → Lv 3부터");
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+        assertThat(moving).isHidden();
+        board.locator("[data-close]").click();
+
         // While the board follows its group, the table starts from the group's checkboxes; saving makes them its own.
         row.locator(".edit-acl").click();
         assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
@@ -146,16 +165,44 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // The permission overview lists the board under its group and opens the same permission table.
         page.navigate("/admin/acl");
         var overviewRow = page.locator("tr.acl-row:has-text('브라우저 자유')");
-        assertThat(overviewRow.locator(".acl-state")).hasText("브라우저 그룹 그룹과 같음");
+        assertThat(overviewRow.locator(".acl-state")).hasText("그룹과 같음");
         overviewRow.locator(".edit-acl").click();
         assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
         acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
         saveAndLeave("#acl-save", "'브라우저 자유' 권한을 저장했습니다.");
-        assertThat(overviewRow.locator(".acl-state")).hasText("따로 정함");
+        assertThat(overviewRow.locator(".acl-differs")).hasText("회원만");
+        // Only the boards with permissions of their own, still so after the page is loaded again.
+        page.locator("#acl-own-only").check();
+        page.reload();
+        assertThat(page.locator("#acl-own-only")).isChecked();
+        assertThat(overviewRow).isVisible();
+        assertThat(page.locator("tr.acl-row[data-own=false][data-type=BOARD]:visible")).hasCount(0);
+        // What does not fit together is said, and the group's own beside a select that says something else.
+        overviewRow.locator(".edit-acl").click();
+        assertThat(acl.locator("select.acl-level[data-permission=DOWNLOAD]")).hasClass(Pattern.compile("field-noted"));
+        assertThat(acl.locator(".field-tip:popover-open")).hasCount(0);
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("3");
+        assertThat(acl.locator(".field-tip:popover-open")).containsText("\"파일 내려받기\" 권한이 \"글 읽기\"보다 넓습니다.");
+        // It does not hold Escape back: the window asks at once about what was not saved.
+        page.keyboard().press("Escape");
+        assertThat(acl.locator(".field-tip:popover-open")).hasCount(0);
+        page.locator(".ask-box-no").click();
+        assertThat(acl).isVisible();
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        assertThat(acl.locator("label:has([data-permission=READ]) .acl-parent-level")).hasText("그룹은 누구나");
+        acl.locator("select.acl-level[data-permission=DOWNLOAD]").selectOption("2");
+        assertThat(acl.locator(".field-noted, .field-tip:popover-open")).hasCount(0);
+        // Back to what the group has: it follows the group again.
+        acl.locator("select.acl-level[data-permission=DOWNLOAD]").selectOption("1");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("1");
+        page.locator("#acl-save").click();
+        assertThat(acl.locator("#acl-status")).containsText("이제 그룹을 따라갑니다.");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        saveAndLeave("#acl-save", "'브라우저 자유' 권한을 저장했습니다.");
         page.locator("#acl-subject").selectOption("LEVEL:1");
         page.locator("#acl-subject-form button[type=submit]").click();
-        assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("허용");
-        assertThat(overviewRow.locator("td.acl-cell").nth(1)).containsText("거부");
+        assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("됨");
+        assertThat(overviewRow.locator("td.acl-cell").nth(1)).containsText("안 됨");
         screenshot("admin-acl-overview");
         page.navigate("/admin/boards");
 
@@ -202,8 +249,10 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(skinOptions.locator("input[name=feePercent]")).hasValue("20");
         assertThat(skinOptions.locator("input[name=maxReward]")).hasValue("5000");
         skinOptions.locator("input[name=feePercent]").fill("101");
+        skinOptions.locator("input[name=maxReward]").fill("-1");
         page.locator("#skin-options-submit").click();
-        assertThat(skinOptions.locator("#skin-options-errors")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
+        assertThat(skinOptions.locator("input.admin-invalid")).hasCount(2);
+        assertThat(page.locator(".field-tip")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
         skinOptions.locator("[data-close]").click();
         agree();
         // The write template and post notice: switching the notice on needs its text, then both are saved and read back.
@@ -212,7 +261,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(writeTexts.locator("#write-texts-title")).hasText("브라우저 자유 양식·안내문");
         writeTexts.locator("input[name=noticePosition][value=BOTTOM]").check();
         page.locator("#write-texts-submit").click();
-        assertThat(writeTexts.locator("#write-texts-errors")).containsText("안내문을 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("안내문을 입력하세요.");
         writeTexts.locator("input[name=templateEnabled]").check();
         writeTexts.locator("textarea[name=template]").fill("■ 상품명:\n■ 가격:");
         writeTexts.locator("textarea[name=notice]").fill("거래 전 확인하세요.");
@@ -237,7 +286,21 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(card.locator(".board-order-row").first()).containsText("브라우저 둘째");
         assertThat(card.locator(".board-order-row").first().locator(".move-item[data-direction=UP]")).isDisabled();
         page.navigate("/admin/boards");
-        page.locator("tr.board-row:has-text('browser_second') .delete-board").click();
+        // Asked in a small box by the pressed button; a press elsewhere answers no.
+        var delete = page.locator("tr.board-row:has-text('browser_second') .delete-board");
+        delete.click();
+        var asked = page.locator("#delete-dialog");
+        assertThat(asked).hasClass(Pattern.compile("\\bask-box\\b"));
+        var button = delete.boundingBox();
+        var box = asked.boundingBox();
+        assertThat(Math.min(Math.abs(box.y - button.y - button.height), Math.abs(button.y - box.y - box.height)))
+                .as("right under or above the button").isBetween(4.0, 12.0);
+        assertThat(box.x + box.width).as("clear of the room kept for a scrollbar")
+                .isLessThanOrEqualTo(((Number) page.evaluate("document.documentElement.getBoundingClientRect().right")).doubleValue());
+        screenshot("admin-ask-box");
+        page.mouse().click(5, 5);
+        assertThat(asked).isHidden();
+        delete.click();
         page.locator("#delete-confirm").click();
         expectNotice("게시판 '브라우저 둘째'을(를) 삭제했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .delete-board").click();
@@ -724,7 +787,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var copy = page.locator("#copy-dialog");
         board.locator("#open-copy").click();
         copy.locator("#copy-apply").click();
-        assertThat(copy.locator("#copy-errors")).containsText("가져올 게시판을 고르세요.");
+        assertThat(page.locator(".field-tip")).containsText("가져올 게시판을 고르세요.");
         copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
         copy.locator("#copy-apply").click();
         assertThat(copy).isHidden();
@@ -823,7 +886,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("#board-setting-tabs [data-tab=list]").click();
         board.locator("input[name=popularEnabled]").check();
         page.locator("#board-submit").click();
-        assertThat(page.locator("#board-errors")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");
+        assertThat(page.locator(".field-tip")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");
         board.locator("input[name=popularMinViews]").fill("100");
         saveAndClose("#board-submit", "게시판 '인기 브라우저'을(를) 수정했습니다.");
         assertThat(page.locator("tr.board-row:has-text('popular_browser') .popular-setting")).hasText("인기글 · 조회 100");
@@ -855,7 +918,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#reasons")).hasValue(java.util.regex.Pattern.compile("스팸·광고"));
             page.locator("#reasons").fill("가".repeat(51));
             page.locator("#settings-submit").click();
-            assertThat(page.locator("#settings-errors")).containsText("50자 이하");
+            assertThat(page.locator(".field-tip")).containsText("50자 이하");
 
             page.locator("#reasons").fill(" 광고 \n광고\n기타\n허위 사실");
             page.locator("#settings-submit").click();
@@ -909,7 +972,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         size.fill("50");
         assertThat(warning).containsText("20MB까지만 올라갑니다.");
         page.locator("#board-submit").click();
-        assertThat(page.locator("#board-errors")).containsText("1~20MB여야 합니다. 더 크게 하려면");
+        assertThat(page.locator(".field-tip")).containsText("1~20MB여야 합니다. 더 크게 하려면");
         screenshot("admin-board-over-file-limit");
         page.setViewportSize(390, 844);
         screenshot("admin-board-over-file-limit-phone");
@@ -941,7 +1004,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         screenshot("admin-reports-places");
-        page.locator(".report-place:has-text('신고 받는 게시판')").click();
+        followNewTab(page.locator(".report-place:has-text('신고 받는 게시판')"));
         assertThat(page.locator("#board-title")).hasText("게시판 수정");
         assertThat(board.locator("input[name=code]")).hasValue("report_place");
         assertThat(board.locator("input[name=useReport]")).isVisible();
@@ -952,7 +1015,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
-        page.locator(".report-place:has-text('받은 쪽지 신고')").click();
+        followNewTab(page.locator(".report-place:has-text('받은 쪽지 신고')"));
         assertThat(page.locator("[name='report.messages']")).isFocused();
         assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
         page.reload();

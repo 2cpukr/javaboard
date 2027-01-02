@@ -84,6 +84,16 @@ public class SiteSettingService {
         return toResponse(saved);
     }
 
+    /** The same for a screen of its own, whose box {@code field} holds the value: a refusal names that box. */
+    @Transactional
+    public SiteSettingResponse updateSetting(String field, SiteSettingUpdateRequest request) {
+        try {
+            return updateSetting(request);
+        } catch (BusinessException refused) {
+            throw refused.getField() != null ? refused : new BusinessException(refused.getStatus(), field, refused.getMessage());
+        }
+    }
+
     /**
      * Saves a declared setting's value as {@link #updateSetting} does but without its {@code SITE_SETTING_UPDATE} row:
      * for a feature that records its own action, or a scheduled job (a policy version taking effect).
