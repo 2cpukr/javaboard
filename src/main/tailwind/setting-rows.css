@@ -274,7 +274,11 @@ dialog .opt-tall .rich-input { min-height: 8rem; }
 .picture-slots { display: grid; flex: 1 0 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .picture-slots > figure { padding: 0.625rem 0.75rem; border: 1px solid var(--jb-slate-200); border-radius: 0.375rem; }
 .picture-slots figcaption { display: flex; align-items: center; gap: 0.5rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); white-space: nowrap; }
-.picture-slots label { margin-right: auto; }
+.picture-slots figcaption > label { margin-right: auto; }
+.picture-place { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; color: var(--jb-slate-600); font-size: var(--jb-mark-size); }
+.picture-place > label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.picture-place > label > span { flex: 1 0 100%; }
+.picture-place .admin-input { flex: 1; min-width: 0; padding: 0.3125rem 0.5rem; }
 .picture-slots figcaption > button:not([hidden]) { color: var(--brand-600); font-weight: 500; }
 .picture-slots figcaption > button:hover { text-decoration: underline; }
 .picture-slots img, .decoration-pictures img { background: linear-gradient(90deg, #fff 50%, #1f2937 50%); object-fit: contain; }

@@ -451,6 +451,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
         bannerPreview().locator(".place-gap[data-row='1'][data-side=WIDE]").click();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-home.png")));
+        go("/admin/site-decorations");
+        page.locator(".edit-decoration").first().click();
+        page.frameLocator("#decoration-screen iframe:last-child").locator(".side-pictures .is-right img").waitFor();
+        page.waitForTimeout(500);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("site-decoration-edit.png")));
         go("/admin/banners");
         page.locator(".edit-banner").first().click();
         bannerPreview().locator(".place-draft").waitFor();

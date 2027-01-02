@@ -3,6 +3,8 @@ package com.javaboard.dto.decoration;
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.storage.PublicImageStore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -27,6 +29,18 @@ public record SiteDecorationRequest(
         @Pattern(regexp = PublicImageStore.FILE_NAME, message = PICTURE_AGAIN)
         @Schema(description = "본문 오른쪽 그림", example = "0123456789abcdef0123456789abcdef.png")
         String rightImage,
+        @Min(value = 0, message = DOWN_MESSAGE) @Max(value = MAX_PLACE, message = DOWN_MESSAGE)
+        @Schema(description = "왼쪽 그림의 위쪽 위치(px): 머리글에서 아래로. 없으면 머리글 바로 아래")
+        Integer leftDown,
+        @Min(value = -MAX_PLACE, message = ACROSS_MESSAGE) @Max(value = MAX_PLACE, message = ACROSS_MESSAGE)
+        @Schema(description = "왼쪽 그림의 가로 위치(px): 본문 가장자리에서 바깥으로, 음수면 본문에 걸침. 없으면 저절로")
+        Integer leftAcross,
+        @Min(value = 0, message = DOWN_MESSAGE) @Max(value = MAX_PLACE, message = DOWN_MESSAGE)
+        @Schema(description = "오른쪽 그림의 위쪽 위치(px): 머리글에서 아래로. 없으면 머리글 바로 아래")
+        Integer rightDown,
+        @Min(value = -MAX_PLACE, message = ACROSS_MESSAGE) @Max(value = MAX_PLACE, message = ACROSS_MESSAGE)
+        @Schema(description = "오른쪽 그림의 가로 위치(px): 본문 가장자리에서 바깥으로, 음수면 본문에 걸침. 없으면 저절로")
+        Integer rightAcross,
         @Schema(description = "보이기 시작(서비스 시간대, 없으면 바로)", example = "2027-02-05T00:00")
         LocalDateTime startsAt,
         @Schema(description = "끝(서비스 시간대, 이 시각부터 안 보임, 없으면 계속)", example = "2027-02-10T00:00")
@@ -35,6 +49,9 @@ public record SiteDecorationRequest(
         Boolean active
 ) {
     public static final String PICTURE_AGAIN = "그림을 다시 올려 주세요.";
+    public static final int MAX_PLACE = 2000;
+    private static final String DOWN_MESSAGE = "위에서는 0~" + MAX_PLACE + " 사이여야 합니다.";
+    private static final String ACROSS_MESSAGE = "본문에서는 -" + MAX_PLACE + "~" + MAX_PLACE + " 사이여야 합니다.";
 
     public SiteDecorationRequest {
         name = name == null ? null : name.strip();
@@ -42,6 +59,12 @@ public record SiteDecorationRequest(
         topPhoneImage = orNone(topPhoneImage);
         leftImage = orNone(leftImage);
         rightImage = orNone(rightImage);
+        if (leftImage == null) { // A place without its picture means nothing.
+            leftDown = leftAcross = null;
+        }
+        if (rightImage == null) {
+            rightDown = rightAcross = null;
+        }
         active = active == null || active;
     }
 

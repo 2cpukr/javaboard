@@ -103,8 +103,14 @@ class SiteDecorationAdminTest extends WebIntegrationTest {
         assertThat(page("/")).doesNotContain("top-picture", "side-pictures");
 
         // Only beside the content: nothing for the header.
-        assertThat(sendJson("PUT", API + "/" + now, ADMIN, PASSWORD, decoration("설날", at("right", left), "", "", true)).statusCode()).isEqualTo(200);
-        assertThat(page("/")).contains("is-right").doesNotContain("is-left", "top-picture", "site-ui/decoration");
+        assertThat(sendJson("PUT", API + "/" + now, ADMIN, PASSWORD, decoration("설날", at("right", left) + ",\"leftDown\":5", "", "", true)).statusCode()).isEqualTo(200);
+        assertThat(page("/")).contains("is-right").doesNotContain("is-left", "top-picture", "site-ui/decoration", "data-down");
+
+        // Where an administrator put it; the place of a picture it does not have is not kept.
+        assertThat(sendJson("PUT", API + "/" + now, ADMIN, PASSWORD, decoration("설날", at("right", left) + ",\"rightDown\":40,\"rightAcross\":-25", "", "", true)).body())
+                .contains("\"rightAcross\":-25").contains("\"leftDown\":null");
+        assertThat(page("/")).contains("data-down=\"40\" data-across=\"-25\"", "site-ui/decoration");
+        assertThat(sendJson("PUT", API + "/" + now, ADMIN, PASSWORD, decoration("설날", at("right", left) + ",\"rightDown\":-1", "", "", true)).statusCode()).isEqualTo(400);
         assertThat(sendJson("PUT", API + "/" + now, ADMIN, PASSWORD, decoration("설날", at("right", left), "", "2021-01-01T00:00", true)).statusCode()).isEqualTo(200);
         assertThat(page("/")).doesNotContain("side-pictures");
 

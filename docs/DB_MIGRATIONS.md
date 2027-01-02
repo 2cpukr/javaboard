@@ -231,4 +231,4 @@
 - V225: 모음을 하나로(`/moum/`). `site_collection_managers` 추가(id, `user_id` UNIQUE `uk_site_collection_managers_user` FK `users`, `created_at`). `site_collections`의 `manager_id`·`sort_order`와 `site_collection_takedowns`의 `site_collection_id`를 없애고, `post_collection_items`에 `added_by`(넣은 모음 관리자, NULL = 관리자·없어진 회원·회원 모음) 추가. 전의 모음들은 고른 목록까지 지우고(글은 게시판에 그대로) 닫힌 모음 한 줄을 새로 넣음. 글쓴이의 내림 요청은 그대로
 - V226: `member_bios.content_doc`(nullable). 웹편집기로 쓴 자기소개의 문서, 텍스트로 썼으면 null
 - V227: 팝업을 지우면 통계도 함께 지움(V135에서 바뀜, 배너는 그대로). 이미 지운 팝업의 `popup_daily_stats`를 지우고 외래 키 `fk_popup_daily_stats_popup`(→ `popups`)을 다시 둠. `deleted_popups`를 없앰
-- V230: 명절 장식. `site_decorations`(`name`, 배너 이미지 폴더의 파일 이름 `top_image`·`top_phone_image`·`left_image`·`right_image`(NULL이면 그 자리에 없음), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가
+- V230: 명절 장식. `site_decorations`(`name`, 배너 이미지 폴더의 파일 이름 `top_image`·`top_phone_image`·`left_image`·`right_image`(NULL이면 그 자리에 없음), 양옆 그림의 자리 `left_down`·`left_across`·`right_down`·`right_across`(px, NULL이면 저절로), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가

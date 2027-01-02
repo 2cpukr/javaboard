@@ -123,6 +123,7 @@ public class SiteDecorationAdminService {
         requirePicture("rightImage", request.rightImage());
         decoration.show(request.name(), period.startsAt(), period.endsAt(), request.active());
         decoration.hang(request.topImage(), request.topPhoneImage(), request.leftImage(), request.rightImage());
+        decoration.place(request.leftDown(), request.leftAcross(), request.rightDown(), request.rightAcross());
     }
 
     private void requirePicture(String field, String image) {
@@ -144,6 +145,7 @@ public class SiteDecorationAdminService {
         var status = one.statusAt(now);
         return new SiteDecorationAdminView(one.getId(), one.getName(), picture(one.getTopImage()), picture(one.getTopPhoneImage()),
                 picture(one.getLeftImage()), picture(one.getRightImage()),
+                one.getLeftDown(), one.getLeftAcross(), one.getRightDown(), one.getRightAcross(),
                 displayTime.periodStart(one.getStartsAt()), displayTime.periodEnd(one.getEndsAt()),
                 displayTime.toInput(one.getStartsAt()), displayTime.toInput(one.getEndsAt()), one.isActive(), status.name(),
                 status == ShowingStatus.LIVE && one != shown ? COVERED : null);

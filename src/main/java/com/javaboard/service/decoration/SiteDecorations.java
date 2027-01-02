@@ -40,7 +40,13 @@ public class SiteDecorations {
     public ShownDecoration now() {
         return ShownForPeriod.shown(kept.get(decorations::findByActiveTrue), Instant.now())
                 .map(one -> new ShownDecoration(url(one.getTopImage()), url(one.getTopPhoneImage()),
-                        url(one.getLeftImage()), url(one.getRightImage()))).orElse(null);
+                        side(one.getLeftImage(), one.getLeftDown(), one.getLeftAcross()),
+                        side(one.getRightImage(), one.getRightDown(), one.getRightAcross()))).orElse(null);
+    }
+
+    private ShownDecoration.Side side(String image, Integer down, Integer across) {
+        var url = url(image);
+        return url == null ? null : new ShownDecoration.Side(url, down, across);
     }
 
     private String url(String image) {

@@ -56,6 +56,30 @@ class SiteDecorationsBrowserTest extends AdminBrowserTestSupport {
         pick(form, "topPhone", 390, 48);
         pick(form, "left", 110, 300);
         pick(form, "right", 150, 140);
+
+        // On the site's own page before it is saved: dragged over the content's edge, and back by itself.
+        var drawn = page.frameLocator("#decoration-screen iframe:last-child");
+        assertThat(drawn.locator("#site-header > .top-picture img")).isVisible();
+        var left = drawn.locator(".side-pictures > .is-left img");
+        assertThat(left).isVisible();
+        var box = left.boundingBox();
+        page.mouse().move(box.x + 20, box.y + 20);
+        page.mouse().down();
+        page.mouse().move(box.x + 60, box.y + 80);
+        page.mouse().up();
+        int across = Integer.parseInt(form.locator("[name=leftAcross]").inputValue());
+        assertThat(across).isNegative();
+        assertThat(Integer.parseInt(form.locator("[name=leftDown]").inputValue())).isPositive();
+        assertThat(form.locator("[name=rightDown]")).hasValue("");
+        page.locator("#decoration-preview [data-screen=phone]").click();
+        assertThat(drawn.locator("#site-header > .top-picture.has-phone img")).isVisible();
+        assertThat(drawn.locator(".side-pictures > span")).hasCount(0);
+        page.locator("#decoration-preview [data-screen=pc]").click();
+        assertThat(left).isVisible();
+        page.locator("#place-itself").click();
+        assertThat(form.locator("[name=leftAcross]")).hasValue("");
+        form.locator("[name=leftDown]").fill("30");
+        form.locator("[name=leftAcross]").fill("-20");
         screenshot("admin-site-decoration");
         page.locator("#decoration-submit").click();
         expectSaved(form);
@@ -86,13 +110,22 @@ class SiteDecorationsBrowserTest extends AdminBrowserTestSupport {
             assertThat(picture).isVisible();
             assertThat(picture.evaluate("""
                     one => { const box = one.getBoundingClientRect(), site = document.querySelector('#site-columns').getBoundingClientRect();
-                        return box.width > 60 && (box.right <= site.left || box.left >= site.right)
+                        const left = one.parentElement.matches('.is-left');
+                        return box.width > 60 && (left ? Math.abs(box.right - site.left - 20) < 1.5 : box.left >= site.right)
                             && box.top >= document.querySelector('#site-header').getBoundingClientRect().bottom }""")).isEqualTo(true);
         }
         screenshot("site-decoration-1600");
 
+        // Smaller in a narrow window, as far over the content as before, and what is under it is pressed.
+        open(1200);
+        assertThat(page.locator(".side-pictures > .is-left img").evaluate("""
+                one => { const box = one.getBoundingClientRect(), site = document.querySelector('#site-columns').getBoundingClientRect();
+                    return box.left >= 0 && Math.abs(box.right - site.left - 20) < 1.5
+                        && !document.elementFromPoint(box.right - 5, box.top + 5).closest('.side-pictures') }""")).isEqualTo(true);
+        screenshot("site-decoration-1200");
+
         // No room beside the content: only the top; a phone too. Nothing makes the page wider than the screen.
-        for (int width : new int[]{1600, 1280, 360}) {
+        for (int width : new int[]{1600, 1100, 360}) {
             open(width);
             assertThat(page.locator("#site-header > .top-picture")).isVisible();
             if (width < 1600) {

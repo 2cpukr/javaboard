@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 @Schema(description = "명절 장식 항목")
 public record SiteDecorationAdminView(Long id, String name, Picture top, Picture topPhone, Picture left, Picture right,
+                                      Integer leftDown, Integer leftAcross, Integer rightDown, Integer rightAcross,
                                       String startsAt, String endsAt, String startsAtInput, String endsAtInput,
                                       boolean active, String status, String hidden) {
 

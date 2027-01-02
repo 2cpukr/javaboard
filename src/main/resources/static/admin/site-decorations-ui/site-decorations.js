@@ -10,6 +10,7 @@ const says = form.querySelector("[data-says]");
 const labels = {
     ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날",
     name: "이름", topImage: "맨 위 PC 그림", topPhoneImage: "맨 위 휴대폰 그림", leftImage: "왼쪽 그림", rightImage: "오른쪽 그림",
+    leftDown: "왼쪽 그림의 위에서", leftAcross: "왼쪽 그림의 본문에서", rightDown: "오른쪽 그림의 위에서", rightAcross: "오른쪽 그림의 본문에서",
     file: "그림", active: "사이트에 보이기"
 };
 
@@ -39,7 +40,10 @@ const slots = [...form.querySelectorAll(".picture-slot")].map(slot => {
         upload: body => request(`images/${slot.dataset.place}`, { method: "POST", body }),
         errors, labels
     });
-    new MutationObserver(() => { remove.hidden = preview.hidden; }).observe(preview, { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(() => {
+        remove.hidden = preview.hidden;
+        drawing.draw();
+    }).observe(preview, { attributes: true, attributeFilter: ["hidden", "src"] });
     const fill = (image, url) => {
         nameField.value = image ?? ""; // reset() leaves hidden inputs as they were.
         show(url);
@@ -50,8 +54,17 @@ const slots = [...form.querySelectorAll(".picture-slot")].map(slot => {
         input.dispatchEvent(new Event("input", { bubbles: true })); // As if it had been emptied by hand.
         input.focus();
     });
-    return { name: slot.dataset.slot, fill, image: () => nameField.value || null };
+    return { name: slot.dataset.slot, fill, image: () => nameField.value || null, url: () => preview.hidden ? null : preview.src };
 });
+const PLACES = ["leftDown", "leftAcross", "rightDown", "rightAcross"];
+const places = Object.fromEntries(["left", "right"].map(name =>
+    [name, { down: form.elements[`${name}Down`], across: form.elements[`${name}Across`] }]));
+const drawing = window.decorationPreview.start(dialog, {
+    pictures: () => Object.fromEntries(slots.map(({ name, url }) => [name, url()])),
+    places,
+    moved: () => form.dispatchEvent(new Event("input", { bubbles: true })) // As if typed.
+});
+PLACES.forEach(name => form.elements[name].addEventListener("input", drawing.draw));
 
 const openForm = window.adminDialogs.editor({
     dialog,
@@ -68,15 +81,18 @@ const openForm = window.adminDialogs.editor({
         if (data) {
             fields.name.value = data.name;
             fields.active.checked = data.active === "true";
+            PLACES.forEach(name => { fields[name].value = data[name] ?? ""; });
         }
         period.fill(data?.startsAt, data?.endsAt);
         say();
+        drawing.open();
     },
     save(id, fields) {
         return checked(() => request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: {
                 name: fields.name.value, ...Object.fromEntries(slots.map(({ name, image }) => [`${name}Image`, image()])),
+                ...Object.fromEntries(PLACES.map(name => [name, fields[name].value === "" ? null : Number(fields[name].value)])),
                 startsAt: period.startsAt(), endsAt: period.endsAt(), active: fields.active.checked
             }
         }));

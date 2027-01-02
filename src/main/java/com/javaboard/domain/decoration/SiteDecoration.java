@@ -42,6 +42,19 @@ public class SiteDecoration implements ShownForPeriod {
     @Column(name = "right_image", length = 64)
     private String rightImage;
 
+    /** Where the left picture hangs, in pixels: down from the header, and from the content's edge (below 0: over it). {@code null}: by itself. */
+    @Column(name = "left_down")
+    private Integer leftDown;
+
+    @Column(name = "left_across")
+    private Integer leftAcross;
+
+    @Column(name = "right_down")
+    private Integer rightDown;
+
+    @Column(name = "right_across")
+    private Integer rightAcross;
+
     @Column(name = "starts_at")
     private Instant startsAt;
 
@@ -86,6 +99,14 @@ public class SiteDecoration implements ShownForPeriod {
         this.rightImage = rightImage;
     }
 
+    /** Where the pictures beside the content hang, each {@code null} for where there is room. */
+    public void place(Integer leftDown, Integer leftAcross, Integer rightDown, Integer rightAcross) {
+        this.leftDown = leftDown;
+        this.leftAcross = leftAcross;
+        this.rightDown = rightDown;
+        this.rightAcross = rightAcross;
+    }
+
     /** Switches it on or off; false when it was so already. */
     public boolean turn(boolean on) {
         boolean changed = isActive() != on;
@@ -105,6 +126,10 @@ public class SiteDecoration implements ShownForPeriod {
     public String getTopPhoneImage() { return topPhoneImage; }
     public String getLeftImage() { return leftImage; }
     public String getRightImage() { return rightImage; }
+    public Integer getLeftDown() { return leftDown; }
+    public Integer getLeftAcross() { return leftAcross; }
+    public Integer getRightDown() { return rightDown; }
+    public Integer getRightAcross() { return rightAcross; }
     @Override
     public Instant getStartsAt() { return startsAt; }
     @Override

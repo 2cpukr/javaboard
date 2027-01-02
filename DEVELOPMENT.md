@@ -175,7 +175,7 @@ javaboard:
       phone-height: 32         # 휴대폰에서
 ```
 
-명절 장식(관리자 > 명절 장식)은 `fragments/restriction :: bar`가 그리므로, 내 레이아웃이나 첫 화면도 이 조각을 부르면 나옵니다. 맨 위 그림은 `id="site-header"`인 머리글 안에 놓이므로 내 머리글에도 그 id를 둡니다. 본문의 너비가 72rem(Tailwind `max-w-6xl`)이 아니면 내 `custom.css`에 `:root { --site-width: 80rem; }`처럼 적어야 양옆 그림이 본문을 가리지 않습니다.
+명절 장식(관리자 > 명절 장식)은 `fragments/restriction :: bar`가 그리므로, 내 레이아웃이나 첫 화면도 이 조각을 부르면 나옵니다. 맨 위 그림은 `id="site-header"`인 머리글 안에 놓이므로 내 머리글에도 그 id를 둡니다. 본문의 너비가 72rem(Tailwind `max-w-6xl`)이 아니면 내 `custom.css`에 `:root { --site-width: 80rem; }`처럼 적어야 양옆 그림이 본문 가장자리에 맞습니다(안쪽 여백 1.5rem씩을 넣은 너비).
 
 ### 템플릿 구조
 
