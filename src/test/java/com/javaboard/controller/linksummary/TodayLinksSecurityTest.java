@@ -14,12 +14,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What "오늘의 링크" never shows, nor finds: links of posts not every visitor may read, and what may not be told of a site. */
+/** What "오늘의 링크" never shows, nor finds: links of posts the reader may not read, and what may not be told of a site. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TodayLinksSecurityTest extends LinkPostsWebTest {
 
@@ -28,6 +30,7 @@ class TodayLinksSecurityTest extends LinkPostsWebTest {
 
     private Board open;
     private Board closed;
+    private Board higher;
 
     @BeforeAll
     void seed() {
@@ -35,9 +38,11 @@ class TodayLinksSecurityTest extends LinkPostsWebTest {
         var group = openGroup("todaysafe_group", "안전 그룹");
         open = board(group, "todaysafe_open", "안전 공개", true);
         jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", open.getId());
+        higher = board(group, "todaysafe_higher", "안전 높은 레벨", true);
         closed = board(group, "todaysafe_closed", "안전 회원만", true);
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.WRITE}) {
             allow("BOARD", closed.getId(), permission, AclSubjectType.LEVEL, "2");
+            allow("BOARD", higher.getId(), permission, AclSubjectType.LEVEL, "3");
         }
         allow("BOARD", open.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("todaysafe-manager"));
         grantDefaults("BOARD", open.getId());
@@ -94,16 +99,35 @@ class TodayLinksSecurityTest extends LinkPostsWebTest {
         assertThere("광고기사");
     }
 
+    /** Every member sees those of a members' board; a visitor and search engines nothing of them, in whichever order they ask. */
     @Test
-    void aMembersOnlyBoardIsLeftOut() throws Exception {
-        told(open, "공개기사", "both");
-        var post = "/boards/todaysafe_closed/" + write(member("todaysafe-writer"), closed, "회원만의 글", link("both"));
-        assertThere("공개기사");
-        assertThat(page(member("todaysafe-writer"), post)).contains(link("both"));
-        assertThat(page(member("todaysafe-writer"), "/links")).doesNotContain("회원만의 글");
-        // A board closed later: its links go too.
-        jdbcTemplate.update("UPDATE post_links SET board_id = ?", closed.getId());
-        assertGone("공개기사");
+    void aMembersOnlyBoardIsForMembersOnly() throws Exception {
+        var member = member("todaysafe-writer");
+        told(closed, "회원기사", "members");
+        var day = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        var search = "/links?q=" + URLEncoder.encode("회원기사", StandardCharsets.UTF_8);
+        for (int again = 0; again < 2; again++) {
+            for (var path : List.of("/links", search, "/links/" + day)) {
+                assertThat(page(member, path)).as(path).contains("회원기사 요약", "글 회원기사", link("members"));
+            }
+            assertThat(page(member, "/boards/todaysafe_open")).as("the sidebar").contains("회원기사</a>");
+            for (var path : List.of("/links", search, "/", "/boards/todaysafe_open", "/sitemap-boards.xml")) {
+                assertThat(get(browser(), path).body()).as(path).doesNotContain("회원기사 요약", "회원기사</a>", link("members"), "/links/" + day);
+            }
+            assertThat(get(browser(), "/links/" + day).statusCode()).isEqualTo(404);
+        }
+        // The same link in an open post later: a visitor sees that post.
+        told(open, "공개기사", "members");
+        assertThat(page(browser(), "/links")).contains("글 공개기사", link("members")).doesNotContain("글 회원기사");
+        assertThat(page(member, "/links")).contains("글 회원기사");
+    }
+
+    @Test
+    void aBoardForAHigherLevelIsForNobody() throws Exception {
+        told(open, "높은기사", "higher");
+        assertThere("높은기사");
+        jdbcTemplate.update("UPDATE post_links SET board_id = ?", higher.getId());
+        assertGone("높은기사");
     }
 
     @Test

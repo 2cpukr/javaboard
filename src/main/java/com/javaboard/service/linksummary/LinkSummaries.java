@@ -32,8 +32,8 @@ import java.util.stream.Stream;
 /**
  * The AI summaries of the links in posts (docs/features/05-link-summaries.md). A saved post's links that stand alone on a
  * line are queued ({@link LinkSummaryWriter} reads and summarises them after the commit); a post shows those that are
- * ready. Only posts every visitor may read: the address in a secret post or a members' board may itself be a secret,
- * so it is not even opened.
+ * ready, and whoever may read the post sees them. Always made where every member may read, in secret posts too (user
+ * decision 2027-01-02); on a board for chosen levels or groups, or of one's own posts only, a link is not even opened.
  */
 @Component
 public class LinkSummaries implements PostLinks {
@@ -100,7 +100,7 @@ public class LinkSummaries implements PostLinks {
 
     @Override
     public Optional<List<String>> withoutSummary(Board board) {
-        return settings.enabled() && ai.configured(settings.model()) && access.permissions(null, board).read()
+        return settings.enabled() && ai.configured(settings.model()) && access.membersRead(board)
                 ? Optional.of(Stream.concat(settings.withoutSummary().stream(), VideoLink.Site.allHosts().stream()).distinct().toList())
                 : Optional.empty();
     }
@@ -128,23 +128,20 @@ public class LinkSummaries implements PostLinks {
                 .flatMap(written -> PageReader.checked(written).map(address -> new Link(written, address)).stream()).toList();
     }
 
-    /** Those to summarise and show: of a post every visitor may read, not of this site or one left out. */
+    /** Those to summarise and show: not of this site or one left out. Secret posts have them too, for who may read them. */
     List<Link> shown(Board board, Article article) {
         return open(board, article, link -> !settings.excludes(link.address().getHost()));
     }
 
-    /** Those "오늘의 링크" lists: also of the sites left out, of which only the address is shown there. */
+    /** Those "오늘의 링크" lists: none of a secret post; also of the sites left out, of which only the address is shown there. */
     List<Link> listed(Board board, Article article) {
-        return open(board, article, link -> true);
+        return article.isSecret() ? List.of() : open(board, article, link -> true);
     }
 
     private List<Link> open(Board board, Article article, Predicate<Link> wanted) {
-        if (article.isSecret()) {
-            return List.of();
-        }
         var own = ownHost();
         var links = links(article).stream().filter(link -> !link.address().getHost().equalsIgnoreCase(own)).filter(wanted).limit(MAX_LINKS).toList();
-        return links.isEmpty() || access.permissions(null, board).read() ? links : List.of();
+        return links.isEmpty() || access.membersRead(board) ? links : List.of();
     }
 
     private String ownHost() {

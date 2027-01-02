@@ -37,7 +37,7 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     static final String NO_KEY = "서버 .env에 고른 AI의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처와 제목을 보여 주고 짧은 요약은 펼쳐서 봄. 켠 뒤에 올리거나 고친 글부터, "
-                    + "비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
+                    + "회원 전용 게시판과 비밀글도 요약하되 그 글을 읽을 수 있는 사람에게만 보임. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
     private static final SiteSettingDefinition DETAIL = SiteSettingDefinition.bool(DETAIL_KEY, true,
             "해외 링크는 요약을 펼치면 한국어로 더 자세히 (링크 AI 요약을 켰을 때만. 누가 처음 펼 때 한 번만 만들어 함께 씀)");
     private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, 300, 1, 100_000);

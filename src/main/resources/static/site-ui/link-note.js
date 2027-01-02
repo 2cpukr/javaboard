@@ -2,7 +2,7 @@
 
 // Says once, in a toast at the link, when the summary of a link comes: the server writes it only after the post is up
 // (LinkSummaries), and a writer who sees nothing thinks it does not work. For a link that stands alone on a line and was
-// not there at first, not in a secret post. From the script's own attributes:
+// not there at first. From the script's own attributes:
 //   data-link-note-for  the id of the text box; under the web editor it holds the plain text (site-ui/editor.js)
 //   data-no-summary     the sites whose links get none
 (() => {
@@ -15,7 +15,6 @@
     const STILL_MS = 600;
     const NOTE = ["글을 올리고 10초쯤 뒤 새로고침하면 AI\u00a0요약이 보이며, 상황에 따라 AI\u00a0요약이 없을 수도 있습니다."];
     const without = [location.hostname, ...noSummary.split(" ").filter(Boolean)];
-    const secret = box.form?.querySelector("input[type=checkbox][name=secret]");
     let timer = 0;
 
     function summarised(line) {
@@ -51,7 +50,7 @@
         clearTimeout(timer);
         timer = setTimeout(() => {
             const link = lines().find(line => !first.has(line) && summarised(line));
-            if (link && !secret?.checked) {
+            if (link) {
                 box.removeEventListener("input", look);
                 window.javaboardToast?.(NOTE, place(link), box.form);
             }
