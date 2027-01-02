@@ -14,4 +14,8 @@ public interface SiteLogoRepository extends JpaRepository<SiteLogo, Long> {
     /** The pictures logos use (kept in the banner image folder). */
     @Query("select l.imageFile from SiteLogo l")
     List<String> findImageFiles();
+
+    /** The pictures of their own that logos have for phones. */
+    @Query("select l.phoneImageFile from SiteLogo l where l.phoneImageFile is not null")
+    List<String> findPhoneImageFiles();
 }

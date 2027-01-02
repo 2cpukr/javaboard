@@ -51,6 +51,7 @@
                             <div class="flex gap-1">
                                 <button data-manage type="button" class="edit-logo admin-row-button"
                                         th:attr="data-id=${logo.id},data-name=${logo.name},data-image-file=${logo.imageFile},data-image-url=${logo.imageUrl},
+                                                 data-phone-image-file=${logo.phoneImageFile},data-phone-image-url=${logo.phoneImageUrl},
                                                  data-starts-at=${logo.startsAtInput},data-ends-at=${logo.endsAtInput},data-active=${logo.active}">수정</button>
                                 <button data-manage type="button" title="이름과 그림이 같은 새 로고를 만듭니다. 날짜는 새로 정합니다." class="copy-logo admin-row-button">복사</button>
                                 <button data-manage type="button" class="delete-logo admin-row-button"
@@ -84,15 +85,27 @@
                     <input id="logo-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
                 </div>
                 <div class="opt-row">
-                    <div class="opt-name"><label for="logo-picture">그림<span th:replace="~{fragments/form :: requiredMark}"></span></label> <button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
-                    <div class="opt-file-tools opt-file-right"><span class="opt-file"><input id="logo-picture" name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
-                            data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></div>
-                    <input type="hidden" name="imageFile">
-                    <span id="logo-status" role="status"></span>
+                    <div class="opt-name"><span>그림</span> <button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
                     <!--/* As tall as the site's header draws it, once a picture is picked (site-logos.js). */-->
-                    <div class="logo-previews" th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}">
-                        <figure><figcaption>PC</figcaption><img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}"></figure>
-                        <figure><figcaption>휴대폰</figcaption><img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}"></figure>
+                    <div class="logo-pictures" th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}">
+                        <figure>
+                            <figcaption><label for="logo-picture">PC<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+                                <span class="opt-file"><input id="logo-picture" name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                                    data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
+                            <input type="hidden" name="imageFile">
+                            <img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}">
+                            <span id="logo-status" role="status"></span>
+                        </figure>
+                        <figure>
+                            <figcaption><label for="logo-phone-picture">휴대폰</label>
+                                <button type="button" id="logo-phone-same" hidden>PC와 같게</button>
+                                <span class="opt-file"><input id="logo-phone-picture" name="phoneImageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                                    data-sends="phoneImageFile" th:attr="data-max-bytes=${maxImageBytes}"><span>그림 고르기</span></span></figcaption>
+                            <input type="hidden" name="phoneImageFile">
+                            <img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}">
+                            <p id="logo-phone-none">비워 두면 PC 로고가 나옵니다.</p>
+                            <span id="logo-phone-status" role="status"></span>
+                        </figure>
                     </div>
                     <p class="opt-more">PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</p>
                 </div>

@@ -8,7 +8,8 @@
     <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <!--/* The logo whose period it is (관리자 > 로고 관리), else the site's initial and name. */-->
         <a th:href="@{/}" th:with="logo=${@siteLogos.url()}" th:classappend="${logo} ? 'min-w-0 max-w-[50%]' : 'shrink-0'" class="flex items-center gap-2 text-[18px] font-bold tracking-tight text-slate-900">
-            <img th:if="${logo}" th:src="@{${logo}}" th:alt="${@generalSiteSettings.title()}" class="h-10 w-auto max-w-full object-contain">
+            <picture th:if="${logo}" th:with="phone=${@siteLogos.phoneUrl()}" class="contents"><source th:if="${phone}" media="(max-width: 639px)" th:srcset="@{${phone}}"><img
+                 th:src="@{${logo}}" th:alt="${@generalSiteSettings.title()}" class="h-10 w-auto max-w-full object-contain"></picture>
             <th:block th:unless="${logo}">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white" aria-hidden="true" th:text="${@generalSiteSettings.initial()}">J</span>
                 <span class="hidden sm:inline" th:text="${@generalSiteSettings.title()}">javaboard</span>
