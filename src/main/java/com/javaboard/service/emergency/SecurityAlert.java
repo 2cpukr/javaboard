@@ -41,7 +41,7 @@ public class SecurityAlert implements EmergencyAlertKind {
     @Override
     public String description() {
         return "10분 동안 로그인 실패가 많을 때(여러 IP를 합쳐서), 봇 확인(Turnstile)을 할 수 없을 때, "
-                + "관리자가 회원 정보 조회 한도를 넘었을 때, "
+                + "관리자가 개인정보 보기 한도를 넘었을 때, "
                 + "최고 관리자만 바꿀 수 있는 설정이나 긴급 알림 받는 사람이 바뀌었을 때. " + AdminAlertRaised.REPEATS;
     }
 

@@ -9,7 +9,7 @@ import com.javaboard.domain.audit.AuditAction;
 public enum AdminAlertPlace {
 
     BLOCKS(AdminAlertPlace.BLOCK_MENU, "차단 알림", AuditAction.BLOCK_ALERT_CONFIRM,
-            "한도를 넘은 IP를 막은 일, 로그인 실패 급증, 봇 확인을 할 수 없음, 관리자의 정보 조회 한도 넘음을 알립니다."),
+            "한도를 넘은 IP를 막은 일, 로그인 실패 급증, 봇 확인을 할 수 없음, 관리자의 개인정보 보기 한도 넘음을 알립니다."),
     SYSTEM(AdminAlertPlace.SYSTEM_MENU, "시스템 알림", AuditAction.ADMIN_ALERT_CONFIRM,
             "예약 작업 실패, 서버 오류, 메일, 디스크, DB처럼 서버에 생긴 일을 알립니다.");
 

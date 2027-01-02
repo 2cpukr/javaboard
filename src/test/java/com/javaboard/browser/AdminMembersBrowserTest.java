@@ -259,7 +259,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         saveAndClose("#groups-submit", "회원 'br************'의 회원그룹을 변경했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasCount(0);
 
-        // "정보 조회" shows the member whole in their row (audited); the edit dialog reads the details the same way.
+        // "개인정보 보기" shows the member whole in their row (audited); the edit dialog reads the details the same way.
         assertThat(memberRow("browser-member").locator(".username")).hasText("br************");
         assertThat(memberRow("browser-member").locator(".joined-time")).hasText("****-**-** **:**");
         memberRow("browser-member").locator(".reveal-info").click();
@@ -364,7 +364,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         // Blocking asks for a reason and for how long, with nothing chosen beforehand.
         memberRow("browser-member").locator(".toggle-status").click();
         var block = page.locator("#block-dialog");
-        // Whom it is about, as the list shows them: masked, and whole once "정보 조회" was pressed.
+        // Whom it is about, as the list shows them: masked, and whole once "개인정보 보기" was pressed.
         assertThat(block.locator("#block-who")).containsText("br************ · br****@example.com");
         assertThat(block.locator("#block-who")).containsText("레벨 2 · 가입 ****-**-**");
         block.locator("[data-close]").click();

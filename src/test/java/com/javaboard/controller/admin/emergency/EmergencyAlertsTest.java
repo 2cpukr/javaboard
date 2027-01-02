@@ -205,7 +205,7 @@ class EmergencyAlertsTest extends WebIntegrationTest {
     void anAdministratorOverTheMemberInfoLimitIsASecurityAlert() {
         recipients.save(new EmergencyRecipient("r111@example.test", List.of(JobFailureAlert.ID)));
         recipients.save(new EmergencyRecipient("r222@example.test", List.of(SecurityAlert.ID)));
-        adminAlerts.raise(PersonalViewPace.KIND, "hour:0", "회원 정보 조회 한도 넘음 (emergency-admin)", "정보 조회가 막혔습니다.");
+        adminAlerts.raise(PersonalViewPace.KIND, "hour:0", "개인정보 보기 한도 넘음 (emergency-admin)", "개인정보 보기가 막혔습니다.");
         assertThat(messages()).singleElement().asString().contains("to r222@example.test: ", "한도 넘음 (emergency-admin)");
     }
 

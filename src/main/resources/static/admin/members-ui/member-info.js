@@ -1,10 +1,10 @@
 "use strict";
 
-// "정보 조회" on the member lists (admin/member-info :: reveal): asks the server for the member's details, which it
+// "개인정보 보기" on the member lists (admin/member-info :: reveal): asks the server for the member's details, which it
 // writes to the audit log, and shows them in place of the masked ones until the page is loaded again.
 // window.memberInfo.fetch(path) gives { id, username, nickname, email, lastLoginIp, lastLoginAt, createdAt, level } for other scripts
 // (the edit dialog); memberInfo.who(box, row) fills a dialog's box (admin/member-info :: who) with what the row shows right now.
-// path is relative to the member API ("12/info") or absolute (the buttons' data-info-url).
+// path is relative to the member API ("12/info/edit") or absolute (the buttons' data-info-url).
 (() => {
     const request = window.adminApi.client("../api/admin/members");
 
