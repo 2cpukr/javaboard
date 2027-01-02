@@ -215,7 +215,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH, AppGiveawayController.LIMITS_PATH,
                                 AppEditorController.PATH, AppInquiryController.PATH, AppMarketRelistController.PATH,
-                                AppPostWaitController.PATH).authenticated()
+                                AppPostWaitController.PATH, AppPostWaitController.COST_PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
                                 AppHomeController.PATH, AppHomeController.RECENT_PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,

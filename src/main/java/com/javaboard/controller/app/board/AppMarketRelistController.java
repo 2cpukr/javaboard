@@ -58,12 +58,12 @@ public class AppMarketRelistController {
     }
 
     @GetMapping
-    @Operation(summary = "중고장터: 끌어 올리기 안내", description = "글쓴이가 글을 지금 끌어 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429, 게시판이 정한 회원그룹이 아니면 403)와 까닭. "
+    @Operation(summary = "중고장터: 끌어 올리기 안내", description = "글쓴이가 글을 지금 끌어 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429, 포인트가 모자라거나 게시판이 정한 회원그룹이 아니면 403)와 까닭. "
             + "쓰기 화면은 그 글의 제목·내용·첨부(글 수정과 같은 값)로 채움")
     public RelistNote note(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = writable(code, authentication);
-        waits.requirePostOpen(access.permissions(authentication, board));
+        waits.requirePostOpen(board, access.permissions(authentication, board), id);
         relisting.form(board, id, principal.getUserId());
         return new RelistNote(relisting.fullNote(board, id, principal.getUserId()));
     }
