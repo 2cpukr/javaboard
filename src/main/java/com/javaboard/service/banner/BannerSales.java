@@ -18,6 +18,14 @@ public interface BannerSales {
     /** The banner groups it sells banners in. */
     Collection<Offer> offers();
 
+    /**
+     * Sells in the banner group {@code to} from now on what it sold in {@code from}, in the caller's transaction: the first one
+     * took the other's place. Its banners there follow. False when it cannot, and then nothing of its own moves.
+     */
+    default boolean moveTo(Long from, Long to) {
+        return false;
+    }
+
     /** A banner group on sale and how it stands in a few words, e.g. {@code 파는 중, 1주 80,000원}. */
     record Offer(Long groupId, String words) {
     }

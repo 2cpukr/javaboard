@@ -4,6 +4,9 @@
 <head>
     <title th:text="'배너 그룹 | ' + ${@generalSiteSettings.title()}">배너 그룹 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/site-ui/moments.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
         <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
         <script defer th:src="@{/admin/banners-ui/home-places.js}"></script>
@@ -38,9 +41,10 @@
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">표시 위치</th>
-                        <th scope="col" class="px-4 py-3">이름</th>
-                        <th scope="col" class="px-4 py-3 text-right">배너 수</th>
-                        <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="px-2 py-3">이름</th>
+                        <th scope="col" class="px-2 py-3 whitespace-nowrap text-right">배너 수</th>
+                        <th scope="col" class="px-2 py-3">기간</th>
+                        <th scope="col" class="px-2 py-3">상태</th>
                         <th scope="col" class="px-4 py-3">관리</th>
                     </tr>
                     </thead>
@@ -55,17 +59,17 @@
                                     <th:block th:if="${slot.name() == 'HOME_COLUMN' and group.unplaced()}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></li>
                                 <li th:if="${#lists.isEmpty(group.slots)}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></li>
                             </ul></td>
-                        <td class="px-4 py-3 text-slate-800">
+                        <td class="break-keep px-2 py-3 text-slate-800">
                             <span th:text="${group.name}">메인 상단</span>
                             <span th:if="${group.description}" class="block text-xs text-slate-500" th:text="${group.description}">설명</span>
                             <span th:if="${offers.containsKey(group.id)}" class="block"><th:block th:replace="~{admin/banner-places :: onSale(${offers[group.id]})}"></th:block></span>
                         </td>
-                        <td class="banner-count px-4 py-3 text-right tabular-nums text-slate-700" th:text="${group.bannerCount}">0</td>
-                        <td class="px-4 py-3">
-                            <div class="flex items-center gap-2">
-                                <form th:replace="~{admin/badges :: rowSwitch(${group.name}, ${group.active})}"></form>
-                                <th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block>
-                            </div>
+                        <td class="banner-count px-2 py-3 text-right tabular-nums text-slate-700" th:text="${group.bannerCount}">0</td>
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
+                            <th:block th:replace="~{admin/period :: shown(${group.startsAt}, ${group.endsAt})}"></th:block>
+                        </td>
+                        <td class="px-2 py-3 whitespace-nowrap">
+                            <div th:replace="~{admin/badges :: state(${group.name}, ${group.active}, ${group.status}, null)}"></div>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <div class="flex gap-1">
@@ -74,7 +78,8 @@
                                class="admin-row-button">통계<span class="sr-only">(새 탭)</span></a>
                             <button data-manage type="button"
                                     class="edit-group admin-row-button"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()},data-sold=${sold[group.id]}">수정</button>
+                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-status=${group.status},data-starts-at=${group.startsAtInput},data-ends-at=${group.endsAtInput},data-replaces=${group.replaces},data-revision=${group.revision()},data-sold=${sold[group.id]}">수정</button>
+                            <button data-manage type="button" class="copy-group admin-row-button">복사</button>
                             <button data-manage type="button"
                                     class="delete-group admin-row-button"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
@@ -84,7 +89,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(groups)}">
-                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -96,8 +101,9 @@
     <dialog id="group-dialog" aria-labelledby="group-title" th:attr="data-home-layout=${homeLayout}"
             class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
-        <form id="group-form" method="dialog" novalidate class="admin-dialog-scroll p-6">
+        <form id="group-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="admin-dialog-scroll p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
+            <p id="group-copy-note" hidden class="mt-1 text-sm text-slate-600"></p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <div class="opt-card">
@@ -114,6 +120,12 @@
                         <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
                         <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
                         <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">언제</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/period :: rows('나옵니다')}"></div>
                     </div>
                 </div>
                 <fieldset id="group-slots">

@@ -8,6 +8,7 @@ import com.javaboard.domain.common.ImageType;
 import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.banner.BannerImageStore;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -35,6 +36,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     private static final String FIRST = "browser_value_a";
     private static final String SECOND = "browser_value_b";
+    private static final String COPY = "값 첫째 봄맞이";
 
     @Autowired
     private BannerGroupRepository groups;
@@ -63,6 +65,10 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
             banners.deleteAll(banners.findAll().stream().filter(one -> one.getGroup().getId().equals(group.getId())).toList());
             groups.delete(group);
         }
+        groups.findAll().stream().filter(one -> one.getName().equals(COPY)).forEach(copy -> {
+            banners.deleteAll(banners.findByGroup_IdOrderBySortOrderAscIdAsc(copy.getId()));
+            groups.delete(copy);
+        });
     }
 
     /**
@@ -158,7 +164,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         page.locator(".ask-box-yes").click();
         expectSaved(form);
         leave(page);
-        assertThat(row(page, FIRST).locator(".active-badge")).hasText("꺼짐");
+        assertThat(row(page, FIRST).locator(".showing-status")).hasText("꺼짐");
     }
 
     /** The list's switch: asked before the group goes off the site, not when it comes back. */
@@ -172,16 +178,82 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-banner-group-switch");
         page.locator(".ask-box-no").click();
         assertThat(on).isChecked();
-        assertThat(row.locator(".active-badge")).hasText("켜짐");
+        assertThat(row.locator(".showing-status")).hasText("게시 중");
 
         on.click();
         page.locator(".ask-box-yes").click();
-        assertThat(row.locator(".active-badge")).hasText("꺼짐");
+        assertThat(row.locator(".showing-status")).hasText("꺼짐");
         assertThat(on).not().isChecked();
 
         on.click();
-        assertThat(row.locator(".active-badge")).hasText("켜짐");
+        assertThat(row.locator(".showing-status")).hasText("게시 중");
         assertThat(page.locator(".ask-box")).hasCount(0);
+    }
+
+    /** 복사: a group in the same places with the same banners, off until the first one is; then it takes its place. */
+    @Test
+    void aGroupIsCopiedAndPutInItsPlace() {
+        var group = group(FIRST);
+        var banner = new Banner(group, "복사할 배너");
+        banner.place(group, "복사할 배너", BannerDevice.ALL, null, null, 0, 50, true);
+        banner.showImage(images.storeWithSmaller(noise(300, 60), ImageType.PNG), "", null, false);
+        banners.save(banner);
+        page.navigate("/admin/banner-groups");
+        row(page, FIRST).locator(".copy-group").click();
+        var form = page.locator("#group-form");
+        assertThat(page.locator("#group-title")).hasText("그룹 등록");
+        shows(form, "값 첫째 (복사)", "첫 메모", false, "HOME_TOP", "BOARD_TOP");
+        assertThat(form.locator("input[name=name]")).isFocused();
+        assertThat(page.locator("#group-copy-note")).containsText("'값 첫째' 그룹의 자리와 배너를 복사합니다.");
+        page.keyboard().type(COPY); // Over the name, which is selected.
+        screenshot("admin-banner-group-copy");
+        // On beside the first it would meet it in both places, until its days begin after the other's.
+        form.locator("input[name=active]").check();
+        assertThat(form.locator("#slots-shared")).containsText("자리는 '값 첫째' 그룹도 쓰고 있어 겹칩니다.");
+        form.locator("input[name=active]").uncheck();
+        assertThat(form.locator("#slots-shared")).isHidden();
+        form.locator("input[name=endsDay]").fill("2999-01-31");
+        save(form);
+        leave(page);
+
+        var copy = page.locator("tr.banner-group-row", new Page.LocatorOptions().setHasText(COPY));
+        assertThat(copy.locator(".banner-count")).hasText("1");
+        assertThat(copy.locator(".showing-status")).hasText("꺼짐");
+        assertThat(copy).containsText("~ 2999-01-31까지");
+        expectStatus(409);
+        copy.locator(".row-on").click();
+        expectNotice("같은 자리를 쓰는 그룹이 켜져 있습니다. 그 그룹을 먼저 꺼 주세요: '값 첫째' 그룹의 첫 화면 맨 위(PC 웹·모바일웹·앱), 게시판 목록 맨 위(PC 웹·모바일웹·앱)");
+        assertThat(copy.locator(".row-on")).not().isChecked();
+        row(page, FIRST).locator(".row-on").click();
+        page.locator(".ask-box-yes").click();
+        assertThat(row(page, FIRST).locator(".showing-status")).hasText("꺼짐");
+        copy.locator(".row-on").click();
+        assertThat(copy.locator(".showing-status")).hasText("게시 중");
+        screenshot("admin-banner-group-list");
+    }
+
+    /** Between the home page's boxes the copy gets places right after the first one's, on the same screens: off, it takes no room. */
+    @Test
+    void aCopyStandsBesideItsGroupOnTheHomePage() {
+        siteSettings().set(HomeLayout.ROWS, "recent 5\nbanner:" + FIRST + ":pc | popular");
+        try {
+            var group = group(FIRST);
+            group.change(group.getName(), null, spots("HOME_COLUMN:PC"), true);
+            groups.save(group);
+            page.navigate("/admin/banner-groups");
+            row(page, FIRST).locator(".copy-group").click();
+            var form = page.locator("#group-form");
+            assertThat(form.locator("input[name=name]")).isFocused();
+            form.locator("input[name=name]").fill(COPY);
+            save(form);
+            leave(page);
+            var copy = groups.findAll().stream().filter(one -> one.getName().equals(COPY)).findFirst().orElseThrow();
+            org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?",
+                    String.class, HomeLayout.ROWS))
+                    .isEqualTo("recent 5\nbanner:" + FIRST + ":pc | popular\nbanner:" + copy.getCode() + ":pc |");
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
     }
 
     /** 미리보기: the group's places alone with the banners running in them, one after the other, also while it is switched off. */
@@ -271,6 +343,9 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     /** A place another group has says whose it is, in the list and on the page, and leads there: nothing is taken off it from here. */
     @Test
     void aPlaceAnotherGroupHasIsTakenOffThereFirst() {
+        var second = group(SECOND);
+        second.turn(true);
+        groups.save(second);
         page.navigate("/admin/banner-groups");
         var form = open(page, SECOND);
         var ask = page.locator(".ask-box");
@@ -280,7 +355,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(box(form, "SIDEBAR_BOTTOM:PC")).isVisible();
         owner(form, "HOME_TOP:PC").click();
         assertThat(ask).containsText("'값 첫째' 그룹이 쓰는 자리입니다.");
-        assertThat(ask).containsText("먼저 그 그룹에서 이 자리를 빼야 고를 수 있습니다.");
+        assertThat(ask).containsText("그 그룹을 끄거나 거기서 이 자리를 빼야 고를 수 있습니다.");
         screenshot("admin-banner-group-taken");
         page.locator(".ask-box-no").click();
         assertThat(placeInSight("HOME_TOP")).hasText("'값 첫째' 그룹의 자리");
@@ -300,16 +375,13 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(box(form, "HOME_TOP:PC")).isFocused();
         shows(form, "값 첫째", "첫 메모", true, "HOME_TOP", "BOARD_TOP");
         assertThat(form.locator("[data-unsaved]")).isEmpty();
-        assertThat(owner(form, "HEADER_LARGE:PC")).hasText("값 둘째 (꺼짐)");
-        owner(form, "HEADER_LARGE:PC").click();
-        assertThat(ask).containsText("지금은 꺼 둔 그룹입니다.");
-        page.keyboard().press("Escape");
+        assertThat(owner(form, "HEADER_LARGE:PC")).hasText("값 둘째");
         box(form, "HOME_TOP:PC").uncheck();
         save(form);
         leave(page);
 
         open(page, SECOND);
-        shows(form, "값 둘째", "", false, "HEADER_LARGE");
+        shows(form, "값 둘째", "", true, "HEADER_LARGE");
         press("HOME_TOP:PC");
         save(form);
         stored(FIRST, "HOME_TOP:PHONE", "HOME_TOP:APP", "BOARD_TOP");
@@ -326,7 +398,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banner-groups");
         var form = open(page, SECOND);
         var shared = form.locator("#slots-shared");
-        assertThat(shared).hasText("첫 화면 맨 위(PC 웹·모바일웹) 자리는 '값 첫째' 그룹도 쓰고 있어 겹칩니다. 두 그룹 가운데 하나에서 빼 주세요.");
+        assertThat(shared).hasText("첫 화면 맨 위(PC 웹·모바일웹) 자리는 '값 첫째' 그룹도 쓰고 있어 겹칩니다. 그 그룹을 끄거나, 기간이 겹치지 않게 하거나, 둘 가운데 하나에서 빼 주세요.");
         assertThat(placeInSight("HOME_TOP")).hasText("✓ 이 그룹의 자리 ('값 첫째' 그룹과 겹침)");
         screenshot("admin-banner-group-shared");
         form.locator("input[name=description]").fill("겹친 채 저장");

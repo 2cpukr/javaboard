@@ -112,6 +112,6 @@ public class BannerSalesDesk {
         var until = sold.stream().map(Banner::getEndsAt).filter(Objects::nonNull).max(Comparator.naturalOrder()).map(displayTime::lastDay)
                 .map(day -> "(" + day.substring(5) + "까지)").orElse("");
         return "돈 받은 광고 " + sold.size() + "개가 " + where
-                + (sold.stream().anyMatch(banner -> banner.isShowingAt(now)) ? " 나오고 있습니다" : " 나올 예정입니다") + until + ".";
+                + (sold.stream().anyMatch(banner -> banner.isOnSiteAt(now)) ? " 나오고 있습니다" : " 나올 예정입니다") + until + ".";
     }
 }

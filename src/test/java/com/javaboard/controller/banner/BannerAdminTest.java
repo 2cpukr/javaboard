@@ -158,13 +158,13 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(call("PUT", GROUPS + "/999999/slots/HOME_TOP", "").statusCode()).isEqualTo(404);
     }
 
-    /** A place on a kind of screen is one group's alone: no other is put there, in any way, until that one is taken off it. */
+    /** A place on a kind of screen is one group's at a time: no other is put there, in any way, until that one is taken off it. */
     @Test
     void aPlaceAnotherGroupHasIsRefused() throws Exception {
         String first = GROUPS + "/" + createGroup("taken_first", "HOME_TOP:PC,HOME_TOP:PHONE,SIDEBAR_BOTTOM,HOME_COLUMN");
         // The screen the other has not chosen, and between the home page's boxes, where each has places of its own.
         String second = GROUPS + "/" + createGroup("taken_second", "HOME_TOP:APP,HOME_COLUMN");
-        String refusal = "다른 그룹이 쓰는 자리입니다. 그 그룹에서 먼저 빼 주세요: ";
+        String refusal = "같은 때에 다른 그룹이 쓰는 자리입니다. 그 그룹을 끄거나 거기서 먼저 빼 주세요: ";
         assertProblem(call("POST", GROUPS, group(true, "HOME_TOP", "SIDEBAR_BOTTOM")), 409, GROUPS, refusal
                 + "'그룹 taken_first' 그룹의 첫 화면 맨 위(PC 웹·모바일웹), 사이드바 하단(PC 웹), '그룹 taken_second' 그룹의 첫 화면 맨 위(앱)");
         assertProblem(call("PUT", second, group(true, "HOME_TOP:APP", "HOME_TOP:PC")), 409, second,
@@ -172,10 +172,76 @@ class BannerAdminTest extends BannerTestSupport {
         assertProblem(call("PUT", second + "/slots/SIDEBAR_BOTTOM", ""), 409, second + "/slots/SIDEBAR_BOTTOM",
                 refusal + "'그룹 taken_first' 그룹의 사이드바 하단(PC 웹)");
 
-        // One that is switched off keeps its places; a place it is taken off is there for another.
-        assertThat(call("PUT", first, group(false, "HOME_TOP:PC", "HOME_TOP:PHONE")).statusCode()).isEqualTo(200);
-        assertThat(call("PUT", second + "/slots/HOME_TOP:PC", "").statusCode()).isEqualTo(409);
-        assertThat(call("PUT", second + "/slots/SIDEBAR_BOTTOM", "").statusCode()).isEqualTo(200);
+        // One that is switched off leaves its places to others, and is not switched on again before they are off or gone from there.
+        assertThat(call("PUT", first + "/on", "{\"on\":false}").statusCode()).isEqualTo(204);
+        assertThat(call("PUT", second + "/slots/HOME_TOP:PC", "").statusCode()).isEqualTo(200);
+        assertProblem(call("PUT", first + "/on", "{\"on\":true}"), 409, first + "/on",
+                "같은 자리를 쓰는 그룹이 켜져 있습니다. 그 그룹을 먼저 꺼 주세요: '그룹 taken_second' 그룹의 첫 화면 맨 위(PC 웹)");
+        assertThat(call("PUT", first, group(true, "HOME_TOP:PC")).statusCode()).as("nor in its form").isEqualTo(409);
+        assertThat(call("PUT", second + "/on", "{\"on\":false}").statusCode()).isEqualTo(204);
+        assertThat(call("PUT", first + "/on", "{\"on\":true}").statusCode()).isEqualTo(204);
+    }
+
+    /** One group follows another in the same place when their periods do not meet, and banners show within their group's alone. */
+    @Test
+    void groupsShareAPlaceOneAfterTheOther() throws Exception {
+        String days = """
+                {"name":"%s","slots":["HOME_TOP"],"active":true,"startsAt":%s,"endsAt":%s}""";
+        long now = createGroup("days_now", "HOME_TOP");
+        String first = GROUPS + "/" + now;
+        createBanner(imageBanner(now, "지금 배너", uploadPng(), null, ""));
+        assertThat(call("POST", GROUPS, days.formatted("다음", "\"2999-01-10T00:00\"", "null")).statusCode()).as("the first never ends").isEqualTo(409);
+        assertThat(call("PUT", first, days.formatted("지금", "null", "\"2999-01-10T00:00\"")).statusCode()).isEqualTo(200);
+        var next = call("POST", GROUPS, days.formatted("다음", "\"2999-01-10T00:00\"", "null"));
+        assertThat(next.statusCode()).as(next.body()).isEqualTo(201);
+        assertThat(JsonPath.<String>read(next.body(), "$.status")).isEqualTo("SCHEDULED");
+        assertThat(call("PUT", first, days.formatted("지금", "null", "\"2999-01-10T00:01\"")).statusCode()).as("a minute together").isEqualTo(409);
+        assertThat(call("PUT", first, days.formatted("지금", "\"2999-01-10T00:00\"", "\"2999-01-09T00:00\"")).statusCode()).isEqualTo(400);
+        assertThat(homePage()).contains("지금 배너 안내");
+        assertThat(send(request("/admin/banner-groups", admin(), PASSWORD).header("Accept", "text/html")).body())
+                .contains("~ 2999-01-09까지", ">2999-01-10<", "예정");
+
+        // Over: its banners are off the site, and the list of banners says why.
+        assertThat(call("PUT", first, days.formatted("지금", "null", "\"2026-01-01T00:00\"")).statusCode()).isEqualTo(200);
+        assertThat(homePage()).doesNotContain("지금 배너 안내");
+        assertThat(send(request("/admin/banners", admin(), PASSWORD).header("Accept", "text/html")).body()).contains("그룹 기간 끝남");
+        long id = JsonPath.parse(next.body()).read("$.id", Long.class);
+        assertThat(call("PUT", GROUPS + "/" + id, days.formatted("다음", "null", "null")).statusCode()).as("in its place at once").isEqualTo(200);
+    }
+
+    private String homePage() throws Exception {
+        return send(request("/").header("Accept", "text/html")).body();
+    }
+
+    /** 복사: a group of its own, switched off in the same places, with copies of the banners that are not over. */
+    @Test
+    void aGroupIsCopiedWithItsBanners() throws Exception {
+        long id = createGroup("copied", "HOME_TOP,BOARD_TOP");
+        var picture = uploadPng();
+        createBanner(imageBanner(id, "그림", picture, "https://example.com/a", ",\"share\":30"));
+        createBanner(adSenseBanner(id, "애드센스"));
+        createBanner(imageBanner(id, "끝난 배너", uploadPng(), null, ",\"endsAt\":\"2026-01-01T00:00\""));
+        String copy = """
+                {"name":"새 그룹","slots":["HOME_TOP","BOARD_TOP:PC"],"active":%s,"copyOf":%d}""";
+        assertThat(call("POST", GROUPS, copy.formatted(true, id)).statusCode()).as("not on beside the first").isEqualTo(409);
+        assertThat(call("POST", GROUPS, copy.formatted(false, 999999)).statusCode()).isEqualTo(404);
+        var made = call("POST", GROUPS, copy.formatted(false, id));
+        assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
+        var json = JsonPath.parse(made.body());
+        assertThat(json.read("$.bannerCount", Long.class)).isEqualTo(2);
+        assertThat(json.read("$.status", String.class)).isEqualTo("OFF");
+        var banners = jdbcTemplate.queryForList("SELECT name, image_file, link_url, show_share, is_active FROM banners WHERE banner_group_id = ? ORDER BY id",
+                json.read("$.id", Long.class));
+        assertThat(banners).extracting(row -> row.get("name")).containsExactly("그림", "애드센스");
+        assertThat(banners.getFirst()).containsEntry("link_url", "https://example.com/a").containsEntry("show_share", 30).containsEntry("is_active", true);
+        assertThat((String) banners.getFirst().get("image_file")).as("a file of its own").isNotBlank().isNotEqualTo(picture);
+
+        // Made ready, it takes the other's place.
+        assertThat(call("PUT", GROUPS + "/" + json.read("$.id", Long.class) + "/on", "{\"on\":true}").statusCode()).isEqualTo(409);
+        assertThat(call("PUT", GROUPS + "/" + id + "/on", "{\"on\":false}").statusCode()).isEqualTo(204);
+        assertThat(homePage()).doesNotContain("그림 안내");
+        assertThat(call("PUT", GROUPS + "/" + json.read("$.id", Long.class) + "/on", "{\"on\":true}").statusCode()).isEqualTo(204);
+        assertThat(homePage()).contains("그림 안내");
     }
 
     /** Groups in one place since before it was one group's alone are saved as they are, but not put together again. */

@@ -4,11 +4,14 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.banner.BannerGroupHandover;
 import com.javaboard.service.banner.BannerRooms;
 import com.javaboard.service.banner.BannerSales;
 import com.javaboard.service.banner.BannerStatsQueryService;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,12 +58,25 @@ class SoldBannerTest extends BannerTestSupport {
                 public Collection<Offer> offers() {
                     return OFFERS.entrySet().stream().map(each -> new Offer(each.getKey(), each.getValue())).toList();
                 }
+
+                @Override
+                public boolean moveTo(Long from, Long to) {
+                    var offer = OFFERS.remove(from);
+                    if (offer != null) {
+                        OFFERS.put(to, offer);
+                    }
+                    return true;
+                }
             };
         }
     }
 
     @Autowired
     private BannerRooms rooms;
+    @Autowired
+    private BannerGroupHandover handover;
+    @Autowired
+    private BannerGroupRepository groups;
     @Autowired
     private AclPolicyRepository rules;
 
@@ -129,6 +145,58 @@ class SoldBannerTest extends BannerTestSupport {
         SOLD.clear();
         SOLD.add(createBanner(imageBanner(group, "예약 배너", uploadPng(), null, ",\"startsAt\":\"2999-01-01T00:00\",\"endsAt\":\"2999-01-08T00:00\"")));
         assertThat(admin("/admin/banner-groups")).contains("돈 받은 광고 1개가 이 그룹에 나올 예정입니다(01-07까지).");
+    }
+
+    /** What was sold in a group follows to its copy once that one shows in its stead, by the switch or by the days, and back. */
+    @Test
+    void oneSoldMovesToTheCopyThatTakesItsGroupsPlace() throws Exception {
+        long old = createGroup("sold_old", "BOARD_TOP");
+        long sold = createBanner(imageBanner(old, "판 배너", uploadPng(), null, ",\"endsAt\":\"2999-01-14T00:00\""));
+        long own = createBanner(imageBanner(old, "우리 배너", uploadPng(), null, ""));
+        SOLD.add(sold);
+        OFFERS.put(old, "파는 중");
+        var made = call("POST", GROUPS, """
+                {"name":"새 그룹","slots":["BOARD_TOP"],"active":false,"copyOf":%d}""".formatted(old));
+        assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
+        long copy = JsonPath.parse(made.body()).read("$.id", Long.class);
+        assertThat(JsonPath.parse(made.body()).read("$.bannerCount", Long.class)).as("the sold one is not copied").isEqualTo(1);
+
+        turn(old, false);
+        handover.run();
+        assertThat(groupOf(sold)).as("nobody took over yet").isEqualTo(old);
+        turn(copy, true);
+        assertThat(groupOf(sold)).isEqualTo(copy);
+        assertThat(groupOf(own)).isEqualTo(old);
+        assertThat(OFFERS).containsOnlyKeys(copy);
+
+        turn(copy, false);
+        turn(old, true);
+        assertThat(groupOf(sold)).as("and back").isEqualTo(old);
+
+        // By the days: the first is over, and the other's time has come since it was saved.
+        set(old, null, Instant.now().minusSeconds(60));
+        set(copy, Instant.now().plusSeconds(600), null);
+        handover.run();
+        assertThat(groupOf(sold)).as("not begun").isEqualTo(old);
+        set(copy, Instant.now().minusSeconds(60), null);
+        handover.run();
+        assertThat(groupOf(sold)).isEqualTo(copy);
+        assertThat(OFFERS).containsOnlyKeys(copy);
+    }
+
+    private void turn(long group, boolean on) throws Exception {
+        assertThat(call("PUT", GROUPS + "/" + group + "/on", "{\"on\":" + on + "}").statusCode()).isEqualTo(204);
+    }
+
+    private void set(long id, Instant startsAt, Instant endsAt) {
+        var group = groups.findAllByOrderByIdAsc().stream().filter(one -> one.getId() == id).findFirst().orElseThrow();
+        group.turn(true);
+        group.showFrom(startsAt, endsAt);
+        groups.save(group);
+    }
+
+    private long groupOf(long banner) {
+        return jdbcTemplate.queryForObject("SELECT banner_group_id FROM banners WHERE id = ?", Long.class, banner);
     }
 
     /** The way to the seller's screen is not shown to who may not open it. */

@@ -17,4 +17,9 @@ public interface BannerGroupRepository extends JpaRepository<BannerGroup, Long> 
 
     @EntityGraph(attributePaths = "spots")
     List<BannerGroup> findAllByOrderByIdAsc();
+
+    /** The active copies that have not taken over from their group yet ({@code BannerGroupHandover}). */
+    List<BannerGroup> findByReplacesNotNullAndActiveTrueOrderByIdAsc();
+
+    List<BannerGroup> findByReplaces(Long id);
 }

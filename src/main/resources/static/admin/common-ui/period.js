@@ -93,7 +93,7 @@
             return found;
         }
 
-        const never = () => !fields.active.checked ? "\"사이트에 보이기\"를 꺼서 저장해도 보이지 않습니다."
+        const never = () => !fields.active.checked ? `"${fields.active.labels[0].textContent.trim()}" 스위치를 꺼서 저장해도 보이지 않습니다.`
             : endsAt() !== null && endsAt() <= now() ? "끝나는 날이 지나서 저장해도 보이지 않습니다." : null;
 
         button.addEventListener("click", () => {

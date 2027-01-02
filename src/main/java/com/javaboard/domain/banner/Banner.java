@@ -139,6 +139,28 @@ public class Banner {
         return isActive() && (startsAt == null || !now.isBefore(startsAt)) && (endsAt == null || now.isBefore(endsAt));
     }
 
+    /** Showing at {@code now}, and so is its group. */
+    public boolean isOnSiteAt(Instant now) {
+        return group.isShowingAt(now) && isShowingAt(now);
+    }
+
+    /** The same banner in another group, with a picture file of its own ({@code null} for an AdSense unit). */
+    public Banner copyTo(BannerGroup other, String imageFile) {
+        var copy = new Banner(other, name);
+        copy.place(other, name, device, startsAt, endsAt, sortOrder, share, isActive());
+        if (type == BannerType.IMAGE) {
+            copy.showImage(imageFile, imageAlt, linkUrl, isOpenInNewWindow());
+        } else {
+            copy.showAdSense(adsenseClient, adsenseSlot);
+        }
+        return copy;
+    }
+
+    /** Puts it in another group, as it is. */
+    public void moveTo(BannerGroup other) {
+        group = other;
+    }
+
     public Long getId() { return id; }
     public BannerGroup getGroup() { return group; }
     public String getName() { return name; }

@@ -10,7 +10,8 @@
 // between them.
 // homePlaces.start(layout, code) returns what place-map.js asks its owner for, arrange(document, device), press(target)
 // and has(place), with count(device) (its places there now), added(place) (one not saved yet), all(on, device) (its saved
-// places there kept, or those it has on the other device taken over, or all taken off), value() (what changed, for the save
+// places there kept, or those it has on the other device taken over, or all taken off), beside(other) (a place right after
+// each of that group's, on the same device), value() (what changed, for the save
 // request, or null) and clear() (back to what is saved).
 (() => {
     const SIDES = { LEFT: "왼쪽 반 칸", WIDE: "긴 배너", RIGHT: "오른쪽 반 칸" };
@@ -202,6 +203,12 @@
                 } else if (!saved(device).length) {
                     added.push(...fromOther(device));
                 }
+            },
+            beside(other) {
+                added = rows.flatMap(({ at: row, wide, left, right }) => [[left, wide ? "WIDE" : "LEFT"], [right, "RIGHT"]]
+                    .flatMap(([half, side]) => Object.keys(SHOWN)
+                        .filter(device => on(half, device).some(({ key }) => key === `banner:${other}`))
+                        .map(device => ({ row: row + 1, side, device }))));
             },
             value: () => added.length + removed.length ? { layout, added: added.map(sent), removed: removed.map(sent) } : null,
             clear() {

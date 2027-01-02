@@ -49,6 +49,8 @@
         const shows = all === 1 ? "배너 1개가 나옵니다."
             : here.some(place => place.turns === "true") ? `배너 ${all}개가 번갈아 나옵니다.` : `배너 ${all}개 중 맨 앞 하나만 나옵니다.`;
         return group.active !== "true" ? `꺼 둔 그룹이라 지금은 안 나옵니다. 켜면 ${shows}`
+            : group.status === "ENDED" ? "기간이 끝난 그룹이라 안 나옵니다."
+            : group.status === "SCHEDULED" ? `아직 시작하지 않은 그룹이라 지금은 안 나옵니다. 시작하면 ${shows}`
             : here.every(place => place.off === "true") ? "꺼 둔 위치라 지금은 안 나옵니다. 배너 위치 관리에서 켤 수 있습니다."
             : `게시 중인 ${shows}`;
     }

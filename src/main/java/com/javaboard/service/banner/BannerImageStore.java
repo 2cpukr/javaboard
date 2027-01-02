@@ -2,17 +2,22 @@ package com.javaboard.service.banner;
 
 import com.javaboard.domain.common.ImageType;
 import com.javaboard.dto.banner.BannerImageView;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.PublicImageStore;
 import com.javaboard.service.storage.SmallerFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.Dimension;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -75,6 +80,17 @@ public class BannerImageStore extends PublicImageStore {
     private String withSmaller(String name) {
         find(name).flatMap(image -> SmallerFile.of(image.path())).ifPresent(content -> keepSmaller(name, content));
         return name;
+    }
+
+    /** Keeps a copy of a stored image under a new name; 409 when its file is gone. */
+    public String copy(String imageFile) {
+        var image = find(imageFile)
+                .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "imageFile", "배너 이미지가 없습니다."));
+        try {
+            return storeWithSmaller(Files.readAllBytes(image.path()), ImageType.byExtension(imageFile).orElseThrow());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** The image is shown as it was uploaded when its smaller file cannot be written. */
