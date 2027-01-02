@@ -81,6 +81,14 @@ public class ArticleReading {
     }
 
     /**
+     * Like {@link #showsText}, whatever opening it would take: for the start of a post's text where members choose what to
+     * open (모음, user decision 2027-01-02).
+     */
+    public boolean showsOpening(ArticleHead post, Long readerId, BoardPermissions permissions) {
+        return permissions.read() && !covered(readerId, post);
+    }
+
+    /**
      * Which of these posts of the board {@link #showsText} shows the reader, secret ones and those closed to others aside,
      * whoever asks: for reading several at once on their behalf without opening any.
      */
@@ -89,6 +97,12 @@ public class ArticleReading {
         return ids.isEmpty() ? Set.of() : summaries.findOnBoard(board.getId(), ids).stream()
                 .filter(post -> !post.isSecret() && secretReaders.sees(board, post, readerId, false)
                         && showsText(board, post, readerId, permissions)).map(ArticleHead::getId).collect(Collectors.toSet());
+    }
+
+    /** The boards whose posts a visitor who may READ them still has to sign in for, because opening one takes points. */
+    @Transactional(readOnly = true)
+    public Set<Long> closedToVisitors() {
+        return charges.stream().flatMap(charge -> charge.closedToVisitors().stream()).collect(Collectors.toSet());
     }
 
     private long price(Board board, Long id, Long readerId) {

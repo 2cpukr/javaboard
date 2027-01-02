@@ -25,7 +25,7 @@
   - 새 댓글이 지금 댓글 쪽에 없으면 링크가 `/boards/{code}/{id}?after=<마지막으로 본 댓글>[&from=<지금 댓글>]`입니다(`NewCommentsController`: 글을 볼 권한을 확인하고, 본인 것을 뺀 첫 새 댓글(`from`이 있으면 그 아래의 첫 새 댓글)의 `?c=` 주소로 보냄, 없으면 `#comments`).
 - 화면이 주는 값: `#comments`의 `data-post`·`data-count`·`data-last`(`ArticleComments.last`, 웹 화면에만; 앱 응답에는 없음), 댓글 줄의 `data-known`, 글 머리의 `[data-new-comments]`(처음에는 `hidden`). 회원만 댓글을 보는 글은 `data-last`가 없어 수만 압니다.
 - 미리 받은 화면([빠른 첫 반응](01-first-response.md))은 실제로 보일 때 읽은 것이 됩니다(`window.javaboardWhenShown`).
-- 모음 화면(내 글 모음, 담당자의 모음)에서 연 글은 기록하지 않습니다.
+- 모음 화면(내 글 모음, 사이트의 모음)에서 연 글은 기록하지 않습니다.
 - 글에서 본 댓글의 알림은 저절로 읽음입니다([알림](04-notifications.md)).
 
 - 테스트: `RecentPostsTest`, `NewCommentsTest`, `HomeQueriesTest`, `ReadPostsBrowserTest`.

@@ -315,6 +315,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 | `fragments/banner.html` | class `site-slot`·`slot-item`, `data-item`, 클릭 주소 `/go/{id}`, 이미지 `/site-images/`로 바꿉니다(예전 주소 `/banners/{id}/click`·`/banner-images/`도 계속 동작). |
 | `oauth/return.html` | 스크립트를 `oauth-return.js`에서 `follow-link.js`로 바꾸고 링크에 `data-follow-link`를 더합니다(`social/continue.html`도 같은 방식). |
 | `my/home.html`, `my/profile.html` | 새 파일을 다시 복사해 고칩니다. 마이페이지는 첫 화면 `my/home.html`, 내 정보 `my/info.html`, 내 글·댓글·스크랩 `my/activity.html`로 나뉘었고 `my/profile.html`은 없어졌습니다. |
+| `index.html`의 `collection/site-parts :: tabs` 줄 | 지웁니다. 첫 화면 위쪽의 모음 줄이 없어져 남겨 두면 화면이 열리지 않습니다. |
 | 직접 만든 스킨의 `BoardSkin.guestName` | 인자를 `Article`에서 `ArticleHead`로 바꿉니다. |
 
 ## 7. Java 코드로 확장하기

@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -20,11 +21,14 @@ import java.util.concurrent.Executors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The rows of site collections stay right: a post its author takes down while a manager adds it is in none, a deleted
- * collection keeps the author's wish, and a manager who is gone leaves the collection. Usernames start with "sited-".
+ * The rows of the site's 모음 stay right: a post its author takes down while managers add it is not in it, managers changing it at
+ * once lose nothing, and one who is gone leaves what they put in. Usernames start with "sited-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SiteCollectionDataTest extends SiteCollectionWebTest {
+
+    private static final String SITE_ITEMS =
+            "post_collection_items WHERE collection_id IN (SELECT collection_id FROM site_collections)";
 
     @Autowired
     private MemberPurgeService purge;
@@ -48,70 +52,75 @@ class SiteCollectionDataTest extends SiteCollectionWebTest {
     void takingDownInParallelWithAddingLeavesThePostNowhere() throws Exception {
         var writer = member("sited-writer");
         long post = write(writer, board, "동시에 내린 글", "본문");
-        long first = make(admin, "동시 하나", null);
-        long second = make(admin, "동시 둘", null);
-        pick(admin, first, board, post);
-        var other = administrator("sited-super");
-        List<Callable<Object>> presses = List.of(() -> pick(other, second, board, post), () -> {
-            takeDown(writer, board, post);
+        managers(admin, "sited-moved");
+        var manager = member("sited-moved");
+        List<Callable<Object>> presses = List.of(() -> pick(admin, board, post), () -> pick(manager, board, post), () -> {
+            submitForm(writer, post(board, post), "/my/moum/takedown", Map.of("board", board.getCode(), "id", String.valueOf(post)));
             return null;
         });
+        try (var pool = Executors.newFixedThreadPool(presses.size())) {
+            for (var done : pool.invokeAll(presses)) {
+                done.get();
+            }
+        }
+        // Whoever came first: the post is not there twice, and never while its author has it down.
+        int down = count("site_collection_takedowns WHERE article_id = ? AND allowed_at IS NULL", post);
+        assertThat(count("post_collection_items WHERE article_id = ?", post)).isEqualTo(down == 0 ? 1 : 0);
+    }
+
+    /** Two managers put posts in and move them at the same moment: every post is there once and the order has no two alike. */
+    @Test
+    void managersChangingItAtOnceLoseNothing() throws Exception {
+        var writer = member("sited-writer");
+        managers(admin, "sited-moved", "sited-dismissed");
+        var one = member("sited-moved");
+        var two = member("sited-dismissed");
+        var posts = new ArrayList<Long>();
+        for (int i = 0; i < 4; i++) {
+            posts.add(write(writer, board, "함께 넣는 글 " + i, "본문"));
+        }
+        List<Callable<Object>> presses = List.of(() -> pick(one, board, posts.get(0)) + pick(one, board, posts.get(1)),
+                () -> pick(two, board, posts.get(2)) + pick(two, board, posts.get(3)) + pick(two, board, posts.get(0)));
         try (var pool = Executors.newFixedThreadPool(2)) {
             for (var done : pool.invokeAll(presses)) {
                 done.get();
             }
         }
-        assertThat(count("post_collection_items WHERE article_id = ?", post)).isZero();
-        assertThat(count("site_collection_takedowns WHERE article_id = ? AND allowed_at IS NULL", post)).isPositive();
+        assertThat(count(SITE_ITEMS)).isEqualTo(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(DISTINCT sort_order) FROM " + SITE_ITEMS, Integer.class)).isEqualTo(4);
     }
 
     @Test
-    void aDeletedCollectionTakesItsRowsAndKeepsTheWish() throws Exception {
+    void aDeletedPostLeavesIt() throws Exception {
         var writer = member("sited-writer");
-        long down = write(writer, board, "내린 뒤 모음이 없어진 글", "본문");
-        long stays = write(writer, board, "모음이 없어진 글", "본문");
-        long id = make(admin, "없앨 모음", null);
-        var collection = jdbcTemplate.queryForObject("SELECT collection_id FROM site_collections WHERE id = ?", Long.class, id);
-        pick(admin, id, board, down);
-        pick(admin, id, board, stays);
-        takeDown(writer, board, down);
-        assertThat(api(admin, "DELETE", API + "/" + id, null).statusCode()).isEqualTo(204);
-        assertThat(count("post_collections WHERE id = ?", collection)).isZero();
-        assertThat(count("post_collection_items WHERE collection_id = ?", collection)).isZero();
-        assertThat(page(writer, post(board, stays))).contains("모음이 없어진 글");
-        long next = make(admin, "다음 모음", null);
-        assertThat(pick(admin, next, board, down)).as("the wish stays").contains("글쓴이가 내린 글입니다");
-
-        pick(admin, next, board, stays);
-        submitForm(writer, post(board, stays), post(board, stays) + "/delete", Map.of());
-        assertThat(count("post_collection_items WHERE article_id = ?", stays)).isZero();
-        assertThat(page(admin, desk(admin, next))).contains("실린 글 0개");
+        long post = write(writer, board, "지울 글", "본문");
+        pick(admin, board, post);
+        submitForm(writer, post(board, post), post(board, post) + "/delete", Map.of());
+        assertThat(count("post_collection_items WHERE article_id = ?", post)).isZero();
+        assertThat(page(admin, ADMIN_DESK)).contains("실린 글 0개");
     }
 
     @Test
-    void aManagerWhoIsGoneLeavesTheCollection() throws Exception {
-        long purged = make(admin, "파기 모음", "sited-gone");
-        long dismissed = make(admin, "해제 모음", "sited-dismissed");
+    void aManagerWhoIsGoneLeavesWhatTheyPutIn() throws Exception {
+        long post = write(member("sited-writer"), board, "떠난 지기가 넣은 글", "본문");
+        managers(admin, "sited-gone", "sited-dismissed");
+        pick(member("sited-gone"), board, post);
         var gone = Long.valueOf(userId("sited-gone"));
+        assertThat(count("post_collection_items WHERE article_id = ? AND added_by = ?", post, gone)).isEqualTo(1);
         transactionTemplate.executeWithoutResult(status -> {
             var user = userRepository.findById(gone).orElseThrow();
             user.setStatus(MemberStatus.WITHDRAWN);
             user.setWithdrawnAt(Instant.now().minusSeconds(60));
         });
-        assertThat(page(admin, "/admin/site-collections")).contains("파기 모음");
+        assertThat(page(member("sited-dismissed"), DESK)).as("withdrawn").doesNotContain("사이트파기지기");
         assertThat(purge.purgeWithdrawnBefore(gone, Instant.now())).isTrue();
-        assertThat(count("site_collections WHERE id = ? AND manager_id IS NULL", purged)).isEqualTo(1);
+        assertThat(count("site_collection_managers WHERE user_id = ?", gone)).isZero();
+        assertThat(count("post_collection_items WHERE article_id = ? AND added_by IS NULL", post)).isEqualTo(1);
 
         var adminId = JsonPath.<Number>read(api(admin, "POST", "/api/admin/users/appoint",
                 "{\"nickname\":\"사이트해제지기\",\"otpExempt\":false}").body(), "$.id");
         assertThat(api(admin, "DELETE", "/api/admin/users/" + adminId, null).statusCode()).isEqualTo(204);
-        assertThat(count("site_collections WHERE id = ? AND manager_id IS NOT NULL", dismissed))
+        assertThat(count("site_collection_managers WHERE user_id = ?", Long.valueOf(userId("sited-dismissed"))))
                 .as("no administrator any more, still a member who manages it").isEqualTo(1);
-
-        long to = make(admin, "옮길 모음", "sited-moved");
-        assertThat(api(admin, "DELETE", API + "/" + to, null).statusCode()).isEqualTo(204);
-        long again = make(admin, "다시 준 모음", "sited-moved");
-        var moved = member("sited-moved");
-        assertThat(location(get(moved, "/my/site-collections"))).isEqualTo(desk(moved, again));
     }
 }

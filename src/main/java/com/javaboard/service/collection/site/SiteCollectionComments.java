@@ -6,7 +6,7 @@ import com.javaboard.service.board.comment.VisitorCommentRule;
 import com.javaboard.service.collection.SiteCollectionSwitch;
 import org.springframework.stereotype.Component;
 
-/** The comments of a post shown in an open site collection are for signed-in members, wherever the post is opened. */
+/** The comments of a post shown in the site's 모음 while it is open are for signed-in members, wherever the post is opened. */
 @Component
 class SiteCollectionComments implements VisitorCommentRule {
 

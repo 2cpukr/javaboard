@@ -5,15 +5,18 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 /**
- * A 모음 (V129): members' posts picked by its manager, at {@code /site-collections/<key>}. Its key, look, posts and
- * pictures are those of its {@link PostCollection}, which has no member. A manager has one at most.
+ * The site's one 모음 (V129, one since V225): members' posts picked by its managers ({@link SiteCollectionManager}), at
+ * {@value #PATH}. Its look, posts and pictures are those of its {@link PostCollection}, which has no member.
  */
 @Entity
-@Table(name = "site_collections", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_site_collections_collection", columnNames = "collection_id"),
-        @UniqueConstraint(name = "uk_site_collections_manager", columnNames = "manager_id")})
+@Table(name = "site_collections", uniqueConstraints =
+        @UniqueConstraint(name = "uk_site_collections_collection", columnNames = "collection_id"))
 public class SiteCollection {
 
+    /** Its address. */
+    public static final String PATH = "/moum/";
+    /** Its title until someone names it. */
+    private static final String FIRST_TITLE = "회원들이 남긴 좋은 글";
     public static final int TITLE_LENGTH = 60;
     public static final int INTRO_LENGTH = 200;
 
@@ -31,12 +34,6 @@ public class SiteCollection {
     @Column(nullable = false, length = INTRO_LENGTH)
     private String intro = "";
 
-    @Column(name = "manager_id")
-    private Long managerId;
-
-    @Column(name = "sort_order", nullable = false)
-    private Integer sortOrder;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -46,10 +43,9 @@ public class SiteCollection {
     protected SiteCollection() {
     }
 
-    public SiteCollection(PostCollection collection, String title, int sortOrder) {
+    public SiteCollection(PostCollection collection) {
         this.collection = collection;
-        this.title = title;
-        this.sortOrder = sortOrder;
+        this.title = FIRST_TITLE;
     }
 
     @PrePersist
@@ -68,27 +64,8 @@ public class SiteCollection {
         this.intro = intro;
     }
 
-    /** {@code null} for nobody. */
-    public void assign(Long managerId) {
-        this.managerId = managerId;
-    }
-
-    public void changeSortOrder(int sortOrder) {
-        this.sortOrder = sortOrder;
-    }
-
-    public boolean isManagedBy(Long userId) {
-        return managerId != null && managerId.equals(userId);
-    }
-
-    public String path() {
-        return "/site-collections/" + collection.getPublicKey();
-    }
-
     public Long getId() { return id; }
     public PostCollection getCollection() { return collection; }
     public String getTitle() { return title; }
     public String getIntro() { return intro; }
-    public Long getManagerId() { return managerId; }
-    public int getSortOrder() { return sortOrder; }
 }

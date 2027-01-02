@@ -1,14 +1,25 @@
 <!doctype html>
 <html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${look.theme()}" th:data-theme="${siteThemeName}" th:data-palette="${look.palette()}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="frame(title, assets, content)">
-<!--/* The frame of a member's collection (CollectionPageController): the member's own colours, banner and logo instead of the
+<!--/* The frame of a collection, a member's (CollectionPageController) and the site's (SiteCollectionPageController, which gives
+       page): its own colours, banner and logo instead of the
        site's header, sidebar and footer. look (CollectionLook) says how it looks; an imported theme's colours come from
        /moum/theme, which holds nothing but colours. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title>글 모음</title>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
-<div th:if="${look.owner()}" class="pc-owner">
+<!--/* To who changes the site's: only its managers are told where, an administrator does it in the admin area, which no page of
+       the site names. */-->
+<div th:if="${page != null and look.owner() and (manages or previewed or !look.open())}" class="pc-owner">
+    <div>
+        <span th:if="${previewed}">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</span>
+        <span th:if="${!previewed and !look.open()}">닫힌 모음입니다. 지금은 모음을 관리하는 사람에게만 보입니다.</span>
+        <span th:if="${!previewed and look.open()}">모음 관리자에게만 보이는 줄입니다.</span>
+        <a th:if="${manages}" id="manage-collection" th:href="@{/my/moum}">모음 관리</a>
+    </div>
+</div>
+<div th:if="${page == null and look.owner()}" class="pc-owner">
     <div>
         <span th:if="${previewed == true}">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</span>
         <span th:if="${previewed != true and look.open()}">내 모음을 보고 있습니다. 공개 범위 표시는 나에게만 보입니다.</span>

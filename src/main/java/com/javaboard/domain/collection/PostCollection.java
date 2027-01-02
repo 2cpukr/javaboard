@@ -79,9 +79,9 @@ public class PostCollection {
         this.publicKey = publicKey;
     }
 
-    /** The site's, with no member. */
-    public static PostCollection ofSite(String publicKey) {
-        return new PostCollection(null, publicKey);
+    /** The site's: its key is no member's address and is never shown. */
+    public static PostCollection ofSite() {
+        return new PostCollection(null, ".");
     }
 
     @PrePersist

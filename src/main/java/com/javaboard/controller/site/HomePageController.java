@@ -1,6 +1,5 @@
 package com.javaboard.controller.site;
 
-import com.javaboard.controller.collection.SiteCollectionScreen;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.security.SitePublicPages;
 import com.javaboard.service.board.RecentPosts;
@@ -26,14 +25,11 @@ public class HomePageController implements SitePublicPages {
     private final BoardHomeService boards;
     private final RecentPosts recent;
     private final PhoneRequest phones;
-    private final SiteCollectionScreen collections;
 
-    public HomePageController(BoardHomeService boards, RecentPosts recent, PhoneRequest phones,
-                              SiteCollectionScreen collections) {
+    public HomePageController(BoardHomeService boards, RecentPosts recent, PhoneRequest phones) {
         this.recent = recent;
         this.phones = phones;
         this.boards = boards;
-        this.collections = collections;
     }
 
     @Override
@@ -49,7 +45,6 @@ public class HomePageController implements SitePublicPages {
             model.addAttribute("recentPages", recent.navigation(authentication));
             model.addAttribute("pageLinks", ArticleSearch.NONE);
         }
-        collections.addTabs(SiteCollectionScreen.FIRST_PAGE, model);
         return "index";
     }
 }

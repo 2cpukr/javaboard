@@ -6,7 +6,8 @@
        the top administrator, and not on their own name; about the post messageAbout, a number the page or the row sets on
        a 중고장터: the message starts with its title), "포인트 선물하기" beside it while gifting is on (pointGifts,
        PointAdvice), "작성글 보기" on the board boardCode
-       (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
+       (null for none), "모음 바로가기" while their own collection is open (@openCollections, user
+       decision 2027-01-02) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then
        says only "탈퇴한 회원입니다". To a visitor a name is class member-plain: inside a list row's link, clicking it does
@@ -26,7 +27,8 @@
         th:replace="~{:: label(${name}, ${icon}, ${both})}"></th:block></span></th:block><th:block th:unless="${siteMember == null}" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
         shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon}, both=${icon != null and !blocked and @namesBesideIcons.on(boardCode)},
         sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null and (blocked or (blockAllowed == true and unblockableKeys != null and !unblockableKeys.contains(key)))},
-        menu=${gone or (key != null and (sends or boardCode != null or shows or blocks))}"><span
+        collection=${blocked ? null : @openCollections.path(key)},
+        menu=${gone or (key != null and (sends or boardCode != null or shows or blocks or collection != null))}"><span
         th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
         th:with="mark=${blocked or gone ? null : @memberLevels.mark(level)}"
@@ -37,6 +39,7 @@
                      : @{/members/{key}/message(key=${key},board=${boardCode},post=${messageAbout})}) : null,
                  data-member-gift=${key != null and sends and pointGifts != null} ? @{/members/{key}/gift(key=${key})} : null,
                  data-member-posts=${key != null and boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
+                 data-member-collection=${collection} ? @{${collection}} : null,
                  data-member-profile=${key != null and shows} ? @{/members/{key}/profile(key=${key})} : null,
                  data-member-block=${blocks} ? (${blocked} ? @{/my/blocks} : @{/members/{key}/block(key=${key})}) : null,
                  data-member-blocked=${blocked} ? 'true' : null"><th:block

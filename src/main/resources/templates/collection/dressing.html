@@ -92,6 +92,7 @@
 
 <!--/* The footer's editor. */-->
 <form th:fragment="footer(base)" id="footer-form" th:action="@{${base + '/footer'}}" method="post" class="pc-footer-form">
+    <input type="hidden" name="shown" th:value="${footerForm.shown}">
     <div th:replace="~{fragments/editor :: box(${editor})}"></div>
     <textarea id="footer-text" name="content" rows="5" aria-label="꼬리말" th:text="${footerForm.content}"
               class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900"></textarea>

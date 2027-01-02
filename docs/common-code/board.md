@@ -38,5 +38,5 @@
 - 다른 모듈의 목록에 고른 글 보이기: 한 게시판의 글 요약·본문 앞부분·대표 그림은 `service/board/PostTeasers`(본문을 볼 수 있는 글만, 쿼리 하나씩)
 - 어떤 글의 댓글을 회원에게만 보이려면 그 모듈에 `service/board/comment/VisitorCommentRule` 빈(비회원에게 개수와 로그인 안내만, 웹·앱·MCP·댓글 사진·채택된 답변 공통)
 - 글 화면의 제목·본문과 댓글 칸: `fragments/post :: header`·`text`, `fragments/comments :: section(pageUrl)`과 그 스크립트 `fragments/comment-scripts :: scripts`(`board.js` 뒤에; 게시판 글 화면과 내 글 모음이 함께 씀)
-- 모음의 글 목록과 꾸미기 칸: `collection/parts`(타일·잡지형·목록형), `collection/dressing`(스타일·테마·가져오기·꼬리말), 변경은 `CollectionChanger`를 받는 `CollectionImages`·`CollectionFooters`(내 글 모음과 담당자의 모음이 함께 씀)
+- 모음의 틀과 글 목록, 꾸미기 칸: `collection/frame`(사이트 머리글 없는 화면 틀), `collection/parts`(타일·잡지형·목록형), `collection/dressing`(스타일·테마·가져오기·꼬리말), 변경은 `CollectionChanger`를 받는 `CollectionImages`·`CollectionFooters`(내 글 모음과 사이트의 모음이 함께 씀)
 - 검색엔진에게 알릴 화면이 있는 새 기능: `service/board/sitemap/SitemapPages` 빈(비회원이 여는 주소들), 사이트맵이 함께 실음

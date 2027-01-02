@@ -310,7 +310,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
             page = visitor.newPage();
             try {
                 page.navigate(address);
-                assertThat(page.locator(".pc-more")).containsText("회원만 볼 수 있는 글이 1개 더 있습니다.");
+                assertThat(page.locator(".pc a[href^='/login?next=/moum/']").first()).isVisible(); // the one for members
                 screenshot("collection-" + style.toLowerCase(Locale.ROOT) + "-" + width);
                 expectNoSidewaysScroll(style + " " + width);
                 expectOneTextSize(style + " " + width);

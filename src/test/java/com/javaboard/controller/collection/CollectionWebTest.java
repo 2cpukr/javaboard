@@ -42,6 +42,13 @@ abstract class CollectionWebTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET use_collection = ? WHERE id = ?", allowed, board.getId());
     }
 
+    /** Changes the board so that its posts are read from this level on. */
+    void readableFrom(Board board, String level) {
+        jdbcTemplate.update("DELETE FROM acl_policies WHERE resource_type = 'BOARD' AND resource_key = ? AND action = 'READ'",
+                String.valueOf(board.getId()));
+        allow("BOARD", board.getId(), AclPermission.READ, AclSubjectType.LEVEL, level);
+    }
+
     static String post(Board board, long id) {
         return "/boards/" + board.getCode() + "/" + id;
     }

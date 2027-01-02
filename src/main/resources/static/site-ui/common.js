@@ -342,6 +342,9 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         if (name.dataset.memberPosts) {
             menu.append(item("작성글 보기", name.dataset.memberPosts, false));
         }
+        if (name.dataset.memberCollection) {
+            menu.append(item("모음 바로가기", name.dataset.memberCollection, false));
+        }
         if (name.dataset.memberProfile) {
             const link = item("프로필 보기", name.dataset.memberProfile, false);
             link.addEventListener("click", event => {

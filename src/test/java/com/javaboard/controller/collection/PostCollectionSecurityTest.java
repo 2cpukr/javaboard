@@ -1,9 +1,12 @@
 package com.javaboard.controller.collection;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.point.BoardPointSettings;
+import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.collection.CollectionSwitch;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.TestInstance;
 
 import java.util.List;
@@ -17,6 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostCollectionSecurityTest extends CollectionWebTest {
+
+    @Autowired
+    BoardPointSettingsRepository pointSettings;
 
     private Board open;
     private Board members;
@@ -43,9 +49,10 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         open(writer, true);
         var address = address("pcs-writer");
         var visitor = browser();
-        assertThat(page(visitor, address)).contains("보안 공개 글", "보안 비밀이 될 글").doesNotContain("보안 회원 글", "보안 회원 본문");
+        assertThat(page(visitor, address)).contains("보안 공개 글", "보안 비밀이 될 글", "보안 회원 글", "/login?next=" + address + "/" + hidden)
+                .as("of a post for members the title alone").doesNotContain("보안 회원 본문");
         var refused = get(visitor, address + "/" + hidden);
-        assertThat(refused.statusCode()).isEqualTo(404);
+        assertThat(location(refused)).as("signs in first").isEqualTo("/login?next=" + address + "/" + hidden);
         assertThat(refused.body()).doesNotContain("보안 회원");
         assertThat(page(member("pcs-reader"), address)).contains("보안 회원 글", "보안 회원 본문");
 
@@ -80,6 +87,70 @@ class PostCollectionSecurityTest extends CollectionWebTest {
             siteSettings().put(CollectionSwitch.KEY, "true");
         }
         assertThat(page(visitor, address)).contains("보안 공개 글");
+    }
+
+    /** One whose board is closed to some later is gone without a word (user decision 2027-01-02). */
+    @Test
+    void aPostNotForEveryMemberIsShownToNobody() throws Exception {
+        var writer = member("pcs-writer");
+        long post = write(writer, members, "나중에 레벨로 막힐 글", "나중에 막힐 본문");
+        put(writer, members, post);
+        open(writer, true);
+        var address = address("pcs-writer");
+        assertThat(page(browser(), address)).contains("나중에 레벨로 막힐 글");
+        readableFrom(members, "5");
+        try {
+            for (var client : List.of(browser(), member("pcs-reader"), writer)) {
+                assertThat(page(client, address)).doesNotContain("나중에 레벨로 막힐 글", "더 있습니다", "볼 수 없는 글");
+            }
+            assertThat(get(member("pcs-reader"), address + "/" + post).statusCode()).isEqualTo(404);
+        } finally {
+            readableFrom(members, "2");
+        }
+    }
+
+    /** Opening it costs as before; its title, text and picture show to members like any other's, the title alone to a visitor. */
+    @Test
+    void aPostThatTakesPointsShowsToMembersLikeAnyOther() throws Exception {
+        var writer = member("pcs-writer");
+        siteSettings().put("point.enabled", "true");
+        long post = write(writer, open, "포인트 드는 글", "포인트 드는 본문");
+        put(writer, open, post);
+        open(writer, true);
+        var address = address("pcs-writer");
+        var charge = new BoardPointSettings(open.getId());
+        charge.change(true, 0, -5, 0, 0, 0, 0);
+        pointSettings.save(charge);
+        try {
+            assertThat(page(member("pcs-reader"), address)).contains("포인트 드는 글", "포인트 드는 본문").doesNotContain("/login?next=");
+            assertThat(page(browser(), address)).contains("포인트 드는 글", "/login?next=" + address + "/" + post).doesNotContain("포인트 드는 본문");
+        } finally {
+            pointSettings.deleteById(open.getId());
+            siteSettings().put("point.enabled", "false");
+        }
+    }
+
+    /** "모음 바로가기" in the menu of a nickname: signed in, and only while that member's own collection is open. */
+    @Test
+    void theNicknameMenuLeadsToAnOpenCollection() throws Exception {
+        var writer = member("pcs-comments");
+        long post = write(writer, open, "닉네임 메뉴 글", "본문");
+        var there = "data-member-collection=\"";
+        var reader = member("pcs-reader");
+        open(writer, false);
+        assertThat(page(reader, post(open, post))).doesNotContain(there);
+        put(writer, open, post);
+        open(writer, true);
+        assertThat(page(reader, post(open, post))).contains(there + address("pcs-comments") + "\"");
+        assertThat(page(browser(), post(open, post))).as("a visitor has no menu").doesNotContain(there);
+        siteSettings().put(CollectionSwitch.KEY, "false");
+        try {
+            assertThat(page(reader, post(open, post))).as("off").doesNotContain(there);
+        } finally {
+            siteSettings().put(CollectionSwitch.KEY, "true");
+        }
+        open(writer, false);
+        assertThat(page(reader, post(open, post))).as("closed").doesNotContain(there);
     }
 
     private int inCollection(long article) {
