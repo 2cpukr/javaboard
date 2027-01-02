@@ -1,40 +1,35 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot=${firstPage == true ? 'HOME_TOP' : null}, ownPreview=true)}">
+      th:replace="~{collection/frame :: frame(title=~{::title}, assets=~{::assets}, content=~{::main}, ownPreview=true)}">
 <head>
     <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">회원들이 남긴 좋은 글 | Javaboard</title>
     <th:block th:fragment="assets">
-        <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
+        <th:block th:replace="~{collection/parts :: assets}"></th:block>
         <meta property="og:type" content="website">
         <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
         <meta property="og:title" th:content="${look.title()}">
         <meta th:unless="${#strings.isEmpty(page.intro())}" property="og:description" th:content="${page.intro()}">
-        <meta property="og:url" th:content="${siteUrl + look.path()}">
-        <meta property="og:image" th:content="${siteUrl + (look.banner() != null ? look.banner().url() : @sharePicture.url())}">
-        <link rel="canonical" th:href="${siteUrl + look.path()}">
+        <meta property="og:url" th:content="${collectionUrl}">
+        <meta property="og:image" th:content="${pictureUrl + (look.banner() != null ? look.banner().url() : @sharePicture.url())}">
+        <link rel="canonical" th:href="${collectionUrl}">
     </th:block>
 </head>
 <body>
-<!--/* A 모음 (SiteCollectionScreen): members' posts picked by its manager, in the site's own frame and the collection's
-       colours. Also the site's first page when the site settings choose it. */-->
-<main id="content">
-    <th:block th:if="${firstPage}" th:replace="~{fragments/banner :: top('HOME_TOP')}"></th:block>
-    <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
-    <p th:unless="${look.open()}" class="pc-note pc-note-warn sc-closed">닫힌 모음입니다. 지금은 담당자와 관리자에게만 보입니다.</p>
-    <p th:if="${previewed}" class="pc-note pc-note-warn sc-closed">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</p>
-    <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt=""
-         th:width="${look.banner().width()}" th:height="${look.banner().height()}">
-    <header class="sc-head">
-        <a th:if="${manages}" id="manage-collection" class="pc-button sc-manage" th:href="@{/my/site-collections}">모음 관리</a>
-        <h1 th:text="${look.title()}">회원들이 남긴 좋은 글</h1>
-        <p th:unless="${#strings.isEmpty(page.intro())}" th:text="${page.intro()}">서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.</p>
-        <p class="sc-picker"><span th:if="${page.picker() != null}" class="mr-1.5" th:text="|고른 사람 ${page.picker()}|">고른 사람 모음지기</span> <th:block
-                th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</th:block></p>
+<!--/* The site's 모음, /moum/ (SiteCollectionPageController): members' posts its managers picked, standing apart from the site like a
+       member's collection (user decision 2027-01-02). */-->
+<main id="content" class="pc">
+    <th:block th:replace="~{collection/parts :: banner}"></th:block>
+    <header class="pc-head">
+        <div>
+            <h1 th:text="${look.title()}">회원들이 남긴 좋은 글</h1>
+            <p th:unless="${#strings.isEmpty(page.intro())}" class="pc-count" th:text="${page.intro()}">서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.</p>
+        </div>
+        <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button>
     </header>
-    <p th:if="${page.empty()}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
+    <p th:if="${#lists.isEmpty(page.tiles())}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
     <th:block th:replace="~{collection/parts :: lists(${look}, ${page.tiles()}, ${page.bylines()})}"></th:block>
-    <th:block th:replace="~{collection/parts :: more(${page.hidden()})}"></th:block>
     <section th:if="${collectionFooter != null}" class="sc-footer rich-content break-words" aria-label="꼬리말" th:utext="${collectionFooter}">꼬리말</section>
+    <p th:replace="~{collection/parts :: source('회원들의 글을 골라 모았습니다.')}"></p>
 </main>
 </body>
 </html>

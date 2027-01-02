@@ -38,7 +38,7 @@ class CollectionLookBox {
     void ofMember(PostCollection collection, CollectionFooterForm refused, Authentication viewer, Model model) {
         choices(collection, refused, CollectionFooters.UPLOADS, model);
         if (collection != null) {
-            var tiles = reader.listing(collection, viewer, null).tiles();
+            var tiles = reader.tiles(collection, viewer, null);
             model.addAttribute("previewCount", tiles.size());
             model.addAttribute("previewTiles", tiles.stream().limit(PREVIEWED).toList());
         }

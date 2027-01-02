@@ -227,3 +227,5 @@
 - V221: `ck_marketing_campaigns_status`에 HALTED 추가(마케팅 동의가 꺼져 멈춘 발송, STOPPED는 관리자가 누른 중지만). 메뉴 `marketing-stats`를 `marketing` 바로 뒤에 넣고 그 권한을 그대로 복사
 - V222: 사이트 설정 그룹 정리. 다른 화면에서만 바꾸는 그룹 일곱을 "다른 화면의 설정"으로 모으고, `게시판·검색`·`로그 보관`·`DB`를 `글·댓글·검색`·`보관 기간`·`서버·DB`로 바꾸고, `알림` 그룹을 없앰. 값은 그대로, 관리자가 옮긴 설정과 이름을 바꾼 그룹은 그대로
 - V223: `boards.write_template_doc`·`post_notice_doc`(nullable). 웹편집기로 쓴 글쓰기 양식·안내문의 문서, 텍스트로 썼으면 null
+- V224: 첫 화면을 모음으로 바꾸던 사이트 설정 `home.first_page`·`home.first_page_for`의 저장된 값을 지움(첫 화면은 늘 최신 글)
+- V225: 모음을 하나로(`/moum/`). `site_collection_managers` 추가(id, `user_id` UNIQUE `uk_site_collection_managers_user` FK `users`, `created_at`). `site_collections`의 `manager_id`·`sort_order`와 `site_collection_takedowns`의 `site_collection_id`를 없애고, `post_collection_items`에 `added_by`(넣은 모음 관리자, NULL = 관리자·없어진 회원·회원 모음) 추가. 전의 모음들은 고른 목록까지 지우고(글은 게시판에 그대로) 닫힌 모음 한 줄을 새로 넣음. 글쓴이의 내림 요청은 그대로

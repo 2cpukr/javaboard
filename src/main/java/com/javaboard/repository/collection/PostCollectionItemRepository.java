@@ -5,7 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,19 +22,16 @@ public interface PostCollectionItemRepository extends JpaRepository<PostCollecti
             + "where i.articleId = :articleId and c.memberId is not null")
     boolean isInMembers(Long articleId);
 
-    /** The posts of the site's collections only (a member's own keeps it). */
+    /** Takes the post out of the site's 모음 only (a member's own keeps it). */
     @Modifying
     @Query("delete from PostCollectionItem i where i.articleId = :articleId and i.collectionId in "
             + "(select c.id from PostCollection c where c.memberId is null)")
-    int removeFromSites(Long articleId);
+    int removeFromSite(Long articleId);
 
+    /** A purged member is no longer named as who put a post in the site's. */
     @Modifying
-    @Query("delete from PostCollectionItem i where i.collectionId = :collectionId")
-    int removeAll(Long collectionId);
-
-    /** [collection id, number of posts] of each. */
-    @Query("select i.collectionId, count(i) from PostCollectionItem i where i.collectionId in :collectionIds group by i.collectionId")
-    List<Object[]> countIn(Collection<Long> collectionIds);
+    @Query("update PostCollectionItem i set i.addedBy = null where i.addedBy = :userId")
+    int forgetAdder(Long userId);
 
     long countByCollectionId(Long collectionId);
 

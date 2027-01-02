@@ -1,8 +1,6 @@
 package com.javaboard.service.collection;
 
-import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.collection.CollectionMove;
@@ -21,8 +19,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Which posts are in a member's collection and in what order: their own posts, on boards that allow it, never secret
- * ones; at most {@value #MAX}, a new one on top. Taking one out leaves the post as it is.
+ * Which posts are in a member's collection and in what order: their own posts, on boards that allow it and every member may read, never
+ * secret ones; at most {@value #MAX}, a new one on top. Taking one out leaves the post as it is.
  */
 @Service
 public class CollectionItems {
@@ -61,7 +59,7 @@ public class CollectionItems {
             var board = entry.board();
             return new CollectionRow(post.getId(), board.getCode(), PostLinks.post(board.getCode(), post.getId()), post.getTitle(),
                     board.getName(), displayTime.formatDate(post.getCreatedAt()), pictures.get(post.getId()),
-                    scopes.get(post.getId()), entry.allowed(), in.test(post.getId()));
+                    scopes.get(post.getId()), entry.allowed() && scopes.get(post.getId()).everyMember(), in.test(post.getId()));
         }).toList();
     }
 
@@ -82,25 +80,16 @@ public class CollectionItems {
         if (!post.isWrittenBy(memberId)) {
             throw refused(HttpStatus.FORBIDDEN, "내가 쓴 글만 모음에 넣을 수 있습니다.");
         }
-        if (!takes(board, post)) {
-            throw refused(HttpStatus.CONFLICT, post.isSecret() ? "비밀글은 모음에 넣을 수 없습니다."
-                    : "이 게시판의 글은 모음에 넣을 수 없습니다.");
+        var refusal = posts.refusal(board, post.isSecret());
+        if (refusal != null) {
+            throw refused(HttpStatus.CONFLICT, refusal);
         }
         editor.change(memberId, "post+" + articleId, collection -> {
-            if (order.putFirst(collection, articleId, board.getId())) {
+            if (order.putFirst(collection, articleId, board.getId(), null)) {
                 collection.postAdded();
             }
         });
         return posts.scope(board, false);
-    }
-
-    /** Whether a post of this board may be put in: the board allows it, and others than its author can read it. */
-    public static boolean takes(Board board, ArticleHead post) {
-        return takes(board, post.isSecret());
-    }
-
-    static boolean takes(Board board, boolean secret) {
-        return board.allowsCollection() && !secret && board.getListScope() != ListScope.OWN;
     }
 
     /** Takes the post out of the member's collection (nothing when it is not there). */

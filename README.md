@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.9.17-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.9.22-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -156,7 +156,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - [마이페이지](docs/features/02-my-account.md): 내 글·댓글·스크랩, 내 정보 고치기, 로그인한 기기와 로그인 방법, 다른 기기 로그아웃, 내 신고·차단, 회원 탈퇴
 - [내 게시판](docs/features/02-site-pages.md): 자주 가는 게시판을 별로 모아 메뉴 위에 둠(웹과 앱이 같은 목록)
 - [자기소개·서명](docs/features/02-member-bio.md), [닉네임 아이콘](docs/features/02-member-icon.md), [회원 레벨](docs/features/02-member-levels.md)
-- [내 글 모음](docs/features/02-post-collection.md)(기본 끔): 회원이 고른 자기 글을 밖에 보여 주는 화면. [모음](docs/features/02-site-collection.md)(기본 끔): 담당자가 회원들의 글을 골라 보여 주는 화면
+- [내 글 모음](docs/features/02-post-collection.md)(기본 끔): 회원이 고른 자기 글을 밖에 보여 주는 화면. [모음](docs/features/02-site-collection.md)(기본 끔): 모음 관리자들이 회원들의 글을 골라 `/moum/`에서 보여 주는 화면
 - [포인트](docs/features/07-points.md): 활동마다 적립과 차감, 소멸, 회원끼리 선물하기(기본 끔)
 - [출석체크](docs/features/07-attendance.md), [회원순위](docs/features/07-member-rankings.md), [미니 게임](docs/features/07-mini-games.md)(기본 끔: 달팽이 경주, 섯다, [A vs B](docs/features/07-daily-vote.md) 투표, 댓글 봇)
 - [쪽지](docs/features/04-messages.md)(사진 첨부, 보관함, 하루 한도), [회원 차단](docs/features/04-member-blocks.md)(쪽지를 막고 그 회원의 글·댓글을 가림), [알림](docs/features/04-notifications.md)
@@ -271,7 +271,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 �
 | README.md (이 문서) | 처음 보는 사람 | 소개, 기술 스택, 빠른 설치, 주요 기능, 다른 문서로 가는 길 |
 | [INSTALL.md](INSTALL.md) | 설치·운영하는 사람 | 설치, 환경변수 전체, 운영 배포, 운영 전환(Live), 백업·복원, 업데이트와 되돌리기, 문제 해결, 관리자 OTP·SNS 로그인 설정 |
 | [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 업데이트와 백업, 서버 지켜보기, 회원과 로그인, 메일, 게시판, AI 기능, 개인정보, 업로드, 보안, 성능, 라이선스 |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장(새 화면, 관리자 메뉴와 설정, 확장 자리 목록), AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스), 목차와 기능마다 파일 하나 |

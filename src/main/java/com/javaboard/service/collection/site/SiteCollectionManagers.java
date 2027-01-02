@@ -1,14 +1,15 @@
 package com.javaboard.service.collection.site;
 
 import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.domain.collection.SiteCollection;
-import com.javaboard.domain.member.User;
-import com.javaboard.dto.collection.SiteCollectionManagerView;
+import com.javaboard.domain.collection.SiteCollectionManager;
+import com.javaboard.dto.collection.SiteCollectionManagerRow;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.collection.SiteCollectionRepository;
+import com.javaboard.repository.collection.SiteCollectionManagerRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberLookup;
+import com.javaboard.service.member.MemberRecords;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,62 +19,94 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Who looks after each site collection: one manager each, and nobody two. The manager stays the member they are and works on
- * the site itself (마이페이지 "모음"), so they learn nothing of the admin area (user decision 2026-12-24). A super
- * administrator has no sign-in there and is not found ({@link MemberLookup}): they change every collection in the admin area.
+ * 모음 관리자: the members who look after the site's 모음 together, as many as the administrators pick. They stay the members
+ * they are and work on the site itself (마이페이지 "모음"), so they learn nothing of the admin area (user decision
+ * 2026-12-24). A super administrator has no sign-in there and is not found ({@link MemberLookup}): they change it in the
+ * admin area.
  */
 @Service
 public class SiteCollectionManagers {
 
-    private final SiteCollectionRepository collections;
+    /** Enough for any site; the managers' own screen names them all. */
+    static final int MAX = 50;
+
+    private final SiteCollectionManagerRepository managers;
     private final MemberLookup members;
+    private final MemberRecords records;
     private final MemberDisplayNames names;
     private final SiteCollectionStaff staff;
+    private final DisplayTime displayTime;
     private final AuditRecorder audit;
 
-    public SiteCollectionManagers(SiteCollectionRepository collections, MemberLookup members, MemberDisplayNames names,
-                                  SiteCollectionStaff staff, AuditRecorder audit) {
-        this.collections = collections;
+    public SiteCollectionManagers(SiteCollectionManagerRepository managers, MemberLookup members, MemberRecords records,
+                                  MemberDisplayNames names, SiteCollectionStaff staff, DisplayTime displayTime, AuditRecorder audit) {
+        this.managers = managers;
         this.members = members;
+        this.records = records;
         this.names = names;
         this.staff = staff;
+        this.displayTime = displayTime;
         this.audit = audit;
     }
 
-    /** The active accounts with exactly this nickname or username. */
+    /** All of them for the admin area, the first picked first. */
     @Transactional(readOnly = true)
-    public List<SiteCollectionManagerView> find(String text) {
+    public List<SiteCollectionManagerRow> rows() {
+        staff.requireReader();
+        var all = managers.findAllByOrderById();
+        var ids = all.stream().map(SiteCollectionManager::getUserId).toList();
+        var nicknames = names.of(ids);
+        var usernames = records.usernames(ids);
+        return all.stream().map(manager -> new SiteCollectionManagerRow(manager.getUserId(),
+                MemberDisplayNames.nameOf(nicknames, manager.getUserId()), usernames.get(manager.getUserId()),
+                displayTime.formatDate(manager.getCreatedAt()))).toList();
+    }
+
+    /** Their nicknames, for the screen they share; one who has withdrawn is left out. */
+    @Transactional(readOnly = true)
+    public List<String> nicknames() {
+        var ids = managers.findAllByOrderById().stream().map(SiteCollectionManager::getUserId).toList();
+        var nicknames = names.of(ids);
+        return ids.stream().map(id -> MemberDisplayNames.knownNameOf(nicknames, id)).filter(Objects::nonNull).toList();
+    }
+
+    /** The member with exactly this nickname or username. */
+    @Transactional
+    public void add(String text) {
         staff.requireManager();
         var asked = text == null ? "" : text.strip();
         if (asked.isEmpty()) {
-            return List.of();
+            throw refused(HttpStatus.BAD_REQUEST, "닉네임이나 아이디를 입력하세요.");
         }
-        return Stream.concat(members.activeByNickname(List.of(asked)).values().stream(),
-                members.activeByUsername(asked).stream()).distinct().map(this::view).toList();
+        var found = Stream.concat(members.activeByNickname(List.of(asked)).values().stream(),
+                members.activeByUsername(asked).stream()).distinct().toList();
+        if (found.isEmpty()) {
+            throw refused(HttpStatus.NOT_FOUND, "닉네임이나 아이디가 똑같은 회원이 없습니다.");
+        }
+        if (found.size() > 1) {
+            throw refused(HttpStatus.CONFLICT, "닉네임이 같은 회원과 아이디가 같은 회원이 서로 다릅니다. 넣을 회원의 다른 이름을 입력하세요.");
+        }
+        var member = found.getFirst();
+        if (managers.existsByUserId(member.getId())) {
+            throw refused(HttpStatus.CONFLICT, "이미 모음 관리자입니다.");
+        }
+        if (managers.count() >= MAX) {
+            throw refused(HttpStatus.CONFLICT, "모음 관리자는 " + MAX + "명까지 정할 수 있습니다.");
+        }
+        managers.saveAndFlush(new SiteCollectionManager(member.getId()));
+        audit.recordAdminAction(AuditAction.SITE_COLLECTION_ASSIGN, String.valueOf(member.getId()), "added");
     }
 
-    private SiteCollectionManagerView view(User user) {
-        var held = collections.findByManagerId(user.getId());
-        var note = held.map(site -> "이미 \"" + site.getTitle() + "\"을(를) 맡고 있습니다.")
-                .orElse("정하면 마이페이지에 \"모음\"이 생깁니다. 관리자 권한은 주지 않습니다.");
-        return new SiteCollectionManagerView(user.getUsername(), names.known(user.getId()), note, held.isEmpty());
-    }
-
-    /** Gives the locked collection to the account; a blank {@code username} to nobody. */
+    /** What they put in stays, still under their name. */
     @Transactional
-    public void assign(SiteCollection site, String username) {
-        var user = username == null || username.isBlank() ? null : members.activeByUsername(username)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "manager", "담당자로 정할 회원을 찾을 수 없습니다."));
-        var before = site.getManagerId();
-        var after = user == null ? null : user.getId();
-        if (Objects.equals(before, after)) {
-            return;
+    public void remove(Long userId) {
+        staff.requireManager();
+        if (managers.removeUser(userId) > 0) {
+            audit.recordAdminAction(AuditAction.SITE_COLLECTION_ASSIGN, String.valueOf(userId), "removed");
         }
-        if (after != null && collections.findByManagerId(after).isPresent()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "manager", "이미 다른 모음을 맡고 있는 담당자입니다.");
-        }
-        site.assign(after);
-        audit.recordAdminAction(AuditAction.SITE_COLLECTION_ASSIGN, String.valueOf(site.getId()),
-                "manager=" + (after == null ? "none" : after));
+    }
+
+    private static BusinessException refused(HttpStatus status, String message) {
+        return new BusinessException(status, "member", message);
     }
 }

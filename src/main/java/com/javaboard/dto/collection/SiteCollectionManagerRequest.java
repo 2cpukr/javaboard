@@ -1,5 +1,5 @@
 package com.javaboard.dto.collection;
 
-/** Who looks after a site collection from now on: a username, or {@code null} for nobody. */
-public record SiteCollectionManagerRequest(String manager) {
+/** Who becomes a 모음 관리자: a whole nickname or username. */
+public record SiteCollectionManagerRequest(String member) {
 }

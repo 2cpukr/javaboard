@@ -8,9 +8,9 @@ import com.javaboard.service.collection.SiteCollectionSwitch;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import com.javaboard.domain.collection.SiteCollection;
 
-/** What an author's own post page says about site collections ({@code @siteCollectionNote}). */
+/** What an author's own post page says about the site's 모음 ({@code @siteCollectionNote}). */
 @Component("siteCollectionNote")
 public class SiteCollectionNote {
 
@@ -27,7 +27,7 @@ public class SiteCollectionNote {
         this.takedowns = takedowns;
     }
 
-    /** {@code null} for a post in none and not taken down. */
+    /** {@code null} for a post not in it and not taken down. */
     @Transactional(readOnly = true)
     public SiteCollectionPostNote of(String boardCode, Long articleId) {
         if (!siteSwitch.enabled() || boards.byCode(boardCode).filter(board -> board.collection()).isEmpty()) {
@@ -36,11 +36,7 @@ public class SiteCollectionNote {
         if (takedowns.isDown(articleId)) {
             return new SiteCollectionPostNote(null, null, true);
         }
-        var holding = collections.findHolding(articleId);
-        // An open one first: its page can be shown.
-        var named = holding.stream().filter(site -> site.getCollection().isOpen()).findFirst();
-        return named.or(() -> holding.stream().findFirst()).map(site -> new SiteCollectionPostNote(site.getTitle(),
-                Optional.of(site).filter(shown -> shown.getCollection().isOpen()).map(shown -> shown.path()).orElse(null),
-                false)).orElse(null);
+        return collections.holds(articleId) ? collections.find().map(site -> new SiteCollectionPostNote(site.getTitle(),
+                site.getCollection().isOpen() ? SiteCollection.PATH : null, false)).orElse(null) : null;
     }
 }

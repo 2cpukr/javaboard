@@ -24,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
- * Which members' posts are in a site collection and in what order: posts of boards that allow it and that the manager may
+ * Which members' posts are in the site's 모음 and in what order: posts of boards that allow it and every member may
  * read, never secret ones nor those their authors took down ({@link SiteCollectionTakedowns}); at most
  * {@value CollectionItems#MAX}, a new one on top. The author is told once.
  */
@@ -71,7 +73,8 @@ public class SiteCollectionPicks {
         var chosen = posts.of(site.getCollection());
         var pictures = posts.pictures(chosen);
         var scopes = posts.scopes(chosen);
-        var authors = names.authors(chosen.stream().map(post -> post.post().getAuthorId()).filter(Objects::nonNull).toList());
+        var authors = names.authors(chosen.stream()
+                .flatMap(entry -> Stream.of(entry.post().getAuthorId(), entry.item().getAddedBy())).filter(Objects::nonNull).toList());
         return chosen.stream().map(entry -> {
             var post = entry.post();
             var board = entry.board();
@@ -79,39 +82,43 @@ public class SiteCollectionPicks {
                     post.isSecret() ? SiteCollectionTakedowns.SECRET : post.getTitle(), board.getName(),
                     MemberDisplayNames.Author.of(authors, post.getAuthorId()).name(), displayTime.formatDate(post.getCreatedAt()),
                     post.getRecommendCount(), post.getViewCount(), post.isSecret() ? null : pictures.get(post.getId()),
-                    scopes.get(post.getId()), entry.allowed() && !post.isSecret(), SiteCollectionRow.State.IN);
+                    scopes.get(post.getId()), entry.allowed() && scopes.get(post.getId()).everyMember(), SiteCollectionRow.State.IN,
+                    Optional.ofNullable(authors.get(entry.item().getAddedBy())).filter(adder -> !adder.gone())
+                            .map(MemberDisplayNames.Author::name).orElse(null));
         }).toList();
     }
 
     @Transactional
-    public void add(Long id, String boardCode, Long articleId, Authentication manager) {
+    public void add(String boardCode, Long articleId, Authentication manager) {
         Board board = access.openReadable(boardCode, manager);
         var post = articles.head(board, articleId);
-        if (!CollectionItems.takes(board, post)) {
-            throw refused(post.isSecret() ? "비밀글은 모음에 넣을 수 없습니다." : "이 게시판의 글은 모음에 넣을 수 없습니다.");
+        var refusal = posts.refusal(board, post.isSecret());
+        if (refusal != null) {
+            throw refused(refusal);
         }
-        desk.change(id, "post+" + articleId, site -> {
-            // Read once the collection is held: an author taking the post down holds them all (SiteCollectionTakedowns).
+        desk.change("post+" + articleId, site -> {
+            // Read once it is held: an author taking the post down holds it (SiteCollectionTakedowns).
             if (takedowns.isDown(articleId)) {
                 throw refused("글쓴이가 내린 글입니다. 글쓴이가 다시 허용하면 넣을 수 있습니다.");
             }
-            if (order.putFirst(site.getCollection(), articleId, board.getId())) {
-                notifications.notifyOnce(post.getAuthorId(), NotificationType.COLLECTION_PICKED, site.getManagerId(), articleId,
+            var adder = SiteCollectionDesk.memberId().orElse(null);
+            if (order.putFirst(site.getCollection(), articleId, board.getId(), adder)) {
+                notifications.notifyOnce(post.getAuthorId(), NotificationType.COLLECTION_PICKED, adder, articleId,
                         PostLinks.post(board.getCode(), articleId), site.getTitle());
             }
         });
     }
 
     @Transactional
-    public void remove(Long id, Long articleId) {
-        desk.change(id, "post-" + articleId, site ->
+    public void remove(Long articleId) {
+        desk.change("post-" + articleId, site ->
                 items.findByCollectionIdAndArticleId(site.getCollection().getId(), articleId).ifPresent(items::delete));
     }
 
     /** Moves the post among those the list shows. */
     @Transactional
-    public void move(Long id, Long articleId, CollectionMove move) {
-        desk.change(id, "order", site -> order.move(site.getCollection(), articleId, move));
+    public void move(Long articleId, CollectionMove move) {
+        desk.change("order", site -> order.move(site.getCollection(), articleId, move));
     }
 
     private static BusinessException refused(String message) {

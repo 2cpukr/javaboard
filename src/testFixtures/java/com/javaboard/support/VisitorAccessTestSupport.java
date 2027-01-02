@@ -39,8 +39,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             // A member's 내 글 모음 while they keep it open (PostCollectionSecurityTest).
             "GET /moum/{key}", "GET /moum/{key}/{articleId:\\d+}", "GET /moum/images/{imageId}",
             "GET /moum/theme",
-            // 모음 while the site has them on, and the newest posts beside one (SiteCollectionSecurityTest).
-            "GET /latest", "GET /site-collections", "GET /site-collections/{key}",
+            // The site's 모음 while it is open (SiteCollectionSecurityTest), and the newest posts.
+            "GET /moum", "GET /moum/", "GET /latest",
             // 상담 문의: visitors write, and find their own with the password they gave.
             "GET /boards/{code}/contact", "POST /boards/{code}/contact", "GET /boards/{code}/contact/mine",
             "POST /boards/{code}/contact/mine", "GET /boards/{code}/contact/mine/{id}/edit",

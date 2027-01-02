@@ -485,23 +485,22 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private void captureTheSiteCollections() throws Exception {
         jdbc.update("UPDATE boards SET use_collection = true WHERE code IN ('free', 'qna')");
         siteSettings().set("site.collection_enabled", "true");
-        long picked = id(api("POST", "/api/admin/site-collections", """
-                {"title":"회원들이 남긴 좋은 글","manager":"hong01"}"""));
-        api("POST", "/api/admin/site-collections", """
-                {"title":"처음 시작하는 분께","manager":null}""");
+        for (var manager : List.of("hong01", "minji")) {
+            api("POST", "/api/admin/site-collections/managers", "{\"member\":\"" + manager + "\"}");
+        }
         openPage(new Browser.NewContextOptions().setViewportSize(1440, 900));
         go("/login");
         page.locator("#username").fill("hong01");
         page.locator("#password").fill(PASSWORD);
         page.locator("#password").press("Enter");
         page.waitForURL(url -> !url.contains("/login"));
-        go("/my/site-collections/" + picked + "/find");
+        go("/my/moum/find");
         for (var title : List.of("가입 인사드립니다", "주말 모임 장소 추천해 주세요")) {
             page.locator("button[aria-label='" + title + " 모음에 넣기']").click();
-            page.waitForLoadState();
+            page.locator(".found-post:has-text('" + title + "'):has-text('실림')").waitFor();
         }
         page.locator("#collection-open").click();
-        go("/my/site-collections/" + picked);
+        go("/my/moum");
         shoot("my-site-collection");
         signIn();
         go("/admin/site-collections");

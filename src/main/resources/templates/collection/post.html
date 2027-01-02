@@ -42,7 +42,7 @@
         </article>
         <a th:if="${place.next() != null}" class="pc-next" th:href="@{${place.next().path()}}"><span>모음의 다음 글</span><b th:text="${place.next().title()}">제목</b></a>
     </div>
-    <p th:replace="~{collection/parts :: source}"></p>
+    <p th:replace="~{collection/parts :: source('회원이 고른 글입니다.')}"></p>
 </main>
 </body>
 </html>

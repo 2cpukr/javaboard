@@ -15,29 +15,22 @@ public interface SiteCollectionTakedownRepository extends JpaRepository<SiteColl
     @Query("select count(t) > 0 from SiteCollectionTakedown t where t.articleId = :articleId and t.allowedAt is null")
     boolean isDown(Long articleId);
 
-    /** Of these posts, those their authors keep out of every site collection. */
+    /** Of these posts, those their authors keep out of the site's 모음. */
     @Query("select t.articleId from SiteCollectionTakedown t where t.articleId in :articleIds and t.allowedAt is null")
     Set<Long> findDown(Collection<Long> articleIds);
 
     @Query("select t from SiteCollectionTakedown t where t.articleId = :articleId and t.allowedAt is null")
     List<SiteCollectionTakedown> findDownRows(Long articleId);
 
-    /** One collection's requests, newest first. */
-    @Query("select t from SiteCollectionTakedown t where t.siteCollectionId = :siteCollectionId order by t.id desc")
-    List<SiteCollectionTakedown> findOf(Long siteCollectionId, Limit limit);
+    /** The requests, newest first. */
+    @Query("select t from SiteCollectionTakedown t order by t.id desc")
+    List<SiteCollectionTakedown> findNewest(Limit limit);
 
-    long countBySiteCollectionId(Long siteCollectionId);
-
-    long countBySiteCollectionIdAndSeenFalse(Long siteCollectionId);
+    long countBySeenFalse();
 
     @Modifying
-    @Query("update SiteCollectionTakedown t set t.seen = true where t.siteCollectionId = :siteCollectionId and t.seen = false")
-    int see(Long siteCollectionId);
-
-    /** The collection is going: what the authors asked for stays. */
-    @Modifying
-    @Query("update SiteCollectionTakedown t set t.siteCollectionId = null where t.siteCollectionId = :siteCollectionId")
-    int leave(Long siteCollectionId);
+    @Query("update SiteCollectionTakedown t set t.seen = true where t.seen = false")
+    int seeAll();
 
     @Modifying
     @Query("delete from SiteCollectionTakedown t where t.articleId = :articleId")

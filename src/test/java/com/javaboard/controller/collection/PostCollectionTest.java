@@ -68,27 +68,30 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(put(writer, everyone, open)).contains("모음에 넣었습니다. 이 글은 <b>모두 공개</b>",
                 "라서 로그인하지 않은 사람도 봅니다.", "지금은 모음이 닫혀 있어", "모음빼기");
         open(writer, true);
-        assertThat(put(writer, membersOnly, closed)).contains("이 글은 <b>회원만</b>", "로그인하지 않은 사람에게는 제목도 보이지 않습니다.")
+        assertThat(put(writer, membersOnly, closed)).contains("이 글은 <b>회원만</b>", "로그인하지 않은 사람에게는 제목만 보입니다.")
                 .doesNotContain("지금은 모음이 닫혀 있어");
-        assertThat(put(writer, fifth, high)).contains("이 글은 <b>레벨 5 이상 회원만</b>", "다른 사람에게는 제목도 보이지 않습니다.");
+        assertThat(page(writer, post(fifth, high))).as("not for every member").doesNotContain("모음넣기");
+        assertThat(put(writer, fifth, high)).contains("모든 회원이 읽을 수 있는 게시판의 글만 모음에 넣을 수 있습니다.");
+        assertThat(page(writer, ADD)).contains("회원만 보는 글").doesNotContain("우수회원 글");
         assertThat(put(writer, off, not)).contains("이 게시판의 글은 모음에 넣을 수 없습니다.");
         put(writer, everyone, open);
 
-        assertThat(page(writer, MINE)).contains("넣은 글 <span>3</span>", ">열려 있음<", address("pcol-writer"))
-                .doesNotContain("모두 공개").satisfies(inOrder("우수회원 글", "레벨 5 이상 회원만", "회원만 보는 글", "모두 보는 글"));
+        assertThat(page(writer, MINE)).contains("넣은 글 <span>2</span>", ">열려 있음<", address("pcol-writer"))
+                .doesNotContain("모두 공개").satisfies(inOrder("회원만 보는 글", "모두 보는 글"));
         assertThat(lastAudit("MEMBER_COLLECTION_UPDATE")).isNotEmpty();
 
         submitForm(writer, MINE, MINE + "/posts/" + open + "/move", Map.of("to", "UP"));
         assertThat(page(writer, address("pcol-writer"))).as("the member sees the scopes")
-                .contains("내 모음을 보고 있습니다", "글 3개", "레벨 5 이상 회원만")
-                .satisfies(inOrder("우수회원 글", "모두 보는 글", "회원만 보는 글"));
-        assertThat(page(browser(), address("pcol-writer"))).contains("모음글쓴이의 글 모음", "글 1개", "모두 보는 글",
-                        "모두 보는 본문입니다", "회원만 볼 수 있는 글이", ">2개<", "회원이 고른 글입니다.")
-                .doesNotContain("회원만 보는 글", "우수회원 글", "모두 공개", "내 모음을 보고 있습니다");
+                .contains("내 모음을 보고 있습니다", "글 2개", "회원만</span>")
+                .satisfies(inOrder("모두 보는 글", "회원만 보는 글"));
+        assertThat(page(browser(), address("pcol-writer"))).contains("모음글쓴이의 글 모음", "글 2개", "모두 보는 글",
+                        "모두 보는 본문입니다", "회원만 보는 글", "href=\"/login?next=" + address("pcol-writer") + "/" + closed + "\" rel=\"nofollow\"",
+                        "회원이 고른 글입니다.")
+                .doesNotContain("회원만 보는 본문입니다", "더 있습니다", "모두 공개", "내 모음을 보고 있습니다");
 
-        submitForm(writer, MINE, MINE + "/posts/" + high + "/delete", Map.of());
-        assertThat(page(writer, MINE)).contains("넣은 글 <span>2</span>").doesNotContain("우수회원 글");
-        assertThat(page(writer, post(fifth, high))).as("the post itself stays").contains("우수회원 본문입니다", "모음넣기");
+        submitForm(writer, MINE, MINE + "/posts/" + open + "/delete", Map.of());
+        assertThat(page(writer, MINE)).contains("넣은 글 <span>1</span>").doesNotContain("모두 보는 글");
+        assertThat(page(writer, post(everyone, open))).as("the post itself stays").contains("모두 보는 본문입니다", "모음넣기");
         var removed = submitForm(writer, post(membersOnly, closed), MINE + "/posts/remove",
                 Map.of("board", membersOnly.getCode(), "id", String.valueOf(closed)));
         assertThat(page(writer, location(removed).replaceFirst("#.*", ""))).contains("모음에서 뺐습니다. 글은 그대로 있습니다.", "모음넣기");

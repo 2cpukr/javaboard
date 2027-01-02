@@ -100,6 +100,20 @@ public class CollectionPosts {
         return scopes;
     }
 
+    /** Whether a post of this board may be in a collection: the board allows it, and every member can read it. */
+    public boolean takes(Board board, boolean secret) {
+        return board.allowsCollection() && scope(board, secret).everyMember();
+    }
+
+    /** Why a post of this board may not be in a collection; {@code null} when it may. */
+    public String refusal(Board board, boolean secret) {
+        if (secret) {
+            return "비밀글은 모음에 넣을 수 없습니다.";
+        }
+        return takes(board, false) ? null : board.allowsCollection()
+                ? "모든 회원이 읽을 수 있는 게시판의 글만 모음에 넣을 수 있습니다." : "이 게시판의 글은 모음에 넣을 수 없습니다.";
+    }
+
     /** Who can read a post of this board now. */
     public CollectionScope scope(Board board, boolean secret) {
         if (secret || board.getListScope() == ListScope.OWN) {

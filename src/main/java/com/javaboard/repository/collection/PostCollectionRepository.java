@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,10 +27,10 @@ public interface PostCollectionRepository extends JpaRepository<PostCollection, 
             + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
     Optional<Long> findBoardOfOpenItem(Long articleId);
 
-    /** [member id, key] of these members' open collections. */
-    @Query("select c.memberId, c.publicKey from PostCollection c join User u on u.id = c.memberId where c.memberId in :memberIds "
-            + "and c.open = true and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
-    List<Object[]> findOpenKeys(Collection<Long> memberIds);
+    /** [member's public id, address] of every active member's open collection. */
+    @Query("select u.publicId, c.publicKey from PostCollection c join User u on u.id = c.memberId "
+            + "where c.open = true and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
+    List<Object[]> findOpenAddresses();
 
     /** A footer, for the administrator's word search. */
     record FooterText(Long collectionId, String text, String nickname, Instant updatedAt) {

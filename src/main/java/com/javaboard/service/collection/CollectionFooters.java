@@ -3,6 +3,7 @@ package com.javaboard.service.collection;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.domain.collection.PostCollectionImage;
 import com.javaboard.dto.collection.CollectionFooterForm;
+import com.javaboard.dto.common.ShownValues;
 import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.editor.EditorFeatures;
@@ -44,8 +45,10 @@ public class CollectionFooters {
 
     /** The footer as the form starts: the member's own, or an empty one ({@code null} collection: none made yet). */
     public CollectionFooterForm form(PostCollection collection) {
-        return collection == null || collection.getFooterDoc() == null ? new CollectionFooterForm()
+        var form = collection == null || collection.getFooterDoc() == null ? new CollectionFooterForm()
                 : new CollectionFooterForm(collection.getFooterText(), collection.getFooterDoc());
+        form.setShown(mark(collection));
+        return form;
     }
 
     /** The editor starting from the form's document (its text when there is none one can read). */
@@ -87,10 +90,17 @@ public class CollectionFooters {
             throw refused("꼬리말에는 그림을 " + MAX_IMAGES + "개까지 넣을 수 있습니다.");
         }
         changer.change("footer", collection -> {
+            if (ShownValues.changed(form.getShown(), mark(collection))) {
+                throw refused("그사이 다른 사람이나 다른 창에서 꼬리말이 바뀌어 저장하지 않았습니다. 쓴 글을 복사해 두고 이 화면을 다시 열어 고쳐 주세요.");
+            }
             images.keepInFooter(collection, checked.images());
             boolean empty = text.isEmpty() && checked.images().isEmpty();
             collection.changeFooter(empty ? null : checked.json(), empty ? null : text);
         });
+    }
+
+    private static String mark(PostCollection collection) {
+        return ShownValues.mark(collection == null ? null : collection.getFooterDoc());
     }
 
     private static BusinessException refused(String message) {

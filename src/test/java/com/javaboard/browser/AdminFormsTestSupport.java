@@ -72,7 +72,6 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("marketing", "settings-dialog", "#open-settings", "[name=footer]").storing("다른 탭 문구"),
             dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=email]").storing("other-tab@example.test"),
             dialog("ai", "model-dialog", "#open-create", "[name=name]"),
-            dialog("site-collections", "collection-dialog", "#new-collection", "[name=title]"),
             dialog("settings", "setting-group-dialog", null, "[name=groupId]").in("site-settings")
                     .openedBy(tab -> arranging(tab, ".setting-order[data-key='site.title'] .move-setting")),
             dialog("settings", "group-dialog", null, "[name=name]").in("groups").openedBy(tab -> arranging(tab, "#new-group")),

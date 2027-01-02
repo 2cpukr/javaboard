@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 /**
  * Keeps which links stand in which posts ({@link PostLink}) for "오늘의 링크" as the posts change, in the same transaction:
- * those of posts every visitor may read ({@link LinkSummaries#listed}), without the ones its author took off. A post made secret, also by the AI that takes it for an
+ * those of open posts where every member may read ({@link LinkSummaries#listed}), without the ones its author took off. A post made secret, also by the AI that takes it for an
  * advertisement, loses its links here at once and has them back once it is opened.
  */
 @Component

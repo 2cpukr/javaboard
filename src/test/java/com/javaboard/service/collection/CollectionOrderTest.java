@@ -29,7 +29,7 @@ class CollectionOrderTest {
 
     private final PostCollectionItemRepository items = mock(PostCollectionItemRepository.class);
     private final CollectionOrder order = new CollectionOrder(mock(CollectionPosts.class), items);
-    private final PostCollection collection = PostCollection.ofSite(CollectionKey.generate());
+    private final PostCollection collection = new PostCollection(1L, CollectionKey.generate());
 
     @BeforeEach
     void saved() {
@@ -42,7 +42,7 @@ class CollectionOrderTest {
     }
 
     private int placeOfTheNewOne() {
-        assertThat(order.putFirst(collection, POST, 3L)).isTrue();
+        assertThat(order.putFirst(collection, POST, 3L, null)).isTrue();
         var saved = ArgumentCaptor.forClass(PostCollectionItem.class);
         verify(items).save(saved.capture());
         assertThat(saved.getValue().getArticleId()).isEqualTo(POST);
@@ -64,7 +64,7 @@ class CollectionOrderTest {
     @Test
     void aFullCollectionRefusesAnotherOne() {
         holds(CollectionItems.MAX, 0);
-        assertThatThrownBy(() -> order.putFirst(collection, POST, 3L)).isInstanceOf(BusinessException.class)
+        assertThatThrownBy(() -> order.putFirst(collection, POST, 3L, null)).isInstanceOf(BusinessException.class)
                 .hasMessageContaining("100개까지")
                 .satisfies(refused -> assertThat(((BusinessException) refused).getStatus()).isEqualTo(HttpStatus.CONFLICT));
         verify(items, never()).save(any());
@@ -74,7 +74,7 @@ class CollectionOrderTest {
     void oneAlreadyInStaysWhereItIsEvenWhenFull() {
         holds(CollectionItems.MAX, 0);
         when(items.existsByCollectionIdAndArticleId(ID, POST)).thenReturn(true);
-        assertThat(order.putFirst(collection, POST, 3L)).isFalse();
+        assertThat(order.putFirst(collection, POST, 3L, null)).isFalse();
         verify(items, never()).save(any());
     }
 }
