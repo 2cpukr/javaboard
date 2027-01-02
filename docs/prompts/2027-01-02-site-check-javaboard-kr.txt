@@ -1,0 +1,16 @@
+(javaboard가 바뀔 때 2cpu와는 합쳐서 검사하지만 javaboard.kr과는 합쳐 보지 않아 첫 화면이 500이 됨. 질문: 다시 안 생기게 javaboard의 검사에 javaboard-custom도 넣을까요?)
+ㅇㅇ
+
+사용자 결정:
+- 코어 PR의 검사에 javaboard-custom도 넣기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 계기: 0.9.21(#1075)이 템플릿 collection/site-parts를 없앴는데 javaboard-custom의 첫 화면이 그것을 불러 서버 오류가 남. site 검사는 2cpu-custom만 봐서 머지 전에 보이지 않았음.
+- tests.yml의 site 검사를 사이트마다 하나씩 돌게 함: "site (2cpu-custom)", "site (javaboard-custom)". 하는 일은 같음(이 변경과 합쳐 빌드, 그 사이트의 테스트, 만든 jar를 켜서 화면 열기). 함께 돌므로 기다리는 시간은 거의 늘지 않음.
+- main에 들어간 뒤의 검사는 지금처럼 2cpu-custom만 봄. 서버의 자동 빌드(deploy/check-source.sh)는 main의 검사 전체가 통과한 커밋만 받으므로, 여기에 넣으면 javaboard.kr만의 실패로 2cpu의 업데이트까지 멈춤. javaboard-custom은 자기 저장소의 매일 검사가 main과 합쳐 봄.
+- 사이트를 더하려면 site 작업의 목록과 jar 이름에 한 줄씩.
+
+변경 파일: .github/workflows/tests.yml, AGENTS.md, README.md, docs/TEST_SCENARIOS.md, build.gradle(0.9.23)
+공통 코드: 새로 나눈 것 없음. 새 작업을 복사해 만들지 않고 site 작업을 함께 씀.
+테스트: 앱 코드를 바꾸지 않아 로컬 테스트는 돌리지 않음. 새 검사는 이 PR의 CI에서 확인함.
