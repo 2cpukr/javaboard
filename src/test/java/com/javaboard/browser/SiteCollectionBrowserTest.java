@@ -3,7 +3,6 @@ package com.javaboard.browser;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.SiteCollectionSwitch;
-import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
@@ -34,11 +33,10 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         boards("brs", "모음 그룹");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         siteSettings().put(CollectionSwitch.KEY, "true");
-        siteSettings().keep(SiteCollectionFirstPage.KEY);
     }
 
     @Test
-    void aManagerFillsTheFirstPage() throws Exception {
+    void aManagerFillsACollection() throws Exception {
         as("brs-author", () -> {
             write("brs_open", "집에서 쓰는 24U 랙 구축기", picture(800, 600, new Color(0xd9d2c5), new Color(0x23282f)));
             write("brs_open", "백업은 왜 세 벌이어야 할까", null);
@@ -50,11 +48,12 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         for (int width : new int[]{1280, 390}) {
             openPage(new Browser.NewContextOptions().setViewportSize(width, 900));
             page.navigate("/");
+            page.locator(".sc-tabs a", new Page.LocatorOptions().setHasText("올해의 구축기")).click();
             assertThat(page.locator(".sc-head h1")).hasText("올해의 구축기");
             assertThat(page.locator(".pc-tiles > li")).hasCount(3);
             screenshot("site-collection-" + width);
-            expectNoSidewaysScroll("first page " + width);
-            expectOneTextSize("first page " + width);
+            expectNoSidewaysScroll("collection " + width);
+            expectOneTextSize("collection " + width);
             page.navigate("/site-collections");
             assertThat(page.locator(".sc-all > li", new Page.LocatorOptions().setHasText("올해의 구축기"))).hasCount(1);
             screenshot("site-collection-all-" + width);
@@ -94,22 +93,6 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#collection-submit").click();
         assertThat(page.locator(".collection-row", new Page.LocatorOptions().setHasText("올해의 구축기"))).containsText("모음지기");
         screenshot("site-collection-admin");
-
-        page.navigate("/admin/settings");
-        page.locator("#setting-query").fill(SiteCollectionFirstPage.KEY);
-        var row = page.locator(".setting-row[data-key='" + SiteCollectionFirstPage.KEY + "']");
-        var choice = row.locator("[data-value]");
-        assertThat(choice).containsText("올해의 구축기");
-        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/browser-screenshots/site-collection-first-page-setting.png")));
-        if (choice.evaluate("box => box.matches('select')").equals(true)) {
-            choice.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("올해의 구축기"));
-        } else {
-            choice.getByLabel("올해의 구축기").check();
-        }
-        page.locator("#settings-submit").click();
-        page.waitForLoadState();
-        assertThat(page.locator("#settings-bar")).isHidden();
-        assertThat(row.locator("option[selected], label:has([checked])")).containsText("올해의 구축기");
     }
 
     private void fillsIt() throws Exception {
@@ -125,7 +108,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         }
         page.navigate("/my/site-collections");
         page.locator("#collection-open").click();
-        assertThat(page.locator("#collection-state")).containsText("첫 화면으로 쓰고 있습니다");
+        assertThat(page.locator("#collection-state")).containsText("지금 열려 있습니다");
         screenshot("site-collection-posts");
         phone("posts");
         page.navigate("/my/site-collections");
