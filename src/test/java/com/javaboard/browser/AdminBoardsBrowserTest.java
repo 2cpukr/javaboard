@@ -549,6 +549,27 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(address).isFocused();
         page.keyboard().press("F1");
         assertThat(explained).isHidden();
+        // Pressed, it stands over the window and nothing moves; the box is ready to be written in meanwhile.
+        var next = board.locator("input[name=description]");
+        var nextTop = next.boundingBox().y;
+        var ask = board.locator(".opt-row:has([name=code]) .opt-ask");
+        ask.click();
+        assertThat(explained).isVisible();
+        assertThat(address).isFocused();
+        org.assertj.core.api.Assertions.assertThat(next.boundingBox().y).isEqualTo(nextTop);
+        // Escape closes it only, not the window; going on to the next row does too.
+        page.keyboard().press("Escape");
+        assertThat(explained).isHidden();
+        assertThat(board).isVisible();
+        ask.click();
+        page.keyboard().press("Tab");
+        assertThat(explained).isHidden();
+        // On a phone the box stands under its name: the words go above, so that it stays in sight.
+        page.setViewportSize(390, 800);
+        ask.click();
+        page.waitForCondition(() -> explained.boundingBox().y + explained.boundingBox().height < ask.boundingBox().y);
+        page.keyboard().press("Escape");
+        page.setViewportSize(1280, 800);
         // A row of choices tells it of the whole group.
         board.locator("#board-setting-tabs [data-tab=write]").click();
         assertThat(board.locator("[role=radiogroup][aria-labelledby='contentEditor-name']")).hasAccessibleDescription(java.util.regex.Pattern.compile("^웹편집기에서"));
@@ -863,7 +884,9 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[aria-label='파일 하나에 설명']").click();
         var link = board.locator(".board-setting-group[data-group=files] .site-file-limit");
         assertThat(board.locator(".board-setting-group[data-group=files]")).containsText("의 한도 20MB까지만 받습니다.");
+        assertThat(link).isVisible();
         screenshot("admin-board-file-limit");
+        assertThat(link).isVisible();
         var settings = page.waitForPopup(link::click);
         assertThat(settings.locator("[name='attachment.max_file_mb']")).isFocused();
         settings.close();
@@ -918,7 +941,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         screenshot("admin-reports-places");
-        page.locator(".report-place:has-text('신고 받는 게시판')").click();
+        followNewTab(page.locator(".report-place:has-text('신고 받는 게시판')"));
         assertThat(page.locator("#board-title")).hasText("게시판 수정");
         assertThat(board.locator("input[name=code]")).hasValue("report_place");
         assertThat(board.locator("input[name=useReport]")).isVisible();
@@ -929,7 +952,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/reports");
         assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
-        page.locator(".report-place:has-text('받은 쪽지 신고')").click();
+        followNewTab(page.locator(".report-place:has-text('받은 쪽지 신고')"));
         assertThat(page.locator("[name='report.messages']")).isFocused();
         assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
         page.reload();

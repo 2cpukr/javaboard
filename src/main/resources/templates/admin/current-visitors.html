@@ -34,7 +34,7 @@
                     </tr>
                     </thead>
                     <tbody id="current-visitors" class="divide-y divide-slate-100">
-                    <tr th:each="entry : ${entries.content}" class="visitor-row align-top hover:bg-slate-50/60" data-personal-row th:attr="data-kind=${entry.kind()}">
+                    <tr th:each="entry : ${entries.content}" class="visitor-row align-top hover:bg-slate-50/60" th:attr="data-personal-row=${entry.id()},data-kind=${entry.kind()}">
                         <td class="whitespace-nowrap px-4 py-3">
                             <span class="visitor-kind rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                   th:classappend="${entry.kind().name() == 'MEMBER' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : (entry.kind().name() == 'MCP' ? 'bg-violet-50 text-violet-700 ring-violet-200' : (entry.kind().name() == 'ROBOT' ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-slate-100 text-slate-600 ring-slate-200'))}"
@@ -58,6 +58,7 @@
             <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
                 위치는 마지막으로 연 화면의 종류만 보이고, 접속 시간이 지나면 사라집니다(기록으로 남기지 않음). 브라우저와 AI 앱 이름은 접속한 쪽이 스스로 알린 것이라 참고용입니다.
             </p>
+            <p th:replace="~{admin/personal-info :: note('닉네임과 IP는', '같은 회원과 IP는')}"></p>
         </section>
         <th:block th:if="${nav.total > 1}">
             <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>

@@ -1,5 +1,9 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.audit.AuditOrigin;
+import com.javaboard.domain.audit.SecurityAuditLog;
+import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.repository.maillog.MailRequestRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -42,6 +46,9 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private SecurityAuditLogRepository securityLogs;
 
     @Autowired
     private SiteSettingRepository settingRepository;
@@ -113,7 +120,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#open-reasons")).hasText("차단 사유 (" + lines.lines().count() + ")");
     }
 
-    /** What a screen is for stands behind the question mark by its title, below the title on a line of its own. */
+    /** What a screen is for stands behind the question mark by its title, in a small box over the page: the list stays put. */
     @Test
     void theQuestionMarkByTheTitleShowsAndHidesWhatTheScreenIsFor() {
         for (var width : new int[]{1440, 390}) {
@@ -121,14 +128,29 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             page.navigate("/admin/mail-requests");
             var head = page.locator(".admin-head");
             var note = head.locator(".admin-head-note");
+            var ask = head.locator(".opt-ask");
+            var list = page.locator(".admin-card").first();
+            var listTop = list.boundingBox().y;
             assertThat(note).isHidden();
-            head.locator(".opt-ask").click();
+            ask.click();
             assertThat(note).isVisible();
+            assertThat(ask).hasAttribute("aria-expanded", "true");
+            assertThat(list.boundingBox().y).as("the list at " + width).isEqualTo(listTop);
+            page.waitForFunction("() => document.querySelector('.admin-head-note').style.getPropertyValue('--ask-top')");
+            assertThat(note.boundingBox().x).isNotNegative();
+            assertThat(note.boundingBox().x + note.boundingBox().width).as("inside the window at " + width).isLessThanOrEqualTo(width);
             assertThat(note.boundingBox().y).as("below the title at " + width)
                     .isGreaterThan(head.locator("h1").boundingBox().y + head.locator("h1").boundingBox().height);
             assertThat(note.locator("a")).hasAttribute("href", "/admin/settings#setting-log.mail_request_retention_months");
             expectNoSidewaysScroll("admin-head-note-" + width);
-            head.locator(".opt-ask").click();
+            ask.click();
+            assertThat(note).isHidden();
+            assertThat(ask).hasAttribute("aria-expanded", "false");
+            ask.click();
+            page.keyboard().press("Escape");
+            assertThat(note).isHidden();
+            ask.click();
+            page.locator("h1").click(); // Anywhere else.
             assertThat(note).isHidden();
         }
     }
@@ -162,6 +184,19 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         expectNoSidewaysScroll("admin-find-" + screen.replaceAll("\\W+", "-"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"rate-limits", "attack-logs"})
+    void addressBlocksOpenInANewTabAndLeaveTheSearchHere(String screen) {
+        page.navigate("/admin/" + screen + "?from=2026-01-02&to=2026-01-03");
+        var blocks = page.waitForPopup(() -> page.locator(".admin-head-tools a[href='/admin/ip-blocks']").click());
+        blocks.waitForLoadState();
+        assertThat(blocks.locator("h1")).hasText("IP 차단");
+        blocks.close();
+        assertThat(page.locator("h1")).hasText(screen.equals("rate-limits") ? "스로틀링" : "공격 시도");
+        assertThat(page.locator("input[name=from]")).hasValue("2026-01-02");
+        screenshot("admin-" + screen + "-ip-blocks-link");
+    }
+
     @Test
     void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
         page.navigate("/admin/security-logs");
@@ -174,6 +209,27 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator("[data-personal=username]")).not().containsText("*");
         assertThat(row.locator(".reveal-personal")).hasCount(0);
         screenshot("admin-security-log-personal");
+    }
+
+    /** One press names the member in all their rows; an address that was not opened keeps its row's button. */
+    @Test
+    void personalInfoOfAMemberOpensAllTheirRows() {
+        var member = userRepository.save(new com.javaboard.domain.member.User("logrows-member", "x"));
+        for (var ip : new String[]{"203.0.113.41", "203.0.113.41", "198.51.100.42"}) {
+            securityLogs.save(new SecurityAuditLog(member, AuditAction.LOGIN_SUCCESS, "/login", true, new AuditOrigin(ip, null), null));
+        }
+        page.navigate("/admin/security-logs?member=" + member.getId());
+        var names = page.locator(".audit-row [data-personal=username]");
+        assertThat(names).hasText(new String[]{"lo************", "lo************", "lo************"});
+        page.locator(".audit-row:has([data-personal=ip]:text-is('203.0.113.*')) .reveal-personal").first().click();
+        var whole = new String[]{"logrows-member", "logrows-member", "logrows-member"};
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
+        assertThat(page.locator(".audit-row:has(.reveal-personal) [data-personal=ip]")).hasText("198.51.100.*");
+        screenshot("admin-security-log-same-member");
+        page.reload();
+        assertThat(names).hasText(whole);
+        assertThat(page.locator(".reveal-personal")).hasCount(1);
     }
 
     @Test
@@ -378,7 +434,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             screenshot("admin-mail-request-stats");
             expectNoSidewaysScroll("admin-mail-request-stats");
-            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
+            followNewTab(page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']"));
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("총 3건");
 

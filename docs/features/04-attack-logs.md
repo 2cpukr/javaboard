@@ -13,3 +13,4 @@
 - 관리자 "공격 시도"(`/admin/attack-logs`, 메뉴 `attack-logs`, 그룹 차단, 오류 기록 앞; 이미 쓰는 사이트는 신고 관리 다음): 기간(처음에는 최근 30일, 최대 366일)의 IP마다 한 줄, 최근 것부터. 종류마다 횟수와 마지막 주소.
   - IP는 가려 보내고 "개인정보 보기"(`POST /api/admin/attack-logs/{id}/personal`)와 IP 모아 보기(`AttackTrail`)는 다른 기록과 같습니다([감사 로그](01-audit-logging.md)). "차단"은 `AttackAddress`(사유 "공격 시도", [IP 차단](04-ip-blocks.md)).
 - 구성: `domain|repository|dto/attacklog`, `service/attacklog`, `security/AttackWatchFilter`, `controller/admin/attacklog`, `admin/attack-logs.html`.
+- 화면 오른쪽 위 "IP 차단"은 스로틀링 화면과 같이 새 탭으로 엽니다(사용자 요청 2027-01-02, IP 차단 메뉴를 볼 수 있을 때만 보임).

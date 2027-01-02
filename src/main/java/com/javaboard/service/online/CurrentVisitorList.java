@@ -68,8 +68,8 @@ public class CurrentVisitorList {
     }
 
     /**
-     * A row; {@code nickname} (masked) only for a member and {@code ip} (masked unless the administrator opened it) only
-     * for anyone else, {@code screen} not for {@code MCP}. {@code masked}: "개인정보 보기" shows more.
+     * A row; {@code nickname} only for a member and {@code ip} only for anyone else, masked unless the administrator
+     * opened it; {@code screen} not for {@code MCP}. {@code masked}: "개인정보 보기" shows more.
      */
     public record Row(long id, Kind kind, String nickname, String screen, String browser, String ip,
                       boolean masked) {
@@ -133,9 +133,9 @@ public class CurrentVisitorList {
         boolean member = entry.userId() != null;
         var ip = opened.ip(entry.ipAddress());
         return new Row(entry.row(), entry.kind(),
-                member ? MemberDisplayNames.maskedNameOf(people, entry.userId()) : null, entry.screen(),
+                member ? names.shownNameOf(people, entry.userId()) : null, entry.screen(),
                 apps.getOrDefault(entry.clientId(), entry.browser()), ip,
-                member ? MemberDisplayNames.knownNameOf(people, entry.userId()) != null : !Objects.equals(ip, entry.ipAddress()));
+                member ? names.masks(people, entry.userId()) : !Objects.equals(ip, entry.ipAddress()));
     }
 
     private Stream<Entry> entries() {

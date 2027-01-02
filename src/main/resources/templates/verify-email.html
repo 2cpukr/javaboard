@@ -9,7 +9,7 @@
 <!--/* The mailed verification link (EmailVerificationService): a button confirms it, so opening the link alone verifies nothing. One box
        like those of the front page (user decision 2027-01-01): a picture, what became of it and the one thing to do next, for a
        visitor too, as the mail is often opened in another browser than the one signed in. */-->
-<main id="content" class="mx-auto w-full max-w-[25rem] px-4 pt-6 sm:px-6">
+<main id="content" data-no-popups class="mx-auto w-full max-w-[25rem] px-4 pt-6 sm:px-6">
     <section id="verify-email" class="break-keep rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
              th:with="done=${param.done != null}, open=${param.done == null and linkValid}">
         <h1 class="box-title border-b border-slate-100 px-4 py-2.5">이메일 인증</h1>

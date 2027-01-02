@@ -95,7 +95,8 @@ public class ErrorLogQueryService {
         return rows.map(row -> new ServerErrorView(row.id(), displayTime.format(row.createdAt()), row.status(),
                 row.method(), row.path(), simpleName(row.exceptionType()), row.exceptionType(),
                 row.message(), row.hasStackTrace(),
-                row.userId() == null ? ServerErrorView.VISITOR : MemberDisplayNames.maskedNameOf(people, row.userId()),
+                row.userId() == null ? ServerErrorView.VISITOR : names.shownNameOf(people, row.userId()),
+                names.masks(people, row.userId()),
                 opened.ip(row.ipAddress()), row.userAgent()));
     }
 

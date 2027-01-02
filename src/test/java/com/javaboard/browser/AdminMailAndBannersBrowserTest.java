@@ -291,7 +291,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("첫 화면 맨 위 위치를 껐습니다.");
         assertThat(row.locator(".place-off")).isVisible();
         screenshot("admin-banner-slots-off");
-        row.locator(".move-group").first().click();
+        followNewTab(row.locator(".move-group").first());
         assertThat(page.locator("#group-dialog")).isVisible();
         assertThat(page.locator("#banner-preview-status")).hasText("꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '첫 화면 맨 위' 위치를 켜세요.");
         page.navigate("/admin/banner-slots");
@@ -764,9 +764,28 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(saved).hasCSS("height", "400px");
         assertThat(saved).hasCSS("left", "40px");
         tab.close();
-        page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").click();
-        page.locator("#delete-confirm").click();
-        expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
+        aCopyIsSeenByThoseWhoHidTheFirst();
+        for (var name : new String[]{"브라우저 팝업 (복사)", "브라우저 팝업"}) {
+            page.navigate("/admin/popups");
+            page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").first().click();
+            page.locator("#delete-confirm").click();
+            expectNotice("팝업 '" + name + "'을(를) 삭제했습니다.");
+        }
+    }
+
+    /** 복사: the new form is filled in like the popup, saved as another one. */
+    private void aCopyIsSeenByThoseWhoHidTheFirst() {
+        page.locator("tr.popup-row:has-text('브라우저 팝업') .copy-popup").click();
+        assertThat(page.locator("h1")).hasText("팝업 등록");
+        assertThat(page.locator("#popup-form input[name=name]")).hasValue("브라우저 팝업 (복사)");
+        var picture = page.locator("#rich-fields .ProseMirror img.rich-image");
+        assertThat(picture).hasJSProperty("complete", true);
+        assertThat(picture).not().hasJSProperty("naturalWidth", 0);
+        page.locator("#popup-submit").click();
+        assertThat(page).hasURL(Pattern.compile("/admin/popups/\\d+/edit$"));
+        assertThat(page.locator("h1")).hasText("팝업 수정");
+        page.navigate("/");
+        assertThat(page.locator("dialog.site-popup[open]:has-text('브라우저 팝업 본문') img")).hasCount(1);
     }
 
     /** Saved, the page is that popup's: what is written then changes it, and undoing brings back a picture saved without. */

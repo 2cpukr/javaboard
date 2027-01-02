@@ -5,6 +5,7 @@ import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.domain.popup.DeletedPopup;
 import com.javaboard.domain.popup.Popup;
 import com.javaboard.dto.common.MoveDirection;
+import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupEditView;
 import com.javaboard.dto.popup.PopupRequest;
@@ -34,6 +35,7 @@ import java.util.Objects;
 public class PopupAdminService {
 
     public static final String MENU = "popups";
+    private static final String COPIED = " (복사)";
 
     private final PopupRepository popups;
     private final DeletedPopupRepository deletedPopups;
@@ -72,13 +74,29 @@ public class PopupAdminService {
             return new PopupEditView(null, "", "LAYER", "HOME", "ALL", "", "", 400, 400, null, null, null, null, false,
                     "TEXT", "", body.editor(null), "", false, 1, true);
         }
-        return new PopupEditView(popup.getId(), popup.getName(), popup.getType().name(), popup.getPlacement().name(),
-                popup.getAudience().name(), displayTime.toInput(popup.getStartsAt()),
-                displayTime.toInput(popup.getEndsAt()), popup.getWidth(), popup.getHeight(), popup.getPositionTop(),
-                popup.getOffsetX(), popup.getBackgroundImage(), PopupImageStore.url(popup.getBackgroundImage()),
-                popup.isImageFill(), popup.getContentFormat().name(), popup.getContent(), body.editor(popup),
-                Objects.toString(popup.getLinkUrl(), ""), popup.isOpenInNewWindow(), popup.getHideDays(),
-                popup.isActive());
+        return form(popup, popup.getId(), popup.getName(), displayTime.toInput(popup.getStartsAt()),
+                displayTime.toInput(popup.getEndsAt()), popup.getBackgroundImage(), body.editor(popup), popup.isActive());
+    }
+
+    /**
+     * The form of a new popup like this one, to announce the same again to those who hid it: everything but its days,
+     * with images of its own, and switched on. Nothing is saved yet; images of a form left unsaved are cleared within a day or so.
+     */
+    @Transactional
+    public PopupEditView copy(Long id) {
+        var popup = find(id);
+        var editor = body.editor(popup, images.copies(id));
+        String name = popup.getName().substring(0, Math.min(popup.getName().length(), PopupRequest.MAX_NAME - COPIED.length()));
+        return form(popup, null, name + COPIED, "", "", store.copy(popup.getBackgroundImage()), editor, true);
+    }
+
+    private static PopupEditView form(Popup popup, Long id, String name, String startsAt, String endsAt, String background,
+                                      EditorFormView editor, boolean active) {
+        return new PopupEditView(id, name, popup.getType().name(), popup.getPlacement().name(),
+                popup.getAudience().name(), startsAt, endsAt, popup.getWidth(), popup.getHeight(), popup.getPositionTop(),
+                popup.getOffsetX(), background, PopupImageStore.url(background),
+                popup.isImageFill(), popup.getContentFormat().name(), popup.getContent(), editor,
+                Objects.toString(popup.getLinkUrl(), ""), popup.isOpenInNewWindow(), popup.getHideDays(), active);
     }
 
     /** Saves a new popup first in the list, so it shows on top. */

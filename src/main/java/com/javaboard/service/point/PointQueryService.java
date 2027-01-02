@@ -109,7 +109,8 @@ public class PointQueryService {
                 : new PageImpl<>(histories.findNewest(filter.boardId(), request), request, everyone(filter.boardId()).entries());
         var boardNames = boards.labels();
         var people = names.of(rows.getContent().stream().map(row -> row.getUser().getId()).distinct().toList());
-        return rows.map(row -> view(row, MemberDisplayNames.maskedNameOf(people, row.getUser().getId()),
+        return rows.map(row -> view(row, names.shownNameOf(people, row.getUser().getId()),
+                names.masks(people, row.getUser().getId()),
                 MemberDisplayNames.knownNameOf(people, row.getUser().getId()) != null,
                 GiftDescription.masked(row.getDescription()), boardNames::get));
     }
@@ -175,14 +176,14 @@ public class PointQueryService {
             rows = histories.search(userId, null, PageRequest.of(rows.getTotalPages() - 1, MEMBER_PAGE_SIZE));
         }
         long soon = histories.expiringBefore(userId, Instant.now().plus(Duration.ofDays(SOON_DAYS)));
-        return new MemberPoints(user.getPoints(), soon, SOON_DAYS, rows.map(row -> view(row, null, false, row.getDescription(), id -> null)));
+        return new MemberPoints(user.getPoints(), soon, SOON_DAYS, rows.map(row -> view(row, null, false, false, row.getDescription(), id -> null)));
     }
 
-    private PointHistoryView view(PointHistory row, String member, boolean named, String description,
+    private PointHistoryView view(PointHistory row, String member, boolean named, boolean undoable, String description,
                                   Function<Long, String> boardName) {
         var type = PointEntryType.valueOf(row.getEntryType());
         return new PointHistoryView(row.getId(), displayTime.format(row.getCreatedAt()), member, named,
-                named && PointReason.ADMIN_GRANT.name().equals(row.getRefAction()) ? row.getUser().getId() : null,
+                undoable && PointReason.ADMIN_GRANT.name().equals(row.getRefAction()) ? row.getUser().getId() : null,
                 row.getBoardId() == null ? null : boardName.apply(row.getBoardId()), type.label(), description,
                 row.getDeltaPoints(), row.getBalanceAfter(),
                 row.getExpiresAt() == null || row.getRemainingPoints() == 0 ? null : displayTime.format(row.getExpiresAt()),

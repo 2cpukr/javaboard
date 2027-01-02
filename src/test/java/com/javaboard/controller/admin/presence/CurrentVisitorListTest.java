@@ -210,6 +210,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         assertThat(log.getAction()).isEqualTo(AuditAction.LOG_MEMBER_VIEW.name());
         assertThat(log.getTargetId()).isEqualTo(String.valueOf(members().id("cvl-member")));
         assertThat(log.getDetail()).endsWith("row=current-visitors:" + member);
+        assertThat(list("?kind=mcp")).contains(">접속목록회원</span>").doesNotContain("reveal-personal");
 
         nobody();
         mcpCallers.called(null, "198.51.100.23", null, "");

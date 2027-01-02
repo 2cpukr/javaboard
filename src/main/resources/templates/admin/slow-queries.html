@@ -13,7 +13,7 @@
         <header class="admin-head">
             <h1 class="admin-title">느린 쿼리 기록</h1>
             <button th:replace="~{admin/setting-rows :: ask('느린 쿼리 기록')}"></button>
-            <a th:href="@{/admin/settings} + '#setting-' + ${thresholdKey}" class="slow-query-settings admin-link ml-auto">시간 제한 설정 →</a>
+            <a th:href="@{/admin/settings} + '#setting-' + ${thresholdKey}" target="_blank" rel="noopener" class="slow-query-settings admin-link ml-auto">시간 제한 설정 →<span class="sr-only">(새 탭)</span></a>
             <p class="admin-head-note">너무 오래 걸려 멈춘 쿼리와 느린 쿼리입니다. 쿼리에 들어간 값은 기록하지 않습니다.</p>
         </header>
 
