@@ -8,7 +8,6 @@ import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.controller.site.PrefetchRequest;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.board.ClosedPostView;
-import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.CommentPageLinks;
 import com.javaboard.dto.board.BoardSummary;
@@ -19,6 +18,7 @@ import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.OwnPosts;
+import com.javaboard.service.boardtext.PostNotices;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.post.PostReader;
@@ -58,9 +58,11 @@ public class BoardReadController {
     private final BoardListModel lists;
     private final ArticleListPage listPage;
     private final OwnPosts ownPosts;
+    private final PostNotices notices;
 
     public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, ShownNotifications notifications,
-                               BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage, OwnPosts ownPosts) {
+                               BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage, OwnPosts ownPosts,
+                              PostNotices notices) {
         this.access = access;
         this.posts = posts;
         this.panels = panels;
@@ -70,6 +72,7 @@ public class BoardReadController {
         this.lists = lists;
         this.listPage = listPage;
         this.ownPosts = ownPosts;
+        this.notices = notices;
     }
 
     @AnalyticsPage
@@ -151,7 +154,7 @@ public class BoardReadController {
         // Names on the page then write messages about this post (fragments/member :: name).
         model.addAttribute("messageAbout", skin.messagesNamePost() ? id : null);
         model.addAttribute("postForm", skin.usesPostForm());
-        model.addAttribute("postNotice", PostNotice.of(board));
+        model.addAttribute("postNotice", notices.of(board));
         if (skin.hasPostExtras()) {
             model.addAllAttributes(skin.postExtras(board, opened.post().post().get(), viewerId));
         }

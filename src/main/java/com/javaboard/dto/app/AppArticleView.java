@@ -34,7 +34,7 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                                      + "chooseNote(채택 전에 알릴 말)}, 중고장터 trade{status(RELISTED는 끌어 올려서 닫힌 글), seller, counted(seller-counts로 판매 기록을 볼 수 있는지), relist, closingQuestion(완료·미판매로 끝내기 전에 물을 말)}, 구인 job{deadline, closed, expired, poster}")
                              Map<String, Object> skin,
                              @Schema(description = "게시판 안내문(쓰지 않으면 null): 글 위(top)·아래(bottom)에 보일지와 글자 조각 parts[{text, href}], "
-                                     + "href가 있으면 링크")
+                                     + "href가 있으면 링크. 웹편집기로 쓴 안내문이면 html(사이트가 만든 본문 HTML)도 있고 아니면 null")
                              PostNotice postNotice,
                              @Schema(description = "내가 아직 댓글을 쓸 수 없으면 까닭과 언제부터인지(쓸 수 있으면 null)") AppWait commentWait,
                              @Schema(description = "구글 애널리틱스에 보낼 화면 이름: 글 제목, 사이트가 제목을 보내지 않으면 게시판 이름. "
