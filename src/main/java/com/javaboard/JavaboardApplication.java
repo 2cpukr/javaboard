@@ -4,6 +4,7 @@ import com.javaboard.config.DatabaseSettings;
 import com.javaboard.config.PreparedStart;
 import com.javaboard.config.SharedEntityScan;
 import com.javaboard.initializer.admin.FirstAdminCommand;
+import com.javaboard.initializer.admin.NoPort;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -14,13 +15,7 @@ public class JavaboardApplication {
         useIpv4Stack();
         PreparedStart.useIfPresent();
         if (FirstAdminCommand.requested(args)) {
-            // --create-admin: migrate, ask for the first super administrator, and exit. server.port -1 keeps the
-            // web application (its beans need it) but opens no port, so it runs beside a running site.
-            var app = application();
-            // Only the questions on the terminal: what a starting site reports hid them. Errors are still printed.
-            app.setDefaultProperties(java.util.Map.of("server.port", "-1",
-                    "spring.main.banner-mode", "off", "logging.level.root", "ERROR"));
-            var context = app.run(args);
+            var context = firstAdmin().run(args);
             System.exit(SpringApplication.exit(context, context.getBean(FirstAdminCommand.class)));
         }
         application().run(args);
@@ -31,6 +26,15 @@ public class JavaboardApplication {
         var app = new SpringApplication(JavaboardApplication.class);
         app.addInitializers(new DatabaseSettings(), new SharedEntityScan.AtTheBuild());
         app.setDefaultProperties(PreparedStart.buildSettings());
+        return app;
+    }
+
+    /** {@code --create-admin}: migrate, ask for the first super administrator, and exit; opens no port ({@link NoPort}). */
+    public static SpringApplication firstAdmin() {
+        var app = application();
+        app.addInitializers(new NoPort());
+        // Only the questions on the terminal: what a starting site reports hid them. Errors are still printed.
+        app.setDefaultProperties(java.util.Map.of("spring.main.banner-mode", "off", "logging.level.root", "ERROR"));
         return app;
     }
 
