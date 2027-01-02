@@ -1,0 +1,14 @@
+(브라우저 테스트를 더하다 찾은 버그, 2027-01-02-browser-test-gaps.txt) 관리자 로그인이 끊긴 뒤 저장할 때 다시 로그인 안내가 안 나오는 버그를 고칠까요? → 따로 PR로 고치기
+
+사용자 결정:
+- 고친다. 2026-12-20에 승인한 안내 문구와 "새 탭에서 다시 로그인하기" 링크를 그대로 씀.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: XSRF-TOKEN 쿠키는 서버 세션이 끝나도 브라우저에 남아, 보통은 CSRF를 통과하고 로그인 확인에서 401 "인증이 필요합니다."로 거절됨. ExpiredAdminSessionHandler는 CSRF 거부에서만 불려 안내가 나오지 않았음.
+- ExpiredAdminSessionHandler.entryPoint를 더해 로그인 확인의 거절도 같은 조건(관리자 API, 끝난 세션 쿠키)이면 signedOut: true로 답함. 읽는 요청은 문구만 "인증이 필요합니다." 그대로(저장 전에 다시 읽는 창에서도 링크가 나오게).
+- 세션 쿠키가 없거나 관리자 API가 아니면 답이 전과 같음. 감사 로그도 그대로. 화면 스크립트와 템플릿은 바꾸지 않음.
+
+공통 코드: 새로 나눈 것 없음.
+테스트: ExpiredAdminSessionTest(보통의 경우, 읽는 요청, 세션 쿠키가 없을 때, 다른 주소 더함), SiteFeaturesBrowserTest(PC와 휴대폰에서 링크로 다시 로그인해 저장, CSRF 쿠키가 없을 때). test-changed.py로 3,692개를 돌려 2개 실패. 실패한 EditorPhonePickerBrowserTest와 EditorPhoneToolsBrowserTest는 @BrowserTest가 없어 브라우저가 없는 곳에서도 도는 것이 원인이고, 브라우저를 연결하면 통과.
+남은 일: 그 두 클래스에 @BrowserTest 붙이기.

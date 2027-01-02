@@ -13,6 +13,8 @@ import java.io.IOException;
 @Component
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+    static final String DETAIL = "인증이 필요합니다.";
+
     private final SecurityProblemWriter writer;
 
     ProblemAuthenticationEntryPoint(SecurityProblemWriter writer) {
@@ -22,6 +24,6 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
             throws IOException {
-        writer.write(request, response, HttpStatus.UNAUTHORIZED, "인증이 필요합니다.");
+        writer.write(request, response, HttpStatus.UNAUTHORIZED, DETAIL);
     }
 }

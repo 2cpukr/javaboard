@@ -264,7 +264,9 @@ public class SecurityConfig {
                                               UnknownAddresses unknownAddresses, WebRateLimit webRateLimit,
                                               SiteRestrictionFilter restrictions)
             throws Exception {
-        var auditedEntryPoint = auditor.entryPoint(entryPoint);
+        // An admin screen saving after its sign-in ran out is told so (still logged as refused).
+        var expired = new ExpiredAdminSessionHandler(
+                PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"), problemWriter, deniedHandler);
         return http
                 .securityMatcher("/api/**")
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
@@ -279,11 +281,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(auditedEntryPoint)
-                        // An admin screen saving after its sign-in ran out is told so (still logged as refused).
-                        .accessDeniedHandler(auditor.accessDenied(new ExpiredAdminSessionHandler(
-                                PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"), problemWriter,
-                                deniedHandler))))
+                        .authenticationEntryPoint(auditor.entryPoint(expired.entryPoint(entryPoint)))
+                        .accessDeniedHandler(auditor.accessDenied(expired)))
                 // The admin API serves the admin screens only: their sign-in session and CSRF token, never a password
                 // sent with each request (HTTP Basic has no OTP step).
                 .httpBasic(AbstractHttpConfigurer::disable)
