@@ -1268,3 +1268,4 @@
 - [x] 미리 넣어 둔 질문의 차례에 따라 가끔 실패하던 A vs B 테스트 고치기 (2027-01-02-vote-test-stock-question.txt)
 - [x] 개발 매뉴얼(DEVELOPMENT.md)을 지금 코드와 맞추고, 새 화면·관리자 설정 예제와 확장 자리 표 더하기 (2027-01-02-development-manual.txt)
 - [x] 모음을 /moum/ 하나로, 모음 관리자 여러 명이 함께 관리 (2027-01-02-moum-one.txt)
+- [x] 글의 추첨 당첨자를 표로 보이고, 당첨자·선착순 자리·사다리에 닉네임 아이콘 보이기 (2027-01-02-giveaway-winner-icons.txt)

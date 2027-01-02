@@ -27,7 +27,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -40,6 +43,9 @@ class GiveawayTest extends BoardWebTest {
 
     private static final DateTimeFormatter INPUT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
     private static final ZoneId SERVICE_ZONE = ZoneId.of("Asia/Seoul");
+
+    private static final String ICON_FILE = "0123456789abcdef0123456789abcdef.png";
+    private static final String ICON = "<img srcset=\"/level-icons/" + ICON_FILE + " 2x\" alt=\"그림회원\"";
 
     @Autowired
     private GiveawayDraw draw;
@@ -54,7 +60,9 @@ class GiveawayTest extends BoardWebTest {
     void seed() {
         members(Map.of("ga-writer", "추첨연이", "ga-a", "신청가", "ga-b", "신청나", "ga-c", "신청다", "ga-new", "새회원",
                 "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
-        members(Map.of("ga-leaver", "떠날글쓴이", "ga-gone", "떠난신청"));
+        members(Map.of("ga-leaver", "떠날글쓴이", "ga-gone", "떠난신청", "ga-icon", "그림회원"));
+        jdbcTemplate.update("UPDATE user_profiles SET icon_file = ? WHERE nickname = '그림회원'", ICON_FILE);
+        members(IntStream.range(0, 21).boxed().collect(Collectors.toMap(n -> "ga-many" + n, n -> "여럿" + n)));
         siteSettings().set("point.enabled", true);
         jdbcTemplate.update("UPDATE users SET points = 5000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
@@ -259,6 +267,46 @@ class GiveawayTest extends BoardWebTest {
         }
         assertThat(points("ga-writer") - writer).as("the others' fees").isEqualTo(paid).isEqualTo(40);
         assertThat(page(c, post(giving, article))).contains("당첨자 발표");
+    }
+
+    /** Like an author, a member with a nickname icon is shown by it, whichever way is drawn, in the app too. */
+    @Test
+    void aMemberWithAnIconIsShownByIt() throws Exception {
+        long random = postWithGiveaway("RANDOM", 2, 0);
+        long first = postWithGiveaway("FIRST_COME", 2, 0);
+        long climbing = postWith("ga-writer", "그림 사다리", ladder(2, "커피"));
+        for (var name : List.of("ga-icon", "ga-a")) {
+            for (long article : List.of(random, first, climbing)) {
+                act(member(name), article, "apply");
+            }
+        }
+        endNow(random);
+        assertThat(page(browser(), post(giving, random))).satisfies(inOrder(">당첨자<", "winner-list"))
+                .contains(ICON, "신청가</li>").doesNotContain("당첨되었습니다!");
+        assertThat(page(member("ga-icon"), post(giving, random))).as("told under the table")
+                .satisfies(inOrder("winner-list", "</ul>", "text-faint\">당첨되었습니다!"));
+        assertThat(page(browser(), post(giving, first))).contains(ICON, ">신청가<");
+        assertThat(page(browser(), post(giving, climbing)).split(Pattern.quote(ICON), -1)).as("its start and its result").hasSize(3);
+
+        var token = appToken("ga-a", PASSWORD);
+        var api = "/api/v1/boards/" + giving.getCode() + "/articles/";
+        for (var place : Map.of(random, "winnerList", first, "places", climbing, "ladder.lanes").entrySet()) {
+            List<String> icons = JsonPath.read(appCall("GET", api + place.getKey(), token, null).body(),
+                    "$.giveaway." + place.getValue() + "[?(@.name == '그림회원')].icon");
+            assertThat(icons).as(place.getValue()).containsExactly("/level-icons/" + ICON_FILE);
+        }
+    }
+
+    @Test
+    void moreThanTwentyWinnersAreFolded() throws Exception {
+        long article = postWithGiveaway("RANDOM", 21, 0);
+        for (int n = 0; n < 21; n++) {
+            act(member("ga-many" + n), article, "apply");
+        }
+        endNow(article);
+        var html = page(browser(), post(giving, article));
+        assertThat(html).contains("나머지 1명 보기");
+        assertThat(html.split("class=\"giveaway-winner\"", -1)).hasSize(22);
     }
 
     private void endNow(long article) {

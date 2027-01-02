@@ -52,9 +52,16 @@
 /* First come: the places, five a line. */
 .giveaway-places { --lanes: 5; padding: 0.75rem 0.25rem 0.5rem; border: 1px solid var(--jb-slate-200); border-radius: 0.5rem;
     font-size: var(--jb-text-size); }
-.giveaway-places summary { margin-top: 0.5rem; padding: 0.625rem; text-align: center; cursor: pointer; list-style: none; }
-.giveaway-places summary::-webkit-details-marker { display: none; }
-.giveaway-places details[open] > summary { display: none; }
+/* The winners of a random one. */
+.winner-list > li { min-width: 0; overflow: hidden; padding: 0.25rem 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.winner-list > li + li { border-top: 1px solid var(--jb-slate-200); }
+.winner-list.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.winner-list.is-two > li:nth-child(2) { border-top: 0; }
+.winner-list.is-two > li:nth-child(even) { border-left: 1px solid var(--jb-slate-200); }
+.giveaway-winners details[open] > .winner-list { margin-top: 0.5rem; }
+:is(.giveaway-places, .giveaway-winners) summary { margin-top: 0.5rem; padding: 0.625rem; text-align: center; cursor: pointer; list-style: none; }
+:is(.giveaway-places, .giveaway-winners) summary::-webkit-details-marker { display: none; }
+:is(.giveaway-places, .giveaway-winners) details[open] > summary { display: none; }
 /* The facts, and what applying asks for, a line each: name, how much, and at the right how much the member has. On a
    PC they stay narrow beside a wide ladder (user request 2026-12-30). */
 @media (min-width: 640px) { .giveaway-tables { max-width: 22rem; } }

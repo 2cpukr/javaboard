@@ -41,14 +41,18 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
         }
     }
 
-    /** The places seen without opening the rest. */
+    /** The places, and winners, seen without opening the rest. */
     private static final int PLACES_SHOWN = 20;
 
-    /** A first come place taken, in the order they applied. */
-    public record Place(String name, String key, boolean mine) {
+    /**
+     * A first come place taken, in the order they applied.
+     *
+     * @param icon the member's nickname icon ({@code MemberDisplayNames.Author}), here and below; {@code null} for none
+     */
+    public record Place(String name, String key, String icon, boolean mine) {
     }
 
-    public record Winner(String name, String key) {
+    public record Winner(String name, String key, String icon) {
     }
 
     /**
@@ -59,10 +63,10 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
      */
     public record LadderPanel(List<String> results, int rows, String rungs, List<Lane> lanes, List<Seat> seats) {
 
-        public record Seat(int lane, String name, String key, boolean mine) {
+        public record Seat(int lane, String name, String key, String icon, boolean mine) {
         }
 
-        public record Lane(int lane, int result, String name, String key, boolean mine) {
+        public record Lane(int lane, int result, String name, String key, String icon, boolean mine) {
         }
 
         public boolean drawn() {
@@ -99,6 +103,16 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
     /** How many first come places are seen at first, the rest being folded. */
     public int placesShown() {
         return Math.min(winners, PLACES_SHOWN);
+    }
+
+    /** The winners seen at first. */
+    public List<Winner> firstWinners() {
+        return winnerList.subList(0, Math.min(winnerList.size(), PLACES_SHOWN));
+    }
+
+    /** The winners folded under them. */
+    public List<Winner> otherWinners() {
+        return winnerList.subList(firstWinners().size(), winnerList.size());
     }
 
     /** What applying costs and when, or {@code null} when it is free. */
