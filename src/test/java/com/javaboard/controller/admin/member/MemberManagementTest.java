@@ -606,9 +606,9 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
                 ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>"));
         // Nickname, username and email are masked, with "개인정보 보기" beside them and a line under the table.
-        assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ", "class=\"reveal-info ",
+        assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ",
                 "<span class=\"username ", ">li***********</span>",
-                "<div class=\"email ", ">li****@example.com</div>")).contains("data-info-url=\"/api/admin/members/").doesNotContain("listed-member");
+                "<div class=\"email ", ">li****@example.com</div>", "class=\"reveal-info ")).contains("data-info-url=\"/api/admin/members/").doesNotContain("listed-member");
         assertThat(html).contains("members-ui/member-info.js", "class=\"member-info-note ");
         assertThat(html).contains("가입 <span class=\"joined-time\">****-**-** **:**</span>");
         assertThat(html).doesNotContain("colspan=\"8\"");

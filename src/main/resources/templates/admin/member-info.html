@@ -8,12 +8,10 @@
 
 <!--/* Who the row is: nickname, username and email, one to a line; a long one is cut and shown whole on pointing at it. */-->
 <div th:fragment="identity(member, url)">
-    <div class="flex min-w-0 items-center gap-2 whitespace-nowrap">
-        <span class="nickname truncate font-semibold text-slate-900" th:text="${member.nickname} ?: '-'">회원01</span>
-        <button th:replace="~{:: reveal(${url})}"></button>
-    </div>
+    <span class="nickname block truncate font-semibold text-slate-900" th:text="${member.nickname} ?: '-'">회원01</span>
     <span class="username mt-0.5 block truncate font-mono text-xs text-slate-700" th:text="${member.username}">member01</span>
     <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'">member01@example.com</div>
+    <button th:replace="~{:: reveal(${url})}"></button>
 </div>
 
 <!--/* Whom a dialog is about, as the list shows them right now (memberInfo.who): masked unless "개인정보 보기" was pressed. */-->

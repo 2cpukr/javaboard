@@ -5,7 +5,7 @@
 - `ArticleService.write`로 저장합니다(비회원·회원 작성 제한, 금지어, 감사 `ARTICLE_CREATE` `visitor=true` — 이름·연락처 없음). 늘 비밀글이고 동의는 `extra_3`(`agreed=<instant>, policy=<본문 바뀐 날>`).
 - 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고, 보낸 문의는 아래 "보낸 문의 고치기·지우기"에서만 봅니다(답변 내용은 보이지 않음, 답은 남긴 연락처로). 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `홍** (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
 - 이름·연락처 가리기(사용자 결정 2026-12-23): 글쓴이가 아닌 사람에게는 서버가 보내는 값부터 가립니다(`SkinField.personal`, `MemberMask.nickname`·`contact`: `홍**`, `010-****-5678`, `ho****@example.com`; 목록·글·앱 API·MCP 모두 같음). 회원이 자기 문의를 볼 때는 그대로.
-  - 게시판 관리자가 글 화면에서 연락처 옆 "개인정보 보기"를 누르면 `POST /boards/{code}/{id}/personal`(`InquiryPersonalInfoController` → `InquiryPersonalInfo`, MANAGE만, 가린 값이 없는 글은 404)이 전체 값을 주고 `site-ui/board.js`가 그 자리에 넣습니다. 다시 열면 또 가려집니다. 앱에는 이 버튼이 없습니다.
+  - 게시판 관리자가 글 화면에서 연락처 아래 "개인정보 보기"를 누르면 `POST /boards/{code}/{id}/personal`(`InquiryPersonalInfoController` → `InquiryPersonalInfo`, MANAGE만, 가린 값이 없는 글은 404)이 전체 값을 주고 `site-ui/board.js`가 그 자리에 넣습니다. 다시 열면 또 가려집니다. 앱에는 이 버튼이 없습니다.
   - 볼 때마다 게시판 감사 로그 `ARTICLE_PERSONAL_VIEW`(누가, 어느 글; 이름·연락처는 없음).
   - 한 계정이 볼 수 있는 문의는 모든 게시판을 합쳐 1시간 30건, 하루(24시간) 240건(`InquiryViewLimit`, 개인정보 보기와 따로 셈, 이미 본 문의를 다시 보는 것은 세지 않음). 넘으면 429로 "개인정보 보기"만 거절하고 긴급 알림 "보안 경고". 상담이 많은 사이트가 늘릴 수 있게 사이트 설정 `board.inquiry_views_per_hour`·`board.inquiry_views_per_day`(1~10,000)에 두고, 최고 관리자만 바꾸며 바꾸면 긴급 알림이 갑니다.
 - 일반 쓰기·답글·수정 화면은 404(`BoardSkin.writeForm`, `usesPostForm`). 이 스킨은 목록 범위 본인 글만·비밀글 항상일 때만 저장됩니다(400).
