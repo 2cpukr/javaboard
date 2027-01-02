@@ -124,6 +124,6 @@ public class BusyTimes implements SiteSettingDefinitions, StatusGauge {
     public List<Reading> readings() {
         boolean busy = busy();
         return List.of(new Reading("트래픽 대응", busy ? "바쁨: 비회원 화면을 더 오래 기억하고 검색을 줄이는 중" : "평소",
-                "요청이 DB 연결을 계속 기다리면 저절로 켜지고, 한가해지면 풀립니다. 사이트 설정 \"스로틀링\"의 traffic.*", busy));
+                "요청이 DB 연결을 계속 기다리면 저절로 켜지고, 한가해지면 풀립니다. 사이트 설정 \"서버·DB\"의 traffic.*", busy));
     }
 }

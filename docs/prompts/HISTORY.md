@@ -1282,3 +1282,4 @@
 - [x] 기본 로고도 그림을 올려 수정하고 복사하기 (2027-01-02-own-logo.txt)
 - [x] 배너 하나를 여러 그룹에 넣고, 그룹을 복사하면 배너를 함께 쓰기 (2027-01-02-banner-in-several-groups.txt)
 - [x] 복사한 배너 그룹을 켤 때 팔린 광고가 빠지는 자리 알리기 (2027-01-03-tell-where-paid-banners-come-off.txt)
+- [x] 매뉴얼 사진과 글을 지금 화면에 맞추기 (2027-01-03-manual-matches-the-screens.txt)

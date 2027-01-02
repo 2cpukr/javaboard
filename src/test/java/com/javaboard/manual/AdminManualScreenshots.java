@@ -417,10 +417,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
     void captureTheAdminScreens() throws Exception {
         visitNow();
         signIn();
+        siteSettings().set("analytics.script", "G-ABCDE12345"); // The steps are done in their order; off again for the other pictures.
         go("/admin/google-analytics");
         page.locator("#connect").click(); // The stand-in allows at once and sends the browser back.
-        page.locator("#property-form").waitFor();
+        page.locator("#property-form input[value='" + FakeAnalyticsServer.PROPERTY + "']").check();
         shoot("google-analytics-setup");
+        siteSettings().set("analytics.script", "");
         siteSettings().set("mail.first", "resend");
         siteSettings().set("mail.second", "brevo");
         siteSettings().set("analytics.property_id", FakeAnalyticsServer.PROPERTY);
