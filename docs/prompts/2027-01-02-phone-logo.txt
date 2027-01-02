@@ -1,0 +1,18 @@
+pc와 모바일이 같은 로고를 써야 해?
+코어에서 따로 등록하게 만드는게 가능해?
+(앱은 어차피 별개이니, / "로고 수정" 창을 보고) 지금처럼 같이보여주면, 의미가 없쟎아? ㅠㅠ
+
+사용자 결정:
+- 시안대로 만들기: PC 칸과 휴대폰 칸마다 "그림 고르기"를 둠. 휴대폰 칸은 비울 수 있고, 비었으면 같은 그림을 되풀이하지 않고 "비워 두면 PC 로고가 나옵니다."라고 적음.
+- 앱은 이번 범위가 아님.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- V228 `site_logos.phone_image_file`(없어도 됨). 지금 있는 로고는 그대로 보임.
+- 로고 등록·수정 창에서 휴대폰 그림을 따로 올리고, "PC와 같게"로 뺌. 복사하면 휴대폰 그림도 함께 가져옴.
+- 기본 머리글은 폭 639px까지 휴대폰 그림을 보임(`<picture>`). 새 `siteLogos.phoneUrl()`은 휴대폰 그림이 없거나 파일이 없으면 null. `url()`은 그대로라 자기 머리글을 쓰는 사이트는 고치지 않아도 PC 로고가 나옴.
+- 휴대폰 그림도 밤 청소에서 쓰는 그림으로 침(`LogoPicturesInUse`).
+- 공통 코드: `adminApi.imageUpload`를 한 폼에서 둘 이상 써도 저장이 모든 그림을 기다림(전에는 나중에 고른 것만 기다림).
+
+테스트: SiteLogoAdminTest, AdminSiteLogosBrowserTest, AdminMailAndBannersBrowserTest, FlywayMigrationTest, ApiListTest, ListColumnsTest, PageQueriesTest, TemplateContentSecurityPolicyTest. 나머지는 PR의 전체 검사가 돌림.
+남은 일: javaboard-custom의 머리글에 휴대폰 그림 넣기(따로 PR).

@@ -4,6 +4,7 @@ import com.javaboard.repository.logo.SiteLogoRepository;
 import com.javaboard.service.banner.BannerFolderUse;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collection;
 
 /** The logos' pictures, kept in the banner image folder. A deleted or replaced logo's picture goes in the nightly cleanup. */
@@ -18,6 +19,8 @@ class LogoPicturesInUse implements BannerFolderUse {
 
     @Override
     public Collection<String> namesInUse() {
-        return logos.findImageFiles();
+        var names = new ArrayList<>(logos.findImageFiles());
+        names.addAll(logos.findPhoneImageFiles());
+        return names;
     }
 }

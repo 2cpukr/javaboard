@@ -147,6 +147,31 @@ class SiteLogoAdminTest extends WebIntegrationTest {
         assertThat(upload(new byte[0]).statusCode()).isEqualTo(HttpStatus.BAD_REQUEST.value());
     }
 
+    /** A phone's own picture is drawn on phone widths only, kept from the cleanup, and the PC's again once it is taken away. */
+    @Test
+    void aPhoneShowsItsOwnPictureOrElseThePcs() throws Exception {
+        String pc = picture();
+        String phone = picture();
+        String both = """
+                {"name":"휴대폰 따로","imageFile":"%s","phoneImageFile":"%s"}""".formatted(pc, phone);
+        var created = sendJson("POST", API, ADMIN, PASSWORD, both);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat(JsonPath.<String>read(created.body(), "$.phoneImageUrl")).isEqualTo("/site-icons/" + phone);
+        long id = JsonPath.parse(created.body()).read("$.id", Long.class);
+        assertThat(home()).contains("media=\"(max-width: 639px)\" srcset=\"/site-icons/" + phone + "\"",
+                "src=\"/site-icons/" + pc + "\" alt=\"");
+        assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(pc, phone));
+
+        // Its file is gone: the PC's picture, not a broken one.
+        pictures.delete(phone);
+        assertThat(home()).contains(pc).doesNotContain("<source", phone);
+        assertThat(sendJson("PUT", API + "/" + id, ADMIN, PASSWORD, both).statusCode()).isEqualTo(400);
+
+        assertThat(sendJson("PUT", API + "/" + id, ADMIN, PASSWORD, logo("휴대폰 따로", pc, "", "", true)).statusCode()).isEqualTo(200);
+        assertThat(logos.findById(id).orElseThrow().getPhoneImageFile()).isNull();
+        assertThat(home()).contains(pc).doesNotContain("<source");
+    }
+
     /** The database was moved without {@code data/}: the site's own logo instead of a broken picture. */
     @Test
     void aLogoWithoutItsPictureCountsAsNone() throws Exception {
@@ -162,6 +187,8 @@ class SiteLogoAdminTest extends WebIntegrationTest {
         String picture = picture();
         for (var body : List.of(logo(" ", picture, "", "", true), logo("그림 없음", "../logo.png", "", "", true),
                 logo("없는 그림", "0123456789abcdef0123456789abcdef.png", "", "", true),
+                """
+                        {"name":"휴대폰 그림 이름","imageFile":"%s","phoneImageFile":"../logo.png"}""".formatted(picture),
                 logo("거꾸로", picture, "2027-02-10T00:00", "2027-02-01T00:00", true))) {
             assertThat(sendJson("POST", API, ADMIN, PASSWORD, body).statusCode()).as(body).isEqualTo(400);
         }

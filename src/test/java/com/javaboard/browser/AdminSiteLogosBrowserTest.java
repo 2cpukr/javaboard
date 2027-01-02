@@ -33,7 +33,8 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         form.locator("input[name=name]").fill("설날");
         form.locator("input[name=imageUpload]").setInputFiles(new FilePayload("logo.png", "image/png", TestPictures.png(1800, 200)));
         assertThat(form.locator("#logo-preview")).isVisible();
-        assertThat(form.locator("#logo-preview-phone")).isVisible();
+        assertThat(form.locator("#logo-preview-phone")).isHidden();
+        assertThat(form.locator("#logo-phone-none")).isVisible();
         assertThat(form.locator("#logo-preview").evaluate("picture => picture.clientHeight")).isEqualTo(40);
         screenshot("admin-site-logo");
         page.locator("#logo-submit").click();
@@ -55,6 +56,27 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         assertThat(rows).hasCount(2);
         screenshot("admin-site-logos");
 
+        // A phone's own picture: picked, taken away again, and kept.
+        rows.first().locator(".edit-logo").click();
+        assertThat(form.locator("#logo-preview")).isVisible();
+        var phone = form.locator("#logo-preview-phone");
+        form.locator("input[name=phoneImageUpload]").setInputFiles(new FilePayload("phone.png", "image/png", TestPictures.png(120, 60)));
+        assertThat(phone).isVisible();
+        assertThat(form.locator("#logo-phone-none")).isHidden();
+        form.locator("#logo-phone-same").click();
+        assertThat(phone).isHidden();
+        assertThat(form.locator("[data-unsaved]")).hasText("");
+        form.locator("input[name=phoneImageUpload]").setInputFiles(new FilePayload("phone.png", "image/png", TestPictures.png(120, 60)));
+        assertThat(phone).isVisible();
+        screenshot("admin-site-logo-phone");
+        page.locator("#logo-submit").click();
+        expectSaved(form);
+        form.locator("[data-close]").click();
+        // Closing loads the list again: until then the row is the one before.
+        assertThat(rows.first().locator(".edit-logo[data-phone-image-url]")).hasCount(1);
+        var pcPicture = rows.first().locator(".edit-logo").getAttribute("data-image-url");
+        var phonePicture = rows.first().locator(".edit-logo").getAttribute("data-phone-image-url");
+
         // A wide one is drawn narrower on a phone instead of pushing the buttons out.
         for (int width : new int[]{1280, 360}) {
             context.close();
@@ -63,6 +85,7 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
             var logo = page.locator("header img[src^='/site-icons/']");
             assertThat(logo).isVisible();
             assertThat(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).isEqualTo(true);
+            assertThat((String) logo.evaluate("picture => picture.currentSrc")).endsWith(width < 640 ? phonePicture : pcPicture);
             assertThat((Integer) logo.evaluate("picture => picture.clientWidth")).isGreaterThan(60);
             screenshot("site-logo-" + width);
         }

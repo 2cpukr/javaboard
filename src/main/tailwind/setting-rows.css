@@ -262,12 +262,16 @@ dialog .opt-tall .rich-input { min-height: 8rem; }
     .limit-remove { padding: 0.375rem 0.125rem; }
 }
 
-/* A logo as the site's header draws it, on a computer and on a phone (admin/site-logos.html). */
-.logo-previews { display: grid; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.logo-previews:has(> figure > img[hidden]) { display: none; }
-.logo-previews > figure { min-width: 0; padding: 0.625rem 0.75rem; border: 1px solid var(--jb-slate-200); border-radius: 0.375rem; }
-.logo-previews figcaption { margin-bottom: 0.375rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
-.logo-previews img { max-width: 100%; object-fit: contain; object-position: left; }
+/* A logo's pictures as the site's header draws them, on a computer and on a phone, each with its button (admin/site-logos.html). */
+.logo-pictures { display: grid; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.logo-pictures > figure { min-width: 0; min-height: 5.75rem; padding: 0.625rem 0.75rem; border: 1px solid var(--jb-slate-200); border-radius: 0.375rem; }
+.logo-pictures figcaption { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; color: var(--jb-slate-500); font-size: var(--jb-mark-size); white-space: nowrap; }
+.logo-pictures label { margin-right: auto; }
+.logo-pictures figcaption > button { color: var(--brand-600); font-weight: 500; }
+.logo-pictures figcaption > button:hover { text-decoration: underline; }
+.logo-pictures img { max-width: 100%; object-fit: contain; object-position: left; }
+.logo-pictures figure > p { color: var(--jb-slate-500); font-size: var(--jb-mark-size); line-height: 2.5rem; word-break: keep-all; }
+.logo-pictures [role="status"]:empty { display: none; }
 
 /* The lists of words side by side (admin/word-filter.html). */
 .word-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
@@ -276,6 +280,7 @@ dialog .opt-tall .rich-input { min-height: 8rem; }
 .admin-dialog .opt-marks { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 
 @media (max-width: 639px) {
+    .logo-pictures { grid-template-columns: 1fr; }
     .opt-row > .admin-input[readonly] { flex: 1 1 6rem; }
     .opt-period { flex: 1 0 100%; align-items: stretch; }
     .opt-period > button { align-self: flex-end; }

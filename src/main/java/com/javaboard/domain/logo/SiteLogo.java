@@ -26,6 +26,10 @@ public class SiteLogo {
     @Column(name = "image_file", nullable = false, length = 64)
     private String imageFile;
 
+    /** What a phone shows instead; {@code null}: the same picture. */
+    @Column(name = "phone_image_file", length = 64)
+    private String phoneImageFile;
+
     @Column(name = "starts_at")
     private Instant startsAt;
 
@@ -54,13 +58,19 @@ public class SiteLogo {
         updatedAt = Instant.now();
     }
 
-    /** Its name on the admin screen, its picture, and when it shows ({@code null}: open). */
-    public void show(String name, String imageFile, Instant startsAt, Instant endsAt, boolean active) {
+    /** Its name on the admin screen, its picture, the one for phones ({@code null}: the same), and when it shows ({@code null}: open). */
+    public void show(String name, String imageFile, String phoneImageFile, Instant startsAt, Instant endsAt, boolean active) {
         this.name = name;
         this.imageFile = imageFile;
+        this.phoneImageFile = phoneImageFile;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.active = active;
+    }
+
+    /** The same with one picture for every screen (site repositories call this). */
+    public void show(String name, String imageFile, Instant startsAt, Instant endsAt, boolean active) {
+        show(name, imageFile, null, startsAt, endsAt, active);
     }
 
     /** Switches it on or off; false when it was so already. */
@@ -73,6 +83,7 @@ public class SiteLogo {
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getImageFile() { return imageFile; }
+    public String getPhoneImageFile() { return phoneImageFile; }
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
