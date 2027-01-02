@@ -72,6 +72,8 @@ class AdminSiteLogosBrowserTest extends AdminBrowserTestSupport {
         page.locator("#logo-submit").click();
         expectSaved(form);
         form.locator("[data-close]").click();
+        // Closing loads the list again: until then the row is the one before.
+        assertThat(rows.first().locator(".edit-logo[data-phone-image-url]")).hasCount(1);
         var pcPicture = rows.first().locator(".edit-logo").getAttribute("data-image-url");
         var phonePicture = rows.first().locator(".edit-logo").getAttribute("data-phone-image-url");
 
