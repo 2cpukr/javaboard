@@ -1,0 +1,28 @@
+/* The holiday pictures (fragments/decoration.html): over the page, never moving it or taking a press. */
+.top-picture { display: none; }
+#site-header > .top-picture { display: block; position: absolute; inset: 0 0 auto; z-index: -1; height: 15rem; overflow: clip; pointer-events: none; }
+.top-picture > img { position: absolute; top: 0; left: 50%; width: max(1920px, 100%); max-width: none; height: auto; transform: translateX(-50%); }
+/* In front of the header's own background, behind what is in it. A header that stays at the top keeps doing so (:where). */
+#site-header:has(> .top-picture) { isolation: isolate; }
+:where(#site-header:has(> .top-picture)) { position: relative; }
+@media (max-width: 639px) {
+    #site-header > .top-picture { height: 7.5rem; }
+    .top-picture.has-phone > img { width: 100%; }
+}
+/* Beside the content, from the header down: a line of no height, so the pictures hang wherever the header ends. --room is
+   what is free beside the content (--site-width: how wide a site's content is, its 1.5rem of padding on each side too).
+   Without a place of its own a picture stands in the middle of that, and laps up to 2.5rem over the content's edge where
+   the window is narrow; an administrator's place (--across from the content's edge, less than 0 over it, and --down from
+   the header: decoration.js) is the same in every window. Either way it gets smaller before it leaves the screen,
+   and where there is no room for so far out it comes closer. */
+.side-pictures { display: none; }
+@media (min-width: 1120px) {
+    .side-pictures { --room: calc((100% - var(--site-width, 72rem)) / 2 + 1.5rem); display: block; position: relative; z-index: 5; width: 100%; height: 0; pointer-events: none; }
+    .side-pictures > span { position: absolute; top: var(--down, 0); display: flex; justify-content: center; width: max(var(--room), min(200px, var(--room) + 2.5rem)); }
+    .side-pictures > .is-left { left: 0; }
+    .side-pictures > .is-right { right: 0; }
+    .side-pictures > .is-placed { width: max(min(6rem, var(--room) + 2.5rem), var(--room) - var(--across)); justify-content: flex-end; }
+    .side-pictures > .is-right.is-placed { justify-content: flex-start; }
+    .side-pictures img { width: auto; max-width: min(100%, 200px); height: auto; max-height: 75vh; object-fit: contain; object-position: top; }
+}
+@media print { .top-picture, .side-pictures { display: none !important; } }

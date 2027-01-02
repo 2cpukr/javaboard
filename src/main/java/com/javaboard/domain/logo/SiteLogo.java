@@ -1,5 +1,6 @@
 package com.javaboard.domain.logo;
 
+import com.javaboard.domain.common.ShownForPeriod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,7 +15,7 @@ import java.time.Instant;
 /** A logo ({@code site_logos}) shown in the site's header instead of its own while active and inside its period. */
 @Entity
 @Table(name = "site_logos")
-public class SiteLogo {
+public class SiteLogo implements ShownForPeriod {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

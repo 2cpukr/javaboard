@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (132개: 앱 130개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
+## 테이블 구성 (133개: 앱 131개 + 세션 2개, Flyway 기록 테이블과 pgvector가 있을 때만 생기는 `post_vectors` 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -66,6 +66,7 @@
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업(V41, 여는 방식은 V220부터 LAYER·TOP_BAR): `popups`, `popup_images`, `popup_daily_stats`(V136 PostgreSQL 파티션, 팝업을 지우면 함께 지움 V227)
 - 기간마다 바뀌는 로고(V195): `site_logos`, 휴대폰에 따로 보일 그림(V228) `site_logos.phone_image_file`
+- 명절 장식(V230): `site_decorations`
 - 목록의 체크 버튼(V196): `board_list_choices`
 - 지운 중고장터 글의 수(V200): `market_deleted_sales`
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`

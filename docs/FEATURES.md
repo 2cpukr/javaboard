@@ -70,6 +70,7 @@
 - [사이트 머리와 구글 애널리틱스 코드 (Site head)](features/04-site-head.md)
 - [팝업 (Popup notices)](features/04-popup-notices.md)
 - [기간마다 바뀌는 로고 (Site logos)](features/04-site-logos.md)
+- [명절 장식 (Site decorations)](features/04-site-decorations.md)
 - [쪽지 (Messages)](features/04-messages.md)
 - [회원 차단 (Member blocks)](features/04-member-blocks.md)
 - [알림 (Notifications)](features/04-notifications.md)

@@ -1,6 +1,6 @@
 package com.javaboard.service.logo;
 
-import com.javaboard.domain.common.ShowingStatus;
+import com.javaboard.domain.common.ShownForPeriod;
 import com.javaboard.domain.logo.SiteLogo;
 import com.javaboard.repository.logo.SiteLogoRepository;
 import com.javaboard.service.common.KeptValue;
@@ -12,7 +12,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,10 +25,6 @@ import java.util.Optional;
  */
 @Component("siteLogos")
 public class SiteLogos {
-
-    /** The one that started last is the greatest; without a start it has always been there. */
-    private static final Comparator<SiteLogo> STARTED = Comparator
-            .comparing(SiteLogo::getStartsAt, Comparator.nullsFirst(Comparator.naturalOrder())).thenComparing(SiteLogo::getId);
 
     private final SiteLogoRepository logos;
     private final SiteIconStore pictures;
@@ -68,16 +63,7 @@ public class SiteLogos {
     }
 
     private Optional<SiteLogo> current() {
-        return shown(kept.get(this::read), Instant.now());
-    }
-
-    /** The one of these the header shows at {@code now}. */
-    static Optional<SiteLogo> shown(List<SiteLogo> logos, Instant now) {
-        return logos.stream().filter(logo -> statusOf(logo, now) == ShowingStatus.LIVE).max(STARTED);
-    }
-
-    static ShowingStatus statusOf(SiteLogo logo, Instant now) {
-        return ShowingStatus.of(logo.isActive(), logo.getStartsAt(), logo.getEndsAt(), now);
+        return ShownForPeriod.shown(kept.get(this::read), Instant.now());
     }
 
     @TransactionalEventListener
