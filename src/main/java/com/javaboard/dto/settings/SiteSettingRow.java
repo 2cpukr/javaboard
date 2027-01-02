@@ -1,5 +1,6 @@
 package com.javaboard.dto.settings;
 
+import com.javaboard.service.settings.PeriodText;
 import com.javaboard.service.settings.SiteSettingDefinition;
 
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.stream.Stream;
 /**
  * A setting as the settings screen shows it: its name on the left, and on the right what its value is changed with.
  *
- * @param unit  what its number counts, or empty
+ * @param unit  what its number counts, or empty; of a period, what none (0) means
  * @param fewestLines how many lines its box shows at least, when it is one of several lines
  * @param under the settings that count only while this switch is on
  * @param place its place in the group as administrators arranged it
@@ -29,7 +30,7 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
     public record When(String key, String value, boolean met) {
     }
 
-    public enum Kind { SWITCH, CHOICE, SELECT, NUMBER, LIMITS, LINES, TEXT, NAME, SECRET, PICTURE, ELSEWHERE }
+    public enum Kind { SWITCH, CHOICE, SELECT, NUMBER, PERIOD, LIMITS, LINES, TEXT, NAME, SECRET, PICTURE, ELSEWHERE }
 
     /** The value type of a nickname, which goes in a box of its own ({@code fragments/name-box}). */
     public static final String NICKNAME = "NICKNAME";
@@ -59,11 +60,26 @@ public record SiteSettingRow(SiteSettingResponse setting, String name, String un
         return switch (setting.valueType()) {
             case "BOOLEAN" -> Kind.SWITCH;
             case "NUMBER", "DECIMAL" -> Kind.NUMBER;
+            case SiteSettingDefinition.PERIOD, SiteSettingDefinition.MONTHS -> Kind.PERIOD;
             case NICKNAME -> Kind.NAME;
             case REQUEST_LIMITS, RATE_RULES -> Kind.LIMITS;
             case SiteSettingDefinition.SECRET -> Kind.SECRET;
             default -> lines || setting.settingValue() != null && setting.settingValue().contains("\n") ? Kind.LINES : Kind.TEXT;
         };
+    }
+
+    /** The number and the unit of a period, as they stand in their boxes. */
+    public record PeriodBox(String amount, String unit, List<String> units) {
+    }
+
+    /** What a {@link Kind#PERIOD} holds: months that make whole years as years. */
+    public PeriodBox period() {
+        boolean months = SiteSettingDefinition.MONTHS.equals(setting.valueType());
+        var units = months ? PeriodText.UNITS.subList(1, PeriodText.UNITS.size()) : PeriodText.UNITS;
+        return PeriodText.parse(months ? value() + PeriodText.MONTHS : value())
+                .map(period -> new PeriodBox(String.valueOf(PeriodText.amount(period)),
+                        period.isZero() ? units.getFirst() : PeriodText.unit(period), units))
+                .orElseGet(() -> new PeriodBox(value(), units.getFirst(), units));
     }
 
     public String key() {

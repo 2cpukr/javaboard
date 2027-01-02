@@ -3,6 +3,7 @@ package com.javaboard.service.attachment;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.PeriodText;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -28,6 +29,7 @@ public class UploadUsageRetention implements SiteSettingDefinitions {
     static final int MIN_MONTHS = 3;
     static final int MAX_MONTHS = 120;
     private static final NumberSetting MONTHS = new NumberSetting(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS);
+    private static final String RANGE = PeriodText.months(MIN_MONTHS, MAX_MONTHS);
 
     private final UploadUsageRepository usage;
     private final StoredSettings settings;
@@ -46,10 +48,10 @@ public class UploadUsageRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(MONTHS.definition(
-                "회원별 하루 업로드 사용량(파일 수, 용량)을 보관할 개월 수 (" + MIN_MONTHS + "~" + MAX_MONTHS + ", 기본 " + DEFAULT_MONTHS
+        return List.of(MONTHS.months(
+                "회원별 하루 업로드 사용량(파일 수, 용량)을 보관할 기간 (" + RANGE + ", 기본 " + PeriodText.months(DEFAULT_MONTHS)
                         + "). 매일 새벽에 기간이 지난 날을 지움",
-                "업로드 사용량 보관 기간은 " + MIN_MONTHS + "~" + MAX_MONTHS + " 사이의 정수여야 합니다."));
+                "업로드 사용량 보관 기간은 " + RANGE + " 사이의 정수여야 합니다."));
     }
 
     public int months() {

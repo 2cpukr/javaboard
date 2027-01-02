@@ -18,6 +18,6 @@ public class PopupStatsRetention implements RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(KEY, List.of("popup_daily_stats"), MONTHS, LEAST_MONTHS,
-                "팝업 통계(날짜별 노출·클릭·다시 보지 않기, 삭제한 팝업 포함)를 보관할 개월 수 (3~120)"));
+                "팝업 통계(날짜별 노출·클릭·다시 보지 않기, 삭제한 팝업 포함)를 보관할 기간 (3개월~10년)"));
     }
 }

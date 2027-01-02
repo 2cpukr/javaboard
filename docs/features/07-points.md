@@ -1,7 +1,7 @@
 # 포인트 (Points)
 
 - V29, V30. 설정 `point.enabled`(기본 켬, 그룹 포인트의 맨 위, `service/point/PointSettings`)로 켜고 끕니다. 끄면 적립·차감·읽기 거부가 모두 없고, 관리자 지급과 만료는 동작합니다.
-- 설정: `point.login`(로그인, 저장 시간대 하루 한 번, 관리자 계정 포함; 로그인이 커밋된 뒤 별도 트랜잭션이라 로그인을 막지 않음), `point.message_send`(받는 사람마다; 나에게 보낸 쪽지는 적립 없음, 하루 `point.message_daily_limit`통까지; 음수는 나에게 보내는 것까지 모든 쪽지의 사용료이고 모자라면 쪽지를 보내지 않음), `point.expire_days`(0 = 무기한; 적립·지급한 포인트가 그 일수 뒤 만료, 바꾸면 그 뒤 적립분부터), `point.comment_article_days`(기본 90, 0 = 제한 없음; 쓴 지 그 일수가 지난 글(답글은 답글 자신의 작성 시각)에 단 댓글은 게시판의 댓글 포인트를 적립하지 않음, 음수 사용료는 그대로 냄).
+- 설정: `point.login`(로그인, 저장 시간대 하루 한 번, 관리자 계정 포함; 로그인이 커밋된 뒤 별도 트랜잭션이라 로그인을 막지 않음), `point.message_send`(받는 사람마다; 나에게 보낸 쪽지는 적립 없음, 하루 `point.message_daily_limit`통까지; 음수는 나에게 보내는 것까지 모든 쪽지의 사용료이고 모자라면 쪽지를 보내지 않음), `point.expire_days`(0 = 무기한; 일·개월·년, 적립·지급한 포인트가 그 기간 뒤 만료, 바꾸면 그 뒤 적립분부터), `point.comment_article_days`(기본 90, 0 = 제한 없음; 쓴 지 그 기간이 지난 글(답글은 답글 자신의 작성 시각)에 단 댓글은 게시판의 댓글 포인트를 적립하지 않음, 음수 사용료는 그대로 냄).
 - 게시판 포인트: 게시판마다 `board_point_settings`(행 없음 = 끔), 게시판 관리의 "포인트" 버튼(`GET/PUT /api/admin/boards/{id}/points`, 메뉴 `boards`, 감사 `BOARD_POINT_UPDATE`; 게시판 삭제 때 `BoardDeletingEvent`로 지움).
   - 글·답글 쓰기(`ArticleSavedEvent`), 댓글 쓰기(`CommentWrittenEvent`): 한 번 적립. 음수인데 모자라면 거부(글·댓글을 저장하지 않음). 댓글은 `CommentWrittenEvent.articleCreatedAt`이 `point.comment_article_days`보다 오래되면 적립하지 않습니다(`PointSettings.tooOldToEarnByComment`).
   - 읽기(`service/board/ArticleReading`의 `ArticleOpeningEvent`, 글 화면과 첨부 이미지·받기·원본): 회원·글마다 한 번(다시 읽으면 무료). 음수인데 모자라거나 비회원이면 403(로그인 안내). 작성자·게시판 관리자·관리자는 무료. AI 앱(MCP)은 포인트가 빠지는 글을 열지 않고 필요한 포인트와 주소만 알림. 내용을 가리는 글(차단한 회원의 글, `service/board/CoveredPosts`)의 화면과 그 댓글 사진은 받지도 주지도 않고, 가린 글의 첨부·본문 사진을 주소로 직접 열면 그대로 냄.

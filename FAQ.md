@@ -313,7 +313,7 @@ git pull             # 새 코드 받기
 
 ### 오랫동안 안 온 회원은 어떻게 되나요?
 
-매일 새벽 4시 30분에 정리합니다. 글과 댓글을 하나도 쓰지 않은 회원은 12개월(`member.idle_months`), 글이나 댓글을 쓴 회원은 60개월(`member.idle_months_writer`) 동안 오지 않으면 완전히 지웁니다. 0으로 두면 정리하지 않습니다.
+매일 새벽 4시 30분에 정리합니다. 글과 댓글을 하나도 쓰지 않은 회원은 1년(`member.idle_months`), 글이나 댓글을 쓴 회원은 5년(`member.idle_months_writer`) 동안 오지 않으면 완전히 지웁니다. 0으로 두면 정리하지 않습니다.
 
 - 지우기 30일 전에 메일로 한 번 알립니다. 그사이 한 번이라도 오면 지우지 않고 처음부터 다시 셉니다. 메일이 닿지 않아도 30일 뒤에 지웁니다.
 - 기능이 생기거나 기간을 줄여도 바로 지우지 않고, 먼저 알린 뒤 30일을 기다립니다. 안내 메일은 하루 50통까지 보냅니다(`member.idle_notice_daily`).
@@ -541,22 +541,22 @@ javaboard는 게시글로 AI를 학습시키지 않습니다. 관리자가 켰�
 |---|---|---|---|
 | 탈퇴 회원 정보 | `member.purge_after_days`(회원) | 30일(0 = 자동 삭제 안 함) | 매일 새벽 4시 20분 |
 | 이메일 인증을 안 한 가입 | `member.unverified_purge_days`(회원, 가입 이메일 인증이 켜져 있을 때) | 30일(0 = 안 함) | 매일 새벽 4시 25분 |
-| 오래 안 온 회원: 글과 댓글이 없음 | `member.idle_months`(회원) | 12개월(0 = 안 함) | 30일 전에 메일로 한 번 알리고 매일 새벽 4시 30분 |
-| 오래 안 온 회원: 글이나 댓글을 씀 | `member.idle_months_writer`(회원) | 60개월(0 = 안 함) | 위와 같음 |
-| 관리자 감사 로그(관리자 접속·작업) | `log.admin_retention_months`(보관 기간) | 36개월(최소 36개월) | 매월 15일 새벽 4시 30분 |
-| 보안 로그(로그인 성공·실패, 거부된 요청) | `log.access_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 회원·게시판 감사 로그 | `log.audit_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 게시판 검색 기록 | `log.search_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
-| 날짜별 검색어 집계(검색 통계) | `log.search_stats_retention_months`(보관 기간) | 24개월(최소 3개월) | 매일 새벽 4시 40분 |
-| 첨부 다운로드 기록 | `log.download_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 회원별 하루 업로드 사용량 | `log.upload_usage_retention_months`(보관 기간) | 12개월(최소 3개월) | 매일 새벽 4시 45분 |
-| 배너 통계, 팝업 통계(개인정보 없음) | `log.banner_stats_retention_months`, `log.popup_stats_retention_months`(보관 기간) | 12개월(최소 3개월) | 매월 15일 |
-| AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
-| 오류 기록(500·404·403)과 공격 시도 | `log.error_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 포인트 내역과 로그인·투표한 날의 기록(남은 포인트는 그때 소멸) | `log.point_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 출석 기록 | `log.attendance_retention_months`(보관 기간) | 24개월(최소 3개월) | 매월 15일 |
-| 메일 요청 기록(인증·본인 확인·찾기 메일) | `log.mail_request_retention_months`(보관 기간) | 24개월(최소 12개월) | 매월 15일 |
-| 쪽지(회원이 "보관"한 쪽지는 남김) | `message.retention_months`(쪽지) | 24개월 | 매일 새벽 5시 10분 |
+| 오래 안 온 회원: 글과 댓글이 없음 | `member.idle_months`(회원) | 1년(0 = 안 함) | 30일 전에 메일로 한 번 알리고 매일 새벽 4시 30분 |
+| 오래 안 온 회원: 글이나 댓글을 씀 | `member.idle_months_writer`(회원) | 5년(0 = 안 함) | 위와 같음 |
+| 관리자 감사 로그(관리자 접속·작업) | `log.admin_retention_months`(보관 기간) | 3년(최소 3년) | 매월 15일 새벽 4시 30분 |
+| 보안 로그(로그인 성공·실패, 거부된 요청) | `log.access_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 회원·게시판 감사 로그 | `log.audit_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 게시판 검색 기록 | `log.search_retention_months`(보관 기간) | 2년(최소 3개월) | 매월 15일 |
+| 날짜별 검색어 집계(검색 통계) | `log.search_stats_retention_months`(보관 기간) | 2년(최소 3개월) | 매일 새벽 4시 40분 |
+| 첨부 다운로드 기록 | `log.download_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 회원별 하루 업로드 사용량 | `log.upload_usage_retention_months`(보관 기간) | 1년(최소 3개월) | 매일 새벽 4시 45분 |
+| 배너 통계, 팝업 통계(개인정보 없음) | `log.banner_stats_retention_months`, `log.popup_stats_retention_months`(보관 기간) | 1년(최소 3개월) | 매월 15일 |
+| AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(보관 기간) | 2년(최소 3개월) | 매월 15일 |
+| 오류 기록(500·404·403)과 공격 시도 | `log.error_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 포인트 내역과 로그인·투표한 날의 기록(남은 포인트는 그때 소멸) | `log.point_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 출석 기록 | `log.attendance_retention_months`(보관 기간) | 2년(최소 3개월) | 매월 15일 |
+| 메일 요청 기록(인증·본인 확인·찾기 메일) | `log.mail_request_retention_months`(보관 기간) | 2년(최소 1년) | 매월 15일 |
+| 쪽지(회원이 "보관"한 쪽지는 남김) | `message.retention_months`(쪽지) | 2년 | 매일 새벽 5시 10분 |
 
 - **탈퇴 회원:** 기간이 지나면 완전 삭제합니다. 이메일, 비밀번호, SNS 연동, 동의 기록, IP 등은 지우고, 번호·닉네임과 `삭제된 회원$a1b2` 같은 가명만 남깁니다. 글·댓글은 닉네임 그대로 남고, 이름을 누르면 "탈퇴한 회원입니다"가 보입니다. 감사 로그의 아이디는 회원마다 하나인 가명으로 바뀝니다. 원래 아이디는 알 수 없지만, 같은 회원의 기록끼리와 남은 글의 닉네임과는 보관 기간 동안 이어 볼 수 있습니다. 관리자는 **탈퇴 회원** 메뉴에서 바로 완전 삭제할 수도 있습니다.
 - **로그:** 매월 15일에 기간이 통째로 지난 달을 한 번에 지웁니다(월별 파티션 삭제). 한 줄씩 지우지 않아 DB에 부담이 없습니다. 그래서 실제로는 설정한 기간보다 최대 한 달쯤 더 남을 수 있습니다. 파티션은 PostgreSQL에만 있어서 다른 DB에서는 자동으로 지워지지 않습니다.

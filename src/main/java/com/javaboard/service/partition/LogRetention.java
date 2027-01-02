@@ -1,6 +1,7 @@
 package com.javaboard.service.partition;
 
 import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.PeriodText;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.common.NewTransaction;
@@ -61,15 +62,15 @@ public class LogRetention implements SiteSettingDefinitions {
     /** The core's kept logs; other modules add theirs with a {@link RetainedLogs} bean. */
     static final List<Period> PERIODS = List.of(
             new Period(ADMIN_KEY, List.of("admin_audit_logs"), ADMIN_MONTHS, ADMIN_MONTHS,
-                    "관리자 접속·작업 기록(관리자 감사 로그)을 보관할 개월 수 (36~120, 권한을 주고 바꾸고 뺀 기록은 3년 이상 보관해야 함)"),
+                    "관리자 접속·작업 기록(관리자 감사 로그)을 보관할 기간 (3년~10년, 권한을 주고 바꾸고 뺀 기록은 3년 이상 보관해야 함)"),
             new Period(ACCESS_KEY, List.of("security_audit_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
-                    "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 개월 수 (12~120)"),
+                    "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 기간 (1년~10년)"),
             new Period(AUDIT_KEY, List.of("member_audit_logs", "board_audit_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
-                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (12~120)"),
+                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 기간 (1년~10년)"),
             new Period(SEARCH_KEY, List.of("search_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.LEAST_MONTHS,
-                    "게시판 검색 기록을 보관할 개월 수 (3~120, 날짜별 검색어 집계는 따로 설정)"),
+                    "게시판 검색 기록을 보관할 기간 (3개월~10년, 날짜별 검색어 집계는 따로 설정)"),
             new Period(DOWNLOAD_KEY, List.of("attachment_downloads"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
-                    "첨부 파일 다운로드 기록을 보관할 개월 수 (12~120)"));
+                    "첨부 파일 다운로드 기록을 보관할 기간 (1년~10년)"));
 
     private final PartitionedTables tables;
     private final MonthlyPartitions monthly;
@@ -101,9 +102,9 @@ public class LogRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return periods().stream().map(period -> setting(period).definition(
+        return periods().stream().map(period -> setting(period).months(
                 period.description() + ". 매월 15일에 기간이 지난 달을 통째로 지움",
-                "보관 기간은 " + period.minMonths() + "~" + MAX_MONTHS + " 사이의 개월 수로 입력하세요.")).toList();
+                "보관 기간은 " + PeriodText.months(period.minMonths(), MAX_MONTHS) + " 사이의 정수로 입력하세요.")).toList();
     }
 
     private static NumberSetting setting(Period period) {

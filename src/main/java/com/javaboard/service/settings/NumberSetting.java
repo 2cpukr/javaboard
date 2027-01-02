@@ -17,6 +17,12 @@ public record NumberSetting(String key, int defaultValue, int min, int max) {
         return SiteSettingDefinition.number(key, defaultValue, min, max, description, invalidMessage);
     }
 
+    /** The same for a number of months, which the settings screen shows and takes in years too. */
+    public SiteSettingDefinition months(String description, String invalidMessage) {
+        return new SiteSettingDefinition(key, SiteSettingDefinition.MONTHS, String.valueOf(defaultValue), description,
+                value -> SiteSettingDefinition.wholeNumber(value, min, max), invalidMessage);
+    }
+
     /** A stored value for use: missing or non-numeric gives the default, outside the range is clamped. */
     public int read(String value) {
         try {

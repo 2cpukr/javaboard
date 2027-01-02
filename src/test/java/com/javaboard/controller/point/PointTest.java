@@ -36,6 +36,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * Points: a board's points set by administrators; writing, commenting and authors deleting (taken back, with the
@@ -554,6 +555,13 @@ class PointTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_histories WHERE entry_type = 'EXPIRE' "
                 + "AND user_id = ?", Integer.class, Long.valueOf(userId("pt-gift")))).isPositive();
         assertThat(expiry.expireDue(Instant.now().plus(Duration.ofDays(2)))).as("nothing due twice").isZero();
+
+        setting("point.expire_days", "5년");
+        assertThat(grant("pt-gift", 10, "5년 시험")).isEqualTo(201);
+        var times = jdbcTemplate.queryForMap("SELECT created_at, expires_at FROM point_histories WHERE description = '5년 시험'");
+        assertThat(((java.sql.Timestamp) times.get("expires_at")).toLocalDateTime()).as("five years by the calendar")
+                .isCloseTo(((java.sql.Timestamp) times.get("created_at")).toLocalDateTime().plusYears(5),
+                        within(1, java.time.temporal.ChronoUnit.MINUTES));
     }
 
     @Test

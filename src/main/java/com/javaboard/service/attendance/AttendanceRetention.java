@@ -18,6 +18,6 @@ public class AttendanceRetention implements RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(KEY, List.of("attendance_checks"), DEFAULT_MONTHS, LEAST_MONTHS,
-                "출석 기록을 보관할 개월 수 (3~120)"));
+                "출석 기록을 보관할 기간 (3개월~10년)"));
     }
 }

@@ -455,7 +455,7 @@ class MemberManagementTest extends WebIntegrationTest {
         jdbcTemplate.update("update users set withdrawn_at = ? where id = ?",
                 java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), due);
 
-        assertThat(autoPurge.days()).isEqualTo(30);
+        assertThat(autoPurge.period()).isEqualTo(java.time.Period.ofDays(30));
         assertThat(autoPurge.purgeDue()).isEqualTo(1);
 
         assertThat(userRepository.findById(due).orElseThrow().getPurgedAt()).isNotNull();

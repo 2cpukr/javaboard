@@ -7,6 +7,7 @@ import com.javaboard.repository.message.MessageRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.PeriodText;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -38,6 +39,7 @@ public class MessageRetention implements SiteSettingDefinitions {
     static final int MAX_MONTHS = 120;
     static final int BATCH = 500;
     private static final NumberSetting MONTHS = new NumberSetting(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS);
+    private static final String RANGE = PeriodText.months(MIN_MONTHS, MAX_MONTHS);
 
     private final MessageRepository messages;
     private final StoredSettings settings;
@@ -72,10 +74,10 @@ public class MessageRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(MONTHS.definition(
-                "쪽지 보관 기간(개월, " + MIN_MONTHS + "~" + MAX_MONTHS + ", 기본 " + DEFAULT_MONTHS
+        return List.of(MONTHS.months(
+                "쪽지 보관 기간(" + RANGE + ", 기본 " + PeriodText.months(DEFAULT_MONTHS)
                         + "): 지나면 쪽지함에서 지움, 회원이 보관한 쪽지는 남김",
-                "쪽지 보관 기간은 " + MIN_MONTHS + "~" + MAX_MONTHS + " 사이의 정수여야 합니다."));
+                "쪽지 보관 기간은 " + RANGE + " 사이의 정수여야 합니다."));
     }
 
     /** The period in months. */
@@ -86,8 +88,7 @@ public class MessageRetention implements SiteSettingDefinitions {
 
     /** The period as members read it: "2년", "18개월". */
     public String period() {
-        int months = months();
-        return months % 12 == 0 ? months / 12 + "년" : months + "개월";
+        return PeriodText.months(months());
     }
 
     @JobLabel("보관 기간 지난 쪽지 지우기")

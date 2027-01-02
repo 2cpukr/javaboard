@@ -93,13 +93,17 @@ class PointPolicyPageTest extends BoardWebTest {
                 "하루 한 번 로그인하면 10점을 받습니다.",
                 "쪽지를 보낼 때 받는 사람마다 3점을 씁니다.",
                 "받은 포인트는 365일이 지나면 사라집니다.",
-                "포인트 내역은 24개월 동안 보관합니다. 받은 달에서 24개월이 지난 다음 달 15일에 그때 남은 포인트도 함께 사라집니다.",
+                "포인트 내역은 2년 동안 보관합니다. 받은 달에서 2년이 지난 다음 달 15일에 그때 남은 포인트도 함께 사라집니다.",
                 "정책 자유", "글쓰기 +10점, 글 읽기 -2점, 댓글 쓰기 +1점, 글 삭제 -10점, 추천 받기 +3점",
                 "추천 받기 포인트는 다른 회원이 내 글을 추천할 때마다 받고",
                 "쓴 지 90일이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다.",
                 "포인트가 모자라면 글·댓글을 쓰거나 글을 읽을 수 없습니다.");
         assertThat(html).as("a board the viewer may not see stays hidden").doesNotContain("운영진 비밀 게시판");
         assertThat(html).as("attendance off").doesNotContain("출석체크 하기");
+
+        set("point.expire_days", "5년");
+        set("point.comment_article_days", "18개월");
+        assertThat(page(visitor, "/legal/points")).contains("받은 포인트는 5년이 지나면", "쓴 지 18개월이 지난 글에");
 
         set("point.comment_article_days", "0");
         assertThat(page(visitor, "/legal/points")).as("no limit").doesNotContain("지난 글에 댓글을 달면");
