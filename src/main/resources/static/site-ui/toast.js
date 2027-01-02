@@ -71,7 +71,11 @@
                     leaveIn(SHOWN_MS);
                 }
             });
-            document.body.append(box);
+        }
+        // Over an open dialog nothing outside of it can be seen.
+        const over = near?.closest?.("dialog[open]") ?? [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body;
+        if (box.parentElement !== over) {
+            over.append(box);
         }
         clearTimeout(timer);
         leaves = false;

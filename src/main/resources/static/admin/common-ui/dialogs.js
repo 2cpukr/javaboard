@@ -102,11 +102,9 @@
     function tell(box) {
         const note = box.querySelector("[data-unsaved]");
         const changed = unsaved(box);
-        const text = changed ? "아직 저장 안 됨" : saved(box) && !box.querySelector("[data-says]") ? "저장했습니다." : "";
+        const text = changed ? "아직 저장 안 됨" : "";
         if (note && note.textContent !== text) {
             note.textContent = text;
-            note.classList.toggle("text-amber-800", changed);
-            note.classList.toggle("text-slate-900", !changed);
         }
     }
 
@@ -292,6 +290,7 @@
             form.kept = form.state(); // after() may have set fields.
         }
         tell(box);
+        window.adminNotice.show(done.message, box.querySelector("[type=submit]"));
         return done.message;
     }
 

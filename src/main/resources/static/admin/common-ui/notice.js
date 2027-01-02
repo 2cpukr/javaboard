@@ -9,7 +9,7 @@
 (() => {
     const storageKey = "admin-notice";
     const rowKey = "admin-notice-row";
-    const show = message => window.javaboardToast(message);
+    const show = (message, near) => window.javaboardToast(message, near);
     const failed = error => show(error.status ? error.message : window.adminApi.connectionError);
 
     function leave(message, row) {

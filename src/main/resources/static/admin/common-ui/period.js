@@ -141,8 +141,7 @@
         const [name, problem] = Object.entries(period.problems())[0] ?? [];
         const instead = problem ? `${labels[name]}: ${problem}` : period.never() ?? never;
         const warning = text => ({ warning: text });
-        const parts = saved ? [{ strong: "저장했습니다." }, " ",
-                instead ? warning(instead.replace("저장해도 ", "")) : `${period.when()} ${where}`]
+        const parts = saved ? [instead ? warning(instead.replace("저장해도 ", "")) : `${period.when()} ${where}`]
             : instead ? [warning(instead)] : ["저장하면 ", { strong: period.when() }, ` ${where}`];
         write(line, instead ? parts : [...parts, ...also.map(warning)]);
     }
