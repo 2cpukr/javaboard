@@ -106,16 +106,19 @@
     }
 
     // The bar and the links of a popup; close() closes the layer or the bar. Returns what 닫기 does (also
-    // for Esc): it keeps what is checked in the bar, and closes.
+    // for Esc). "N일 동안 보지 않기" closes too, without 닫기 after it.
     function wire(box, close) {
         const done = () => {
-            if (box.querySelector(".popup-hide")?.checked && !drawing) {
-                window.javaboardToday.keep(HIDDEN + box.dataset.key, Number(box.dataset.hideDays));
-                report(box, "hidden");
-            }
             closed(box);
             close();
         };
+        box.querySelector(".popup-hide")?.addEventListener("change", () => {
+            if (!drawing) {
+                window.javaboardToday.keep(HIDDEN + box.dataset.key, Number(box.dataset.hideDays));
+                report(box, "hidden");
+            }
+            done();
+        });
         box.querySelector(".popup-close").addEventListener("click", done);
         const body = box.querySelector(".popup-body");
         // A followed popup is not in the way again on the page it leads to.
