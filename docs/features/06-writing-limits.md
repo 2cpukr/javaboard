@@ -7,7 +7,7 @@
 - 처음 값: 회원 글 `1분 3`·`1시간 20`·`1일 50`, 댓글 `1분 10`·`1일 200`; 새 회원(7일) 글과 댓글 각각 `10분 1`·`1일 5`, 쪽지 5; 비회원 IP마다 글 `10분 1`·`1일 5`, 댓글 `1분 2`·`1일 20`; 비회원 전체 글 `1시간 30`, 댓글 `1시간 100`; 기다림은 글·댓글·쪽지 모두 1시간. 테스트는 제한 없이 시작합니다(`javaboard.posting.default-limits=false`).
 - 쓴 양 말고 다른 까닭으로 회원의 글과 댓글을 멈추는 것은 `WritingStop` 빈입니다(언제까지, 까닭 한 문장). `PostingLimits`가 하나씩 물어 가장 늦게 풀리는 것을 알리며 쪽지에는 묻지 않습니다. 지금은 AI 광고로 걸린 회원의 [글쓰기 정지](05-ad-check.md) 하나입니다.
 - **쓰기 전에 알림**(사용자 요청 2026-12-27: 다 쓴 뒤에 거부하면 화가 남). 저장할 때와 같은 검사(`PostingLimits.waiting`)를 미리 묻고, 저장할 때의 검사는 그대로 둡니다.
-  - 글쓰기·답글·끌어 올리기: 링크(`data-write-link`)를 누르면 `common.js`가 `?refusal`로 묻고(`WriteRefusalController`) 화면은 그대로 둔 채 버튼 옆에 알립니다. 누를 때만 물으므로 목록·글 보기에 쿼리가 늘지 않습니다. 주소로 바로 들어오면 429 안내 화면.
+  - 글쓰기·답글·끌어 올리기: 링크(`data-write-link`)를 누르면 `common.js`가 `?refusal`로 묻고(`WriteRefusalController`) 화면은 그대로 둔 채 버튼 옆에 알립니다. 누를 때만 물으므로 목록·글 보기에 쿼리가 늘지 않습니다. 주소로 바로 들어오면 429 안내 화면. 글에 드는 포인트가 모자랄 때도 같은 자리에서 알립니다(바로 들어오면 403, `docs/features/07-points.md`).
   - 댓글·한줄 쓰기: 칸 대신 이유와 시각을 보이고(`@writeWaits`, 조각 `fragments/form :: writeWait`) 시간이 되면 `board.js`가 칸을 엽니다(마지막 1분은 초를 셈). 댓글의 답글 버튼은 누르면 알립니다. 거절된 글이 든 칸은 닫지 않습니다.
   - 쪽지: 보낼 수 없으면(가입 뒤 기다림, 하루 한도) 쓰기 창 대신 이유(`MessageService.requireOpen`).
   - 앱: 글쓰기·답글을 누를 때와 한줄 칸은 `GET /api/v1/boards/{code}/post-wait`(`{reason, then, millis}`, 쓸 수 있으면 204), 댓글 칸은 글 보기 응답의 `commentWait`(같은 모양, 쓸 수 있으면 null), 쪽지는 `GET /api/v1/messages/compose`의 429, 끌어 올리기는 `GET .../relist`의 429.

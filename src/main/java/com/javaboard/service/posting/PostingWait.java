@@ -14,6 +14,11 @@ import java.time.Instant;
  */
 public record PostingWait(Instant until, String reason, String when, String may) {
 
+    /** One with no known end (too few points), looked at again within a day; {@code when} and {@code may} say how it stands. */
+    public static PostingWait open(String reason, String when, String may) {
+        return new PostingWait(Instant.now().plus(Duration.ofDays(1)), reason, when, may);
+    }
+
     public String message() {
         return reason + " " + then();
     }
