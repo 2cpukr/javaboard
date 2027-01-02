@@ -1,0 +1,8 @@
+(배너 그룹 등록 창에서 코드·이름·설명·사용 상자에 동그라미를 친 사진) 배너그룹 등록에서 이게 위에 있어야 하는거 아냐?
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 배너 그룹 등록·수정 창의 이름, 코드, 설명, 사용을 표시 위치 표 위로 옮김(시안 A안, 사용자 결정). 이름이 맨 위.
+- 칸과 저장 방식은 그대로이고 순서만 바뀜.
+
+테스트: BannerAdminTest(칸 순서), AdminBannerValuesBrowserTest, AdminMailAndBannersBrowserTest. 매뉴얼의 배너 그룹 창 사진 세 장을 다시 찍음.

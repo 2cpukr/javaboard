@@ -96,6 +96,27 @@
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
+                <div class="opt-card">
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                        <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-code">코드</label> <button th:replace="~{admin/setting-rows :: ask('코드')}"></button></div>
+                        <input id="group-code" name="code" autocomplete="off" maxlength="30" placeholder="비우면 저절로" class="admin-input font-mono placeholder:font-sans">
+                        <p class="opt-more">등록 후 바꿀 수 없습니다. 비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</p>
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-description">설명</label> <button th:replace="~{admin/setting-rows :: ask('설명')}"></button></div>
+                        <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
+                        <p class="opt-more">관리용 메모입니다. 화면에는 보이지 않습니다.</p>
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
+                        <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
+                        <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
+                    </div>
+                </div>
                 <fieldset id="group-slots">
                     <legend class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span> <span class="font-normal text-slate-500">기기마다 따로 고릅니다</span></legend>
                     <p id="slots-taken" hidden class="text-xs text-slate-500">이름이 적힌 칸은 다른 그룹이 쓰는 자리입니다.</p>
@@ -132,27 +153,6 @@
                 </fieldset>
                 <!--/* The places pressed between the home page's boxes; a field, so closing without saving asks first. */-->
                 <input type="hidden" name="homePlaces">
-                <div class="opt-card">
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-code">코드</label> <button th:replace="~{admin/setting-rows :: ask('코드')}"></button></div>
-                        <input id="group-code" name="code" autocomplete="off" maxlength="30" placeholder="비우면 저절로" class="admin-input font-mono placeholder:font-sans">
-                        <p class="opt-more">등록 후 바꿀 수 없습니다. 비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</p>
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
-                        <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-description">설명</label> <button th:replace="~{admin/setting-rows :: ask('설명')}"></button></div>
-                        <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
-                        <p class="opt-more">관리용 메모입니다. 화면에는 보이지 않습니다.</p>
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
-                        <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
-                        <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
-                    </div>
-                </div>
             </div>
             <div th:replace="~{admin/dialogs :: warningActions('group-submit', '저장', 'slots-shared')}"></div>
         </form>

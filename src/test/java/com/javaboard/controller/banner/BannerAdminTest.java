@@ -646,7 +646,8 @@ class BannerAdminTest extends BannerTestSupport {
             var list = get(client, "/admin/banners");
             assertThat(list.statusCode()).isEqualTo(200);
             assertThat(list.body()).contains("통계 배너", "통계 광고", "그룹 stats_main", "게시 중", "name=\"flushSeconds\"");
-            assertThat(get(client, "/admin/banner-groups").body()).contains("stats_main", "첫 화면 맨 위");
+            assertThat(get(client, "/admin/banner-groups").body()).contains("stats_main", "첫 화면 맨 위")
+                    .satisfies(inOrder("id=\"group-name\"", "id=\"group-code\"", "id=\"group-description\"", "id=\"group-on\"", "id=\"group-slots\""));
 
             var stats = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03");
             assertThat(stats.statusCode()).isEqualTo(200);
