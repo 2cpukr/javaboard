@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Who works on every site collection in the admin area: super administrators, and administrators given the menu
- * "사이트 모음" (user decision 2026-12-26). READ is the list only; MANAGE makes, gives away, changes and deletes them.
+ * "모음" (user decision 2026-12-26). READ is the list only; MANAGE makes, gives away, changes and deletes them.
  */
 @Component
 public class SiteCollectionStaff {

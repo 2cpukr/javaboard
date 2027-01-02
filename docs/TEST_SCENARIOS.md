@@ -61,7 +61,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 | 물음 | 자동으로 보는 것 |
 |---|---|
 | 창이 목록에 남은 값이 아니라 서버에 저장된 지금 값으로 열리나? | 관리자 창 모두(`AdminOlderTabBrowserTest`) |
-| 두 탭(또는 관리자 두 명, 웹과 앱)으로 열고 한쪽에서 저장한 뒤 다른 쪽에서 저장해도 먼저 저장한 값이 남나? | 관리자 창과 설정 폼 모두(`AdminOlderTabBrowserTest`, 새 스크립트가 빠뜨리면 `AdminSaveRulesTest`), 투표·사이트 모음·선택 동의(`PollTest`·`SiteCollectionTest`·`PolicyConsentWebTest`·`AppMyPageTest`) |
+| 두 탭(또는 관리자 두 명, 웹과 앱)으로 열고 한쪽에서 저장한 뒤 다른 쪽에서 저장해도 먼저 저장한 값이 남나? | 관리자 창과 설정 폼 모두(`AdminOlderTabBrowserTest`, 새 스크립트가 빠뜨리면 `AdminSaveRulesTest`), 투표·모음·선택 동의(`PollTest`·`SiteCollectionTest`·`PolicyConsentWebTest`·`AppMyPageTest`) |
 | 저장한 뒤 화면 어디에도 옛 값이 남지 않나? 브라우저 "뒤로"로 돌아온 화면과 목록도? | `AdminFormsBrowserTest`, `MyPagesBrowserTest` |
 | 값 하나를 여러 칸이나 여러 기기가 함께 쓰면, 하나를 고칠 때 함께 바뀌는 것이 화면에 보이나? | 없음 |
 | 하나를 저장할 때 같은 화면의 다른 칸에 쓰던 글이 남나? | `AdminFormsBrowserTest`, `MyPagesBrowserTest` |

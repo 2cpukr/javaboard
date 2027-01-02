@@ -69,7 +69,7 @@ public class AppPushController {
 
     @GetMapping("/groups")
     @Operation(summary = "알려 줄 알림 종류", description = "회원이 받을 수 있는 종류와 켬·끔. 웹의 로그인 창에도 같이 적용. "
-            + "포인트와 사이트 모음은 알림 목록에만 남아 여기에 없습니다.")
+            + "포인트와 모음은 알림 목록에만 남아 여기에 없습니다.")
     public List<NotificationGroupChoice> groups(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
         return groups.choices(principal.getUserId());
     }
