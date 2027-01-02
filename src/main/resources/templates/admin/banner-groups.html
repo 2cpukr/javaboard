@@ -8,6 +8,7 @@
         <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
         <script defer th:src="@{/admin/banners-ui/home-places.js}"></script>
         <script defer th:src="@{/admin/banner-groups-ui/banner-groups.js}"></script>
+        <script defer th:src="@{/admin/banner-groups-ui/group-preview.js}"></script>
     </th:block>
 </head>
 <body>
@@ -37,7 +38,6 @@
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">표시 위치</th>
-                        <th scope="col" class="px-4 py-3">코드</th>
                         <th scope="col" class="px-4 py-3">이름</th>
                         <th scope="col" class="px-4 py-3 text-right">배너 수</th>
                         <th scope="col" class="px-4 py-3">상태</th>
@@ -55,7 +55,6 @@
                                     <th:block th:if="${slot.name() == 'HOME_COLUMN' and group.unplaced()}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></li>
                                 <li th:if="${#lists.isEmpty(group.slots)}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></li>
                             </ul></td>
-                        <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">main_top</td>
                         <td class="px-4 py-3 text-slate-800">
                             <span th:text="${group.name}">메인 상단</span>
                             <span th:if="${group.description}" class="block text-xs text-slate-500" th:text="${group.description}">설명</span>
@@ -69,18 +68,23 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
+                            <div class="flex gap-1">
+                            <button type="button" class="look-group admin-row-button">미리보기</button>
+                            <a th:href="@{/admin/banner-stats(group=${group.name})}" target="_blank" rel="noopener"
+                               class="admin-row-button">통계<span class="sr-only">(새 탭)</span></a>
                             <button data-manage type="button"
-                                    class="edit-group admin-row-button mr-1"
+                                    class="edit-group admin-row-button"
                                     th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()},data-sold=${sold[group.id]}">수정</button>
                             <button data-manage type="button"
                                     class="delete-group admin-row-button"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
                                     th:disabled="${group.bannerCount > 0}"
                                     th:title="${group.bannerCount > 0} ? '배너가 있어 삭제할 수 없습니다.' : null">삭제</button>
+                            </div>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(groups)}">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -96,6 +100,22 @@
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
+                <div class="opt-card">
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
+                        <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-description">설명</label> <button th:replace="~{admin/setting-rows :: ask('설명')}"></button></div>
+                        <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
+                        <p class="opt-more">관리용 메모입니다. 화면에는 보이지 않습니다.</p>
+                    </div>
+                    <div class="opt-row">
+                        <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
+                        <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
+                        <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
+                    </div>
+                </div>
                 <fieldset id="group-slots">
                     <legend class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span> <span class="font-normal text-slate-500">기기마다 따로 고릅니다</span></legend>
                     <p id="slots-taken" hidden class="text-xs text-slate-500">이름이 적힌 칸은 다른 그룹이 쓰는 자리입니다.</p>
@@ -132,32 +152,19 @@
                 </fieldset>
                 <!--/* The places pressed between the home page's boxes; a field, so closing without saving asks first. */-->
                 <input type="hidden" name="homePlaces">
-                <div class="opt-card">
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-code">코드</label> <button th:replace="~{admin/setting-rows :: ask('코드')}"></button></div>
-                        <input id="group-code" name="code" autocomplete="off" maxlength="30" placeholder="비우면 저절로" class="admin-input font-mono placeholder:font-sans">
-                        <p class="opt-more">등록 후 바꿀 수 없습니다. 비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</p>
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-name">이름<span th:replace="~{fragments/form :: requiredMark}"></span></label></div>
-                        <input id="group-name" name="name" required autocomplete="off" maxlength="100" class="admin-input">
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-description">설명</label> <button th:replace="~{admin/setting-rows :: ask('설명')}"></button></div>
-                        <input id="group-description" name="description" autocomplete="off" maxlength="255" class="admin-input">
-                        <p class="opt-more">관리용 메모입니다. 화면에는 보이지 않습니다.</p>
-                    </div>
-                    <div class="opt-row">
-                        <div class="opt-name"><label for="group-on">사용</label> <button th:replace="~{admin/setting-rows :: ask('사용')}"></button></div>
-                        <input id="group-on" type="checkbox" role="switch" name="active" checked class="admin-switch">
-                        <p class="opt-more">끄면 이 그룹의 배너가 모두 보이지 않습니다.</p>
-                    </div>
-                </div>
+                <!--/* What the home page's layout names the group by; the server gives a new one its own. */-->
+                <input type="hidden" name="code">
             </div>
             <div th:replace="~{admin/dialogs :: warningActions('group-submit', '저장', 'slots-shared')}"></div>
         </form>
-        <section th:replace="~{admin/banner-places :: preview('자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. PC 웹, 모바일웹, 앱의 자리를 따로 고릅니다.')}"></section>
+        <section th:replace="~{admin/banner-places :: preview('banner-preview', '자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. PC 웹, 모바일웹, 앱의 자리를 따로 고릅니다.', ~{})}"></section>
       </div>
+    </dialog>
+    <th:block th:replace="~{admin/banner-places :: places}"></th:block>
+
+    <!--/* 미리보기 of a group in the list (banner-groups-ui/group-preview.js). */-->
+    <dialog id="look-dialog" aria-labelledby="look-preview-title" class="admin-dialog w-[calc(100vw-2rem)] max-w-[62rem]">
+        <section th:replace="~{admin/banner-places :: preview('look-preview', '미리보기', '', ~{admin/banner-places :: turns})}"></section>
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"

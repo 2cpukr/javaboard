@@ -47,7 +47,7 @@ let looked = null; // The slot ticked last, and the device of the box ticked or 
 let turned = null;
 let leaving = null; // The box of the place this group was opened for to be taken off it.
 const map = window.placeMap.start(dialog, {
-    fields: [document.querySelector("#group-slots"), form.elements.code],
+    fields: [document.querySelector("#group-slots")],
     slots,
     code: () => form.elements.code.value.trim(),
     look: () => looked,
@@ -219,8 +219,7 @@ const openForm = window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", active: "사용", homePlaces: "첫 화면 자리" },
-    readonlyWhenEditing: ["code"],
+    labels: { name: "이름", description: "설명", slots: "표시 위치", active: "사용", homePlaces: "첫 화면 자리" },
     fresh: true,
     fill(fields, data, page) {
         saved = data ? spotsOf(data) : null;
@@ -235,9 +234,9 @@ const openForm = window.adminDialogs.editor({
         others = [...page.querySelectorAll(".edit-group")].filter(({ dataset }) => dataset.id !== data?.id);
         layout = layoutOf(page);
         home = places();
+        fields.code.value = data?.code ?? ""; // Hidden, so the form's reset leaves it.
         if (data) {
             boxes.forEach(one => { one.checked = saved.includes(one.value); });
-            fields.code.value = data.code;
             fields.name.value = data.name;
             fields.description.value = data.description ?? "";
             fields.active.checked = data.active === "true";

@@ -154,7 +154,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#open-create").click();
         var group = page.locator("#group-dialog");
         aGroupsPlacesAreChosenOnTheSitesOwnPage(group);
-        group.locator("input[name=code]").fill("browser_side");
         group.locator("input[name=name]").fill("브라우저 옆 그룹");
         saveAndClose("#group-submit", "배너 그룹 '브라우저 옆 그룹'을(를) 등록했습니다.");
         page.locator("#open-create").click();
@@ -162,7 +161,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             slot(group, "HOME_TOP:" + device).check();
         }
         assertThat(group.locator("#slots-note")).hasText("");
-        group.locator("input[name=code]").fill("browser_banner");
         group.locator("input[name=name]").fill("브라우저 배너 그룹");
         saveAndClose("#group-submit", "배너 그룹 '브라우저 배너 그룹'을(를) 등록했습니다.");
 
@@ -245,16 +243,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#delete-confirm").click();
         expectNotice("배너 '브라우저 배너'을(를) 삭제했습니다.");
         page.navigate("/admin/banner-groups");
-        page.locator("tr.banner-group-row:has-text('browser_banner') .delete-group").click();
+        page.locator("tr.banner-group-row:has-text('브라우저 배너 그룹') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 삭제했습니다.");
-        page.locator("tr.banner-group-row:has-text('browser_header') .delete-group").click();
+        page.locator("tr.banner-group-row:has-text('브라우저 머리글 그룹') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 머리글 그룹'을(를) 삭제했습니다.");
-        page.locator("tr.banner-group-row:has-text('board_top') .delete-group").click();
+        page.locator(".delete-group[data-name='게시판 목록 맨 위']").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '게시판 목록 맨 위'을(를) 삭제했습니다.");
-        page.locator("tr.banner-group-row:has-text('browser_side') .delete-group").click();
+        page.locator("tr.banner-group-row:has-text('브라우저 옆 그룹') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
     }
@@ -383,7 +381,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             var group = page.locator("#group-dialog");
             group.locator("input[name=name]").fill("첫 화면 배너");
             assertThat(places().locator(".place-gaps")).hasCount(3);
-            group.locator("input[name=code]").fill("browser_home");
             gap(1, "WIDE").click(); // Straight from the box: leaving it does not take the press away.
             assertThat(slot(group, "HOME_COLUMN:PC")).isChecked();
             assertThat(slot(group, "HOME_COLUMN:PHONE")).not().isChecked();
@@ -412,7 +409,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.locator("#banner-preview [data-screen=pc]").click();
             assertThat(place).hasText("✓ 이 그룹의 자리");
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 등록했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent2 5\npopular 5 | recent 3\n| banner:browser_home:pc");
+            var code = page.locator("tr.banner-group-row:has-text('첫 화면 배너') .edit-group").getAttribute("data-code"); // The server's own.
+            assertThat(group).hasAttribute("data-home-layout", "recent2 5\npopular 5 | recent 3\n| banner:" + code + ":pc");
 
             // Another group sees whose place it is, and Esc closes the dialog from inside the page too.
             page.locator("#open-create").click();
@@ -423,7 +421,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(group).isHidden();
 
             // One more place; the saved one is taken off, back on and off again before it is saved.
-            page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            page.locator("tr.banner-group-row:has-text('첫 화면 배너') .edit-group").click();
             assertThat(place).hasText("✓ 이 그룹의 자리");
             gap(0, "LEFT").click();
             assertThat(place).hasText(new String[]{"✓ 더한 자리 (저장 전)", "✓ 이 그룹의 자리"});
@@ -445,12 +443,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(place).hasText(new String[]{"✓ 이 그룹의 자리", "✓ 더한 자리 (저장 전)"});
             assertThat(group.locator("[data-unsaved]")).hasText("아직 저장 안 됨");
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "banner:browser_home:pc |\nrecent2 5\nbanner:browser_home:pc\npopular 5 | recent 3");
-            var where = page.locator("tr.banner-group-row:has-text('browser_home') .group-slot");
+            assertThat(group).hasAttribute("data-home-layout", "banner:%1$s:pc |\nrecent2 5\nbanner:%1$s:pc\npopular 5 | recent 3".formatted(code));
+            var where = page.locator("tr.banner-group-row:has-text('첫 화면 배너') .group-slot");
             assertThat(where).hasText(new String[]{"첫 화면 맨 위 PC 웹", "첫 화면 상자 사이 PC 웹 2곳"});
 
             // Ticked for phones it gets the same places there, and computers' are taken off without them.
-            page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            page.locator("tr.banner-group-row:has-text('첫 화면 배너') .edit-group").click();
             assertThat(slot(group, "HOME_COLUMN:PC")).isChecked(); // Filled once the group is read.
             slot(group, "HOME_COLUMN:PHONE").check();
             assertThat(place).hasText(new String[]{"✓ 더한 자리 (저장 전)", "✓ 더한 자리 (저장 전)"});
@@ -461,16 +459,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             slot(group, "HOME_COLUMN:PC").uncheck();
             assertThat(place).hasText(new String[]{"뺀 자리 (저장 전)", "뺀 자리 (저장 전)"});
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent2 5\nbanner:browser_home:phone\npopular 5 | recent 3");
+            assertThat(group).hasAttribute("data-home-layout", "recent2 5\nbanner:%s:phone\npopular 5 | recent 3".formatted(code));
             assertThat(where).hasText(new String[]{"첫 화면 맨 위 PC 웹", "첫 화면 상자 사이 모바일웹"});
 
             // Without the place in the list the group leaves the home page.
-            page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            page.locator("tr.banner-group-row:has-text('첫 화면 배너') .edit-group").click();
             assertThat(slot(group, "HOME_COLUMN:PHONE")).isChecked();
             slot(group, "HOME_COLUMN:PHONE").uncheck();
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
             assertThat(group).hasAttribute("data-home-layout", "recent2 5\npopular 5 | recent 3");
-            page.locator("tr.banner-group-row:has-text('browser_home') .delete-group").click();
+            page.locator("tr.banner-group-row:has-text('첫 화면 배너') .delete-group").click();
             page.locator("#delete-confirm").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 삭제했습니다.");
         } finally {
@@ -489,10 +487,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var group = page.locator("#group-dialog");
         slot(group, "HOME_TOP:PC").check();
         slot(group, "BOARD_TOP:PC").check();
-        group.locator("input[name=code]").fill("browser_slow");
         group.locator("input[name=name]").fill("느린 그룹");
         saveAndClose("#group-submit", "배너 그룹 '느린 그룹'을(를) 등록했습니다.");
-        var edit = page.locator("tr.banner-group-row:has-text('browser_slow') .edit-group");
+        var edit = page.locator("tr.banner-group-row:has-text('느린 그룹') .edit-group");
         edit.click();
         assertThat(slot(group, "HOME_TOP:PC")).isChecked();
         page.route("**/api/admin/banner-groups/*", route -> {
@@ -518,7 +515,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
                 () => {
                     document.querySelector('#group-dialog [data-close]').click();
                     return new Promise(done => document.querySelector('#group-dialog').addEventListener('close', () => {
-                        const row = [...document.querySelectorAll('tr.banner-group-row')].find(one => one.textContent.includes('browser_slow'));
+                        const row = [...document.querySelectorAll('tr.banner-group-row')].find(one => one.textContent.includes('느린 그룹'));
                         const button = row.querySelector('.edit-group');
                         const at = button.getBoundingClientRect();
                         document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)?.closest('button')?.click();
@@ -529,7 +526,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(slot(group, "BOARD_TOP:PC")).isChecked();
         assertThat(slot(group, "HOME_TOP:PC")).not().isChecked();
         page.reload();
-        page.locator("tr.banner-group-row:has-text('browser_slow') .delete-group").click();
+        page.locator("tr.banner-group-row:has-text('느린 그룹') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '느린 그룹'을(를) 삭제했습니다.");
     }
@@ -625,7 +622,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         tab.navigate("/admin/banner-groups");
         tab.locator("#open-create").click();
         tab.locator("#group-form input[name=slots][value='HEADER_LARGE:PC']").check();
-        tab.locator("#group-form input[name=code]").fill("browser_header");
         tab.locator("#group-form input[name=name]").fill("브라우저 머리글 그룹");
         tab.locator("#group-submit").click();
         expectSaved(tab.locator("#group-dialog"));

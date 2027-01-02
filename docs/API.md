@@ -445,6 +445,7 @@
 
 | 주소 | 하는 일 |
 |---|---|
+| `GET /api/admin/banner-groups/{id}/banners` | 배너 그룹 미리보기 |
 | `POST /api/admin/banner-groups` | 배너 그룹 등록 |
 | `PUT /api/admin/banner-groups/{id}` | 배너 그룹 수정 |
 | `DELETE /api/admin/banner-groups/{id}` | 배너 그룹 삭제 |
