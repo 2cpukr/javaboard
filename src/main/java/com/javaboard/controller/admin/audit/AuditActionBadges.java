@@ -61,6 +61,8 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MEMBER_PROFILE_EDIT, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.MEMBER_EMAIL_VERIFIED_SET, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_ADMIN_UNLINK, "bg-stone-100 text-stone-700 ring-stone-300");
+        CLASSES.put(AuditAction.MEMBER_SOCIAL_MAIL_SEND, "bg-yellow-50 text-yellow-800 ring-yellow-300");
+        CLASSES.put(AuditAction.MEMBER_SOCIAL_MAIL_CANCEL, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_DISCONNECTED, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_GROUP_UPDATE, "bg-cyan-50 text-cyan-700 ring-cyan-200");
         CLASSES.put(AuditAction.MEMBER_STATUS_UPDATE, "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200");
@@ -98,6 +100,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_MOVE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_REUSE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_REGISTER, "bg-emerald-50 text-emerald-800 ring-emerald-300");
+        CLASSES.put(AuditAction.MEMBER_SOCIAL_CONNECT, "bg-yellow-50 text-yellow-800 ring-yellow-300");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_LINK, "bg-yellow-50 text-yellow-800 ring-yellow-300");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_UNLINK, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_CONSENT_UPDATE, "bg-sky-50 text-sky-700 ring-sky-200");
