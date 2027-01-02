@@ -48,8 +48,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Links in posts shown as what they lead to: off until an administrator turns it on, only in posts every visitor may
- * read, one question to the AI for an address however often it is posted, and the author may take a summary off.
+ * Links in posts shown as what they lead to: off until an administrator turns it on, for who may read the post, one question to the AI for an address however often it is posted, and the author may take a summary off.
  * Usernames start with "linksum-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -76,6 +75,8 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
     private Board open;
     private Board closed;
     private Board target;
+    private Board higher;
+    private Board mine;
 
     @BeforeAll
     void seed() {
@@ -85,11 +86,16 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         open = board(group, "linksum_open", "링크 공개", true);
         target = board(group, "linksum_target", "링크 옮길 곳", true);
         closed = board(group, "linksum_closed", "링크 회원만", true);
+        higher = board(group, "linksum_higher", "링크 높은 레벨", true);
+        mine = board(group, "linksum_mine", "링크 내 글만", true);
         grantDefaults("BOARD", open.getId());
         grantDefaults("BOARD", target.getId());
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.WRITE}) {
             allow("BOARD", closed.getId(), permission, AclSubjectType.LEVEL, "2");
+            allow("BOARD", higher.getId(), permission, AclSubjectType.LEVEL, "3");
         }
+        grantDefaults("BOARD", mine.getId());
+        jdbcTemplate.update("UPDATE boards SET list_scope = 'OWN' WHERE id = ?", mine.getId());
     }
 
     private static String link(String page) {
@@ -102,10 +108,11 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         var writer = member("linksum-writer");
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "left.example.com");
         assertThat(page(writer, "/boards/linksum_open/write")).contains("link-note", "data-no-summary=\"left.example.com x.com");
-        assertThat(page(writer, "/boards/linksum_closed/write")).doesNotContain("link-note");
+        assertThat(page(writer, "/boards/linksum_closed/write")).contains("link-note");
+        assertThat(page(writer, "/boards/linksum_mine/write")).doesNotContain("link-note");
         List<String> sites = JsonPath.read(appCall("GET", "/api/v1/boards/linksum_open", null, null).body(), "$.noSummarySites");
         assertThat(sites).contains("left.example.com", "x.com", "threads.net").contains("youtube.com", "youtu.be", "tiktok.com", "instagram.com");
-        assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/boards/linksum_closed", null, null).body(), "$.noSummarySites")).isNull();
+        assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/boards/linksum_mine", null, null).body(), "$.noSummarySites")).isNull();
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
         assertThat(page(writer, "/boards/linksum_open/write")).doesNotContain("link-note");
         assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/boards/linksum_open", null, null).body(), "$.noSummarySites")).isNull();
@@ -143,20 +150,44 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         verify(pages, never()).read(any(), any());
     }
 
+    /** Made in a members' board and in a secret post too, for who may read the post (user decision 2027-01-02). */
     @Test
-    void whatNotEveryoneMayReadIsNotOpened() throws Exception {
+    void whoMayReadThePostSeesItsSummaries() throws Exception {
         var writer = member("linksum-writer");
-        post(writer, open, "모두가 아는 링크", link("known"));
-        clearInvocations(pages);
-        var members = post(writer, closed, "회원만", link("members") + "\n" + link("known"));
+        tells("회원신문", "회원만의 기사", "회원만의 요약");
+        var members = post(writer, closed, "회원만", link("members"));
         jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", open.getId());
-        var form = fields("비밀", link("secret") + "\n" + link("known"), false);
+        tells("비밀신문", "비밀글의 기사", "비밀글의 요약");
+        var form = fields("비밀", link("secret"), false);
         form.put("secret", "true");
         var path = "/boards/linksum_open/write";
         var secret = "/boards/linksum_open/" + postId(submitForm(writer, path, path, form));
         summarised();
-        for (var post : new String[]{members, secret}) {
-            assertThat(page(writer, post)).as(post).contains(link("known")).doesNotContain(BOX);
+        verify(pages, times(2)).read(any(), any());
+        assertThat(page(writer, members)).contains(BOX, "회원만의 기사");
+        assertThat(page(member("linksum-reader"), members)).contains(BOX);
+        assertThat(page(writer, secret)).contains(BOX, "비밀글의 기사");
+        var reader = member("linksum-reader");
+        for (var refused : List.of(get(browser(), members), get(browser(), secret),
+                appCall("GET", "/api/v1" + members.replace("linksum_closed/", "linksum_closed/articles/"), null, null))) {
+            assertThat(refused.body()).as(refused.uri().toString()).doesNotContain(BOX, "회원신문", "회원만의 기사", link("members"));
+        }
+        for (var refused : List.of(get(browser(), secret), get(reader, secret), get(reader, "/links"), get(writer, "/links"),
+                appCall("GET", "/api/v1" + secret.replace("linksum_open/", "linksum_open/articles/"), appToken("linksum-reader", PASSWORD), null))) {
+            assertThat(refused.body()).as(refused.uri().toString()).doesNotContain(BOX, "비밀신문", "비밀글의 기사", link("secret"));
+        }
+    }
+
+    @Test
+    void aBoardNotForEveryMemberIsNotOpened() throws Exception {
+        var writer = member("linksum-writer");
+        post(writer, open, "모두가 아는 링크", link("known"));
+        clearInvocations(pages);
+        jdbcTemplate.update("UPDATE users SET member_level = 3 WHERE username = 'linksum-writer'");
+        var chosen = post(member("linksum-writer"), higher, "높은 레벨만", link("chosen") + "\n" + link("known"));
+        var own = post(writer, mine, "내 글만", link("own") + "\n" + link("known"));
+        for (var post : new String[]{chosen, own}) {
+            assertThat(page(member("linksum-writer"), post)).as(post).contains(link("known")).doesNotContain(BOX);
         }
         verify(pages, never()).read(any(), any());
     }
@@ -376,7 +407,6 @@ class LinkSummaryWebTest extends LinkPostsWebTest {
         assertThat(detail(writer, post, link("elsewhere")).statusCode()).isEqualTo(404);
         assertThat(detail(writer, post, link("taken-off")).statusCode()).isEqualTo(404);
         assertThat(detail(writer, "/boards/linksum_target/" + post.substring(post.lastIndexOf('/') + 1), link("shown")).statusCode()).isEqualTo(404);
-        assertThat(detail(writer, members, link("shown")).statusCode()).isEqualTo(404);
         assertThat(detail(browser(), members, link("shown")).statusCode()).isIn(401, 403);
         verify(pages, never()).read(any(), any());
         verify(ai, never()).ask(any(), any(), anyString(), anyInt());

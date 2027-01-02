@@ -1262,5 +1262,7 @@
 - [x] "사이트 모음"의 이름을 "모음"으로 (2027-01-02-moum-name.txt)
 - [x] 편집기 브라우저 테스트 두 클래스에 빠진 @BrowserTest 붙이고, 빠지면 잡는 검사 더하기 (2027-01-02-browser-test-mark.txt)
 - [x] 첫 화면 배치, 메뉴바, 바닥글에 없는 게시판을 적으면 저장하지 않고 알리기 (2027-01-02-placed-names.txt)
+- [x] .env에 SERVER_PORT가 있으면 사이트가 켜진 동안 create-admin.sh가 포트 충돌로 실패하던 것 고침 (2027-01-02-create-admin-port.txt)
 - [x] 첫 화면을 모음으로 바꾸는 설정 빼기, 첫 화면은 늘 최신 글 (2027-01-02-first-page-always-latest.txt)
+- [x] 회원 전용 게시판과 비밀글의 링크도 요약하고, 글을 읽을 수 있는 사람에게만 보이기 (2027-01-02-links-for-who-may-read.txt)
 - [x] 모음을 /moum/ 하나로, 모음 관리자 여러 명이 함께 관리 (2027-01-02-moum-one.txt)

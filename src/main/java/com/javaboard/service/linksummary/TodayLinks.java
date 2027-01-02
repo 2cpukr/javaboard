@@ -23,12 +23,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "오늘의 링크" (docs/features/05-today-links.md): the links members put in posts every visitor may read, with what an AI told of them and the post
- * each is in, the newest post first. Everybody sees the same of them, less the boards they may not list, so a page is
- * read once for all ({@link TodayLinkPages}) and the boxes on the site's pages cost no query of their own.
+ * "오늘의 링크" (docs/features/05-today-links.md): the links members put in posts, with what an AI told of them and the post
+ * each is in, the newest post first. A visitor sees those of the boards open to everyone, a member also those of the
+ * members' boards. All who may see the same boards see the same links, so a page is read once for them ({@link TodayLinkPages}) and the boxes on the site's pages cost no query of their own.
  */
 @Service
 public class TodayLinks {
@@ -45,7 +46,8 @@ public class TodayLinks {
     private final SearchRuns runs;
     private final SearchCountLimit countLimit;
     private final WordFilter wordFilter;
-    private final KeptValue<List<Long>> open;
+    private final KeptValue<List<Long>> forVisitors;
+    private final KeptValue<List<Long>> forMembers;
 
     TodayLinks(BoardAccess access, LinkSummarySettings settings, TodayLinkPages pages, LinkDays days, SearchRuns runs,
                SearchCountLimit countLimit, WordFilter wordFilter,
@@ -57,7 +59,8 @@ public class TodayLinks {
         this.runs = runs;
         this.countLimit = countLimit;
         this.wordFilter = wordFilter;
-        this.open = new KeptValue<>(boardsKept);
+        this.forVisitors = new KeptValue<>(boardsKept);
+        this.forMembers = new KeptValue<>(boardsKept);
     }
 
     /** The newest links for a box, at most {@value #BOX}, however old (user decision 2027-01-01); the same ones for everybody who may list the same boards. */
@@ -116,18 +119,24 @@ public class TodayLinks {
     }
 
     private Wanted wanted(Authentication viewer, boolean told) {
-        var open = this.open.get(this::readOpen);
-        if (viewer != null) {
-            var listed = access.menu(viewer).stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());
-            open = open.stream().filter(listed::contains).toList();
-        }
-        return Wanted.all(open, told, settings.withoutSummary());
+        return Wanted.all(viewer == null ? forVisitors.get(this::readForVisitors) : forMember(viewer), told, settings.withoutSummary());
     }
 
-    /** The boards every visitor may list and read, in a fixed order. */
-    private List<Long> readOpen() {
-        var listed = access.menu(null).stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());
-        return access.readable(null).stream().flatMap(group -> group.boards().stream()).filter(BoardMenu.Item::everyPost)
-                .map(BoardMenu.Item::id).filter(listed::contains).sorted().toList();
+    /** Also the boards only members read (user decision 2027-01-02), as far as this one may. */
+    private List<Long> forMember(Authentication viewer) {
+        var mine = listedAndRead(viewer);
+        return forMembers.get(() -> access.openToMembers().stream().sorted().toList()).stream().filter(mine::contains).toList();
+    }
+
+    /** The boards every visitor may list and read, in a fixed order; search engines are told of no others. */
+    private List<Long> readForVisitors() {
+        return listedAndRead(null).stream().sorted().toList();
+    }
+
+    /** Without the boards that list one's own posts only. */
+    private Set<Long> listedAndRead(Authentication viewer) {
+        var listed = access.menu(viewer).stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());
+        return access.readable(viewer).stream().flatMap(group -> group.boards().stream()).filter(BoardMenu.Item::everyPost)
+                .map(BoardMenu.Item::id).filter(listed::contains).collect(Collectors.toSet());
     }
 }
