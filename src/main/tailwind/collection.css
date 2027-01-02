@@ -128,6 +128,9 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-subtitle { font-size: var(--jb-text-size, 0.95rem); margin-top: 1.4rem; }
 .pc-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
 .pc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+/* A box and its button, one height. */
+form.pc-line { align-items: stretch; }
+form.pc-line > label { align-self: center; }
 .pc-note { margin-top: 0.7rem; border-radius: 0.5rem; padding: 0.65rem 0.85rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.55; }
 .pc-note-good { background: var(--jb-success-50); color: var(--jb-success-800); }
 .pc-note-bad { background: var(--jb-error-50); color: var(--jb-error-800); }

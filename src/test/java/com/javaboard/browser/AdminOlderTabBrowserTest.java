@@ -82,6 +82,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             Map.entry("minigame-vote-questions#vote-question-new", "adds a question"),
             Map.entry("minigame-vote-questions#", "refused as the others are: DailyVoteQuestionsTest.aWaitingOneIsChangedUnlessItSaysSomethingElseByNow"),
             Map.entry("badges#", "one switch"),
+            Map.entry("site-collections#add-manager", "adds a manager"),
             Map.entry("banner-slots#", "one choice each, saved at once"),
             Map.entry("site-settings#settings-form", "refused as the others are: onlyASettingChangedHereCanBeOlder"),
             Map.entry("editor#phone-tools-form", "refused as the others are: aPhonesToolsChosenElsewhereStay"));
